@@ -1,0 +1,38 @@
+// 858 f.eea, g.fht, bootstrap.bso (module 86)
+const ZONES_PER_SQUARE = 8;
+const TILES_PER_ZONE = 8;
+const TILES_PER_SQUARE = TILES_PER_ZONE * ZONES_PER_SQUARE;
+
+// RuneTek 7 uses 512 fine units per tile in this build.
+const TILE_BITS_SCALE = 2;
+const TILE_BITS = 7 + TILE_BITS_SCALE;
+const FINE_PER_TILE = 1 << TILE_BITS;
+
+const MAP_SQUARES_X = 200;
+const MAP_SQUARES_Z = 200;
+const ZONES_X = MAP_SQUARES_X * ZONES_PER_SQUARE;
+const ZONES_Z = MAP_SQUARES_Z * ZONES_PER_SQUARE;
+const TILES_X = ZONES_X * TILES_PER_ZONE;
+const TILES_Z = ZONES_Z * TILES_PER_ZONE;
+
+export const MapConstants = {
+    LEVELS: 4,
+    ZONES_PER_SQUARE,
+    TILES_PER_ZONE,
+    FINE_PER_TILE,
+    TILE_BITS_SCALE,
+    TILE_BITS,
+    MAP_SQUARES_X,
+    MAP_SQUARES_Z,
+    ZONES_X,
+    ZONES_Z,
+    TILES_X,
+    TILES_Z,
+    FINE_X: TILES_X * FINE_PER_TILE,
+    FINE_Z: TILES_Z * FINE_PER_TILE,
+    TILES_PER_SQUARE,
+    FINE_PER_SQUARE: TILES_PER_SQUARE * FINE_PER_TILE,
+    FINE_PER_ZONE: TILES_PER_ZONE * FINE_PER_TILE,
+    FINE_TILE_MASK: FINE_PER_TILE - 1,
+    FINE_HALF_TILE: FINE_PER_TILE / 2
+} as const;

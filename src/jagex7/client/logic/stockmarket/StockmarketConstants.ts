@@ -1,0 +1,31 @@
+// 858 bootstrap.blc (module 623)
+export const StockmarketConstants = {} as {
+    member9445: number;
+    member9446: number;
+    member9447: number;
+    member9448: number;
+    member9449: number;
+    member9450: number;
+    member9451: number;
+    member9452: number;
+    member9453: number;
+    member9454: number;
+    member9455: number;
+    member9456: number;
+    member9457: number;
+    member9458: number;
+};
+StockmarketConstants.member9445 = 8;
+StockmarketConstants.member9446 = 3;
+StockmarketConstants.member9447 = 0;
+StockmarketConstants.member9448 = 1;
+StockmarketConstants.member9449 = 2;
+StockmarketConstants.member9450 = 3;
+StockmarketConstants.member9451 = 4;
+StockmarketConstants.member9452 = 5;
+StockmarketConstants.member9453 = 0;
+StockmarketConstants.member9454 = 1;
+StockmarketConstants.member9455 = 0;
+StockmarketConstants.member9456 = 1;
+StockmarketConstants.member9457 = 2;
+StockmarketConstants.member9458 = 3;

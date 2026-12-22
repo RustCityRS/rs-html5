@@ -1,13 +1,19 @@
 {
   "name": "html5",
   "version": "1.0.0",
-  "description": "",
+  "description": "Revision 858 HTML5 client and Web Workers",
+  "private": true,
   "scripts": {
-    "setup": "node deobfuscate.js",
-    "export": "node generate-mappings.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "develop": "webpack-dev-server --mode development",
-    "build": "webpack --mode production"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-vm-modules --test tests/test-client.cjs",
+    "test:atlas": "node --experimental-vm-modules --test tests/test-atlas.cjs",
+    "test:scaler": "node --test tests/test-scaler.cjs",
+    "test:audio": "node --test tests/test-audio.cjs",
+    "smoke": "node tests/smoke.mjs",
+    "develop": "bun tools/bundle.ts . dev --serve",
+    "build": "bun tools/bundle.ts .",
+    "format": "prettier --write src tests tools",
+    "check": "bun run typecheck && bun run test && bun run build"
   },
   "repository": {
     "type": "git",
@@ -21,12 +27,10 @@
   },
   "homepage": "https://github.com/waleedyaseen/runetek-html5#readme",
   "devDependencies": {
-    "acorn": "^8.11.3",
-    "escodegen": "^2.1.0",
-    "estraverse": "^5.3.0",
-    "lodash": "^4.17.21",
-    "webpack": "^5.90.3",
-    "webpack-cli": "^5.1.4",
-    "webpack-dev-server": "^5.0.3"
+    "@webgpu/types": "^0.1.74",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "terser": "5.51.4",
+    "typescript": "^5.9.3"
   }
 }

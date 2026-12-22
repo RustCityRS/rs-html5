@@ -1,0 +1,86 @@
+// 858 bootstrap.bfk (module 591)
+import { ClientLayer } from './ClientLayer';
+import { MiniMap } from '../../../game/runetek5/scene/minimap/MiniMap';
+import { CoordFine } from '../../../game/shared/movement/CoordFine';
+import { MapConstants } from '../../../constants/MapConstants';
+import { TargetMask } from '../../../game/runetek5/config/iftype/componentproperties/TargetMask';
+import { MiniMenuActionType } from '../../minimenu/MiniMenuActionType';
+export class ClientComponentMinimap extends ClientLayer {
+    declare member9056: any;
+    declare member9058: CoordFine;
+    constructor(e, d, m, n, g, h, i, b, k, c, j) {
+        super(e, d, m, n, g, h, i, b, k, c, j);
+    }
+    drawComponent(h, client, b, g) {
+        if (!client.minimapOverlay.member9055()) {
+            client.rt7Core.member3611.member3767(b, g, this.getCurrentWidth(), this.getCurrentHeight(), 255, false);
+            return;
+        }
+        client.rt7Core.member3611.member1630();
+        client.rt7Core.pushViewportClipping();
+        if (this.member9056 === undefined) {
+            this.member9056 = MiniMap({
+                rt7Core: client.rt7Core,
+                configProvider: client.configProvider,
+                member8982: this.getCurrentWidth(),
+                member8983: this.getCurrentHeight(),
+                member9057: null,
+                member8984: client.gameStateManager.getGraphicsDefaults().member8658()
+            });
+            this.member9058 = new CoordFine();
+        } else {
+            this.member9056.member8985(this.getCurrentWidth(), this.getCurrentHeight());
+        }
+        if (h.member9059()) {
+            this.member9056.member8980();
+        }
+        const activeWorld = client.sceneManager.getActiveWorld();
+        if (activeWorld === null || client.mainLogicManager.member8963(this.member9058) === null) {
+            return;
+        }
+        const e = this.member9056.mainDraw(
+            activeWorld,
+            this.member9058,
+            -client.mainLogicManager.member8822(),
+            1,
+            client.minimapOverlay.member9060
+        );
+        client.rt7Core.popViewportClipping();
+        client.rt7Core.member3611.member3598(b, g, b + e.getWidth(), g + e.getHeight(), 4294967295, 0, 0, 1, 1, e, false);
+    }
+    member6341() {
+        return true;
+    }
+    updateContent(E, client, d, c, b, C, q, n, D, v, j, i, g, e) {
+        if (this.member9056 === undefined) {
+            return;
+        }
+        if (client.minimapOverlay.member9061()) {
+            return;
+        }
+        if (b && !client.miniMenu.isOpen()) {
+            let o = C.x - d;
+            let m = C.y - c;
+            o -= this.getCurrentWidth() / 2;
+            m -= this.getCurrentHeight() / 2;
+            const s = -client.mainLogicManager.member8822();
+            const r = -Math.sin(s),
+                k = Math.cos(s);
+            const z = m * r + o * k;
+            const u = m * k - o * r;
+            let x = 0,
+                t = 0;
+            const player = client.getUserDetails().getPlayer();
+            if (player !== undefined) {
+                const h = ((player.member7678() - 1) * MapConstants.FINE_PER_TILE) / 2;
+                const worldTranslation = player.getNode().getWorldTranslation();
+                x = Math.floor((worldTranslation[0] - h) / MapConstants.FINE_PER_TILE + z / this.member9056.member8978);
+                t = Math.floor((worldTranslation[2] - h) / MapConstants.FINE_PER_TILE - u / this.member9056.member8978);
+            }
+            if (E.member8734() && (E.member9063() & TargetMask.GROUND) !== 0) {
+            } else {
+                client.miniMenu.member9064(x, t, MiniMenuActionType.INTERFACE);
+            }
+        }
+    }
+}

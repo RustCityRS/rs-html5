@@ -1,0 +1,3062 @@
+// 858 bootstrap.bwk (module 753)
+import { ShaderHistory } from './ShaderHistory';
+import { ShaderType } from './ShaderType';
+import { EffectList } from '../../effects/EffectList';
+import { EffectType } from '../../effects/EffectType';
+export const ShaderPreloadList = new ShaderHistory();
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member88, EffectType.TEXTURE_ATLAS, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member88, EffectType.TEXTURE_ATLAS, EffectType.member109, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED,
+        EffectType.member123
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member92,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member88, EffectType.TEXTURE_ATLAS, EffectType.member109, EffectType.ALPHA_ENABLED, EffectType.member123]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member88, EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member109,
+        EffectType.member123
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member88, EffectType.TEXTURE_ATLAS, EffectType.member109, EffectType.member123]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.member109, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.SPECULAR_LIGHTING, EffectType.TEXTURE_ATLAS, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member92, EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member88, EffectType.TEXTURE_ATLAS, EffectType.ENVIRONMENT_CUBE, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.ENVIRONMENT_CUBE, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member92, EffectType.TEXTURE_ATLAS, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.POINT_LIGHTING, EffectType.TEXTURE_ATLAS, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member92,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.member104, EffectType.member109, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.member104, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.POINT_LIGHTING, EffectType.TEXTURE_ATLAS, EffectType.member104, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member92, EffectType.TEXTURE_ATLAS, EffectType.member109, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member92,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED,
+        EffectType.member123
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member92,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED,
+        EffectType.member123
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member92,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member92,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member92, EffectType.TEXTURE_ATLAS, EffectType.member104, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(ShaderType.getById(0), new EffectList([EffectType.member104, EffectType.member110]), Date.now());
+ShaderPreloadList.addShader(ShaderType.getById(0), new EffectList([EffectType.member110]), Date.now());
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member104, EffectType.member110, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.addShader(ShaderType.getById(0), new EffectList([EffectType.member110, EffectType.ALPHA_ENABLED]), Date.now());
+ShaderPreloadList.addShader(ShaderType.getById(0), new EffectList([EffectType.member92, EffectType.member110]), Date.now());
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member92, EffectType.member104, EffectType.member110]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.member104, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.POINT_LIGHTING, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.member109, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.member106, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member92,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member92,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member92,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member92,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member88, EffectType.TEXTURE_ATLAS, EffectType.member106, EffectType.member109, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member88, EffectType.TEXTURE_ATLAS, EffectType.member106, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED,
+        EffectType.member123
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member88, EffectType.TEXTURE_ATLAS, EffectType.member106, EffectType.member109, EffectType.member123]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member92,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED,
+        EffectType.member123
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member92,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member92, EffectType.TEXTURE_ATLAS, EffectType.member106, EffectType.member109, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED,
+        EffectType.member123
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([EffectType.member92, EffectType.TEXTURE_ATLAS, EffectType.member106, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED,
+        EffectType.member123
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.member123
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member88,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(0),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.member104,
+        EffectType.member106,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(ShaderType.getById(1), new EffectList([EffectType.TEXTURE_ATLAS]), Date.now());
+ShaderPreloadList.addShader(
+    ShaderType.getById(1),
+    new EffectList([EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.member105]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(1),
+    new EffectList([EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(1),
+    new EffectList([EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.DISTANCE_FOG]),
+    Date.now()
+);
+ShaderPreloadList.addShader(ShaderType.getById(1), new EffectList([EffectType.TEXTURE_ATLAS, EffectType.DISTANCE_FOG]), Date.now());
+ShaderPreloadList.addShader(ShaderType.getById(1), new EffectList([EffectType.TEXTURE_ATLAS, EffectType.member105]), Date.now());
+ShaderPreloadList.addShader(
+    ShaderType.getById(1),
+    new EffectList([EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.DISTANCE_FOG, EffectType.member105]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([EffectType.member89, EffectType.POINT_LIGHTING, EffectType.TEXTURE_ATLAS, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.DISTANCE_FOG, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([EffectType.member89, EffectType.POINT_LIGHTING, EffectType.DISTANCE_FOG, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([EffectType.member89, EffectType.DISTANCE_FOG, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(ShaderType.getById(2), new EffectList([EffectType.member89, EffectType.member109]), Date.now());
+ShaderPreloadList.addShader(ShaderType.getById(2), new EffectList([EffectType.member110]), Date.now());
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.DISTANCE_FOG, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([EffectType.member89, EffectType.POINT_LIGHTING, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([EffectType.member89, EffectType.SHADOW_MAP, EffectType.DISTANCE_FOG, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([EffectType.member89, EffectType.POINT_LIGHTING, EffectType.SHADOW_MAP, EffectType.DISTANCE_FOG, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member107,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([
+        EffectType.member89,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member107,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.member107,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.member107, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([EffectType.member89, EffectType.SHADOW_MAP, EffectType.DISTANCE_FOG, EffectType.member107, EffectType.member109]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(2),
+    new EffectList([
+        EffectType.member89,
+        EffectType.POINT_LIGHTING,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.member107,
+        EffectType.member109
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(3),
+    new EffectList([EffectType.member89, EffectType.TEXTURE_ATLAS, EffectType.ENVIRONMENT_CUBE]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(3),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(3),
+    new EffectList([EffectType.member89, EffectType.SPECULAR_LIGHTING, EffectType.TEXTURE_ATLAS, EffectType.ENVIRONMENT_CUBE]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(3),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(3),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.GLOBAL_ENVIRONMENTMAPPING,
+        EffectType.REFLECTION,
+        EffectType.ENVIRONMENT_CUBE
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(
+    ShaderType.getById(3),
+    new EffectList([
+        EffectType.member89,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.GLOBAL_ENVIRONMENTMAPPING,
+        EffectType.REFLECTION,
+        EffectType.ENVIRONMENT_CUBE
+    ]),
+    Date.now()
+);
+ShaderPreloadList.addShader(ShaderType.getById(4), new EffectList([EffectType.TEXTURE_ATLAS, EffectType.DISTANCE_FOG]), Date.now());
+ShaderPreloadList.addShader(
+    ShaderType.getById(4),
+    new EffectList([EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.DISTANCE_FOG]),
+    Date.now()
+);
+ShaderPreloadList.addShader(ShaderType.getById(5), new EffectList([EffectType.TEXTURE_ATLAS, EffectType.member109]), Date.now());
+ShaderPreloadList.addShader(ShaderType.getById(5), new EffectList([EffectType.member109]), Date.now());
+ShaderPreloadList.addShader(ShaderType.getById(6), new EffectList([]), Date.now());
+ShaderPreloadList.addShader(ShaderType.getById(8), new EffectList([]), Date.now());
+ShaderPreloadList.addShader(ShaderType.getById(11), new EffectList([]), Date.now());
+ShaderPreloadList.addShader(ShaderType.getById(12), new EffectList([EffectType.member109]), Date.now());

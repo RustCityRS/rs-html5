@@ -11,3 +11,7 @@
 * text=auto
 
 *.tsv text eol=lf
+
+# client.json hashes the exact captured bytes, including line endings.
+/clients/rs3/*/obf/*.js text eol=lf
+/clients/rs3/783/obf/bootstrap.js text eol=crlf

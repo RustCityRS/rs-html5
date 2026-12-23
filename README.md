@@ -4,6 +4,8 @@ The TypeScript client in `src/` targets the October 20, 2015 HTML5 build, revisi
 
 The TypeScript tree is a one-time reconstruction of the supplied scripts. The package structure follows the responsibilities of the 858 code. The original language, source paths and local names cannot all be recovered from the shipped bundles. Unresolved members keep stable numeric names. Some APIs still use dynamic types, and five unclassified tables live in `src/jagex7/unidentified`.
 
+<center><img width="1334" height="980" alt="image" src="https://github.com/user-attachments/assets/4c284e5a-0748-4d14-925b-9c682e899667" /></center>
+
 ## Build
 
 Use Bun and Node 24. TypeScript 7 checks the client. The bundler uses the TypeScript 6 compiler API through the `typescript6` alias to select which method names Terser can shorten. The test suite uses Node's VM modules and built-in TypeScript stripping. From the client checkout, run

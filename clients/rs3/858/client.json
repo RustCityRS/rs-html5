@@ -1,0 +1,21 @@
+{
+    "revision": 858,
+    "mappingSource": true,
+    "minor": 1,
+    "browserParameters": {
+        "codebase": 39,
+        "stats": 29,
+        "version": 40,
+        "hosts": [7, 18, 35, 50],
+        "path": 28,
+        "ports": [9, 47, 23, 1, 49, 45, 38, 11]
+    },
+    "scripts": {
+        "bootstrap.js": "2685dc73a4c809386429a126f87788286c7c75569f9beda2316b4420118cc3b5",
+        "d.js": "5d8300407bde4789b78dbcaaf4dc56d8e584426c629d5c0c4e751ea53f4a7844",
+        "f.js": "04eead9eebb79335ab33326dd55b887ba0a28d42ed4ab405be1d602496709d43",
+        "g.js": "629467b82b377ef5c0171275f566d02d1432eea29264692b4a9af5ac8328e1c3",
+        "h.js": "5b51174c84b7b57795142ce809287cd2e969bf5291375b2b0facd460d238cc03"
+    },
+    "source": "https://github.com/LostCityRS/RS858-NXT/tree/58ff269c683c06f54ff71961207fa334ae464e40/obf"
+}

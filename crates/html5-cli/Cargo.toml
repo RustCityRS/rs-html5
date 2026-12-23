@@ -1,0 +1,22 @@
+[package]
+name = "html5-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "html5"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+html5-js.workspace = true
+html5-mapping.workspace = true
+html5-ts.workspace = true
+walkdir.workspace = true
+oxc_allocator.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true

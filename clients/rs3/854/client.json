@@ -1,0 +1,26 @@
+{
+    "revision": 854,
+    "minor": 1,
+    "browserParameters": {
+        "codebase": 24,
+        "stats": 47,
+        "version": 33,
+        "hosts": [42, 48, 21, 50],
+        "path": 3,
+        "ports": [9, 14, 29, 44, 28, 7, 52, 5]
+    },
+    "scripts": {
+        "bootstrap.js": "38f7ae73ad2c6fd7e1bdaf8dc32626e2c0d6c2b131e0a2375fd3626b06f214ba",
+        "d.js": "0e5e1af18520fb62446d471903232fadf5da83deb7898139539102ec1bc94f1b",
+        "f.js": "bf7be7dcbf02bfdc45ded88ab681ed3e7c698ab76f5de3320286d9dc99c7ab2b",
+        "g.js": "c7b72dab4fab596d8fd313cd414e4fbe0e688ac0a5033b46669ad28a77489343",
+        "h.js": "b2bf1e1eecca6b9b17230892bdfe2dfed3257c1a8fae63975509e551c930d8d1"
+    },
+    "source": "https://archive.lostcity.rs/world.runescape.com/html5/client/854/20150908134439.Bootstrap.js",
+    "workerSources": {
+        "d.js": "858/d.js",
+        "f.js": "858/f.js",
+        "g.js": "858/g.js",
+        "h.js": "854/bootstrap.js"
+    }
+}

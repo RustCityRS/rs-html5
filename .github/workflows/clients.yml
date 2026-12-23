@@ -1,0 +1,97 @@
+name: Publish clients
+
+on:
+  push:
+    tags: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-clients-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: "!github.event.deleted"
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test client publishing
+        run: python3 -m unittest discover -s .github/scripts -p test_clients.py
+      - name: Plan client batches
+        id: plan
+        run: |
+          matrix=$(python3 .github/scripts/clients.py matrix)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked
+      - uses: actions/upload-artifact@v7
+        with:
+          name: html5-linux
+          path: target/release/html5
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  build:
+    name: Build and type-check batch ${{ matrix.shard }}
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: html5-linux
+          path: target/release
+      - run: chmod +x target/release/html5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.14
+      - name: Decompile, type-check and bundle clients
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: python3 .github/scripts/clients.py decompile --shard "$SHARD" --archive "$RUNNER_TEMP/clients-$SHARD.tar.gz"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: clients-${{ matrix.shard }}
+          path: ${{ runner.temp }}/clients-${{ matrix.shard }}.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: clients-*
+          path: ${{ runner.temp }}/clients
+          merge-multiple: true
+      - name: Publish all branches together
+        run: |
+          mkdir out
+          for archive in "$RUNNER_TEMP"/clients/clients-*.tar.gz; do
+            tar -xzf "$archive" -C out
+          done
+          python3 .github/scripts/clients.py publish

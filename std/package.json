@@ -1,0 +1,34 @@
+{
+  "name": "rs-html5",
+  "version": "1.0.0",
+  "description": "Mapped RuneScape HTML5 client",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "bun tools/bundle.ts",
+    "check": "bun run typecheck && bun run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RustCityRS/rs-html5.git"
+  },
+  "keywords": [
+    "runescape",
+    "runetek",
+    "html5",
+    "typescript",
+    "webgl"
+  ],
+  "bugs": {
+    "url": "https://github.com/RustCityRS/rs-html5/issues"
+  },
+  "homepage": "https://github.com/RustCityRS/rs-html5#readme",
+  "devDependencies": {
+    "@webgpu/types": "0.1.74",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
+    "terser": "5.51.4",
+    "typescript": "7.1.2",
+    "typescript6": "npm:typescript@6.0.3"
+  }
+}

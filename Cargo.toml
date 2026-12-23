@@ -1,0 +1,30 @@
+[workspace]
+resolver = "3"
+members = ["crates/html5-js", "crates/html5-mapping", "crates/html5-ts", "crates/html5-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["RustCityRS"]
+repository = "https://github.com/RustCityRS/rs-html5"
+
+[workspace.dependencies]
+html5-js = { path = "crates/html5-js" }
+html5-mapping = { path = "crates/html5-mapping" }
+html5-ts = { path = "crates/html5-ts" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+oxc_allocator = "0.164.0"
+oxc_ast = "0.164.0"
+oxc_ast_visit = "0.164.0"
+oxc_codegen = "0.164.0"
+oxc_parser = "0.164.0"
+oxc_semantic = "0.164.0"
+oxc_span = "0.164.0"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+walkdir = "2"
+
+tempfile = "3"

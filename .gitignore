@@ -1,5 +1,7 @@
-.idea/
-package-lock.json
+/.idea/
+/build/
+/out/
+/target/
 node_modules/
-build/
-/dist/
+dist/
+__pycache__/

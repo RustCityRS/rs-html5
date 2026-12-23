@@ -1,0 +1,26 @@
+﻿import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { finishTypes } from './nominal.mjs';
+import { orderUnions } from './union-order.mjs';
+
+// Use the published mappings to distinguish inferred local declarations
+// from the names that are actually part of an archived module.
+const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
+const order = read('tools/order.json');
+const prettier = createRequire(resolve('package.json'))('prettier');
+const config = read(new URL('../../../std/.prettierrc.json', import.meta.url));
+for (const [script, files] of Object.entries(Array.isArray(order) ? { 'client.js': order } : order)) {
+    const sources = new Map(files.map((path) => [path, readFileSync(path, 'utf8')]));
+    const original = new Map(sources);
+    finishTypes(sources);
+    let count = 0;
+    for (const [path, text] of sources) {
+        if (original.get(path) === text) continue;
+        const result = await prettier.format(orderUnions(text), { ...config, parser: 'typescript' });
+        if (original.get(path) === result) continue;
+        writeFileSync(path, result);
+        count++;
+    }
+    console.log(script + ' refined records in ' + count + ' files.');
+}

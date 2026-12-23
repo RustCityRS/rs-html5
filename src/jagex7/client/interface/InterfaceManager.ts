@@ -14,6 +14,7 @@ import { CanvasCursor, createCursorSprite, type CursorSprite } from '../../../ho
 import type { TransmissionManager } from '../network/TransmissionManager';
 import type { SubInterface } from './SubInterface';
 import { ComponentPool } from './ComponentPool';
+import { fitLoginBackground, isWideLoginFooter } from './LoginBackground';
 import { GamepadInput, type GamepadButtonEvent } from '../../game/shared/framework/input/GamepadInput';
 import { ArrayQueue } from '../../datastructure/ArrayQueue';
 import { CustomCursorsOption } from '../../game/runetek5/clientoptions/options/CustomCursorsOption';
@@ -1143,7 +1144,11 @@ function calculateTopLevelInterfaceDimensions(fireHooks: boolean) {
     topLevelInterfaceWidth = client.rt7Core.getCanvasWidth();
     topLevelInterfaceHeight = client.rt7Core.getCanvasHeight();
     calculateInterfaceDimensions(topLevelInterface, topLevelInterfaceWidth, topLevelInterfaceHeight, fireHooks);
+    if (topLevelInterface.getInterfaceID() === client.gameStateManager.getGraphicsDefaults().loginInterface) {
+        fitLoginBackground(topLevelInterface, topLevelInterfaceWidth, topLevelInterfaceHeight);
+    }
 }
+
 function calculateInterfaceDimensions(itf: InterfaceDefinition, width: number, height: number, fireHooks: boolean) {
     calculateComponentListDimensions(itf.getTopLevelComponents(), width, height, fireHooks);
 }
@@ -2069,7 +2074,10 @@ function drawComponentList(
         if (component === undefined || component === null) {
             continue;
         }
-        if (InterfaceManager.isHidden(component)) {
+        if (
+            InterfaceManager.isHidden(component) &&
+            !isWideLoginFooter(component, client.gameStateManager.getGraphicsDefaults().loginInterface)
+        ) {
             continue;
         }
         let x = baseX + component.getCurrentX();

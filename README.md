@@ -6,6 +6,8 @@ The TypeScript tree is a one-time reconstruction of the supplied scripts. The pa
 
 <center><img width="1334" height="980" alt="image" src="https://github.com/user-attachments/assets/4c284e5a-0748-4d14-925b-9c682e899667" /></center>
 
+Visit [rs-lazarus/rs3/858/](https://github.com/RustCityRS/rs-lazarus/tree/rs3/858) for the RuneTek5 Java → Wasm client equivalent.
+
 ## Build
 
 Use Bun and Node 24. TypeScript 7 checks the client. The bundler uses the TypeScript 6 compiler API through the `typescript6` alias to select which method names Terser can shorten. The test suite uses Node's VM modules and built-in TypeScript stripping. From the client checkout, run
@@ -48,6 +50,8 @@ Use `bun run build --development` for readable code with inline source maps. `bu
 - Fixed delayed hitmarks and script hooks on interface updates.
 - Fixed interface keyboard shortcuts and cache-backed mouse cursors.
 - Kept custom cursors visible at browser edges while preserving the click position.
+- Scaled the login background to fill larger windows without stretching the artwork or resizing the login form.
+- Kept the decorative login border visible across windows wider than 2,000 pixels.
 - Corrected quest, animation, skill, varbit and quick-chat decoding.
 - Spread shader compilation across frames and delayed the loading indicator to avoid flicker.
 - Sent `clientready` after the login screen renders.

@@ -1143,6 +1143,84 @@ test('all 801 revision 858 modules have unique IDs in the TypeScript tree', () =
     assert.equal(ids.size, 801);
 });
 
+test('858 login landscape covers large windows without gaps and returns to its original crop on resize', () => {
+    const { ClientLayer, ClientSprite, ComponentType, InterfaceDefinition, fitLoginBackground } = client;
+    const landscape = new ClientLayer(undefined, 744, 12, 18, -1, ComponentType.LAYER);
+    landscape.setDataWidth(1920);
+    landscape.setDataHeight(1080);
+    const tiles = Array.from({ length: 25 }, (_, index) => {
+        const tile = new ClientSprite(undefined, 744, 134 + index, 12, -1, ComponentType.SPRITE);
+        tile.setDataX((index % 5) * 384);
+        tile.setDataY(Math.floor(index / 5) * 216);
+        tile.setDataWidth(384);
+        tile.setDataHeight(216);
+        return tile;
+    });
+    landscape.member7458(tiles);
+    const login = new InterfaceDefinition({
+        itf: 744,
+        member8675: { 12: landscape },
+        member8677: [],
+        disableClientPredictionsRollback: false
+    });
+
+    for (const [width, height, expectedWidth, expectedHeight] of [
+        [2560, 1440, 2560, 1440],
+        [3440, 1440, 3440, 1935],
+        [2001, 1237, 2199, 1237],
+        [3840, 2160, 3840, 2160],
+        [1200, 700, 1920, 1080]
+    ]) {
+        fitLoginBackground(login, width, height);
+        assert.equal(landscape.getCurrentWidth(), expectedWidth);
+        assert.equal(landscape.getCurrentHeight(), expectedHeight);
+        assert.equal(landscape.getCurrentX(), Math.floor((width - expectedWidth) / 2));
+        assert.equal(landscape.getCurrentY(), 0);
+        for (const [index, tile] of tiles.entries()) {
+            const col = index % 5;
+            const row = Math.floor(index / 5);
+            assert.equal(tile.getCurrentX(), col === 0 ? 0 : tiles[index - 1].getCurrentX() + tiles[index - 1].getCurrentWidth());
+            assert.equal(tile.getCurrentY(), row === 0 ? 0 : tiles[index - 5].getCurrentY() + tiles[index - 5].getCurrentHeight());
+            if (col === 4) {
+                assert.equal(tile.getCurrentX() + tile.getCurrentWidth(), expectedWidth);
+            }
+            if (row === 4) {
+                assert.equal(tile.getCurrentY() + tile.getCurrentHeight(), expectedHeight);
+            }
+        }
+    }
+});
+
+test('858 login border survives the 2000px script cutoff and keeps both corners anchored', () => {
+    const { ClientLayer, ClientSprite, ComponentType, InterfaceDefinition, fitLoginBackground, isWideLoginFooter } = client;
+    const landscape = new ClientLayer(undefined, 744, 12, 18, -1, ComponentType.LAYER);
+    landscape.setDataWidth(1920);
+    landscape.setDataHeight(1080);
+    landscape.member7458([]);
+    const footer = new ClientLayer(undefined, 744, 173, -1, -1, ComponentType.LAYER);
+    const strip = new ClientSprite(undefined, 744, 15, 173, -1, ComponentType.SPRITE);
+    strip.setDataWidth(1574);
+    const login = new InterfaceDefinition({
+        itf: 744,
+        member8675: { 12: landscape, 15: strip, 173: footer },
+        member8677: [],
+        disableClientPredictionsRollback: false
+    });
+
+    for (const width of [2000, 2001, 2560, 3840, 1920, 1200]) {
+        footer.setCurrentWidth(width);
+        fitLoginBackground(login, width, 1440);
+        footer.setHidden(width > 2000);
+        assert.equal(isWideLoginFooter(footer, 744), width > 2000);
+        assert.equal(isWideLoginFooter(footer, 746), false);
+        assert.equal(isWideLoginFooter(strip, 744), false);
+        assert.equal(footer.isHidden(), width > 2000);
+        const inset = width >= 1920 ? 173 : -187;
+        assert.equal(strip.getCurrentX(), inset);
+        assert.equal(strip.getCurrentX() + strip.getCurrentWidth(), width - inset);
+    }
+});
+
 test('numeric and named launchers agree on all 52 parameters, including optional values', () => {
     const { ClientParameters: parameters, ClientParameterIDs: ids } = client;
     const values = {

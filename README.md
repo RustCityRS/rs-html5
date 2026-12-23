@@ -2,7 +2,7 @@
 
 The TypeScript client in `src/` targets the October 20, 2015 HTML5 build, revision 858.1. The browser loads one JavaScript module, `client.js`, with four embedded Web Workers. It uses WebGL, optional WebGPU scaling, Web Audio, WebSockets and browser storage. There is no Lazarus runtime, native library or WebAssembly dependency.
 
-The TypeScript tree is a one-time reconstruction of the supplied scripts. The package structure follows the responsibilities of the 858 code. The original language, source paths and local names cannot all be recovered from the shipped bundles. Unresolved members keep stable numeric names. Some APIs still use dynamic types, and five unclassified tables live in `src/jagex7/unidentified`.
+The TypeScript tree is a one-time reconstruction of the scripts in [`obf/`](obf/). The build excludes these reference files.
 
 <center><img width="1334" height="980" alt="image" src="https://github.com/user-attachments/assets/4c284e5a-0748-4d14-925b-9c682e899667" /></center>
 

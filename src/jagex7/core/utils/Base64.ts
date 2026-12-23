@@ -1,6 +1,6 @@
 // 858 bootstrap.byh (module 320)
 export class Base64 {
-    static member3779(m) {
+    static member3779(m: string) {
         const g = a.indexOf(m.charAt(m.length - 1));
         const e = a.indexOf(m.charAt(m.length - 2));
         let u = (m.length / 4) * 3;
@@ -11,9 +11,9 @@ export class Base64 {
             u--;
         }
         const k = new ArrayBuffer(u);
-        let i;
-        let t, r, o;
-        let s, q, n, c;
+        let i: Uint8Array<ArrayBuffer>;
+        let t: number, r: number, o: number;
+        let s: number, q: number, n: number, c: number;
         let h = 0;
         let d = 0;
         i = new Uint8Array(k);
@@ -36,15 +36,16 @@ export class Base64 {
         }
         return i.buffer;
     }
-    static member3780(i) {
+
+    static member3780(i: ArrayBuffer) {
         let h = '';
         const j = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
         const s = new Uint8Array(i);
         const q = s.byteLength;
         const g = q % 3;
         const r = q - g;
-        let o, m, k, d;
-        let n;
+        let o: number, m: number, k: number, d: number;
+        let n: number;
         for (let e = 0; e < r; e = e + 3) {
             n = (s[e] << 16) | (s[e + 1] << 8) | s[e + 2];
             o = (n & 16515072) >> 18;
@@ -68,4 +69,4 @@ export class Base64 {
         return h;
     }
 }
-var a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
+const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';

@@ -1,139 +1,158 @@
 // 858 bootstrap.hq (module 437)
+import type { Client } from '../../../Client';
+import type { ChatCrownType } from '../../game/shared/framework/chat/ChatCrownType';
 import { LinkedList } from '../../datastructure/LinkedList';
 import { ChatType } from '../../game/shared/framework/chat/ChatType';
 import { SystemTimer } from '../../hal/time/SystemTimer';
 import { ChatLine } from './ChatLine';
+
+interface ChatChannel {
+    history: ChatLine[];
+    length: number;
+}
+
 export class ChatHistory {
-    declare static member7068: any;
-    static getPublicChatFilter() {
+    static readonly onMessage: ((message: ChatLine) => void) | null = null;
+
+    static getPublicChatFilter(): number {
         return publicChatFilter;
     }
-    static setPublicChatFilter(_publicChatFilter) {
-        publicChatFilter = _publicChatFilter;
+
+    static setPublicChatFilter(filter: number): void {
+        publicChatFilter = filter;
     }
-    static getTradeChatFilter() {
+
+    static getTradeChatFilter(): number {
         return tradeChatFilter;
     }
-    static setTradeChatFilter(_tradeChatFilter) {
-        tradeChatFilter = _tradeChatFilter;
+
+    static setTradeChatFilter(filter: number): void {
+        tradeChatFilter = filter;
     }
-    static init(s) {
-        b = s;
-        j();
+
+    static init(gameClient: typeof Client): void {
+        client = gameClient;
+        ChatHistory.reset();
     }
-    static changeMainState(t, s) {}
-    static addGameMessage(s) {
-        addChat(ChatType.GAMEMESSAGE, 0, '', '', '', s);
+
+    static changeMainState(_from: number, _to: number): void {}
+
+    static addGameMessage(message: string): void {
+        ChatHistory.addChat(ChatType.GAMEMESSAGE, 0, '', '', '', message);
     }
-    static addChat(x, v, u, D, B, C, z?: any, A?: any, y?: any) {
-        let t = i[x];
-        if (t === undefined) {
-            t = i[x] = {
-                history: new Array(a),
+
+    static addChat(
+        type: number,
+        flags: number,
+        name: string,
+        nameUnfiltered: string,
+        nameSimple: string,
+        message: string,
+        crown?: ChatCrownType | null,
+        clanName?: string,
+        phraseId?: number
+    ): void {
+        let channel = channels[type];
+        if (channel === undefined) {
+            channel = channels[type] = {
+                history: new Array<ChatLine>(HISTORY_LIMIT),
                 length: 0
             };
         }
-        let F = t.history[a - 1];
-        for (let s = t.length; s > 0; s--) {
-            if (s === a) {
-                continue;
-            }
-            t.history[s] = t.history[s - 1];
+        // Reuse the oldest line when this channel reaches capacity.
+        let line = channel.history[HISTORY_LIMIT - 1];
+        for (let index = Math.min(channel.length, HISTORY_LIMIT - 1); index > 0; index--) {
+            channel.history[index] = channel.history[index - 1];
         }
-        const E = {
-            id: d++,
-            member2785: b.gameStateManager.getGameCycle(),
-            member2786: SystemTimer.member7061(),
-            type: x,
-            flags: v,
-            member2787: u,
-            member2788: D,
-            member2789: B,
-            member2790: A,
-            member2791: y,
-            member2792: C,
-            member2793: z
+        const data = {
+            id: nextUid++,
+            gameCycle: client.gameStateManager.getGameCycle(),
+            time: SystemTimer.currentTimeMillis(),
+            type,
+            flags,
+            name,
+            nameUnfiltered,
+            nameSimple,
+            clanName,
+            phraseId,
+            message,
+            crown
         };
-        if (F !== undefined) {
-            delete messages[F.getID()];
-            n.unlink(F);
-            F.member2784(E);
+        if (line !== undefined) {
+            delete messages[line.getID()];
+            messageList.unlink(line);
+            line.set(data);
         } else {
-            F = ChatLine(E);
+            line = new ChatLine(data);
         }
-        t.history[0] = F;
-        messages[E.id] = F;
-        n.addLast(F);
-        if (t.length < a) {
-            t.length++;
+        channel.history[0] = line;
+        messages[data.id] = line;
+        messageList.addLast(line);
+        if (channel.length < HISTORY_LIMIT) {
+            channel.length++;
         }
-        b.transmissionManager.member7071();
-        if (ChatHistory.member7068 !== null) {
-            ChatHistory.member7068(F);
+        client.transmissionManager.setChatTransmitted();
+        if (ChatHistory.onMessage !== null) {
+            ChatHistory.onMessage(line);
         }
     }
-    static getHistoryLength(s) {
-        if (i[s] === undefined) {
-            return 0;
-        } else {
-            return i[s].length;
-        }
+
+    static getHistoryLength(type: number): number {
+        return channels[type]?.length ?? 0;
     }
-    static member7073(s, t) {
-        if (i[s] === undefined) {
-            return undefined;
-        } else {
-            return i[s].history[t];
-        }
+
+    static getByTypeAndLine(type: number, index: number): ChatLine | undefined {
+        return channels[type]?.history[index];
     }
-    static getMessage(uid) {
+
+    static getMessage(uid: number): ChatLine | undefined {
         return messages[uid];
     }
-    static getPrevUID(uid) {
+
+    static getPrevUID(uid: number): number {
         if (messages[uid] === undefined) {
             return -1;
         }
-        if (messages[uid].prev === n.head) {
+        if (messages[uid].prev === messageList.head) {
             return -1;
         } else {
             return messages[uid].prev.getID();
         }
     }
-    static getNextUID(uid) {
+
+    static getNextUID(uid: number): number {
         if (messages[uid] === undefined) {
             return -1;
         }
-        if (messages[uid].next === n.head) {
+        if (messages[uid].next === messageList.head) {
             return -1;
         } else {
             return messages[uid].next.getID();
         }
     }
-    static member7077() {
-        return n.getLength();
+
+    static getMessageCount(): number {
+        return messageList.getLength();
     }
-    static member7078() {
-        return n.getFirst();
+
+    static getFirstMessage(): ChatLine | null {
+        return messageList.getFirst();
     }
-    static reset() {
-        i = {};
+
+    static reset(): void {
+        channels = {};
         messages = {};
-        n.reset();
-        d = 0;
+        messageList.reset();
+        nextUid = 0;
     }
 }
-var b;
-var publicChatFilter = 0;
-var tradeChatFilter = 0;
-var d = 0;
-const h = 0;
-var a = 100;
-var i;
-var messages;
-var n = new LinkedList();
-const c = ChatHistory.init;
-const m = ChatHistory.changeMainState;
-const o = ChatHistory.addGameMessage;
-ChatHistory.member7068 = null;
-var addChat = ChatHistory.addChat;
-var j = ChatHistory.reset;
+
+let client: typeof Client;
+let publicChatFilter = 0;
+let tradeChatFilter = 0;
+let nextUid = 0;
+
+const HISTORY_LIMIT = 100;
+let channels: Record<number, ChatChannel>;
+let messages: Record<number, ChatLine>;
+const messageList = new LinkedList<ChatLine>();

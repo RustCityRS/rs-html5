@@ -1,5 +1,6 @@
 // 858 f.ecb, g.elp, bootstrap.bhc (module 7)
 import { GLType } from '../../../../hal/render/GLType';
+
 export const ShaderElement = {
     uProjectionMatrix: {
         id: 0,

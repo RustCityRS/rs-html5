@@ -1,4 +1,6 @@
 // 858 bootstrap.blf (module 795)
+import type { Client } from '../../../Client';
+import type { ServerConnection } from '../../game/runetek5/network/ServerConnection';
 import { HardCodedSprites } from './HardCodedSprites';
 import { MessageBox } from '../../game/runetek5/load/MessageBox';
 import { DeferredActionQueue } from '../logic/DeferredActionQueue';
@@ -9,21 +11,78 @@ import { LocalisedText } from '../../core/stringtools/LocalisedText';
 import { ShaderManager } from '../../graphics/runetek7/materials/shaders/ShaderManager';
 import { DebugMonitor } from '../../core/debug/DebugMonitor';
 import { RenderResourceTracker } from '../../graphics/runetek7/RenderResourceTracker';
-export const GameActivityOverlay = {} as { init: typeof b; mainDraw: typeof h };
-let client;
-let d;
+
+let client: typeof Client;
 let gameCycle = 0;
-let g = false;
-const b = function (k) {
-    client = k;
-    d = client.rt7Core.member3611;
-    HardCodedSprites.init(client);
-    MessageBox.init(client.rt7Core, client.js5ResourceProvider, client.fontProvider);
-};
-GameActivityOverlay.init = b;
-const i = function (connection) {
-    DeferredActionQueue.member10104({
-        member10105: function () {
+let profiling = false;
+
+export class GameActivityOverlay {
+    static init(gameClient: typeof Client) {
+        client = gameClient;
+        HardCodedSprites.init(client);
+        MessageBox.init(client.rt7Core, client.js5ResourceProvider, client.fontProvider);
+    }
+
+    static mainDraw() {
+        HardCodedSprites.mainDraw();
+        client.rt7Core.mainDraw();
+        client.rt7Core.setViewport(0, 0, client.rt7Core.getCanvasWidth(), client.rt7Core.getCanvasHeight());
+        client.rt7Core.setClipping(0, 0, client.rt7Core.getCanvasWidth(), client.rt7Core.getCanvasHeight());
+        client.assetBuilder.service();
+        client.assetBuilder2.service();
+        client.mainLogicManager.member7278(gameCycle, client.gameStateManager.getGameCycle());
+        const activeWorld = client.sceneManager.getActiveWorld();
+        if (activeWorld !== null) {
+            EffectManager.member1267(activeWorld.getEffectState());
+        }
+        if (GraphicsAutoSetup.isProfiling()) {
+            profiling = true;
+            MessageBox.member3606(MessageBox.member3605, LocalisedText.member2314[client.clientParameters.LANG.value.id]);
+            GraphicsAutoSetup.mainDraw();
+        } else {
+            if (profiling) {
+                MessageBox.member3607(MessageBox.member3605);
+                client.getOptions().applyProfileResults(client.rt7Core, client.mainLogicManager.member5985());
+                sendProfileResults(client.connectionManager.getWorldConnection());
+                profiling = false;
+            }
+            client.interfaceManager.mainDraw(gameCycle);
+        }
+        if (client.mainLogicManager.member8959()) {
+            MessageBox.member3606(
+                MessageBox.member3602,
+                LocalisedText.member6797[client.clientParameters.LANG.value.id] + client.mainLogicManager.member8671() + '%'
+            );
+        } else {
+            MessageBox.member3607(MessageBox.member3602);
+        }
+        if (ShaderManager.isWarmingUp()) {
+            MessageBox.member3606(
+                MessageBox.member3603,
+                LocalisedText.member6796[client.clientParameters.LANG.value.id] + ShaderManager.getWarmupPercent() + '%'
+            );
+        } else {
+            MessageBox.member3607(MessageBox.member3603);
+        }
+        if (ShaderManager.showShaderProgress()) {
+            MessageBox.member3606(MessageBox.member3604, LocalisedText.member6795[client.clientParameters.LANG.value.id]);
+        } else {
+            MessageBox.member3607(MessageBox.member3604);
+        }
+        MessageBox.mainDraw();
+        updateDebugStats();
+        client.rt7Core.member3825();
+        gameCycle++;
+        if (client.debugTopBar.member10259()) {
+            client.debugTopBar.member10260(client.rt7Core.getDebugEvents());
+        }
+        client.rt7Core.clearDebugEvents();
+    }
+}
+
+function sendProfileResults(connection: ServerConnection) {
+    DeferredActionQueue.enqueue({
+        run() {
             const message = connection.createGameMessage(ClientProt.AUTO_SETUP_HTML5_RESULT);
             message.packet.p1_alt3(client.getOptions().autoSetup.getValue());
             message.packet.p1_alt1(Math.min(Math.floor(GraphicsAutoSetup.getProfileResult(GraphicsAutoSetup.FXAA)), 255));
@@ -36,64 +95,9 @@ const i = function (connection) {
             connection.sendClientMessage(message);
         }
     });
-};
-const h = function () {
-    HardCodedSprites.mainDraw();
-    client.rt7Core.mainDraw();
-    client.rt7Core.setViewport(0, 0, client.rt7Core.getCanvasWidth(), client.rt7Core.getCanvasHeight());
-    client.rt7Core.setClipping(0, 0, client.rt7Core.getCanvasWidth(), client.rt7Core.getCanvasHeight());
-    client.assetBuilder.service();
-    client.assetBuilder2.service();
-    client.mainLogicManager.member7278(gameCycle, client.gameStateManager.getGameCycle());
-    const activeWorld = client.sceneManager.getActiveWorld();
-    if (activeWorld !== null) {
-        EffectManager.member1267(activeWorld.member5985());
-    }
-    if (GraphicsAutoSetup.isProfiling()) {
-        g = true;
-        MessageBox.member3606(MessageBox.member3605, LocalisedText.member2314[client.clientParameters.LANG.value.id]);
-        GraphicsAutoSetup.mainDraw();
-    } else {
-        if (g) {
-            MessageBox.member3607(MessageBox.member3605);
-            client.getOptions().applyProfileResults(client.rt7Core, client.mainLogicManager.member5985());
-            i(client.connectionManager.getWorldConnection());
-            g = false;
-        }
-        client.interfaceManager.mainDraw(gameCycle);
-    }
-    if (client.mainLogicManager.member8959()) {
-        MessageBox.member3606(
-            MessageBox.member3602,
-            LocalisedText.member6797[client.clientParameters.LANG.value.id] + client.mainLogicManager.member8671() + '%'
-        );
-    } else {
-        MessageBox.member3607(MessageBox.member3602);
-    }
-    if (ShaderManager.isWarmingUp()) {
-        MessageBox.member3606(
-            MessageBox.member3603,
-            LocalisedText.member6796[client.clientParameters.LANG.value.id] + ShaderManager.getWarmupPercent() + '%'
-        );
-    } else {
-        MessageBox.member3607(MessageBox.member3603);
-    }
-    if (ShaderManager.showShaderProgress()) {
-        MessageBox.member3606(MessageBox.member3604, LocalisedText.member6795[client.clientParameters.LANG.value.id]);
-    } else {
-        MessageBox.member3607(MessageBox.member3604);
-    }
-    MessageBox.mainDraw();
-    j();
-    client.rt7Core.member3825();
-    gameCycle++;
-    if (client.debugTopBar.member10259()) {
-        client.debugTopBar.member10260(client.rt7Core.getDebugEvents());
-    }
-    client.rt7Core.clearDebugEvents();
-};
-GameActivityOverlay.mainDraw = h;
-var j = function () {
+}
+
+function updateDebugStats() {
     const elementById = DebugMonitor.document.getElementById('gameactivity');
     if (elementById !== null && gameCycle % 20 === 0) {
         const stats = RenderResourceTracker.getStats();
@@ -146,4 +150,4 @@ var j = function () {
             oncardDebug +
             vAttArrDebug;
     }
-};
+}

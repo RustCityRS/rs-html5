@@ -1,4 +1,12 @@
 // 858 bootstrap.tj (module 273)
+import type { Material } from '../materials/Material';
+import type { DrawableQueueManager } from '../renderer/DrawableQueueManager';
+import type { ModelParticleSource } from '../model/particles/ModelParticleSource';
+import type { TextureAtlasesInfo } from '../materials/textures/TextureAtlasesInfo';
+import type { PointLightList } from '../lighting/PointLightList';
+import type { GLProgram } from '../../../hal/render/shaders/GLProgram';
+import type { ViewTransforms } from '../../view/ViewTransforms';
+import type { RT7Core } from '../RT7Core';
 import { ParticleManager } from './ParticleManager';
 import { EffectList } from '../effects/EffectList';
 import { IndexedList } from '../../../datastructure/IndexedList';
@@ -16,7 +24,8 @@ import { MaterialManager } from '../materials/MaterialManager';
 import { TextureManager } from '../materials/textures/TextureManager';
 import { ShaderElement } from '../materials/shaders/ShaderElement';
 import { ParticleEmitter } from './ParticleEmitter';
-const m = new Array(100);
+
+const m = new Array<Material>(100);
 let v = 0;
 const e = 8192;
 const g = 256;
@@ -32,28 +41,31 @@ j += 4 * 1;
 j += 4 * 4;
 j += 2 * 1;
 j += 2 * 1;
-let r = -1;
-let t = null;
-let u = null;
-let x = null;
-let y = -1;
+let r: WebGLBuffer | -1 = -1;
+let t: ArrayBuffer | null = null;
+let u: Float32Array | null = null;
+let x: Uint8Array | null = null;
+let y: WebGLBuffer | -1 = -1;
 const s = new EffectList();
 const q = Math.sqrt(2);
+
 export class ParticleSystem {
-    declare rt7Core: any;
-    declare member3401: boolean;
-    declare textureAtlasesInfo: any;
-    declare member3402: IndexedList;
-    declare member3403: number;
-    constructor(z) {
-        this.rt7Core = z.rt7Core;
-        this.member3401 = false;
-        this.textureAtlasesInfo = undefined;
-        this.member3402 = new IndexedList();
-        this.member3403 = 0;
+    readonly rt7Core: typeof RT7Core;
+
+    member3401: boolean = false;
+    textureAtlasesInfo: TextureAtlasesInfo | undefined;
+
+    readonly member3402: IndexedList<ParticleEmitter>;
+
+    member3403: number = 0;
+
+    constructor(options: { rt7Core: typeof RT7Core }) {
+        this.rt7Core = options.rt7Core;
+        this.member3402 = new IndexedList<ParticleEmitter>();
         ParticleManager.member2057(this);
         this.member3404();
     }
+
     member3404() {
         if (t !== null) {
             return;
@@ -78,12 +90,15 @@ export class ParticleSystem {
         B = undefined;
         A = undefined;
     }
+
     member2039() {
         return this.member3402.getSize();
     }
+
     member2062() {
         return this.member3403;
     }
+
     destroy() {
         ParticleManager.member2058(this);
         if (this.textureAtlasesInfo !== undefined) {
@@ -93,17 +108,18 @@ export class ParticleSystem {
             z.destroy();
         }
     }
+
     mainLogic() {
         this.member3403 = 0;
-        for (var A = this.member3402.getFirst(); A !== undefined; A = this.member3402.getNext()) {
+        for (let A = this.member3402.getFirst(); A !== undefined; A = this.member3402.getNext()) {
             if (A.member3373) {
-                for (let z = 0; z < A.member2030().member688(); z++) {
+                for (let z = 0; z < A.member2030().getPrewarmSteps(); z++) {
                     A.mainLogic(true);
                 }
                 A.member3373 = false;
             }
         }
-        for (var A = this.member3402.getFirst(); A !== undefined; A = this.member3402.getNext()) {
+        for (let A = this.member3402.getFirst(); A !== undefined; A = this.member3402.getNext()) {
             const B = A.mainLogic(false);
             if (B) {
                 this.member3402.remove();
@@ -113,7 +129,8 @@ export class ParticleSystem {
             }
         }
     }
-    gatherDrawCommands(D, B, _arg2?: unknown) {
+
+    gatherDrawCommands(D: DrawableQueueManager, B: ViewTransforms, _flags?: number) {
         if (!this.member3408(B)) {
             return;
         }
@@ -138,7 +155,8 @@ export class ParticleSystem {
             }
         }
     }
-    member1628(F, D, E, z) {
+
+    member1628(F: DrawableQueueManager, D: number, E: ViewTransforms, z: GLProgram) {
         const B = DrawCommandPool.allocate(DrawCommandType.member2841, c);
         const effectState = EffectManager.getEffectState();
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
@@ -154,14 +172,16 @@ export class ParticleSystem {
         B.member3407 = z;
         F.append2(D, B);
     }
-    member3408(z) {
+
+    member3408(z: ViewTransforms) {
         if (this.member3401) {
             this.member3411();
             this.member3401 = false;
         }
         return true;
     }
-    member3412(z) {
+
+    member3412(z: Float32Array) {
         o = Number.MAX_VALUE;
         n = -Number.MAX_VALUE;
         this.member3413(z);
@@ -171,9 +191,9 @@ export class ParticleSystem {
         this.member3414();
         return true;
     }
+
     member3409() {
-        const C = this.rt7Core.gl;
-        const z = EffectManager.getEffectState();
+        EffectManager.getEffectState();
         s.reset();
         s.enable(EffectType.member117);
         if (this.textureAtlasesInfo !== undefined) {
@@ -189,8 +209,8 @@ export class ParticleSystem {
         }
         return shader;
     }
+
     member3410() {
-        const C = this.rt7Core.gl;
         const effectState = EffectManager.getEffectState();
         s.reset();
         if (this.textureAtlasesInfo !== undefined) {
@@ -209,7 +229,8 @@ export class ParticleSystem {
         }
         return shader;
     }
-    mainDraw(B) {
+
+    mainDraw(B: ViewTransforms) {
         if (!this.member3408(B)) {
             return;
         }
@@ -226,14 +247,17 @@ export class ParticleSystem {
         }
         this.member1618(B, C);
     }
-    member3415(z?: any) {
+
+    member3415() {
         this.rt7Core.setBlendState(true);
         this.rt7Core.disableDepthMask();
     }
-    member3416(z?: any) {
+
+    member3416() {
         this.rt7Core.enableDepthMask();
     }
-    member1618(R, L) {
+
+    member1618(R: ViewTransforms, L: GLProgram) {
         if (!this.member3412(R.viewMatrix)) {
             return;
         }
@@ -315,11 +339,15 @@ export class ParticleSystem {
         this.rt7Core.member3418();
         this.rt7Core.member3419(this.member3403 - G);
     }
+
     member3411() {
+        let z: number;
+        let B: Material | undefined;
+
         v = 0;
-        for (var A = this.member3402.getFirst(); A !== undefined; A = this.member3402.getNext()) {
-            var z = A.member2030().getMaterialID();
-            var B = undefined;
+        for (let A = this.member3402.getFirst(); A !== undefined; A = this.member3402.getNext()) {
+            z = A.member2030().getMaterialID();
+            B = undefined;
             if (z !== -1) {
                 B = MaterialManager.getMaterial(z);
             }
@@ -332,9 +360,9 @@ export class ParticleSystem {
             this.textureAtlasesInfo.destroy();
         }
         this.textureAtlasesInfo = TextureAtlasManager.createTextureAtlasesInfoFromMaterials(m);
-        for (var A = this.member3402.getFirst(); A !== undefined; A = this.member3402.getNext()) {
-            var z = A.member2030().getMaterialID();
-            var B = undefined;
+        for (let A = this.member3402.getFirst(); A !== undefined; A = this.member3402.getNext()) {
+            z = A.member2030().getMaterialID();
+            B = undefined;
             if (z !== -1) {
                 B = MaterialManager.getMaterial(z);
             }
@@ -353,7 +381,8 @@ export class ParticleSystem {
             }
         }
     }
-    member3413(C) {
+
+    member3413(C: Float32Array) {
         for (let z = this.member3402.getFirst(); z !== undefined; z = this.member3402.getNext()) {
             const particlesValue = z.getParticlesValue();
             for (let D = particlesValue.getFirst(); D !== undefined; D = particlesValue.getNext()) {
@@ -370,6 +399,7 @@ export class ParticleSystem {
             }
         }
     }
+
     member3414() {
         const E = Math.max(1, Math.ceil((n - o) / (e - 1)));
         for (let A = 0; A < h; A++) {
@@ -391,7 +421,8 @@ export class ParticleSystem {
         }
         h = Math.ceil((n - o) / E);
     }
-    member3417(C, z, B) {
+
+    member3417(C: GLProgram, z: number, B: ViewTransforms) {
         const gl = this.rt7Core.gl;
         const effectList = C.getEffectList();
         gl.bindBuffer(gl.ARRAY_BUFFER, r);
@@ -409,11 +440,12 @@ export class ParticleSystem {
         this.rt7Core.member3421(z);
         this.rt7Core.member3422();
     }
-    member2129(B, F, E, z, C) {
+
+    member2129(B: ModelParticleSource, F: ArrayLike<number>, E: ArrayLike<number>, z: ArrayLike<number>, C: boolean) {
         if (!ParticleManager.member2055()) {
             return;
         }
-        let emitter: ReturnType<typeof ParticleEmitter> | undefined;
+        let emitter: ParticleEmitter | undefined;
         for (let A = this.member3402.getFirst(); A !== undefined; A = this.member3402.getNext()) {
             if (A.member3385() === B) {
                 emitter = A;
@@ -421,7 +453,7 @@ export class ParticleSystem {
             }
         }
         if (emitter === undefined) {
-            emitter = ParticleEmitter({
+            emitter = ParticleEmitter.acquire({
                 member3384: B
             });
             this.member3402.member2038(emitter);
@@ -432,7 +464,9 @@ export class ParticleSystem {
         }
         emitter.member3400(F, E, z);
     }
-    member3423(z, A) {}
+
+    member3423() {}
+
     member3424() {
         for (let z = this.member3402.getFirst(); z !== undefined; z = this.member3402.getNext()) {
             z.destroy();
@@ -440,28 +474,25 @@ export class ParticleSystem {
         }
     }
 }
+
 class ParticleSystemDrawCommand extends DrawCommand {
-    declare member3405: any;
-    declare rt7Core: any;
-    declare pointLightEffect: any;
-    declare member3406: any;
-    declare member441: any;
-    declare member3407: any;
+    member3405: ParticleSystem | undefined;
+    rt7Core: typeof RT7Core | undefined;
+    pointLightEffect: { member990(lights: PointLightList | undefined): void } | undefined;
+    member3406: PointLightList | undefined;
+    member441: ViewTransforms | undefined;
+    member3407: GLProgram | undefined;
+
     constructor() {
         super();
-        this.member3405 = undefined;
-        this.rt7Core = undefined;
-        this.pointLightEffect = undefined;
-        this.member3406 = undefined;
-        this.member441 = undefined;
-        this.member3407 = undefined;
     }
+
     execute() {
         this.pointLightEffect.member990(this.member3406);
         this.member3405.member1618(this.member441, this.member3407);
         this.rt7Core.member587();
     }
 }
-var c = function () {
+function c() {
     return new ParticleSystemDrawCommand();
-};
+}

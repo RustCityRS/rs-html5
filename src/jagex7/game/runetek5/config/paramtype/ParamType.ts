@@ -1,71 +1,77 @@
 // 858 bootstrap.bik (module 655)
+import type { Packet } from '../../../../bytepacking/Packet';
 import { CP1252 } from '../../../../core/stringtools/CP1252';
+import type { ConfigTypeList } from '../ConfigTypeList';
 import { ScriptVarType } from '../vartype/ScriptVarType';
-const a = 's'.charCodeAt(0);
+
+const STRING_TYPE = 's'.charCodeAt(0);
+
 export class ParamType {
-    myID: number = -1;
-    declare myList: any;
-    declare defaultInt: number;
-    declare defaultStr: string;
-    declare autoDisable: boolean;
-    declare member9657: any;
-    declare type: any;
-    constructor(c) {
-        if (c.myID !== undefined && c.myList !== undefined) {
-            this.myID = c.myID;
-            this.myList = c.myList;
-        } else {
-            throw new Error('878 ');
-        }
-        this.defaultInt = 0;
-        this.defaultStr = '';
-        this.autoDisable = true;
+    readonly myID: number;
+    readonly myList: ConfigTypeList<ParamType>;
+
+    defaultInt = 0;
+    defaultStr = '';
+    autoDisable = true;
+    legacyType?: number;
+    type?: ScriptVarType | null;
+
+    constructor(id: number, list: ConfigTypeList<ParamType>) {
+        this.myID = id;
+        this.myList = list;
     }
-    member2776() {
+
+    getType(): ScriptVarType | null | undefined {
         return this.type;
     }
-    member9661() {
-        return this.member9657;
+
+    getLegacyType(): number | undefined {
+        return this.legacyType;
     }
-    getDefaultInt() {
+
+    getDefaultInt(): number {
         return this.defaultInt;
     }
-    getDefaultStr() {
+
+    getDefaultStr(): string {
         return this.defaultStr;
     }
-    shouldAutoDisable() {
+
+    shouldAutoDisable(): boolean {
         return this.autoDisable;
     }
-    decode(packet) {
-        while (true) {
-            const c = packet.g1();
-            if (c === undefined) {
+
+    decode(packet: Packet): void {
+        for (;;) {
+            const opcode = packet.g1();
+            if (opcode === undefined) {
                 throw new Error('879 ');
-                break;
             }
-            if (c === 0) {
-                break;
+            if (opcode === 0) {
+                return;
             }
-            this.decodeNext(packet, c);
+            this.decodeNext(packet, opcode);
         }
     }
-    decodeNext(packet, c) {
-        if (c === 1) {
-            this.member9657 = CP1252.decodeChar(packet.g1());
-        } else if (c === 2) {
+
+    decodeNext(packet: Packet, opcode: number): void {
+        if (opcode === 1) {
+            this.legacyType = CP1252.decodeChar(packet.g1());
+        } else if (opcode === 2) {
             this.defaultInt = packet.g4s();
-        } else if (c === 4) {
+        } else if (opcode === 4) {
             this.autoDisable = false;
-        } else if (c === 5) {
+        } else if (opcode === 5) {
             this.defaultStr = packet.gjstr();
-        } else if (c === 101) {
+        } else if (opcode === 101) {
             this.type = ScriptVarType.getByID(packet.gSmart1or2());
             if (this.type !== null) {
-                this.member9657 = this.type.legacyChar.charCodeAt(0);
+                this.legacyType = this.type.legacyChar.charCodeAt(0);
             }
         }
     }
-    isString() {
-        return this.member9657 === a;
+
+    isString(): boolean {
+        return this.legacyType === STRING_TYPE;
     }
 }

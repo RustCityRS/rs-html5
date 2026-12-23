@@ -1,15 +1,20 @@
 // 858 bootstrap.rf (module 707)
+import type { PathingEntity } from './entities/PathingEntity';
+import type { AnimationDependencies } from '../../game/runetek5/scene/entities/AnimationDependencies';
+import type { Client } from '../../../Client';
 import { IndexedList } from '../../datastructure/IndexedList';
 import { vec3 } from '../../glMatrix/vec3';
 import { GraphNode } from '../../graphics/runetek7/scenegraph/GraphNode';
-import { SpotAnimation } from './entities/SpotAnimation';
+import { SpotAnimation, type SpotAnimationRequest } from './entities/SpotAnimation';
 import { Js5ConfigGroup } from '../../game/runetek5/config/Js5ConfigGroup';
 import { AnimationConstants } from '../../graphics/runetek7/animation/AnimationConstants';
+
 export class SpotAnimationList {
-    static init(k) {
-        b = k;
+    static init(gameClient: typeof Client) {
+        client = gameClient;
     }
-    static changeMainState(n, m) {
+
+    static changeMainState(n: number, m: number) {
         let k = j.getFirst();
         while (k !== undefined) {
             k.destroy();
@@ -17,8 +22,9 @@ export class SpotAnimationList {
         }
         j.reset();
     }
+
     static mainDraw() {
-        const gameCycle = b.gameStateManager.getGameCycle();
+        const gameCycle = client.gameStateManager.getGameCycle();
         let k = j.getFirst();
         while (k !== undefined) {
             k.build(gameCycle);
@@ -29,24 +35,14 @@ export class SpotAnimationList {
             k = j.getNext();
         }
     }
-    static add(m) {
-        if (
-            m.entity === undefined ||
-            m.member6315 === undefined ||
-            m.member6322 === undefined ||
-            m.member6331 === undefined ||
-            m.member6323 === undefined ||
-            m.member6332 === undefined ||
-            m.member1788 === undefined ||
-            m.level === undefined ||
-            m.member4234 === undefined ||
-            (m.entity !== null && m.slotID === undefined)
-        ) {
+
+    static add(m: SpotAnimationRequest) {
+        if (m.entity !== null && m.slotID === undefined) {
             throw new Error('1354 ');
         }
         let k = null;
         const graphNode = new GraphNode();
-        const activeWorld = b.sceneManager.getActiveWorld();
+        const activeWorld = client.sceneManager.getActiveWorld();
         if (m.entity === null) {
             if (activeWorld !== null) {
                 k = activeWorld.getSceneRootNode();
@@ -55,11 +51,7 @@ export class SpotAnimationList {
             k = m.entity.getNode();
         }
         k.addChild(graphNode);
-        m.client = b;
-        m.parent = m.entity;
-        m.world = activeWorld;
-        m.node = graphNode;
-        const o = SpotAnimation(m);
+        const o = new SpotAnimation({ ...m, client, parent: m.entity, world: activeWorld, node: graphNode });
         graphNode.setEntity(o);
         if (m.entity === null) {
             j.member2038(o);
@@ -67,35 +59,25 @@ export class SpotAnimationList {
             m.entity.member7705(o, m.slotID);
         }
     }
-    static member6337(m) {
-        if (
-            m.entity === undefined ||
-            m.member6315 === undefined ||
-            m.member6322 === undefined ||
-            m.member6331 === undefined ||
-            m.member6323 === undefined ||
-            m.member6332 === undefined ||
-            m.member1788 === undefined ||
-            m.level === undefined ||
-            m.member4234 === undefined ||
-            m.slotID === undefined
-        ) {
+
+    static member6337(m: SpotAnimationRequest) {
+        if (m.slotID === undefined) {
             throw new Error('1355 ');
         }
         let k = true;
         const n = m.entity.member7704(m.slotID);
         if (n !== undefined && m.member6315 !== -1) {
             if (n.member8345() === m.member6315) {
-                const configType = b.configProvider.getConfigType(Js5ConfigGroup.SPOTTYPE.groupId, m.member6315);
+                const configType = client.configProvider.getConfigType(Js5ConfigGroup.SPOTTYPE.groupId, m.member6315);
                 if (configType !== null && configType.member8347()) {
                     if (n.member2903() === AnimationConstants.member371 || n.member2903() === AnimationConstants.member373) {
                         k = false;
                     }
                 }
             } else {
-                const s = b.configProvider.getConfigType(Js5ConfigGroup.SPOTTYPE.groupId, m.member6315);
+                const s = client.configProvider.getConfigType(Js5ConfigGroup.SPOTTYPE.groupId, m.member6315);
                 if (s !== null) {
-                    const r = b.configProvider.getConfigType(Js5ConfigGroup.SEQTYPE.groupId, s.getSeq());
+                    const r = client.configProvider.getConfigType(Js5ConfigGroup.SEQTYPE.groupId, s.getSeq());
                     const o = n.member8350();
                     if (r !== null && o !== null) {
                         if (o.getPriority() > r.getPriority()) {
@@ -111,12 +93,23 @@ export class SpotAnimationList {
                 m.entity.member7705(undefined, m.slotID);
             }
             if (m.member6315 !== -1) {
-                i(m);
+                SpotAnimationList.add(m);
             }
         }
     }
-    static member7920(u, t, o, q, s, k, m, r, n) {
-        d({
+
+    static member7920(
+        u: number,
+        t: number,
+        o: number,
+        q: number,
+        s: number,
+        k: boolean,
+        m: PathingEntity,
+        r: number,
+        n?: AnimationDependencies
+    ) {
+        SpotAnimationList.member6337({
             member6315: u,
             member4234: o,
             member6322: 0,
@@ -130,7 +123,8 @@ export class SpotAnimationList {
             member4259: n
         });
     }
-    static member9935(n, k) {
+
+    static member9935(n: number, k: number) {
         let m = j.getFirst();
         while (m !== undefined) {
             if (m.member8346()) {
@@ -143,19 +137,15 @@ export class SpotAnimationList {
         }
         return null;
     }
-    static member6330(n, k) {
-        const m = a(n, k);
+
+    static member6330(n: number, k: number) {
+        const m = SpotAnimationList.member9935(n, k);
         if (m !== null) {
             m.destroy();
             j.remove();
         }
     }
 }
-var b;
-var j = new IndexedList();
-var g = vec3.create();
-const c = SpotAnimationList.init;
-const h = SpotAnimationList.changeMainState;
-var i = SpotAnimationList.add;
-var d = SpotAnimationList.member6337;
-var a = SpotAnimationList.member9935;
+let client: typeof Client;
+const j = new IndexedList<SpotAnimation>();
+const g = vec3.create();

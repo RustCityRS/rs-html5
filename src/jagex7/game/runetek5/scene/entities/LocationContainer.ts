@@ -1,8 +1,21 @@
 // 858 bootstrap.bft (module 383)
+import type { RT7Core } from '../../../../graphics/runetek7/RT7Core';
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
+import type { ConfigProvider } from '../../../../client/config/ConfigProvider';
+import type { AssetBuilder } from '../../assetbuilder/AssetBuilder';
+import type { MapSquare } from './MapSquare';
+import type { World } from '../World';
+import type { LinkMap } from '../LinkMap';
+import type { AssetBuilder2 } from '../../assetbuilder/AssetBuilder2';
+import type { ChangeLocationRequest } from '../ChangeLocationRequest';
+import type { Packet } from '../../../../bytepacking/Packet';
+import type { LoadedLocation } from '../loaders/LocationLoader';
+import type { LocModel, ContourHeights } from '../../config/loctype/LocType';
+import type { CombinedLocation } from './CombinedLocation';
+import type { WaterPatch } from '../../../../graphics/runetek7/water/WaterPatch';
 import { LODLevel } from '../../lod/LODLevel';
 import { LocationAssetPriority } from '../../assetbuilder/LocationAssetPriority';
 import { CoordFine } from '../../../shared/movement/CoordFine';
-import { PointLightConstants } from '../../../../graphics/runetek7/lighting/PointLightConstants';
 import { quat4 } from '../../../../glMatrix/quat4';
 import { Entity } from '../Entity';
 import { EntityType } from '../EntityType';
@@ -11,187 +24,200 @@ import { MapConstants } from '../../../../constants/MapConstants';
 import { LinkMapConstants } from '../LinkMapConstants';
 import { GraphNode } from '../../../../graphics/runetek7/scenegraph/GraphNode';
 import { Location } from './Location';
+import { LocationSound } from '../../audio/LocationSound';
 import { LocIndoorsOverride } from '../../config/loctype/LocIndoorsOverride';
 import { LocShape } from '../../config/loctype/LocShape';
 import { BuildMode } from '../BuildMode';
-import { BuildCombinedLocationMain } from '../../assetbuilder/jobs/buildcombinedlocation/BuildCombinedLocationMain';
+import { type BuiltLocations, BuildCombinedLocationMain } from '../../assetbuilder/jobs/buildcombinedlocation/BuildCombinedLocationMain';
 import { AssetJobResult } from '../../assetbuilder/AssetJobResult';
 import { HillChange } from '../../../../graphics/runetek7/model/HillChange';
-const LOD_LEVELS = [];
-for (let e in LODLevel) {
-    const lod = LODLevel[e];
+
+const LOD_LEVELS: number[] = [];
+for (const lod of Object.values(LODLevel)) {
     if (typeof lod === 'number' && lod !== LODLevel.NONE) {
         LOD_LEVELS.push(lod);
     }
 }
-LOD_LEVELS.sort(function (a, b) {
+LOD_LEVELS.sort((a: number, b: number) => {
     return b - a;
 });
-const getPriorityForLOD = function (lod) {
-    switch (lod) {
-        case LODLevel.WORLDMAP_MIN:
-        case LODLevel.MIN:
-            return LocationAssetPriority.LOCATION_MIN;
-        case LODLevel.LOW:
-            return LocationAssetPriority.LOCATION_LOW;
-        case LODLevel.WORLDMAP_MEDIUM:
-        case LODLevel.MEDIUM:
-            return LocationAssetPriority.LOCATION_MEDIUM;
-        case LODLevel.WORLDMAP_HIGH:
-        case LODLevel.HIGH:
-        case LODLevel.MAX:
-            return LocationAssetPriority.LOCATION_HIGH;
-        default:
-            throw new Error('1155 ' + lod);
+function getPriorityForLOD(lod: number) {
+    if (lod === LODLevel.WORLDMAP_MIN || lod === LODLevel.MIN) {
+        return LocationAssetPriority.LOCATION_MIN;
+    } else if (lod === LODLevel.LOW) {
+        return LocationAssetPriority.LOCATION_LOW;
+    } else if (lod === LODLevel.WORLDMAP_MEDIUM || lod === LODLevel.MEDIUM) {
+        return LocationAssetPriority.LOCATION_MEDIUM;
+    } else if (lod === LODLevel.WORLDMAP_HIGH || lod === LODLevel.HIGH || lod === LODLevel.MAX) {
+        return LocationAssetPriority.LOCATION_HIGH;
+    } else {
+        throw new Error('1155 ' + lod);
     }
-};
-const n = 0;
-const t = 1;
-const b = 2;
-const h = 3;
-let i = 0;
-const s = 1;
-const m = 3;
-const d = new CoordFine();
-const g = new Array(PointLightConstants.MAX_MODEL_POINTLIGHTS);
-const k = new Float32Array(3);
-const c = quat4.create();
+}
+const CACHE_UNCHECKED = 0;
+const CACHE_LOADING = 1;
+const CACHE_MISS = 2;
+const CACHE_HIT = 3;
+let pendingCacheReads = 0;
+
+const MAX_CACHE_READS = 3;
+
+const patchPosition = new Float32Array(3);
+const inverseRotation = quat4.create();
+interface LocationLevel {
+    instances: LocationContainerInstance[];
+    buildJob: BuildCombinedLocationMain | undefined;
+    cacheState: number;
+    cachePacket: Packet | null | undefined;
+    combinedLocations: CombinedLocation[] | null;
+}
+
 export class LocationContainer extends Entity {
-    declare squareX: any;
-    declare squareZ: any;
-    declare tileX$1: any;
-    declare tileZ$1: any;
-    declare member4440: any;
-    declare member4441: any;
-    declare member2547: any;
-    declare member4442: any[];
-    declare member1566: any;
-    declare member4443: any[];
-    declare member4444: any[];
-    declare member4445: any[];
-    declare member4446: any[];
-    declare member4447: any[];
-    declare member4448: any;
-    declare member4452: any;
-    constructor(node, parent, world, squareX, squareZ, tileX, tileZ, x, u, C, B) {
+    readonly squareX: number | undefined;
+    readonly squareZ: number | undefined;
+    readonly minTileX: number | undefined;
+    readonly minTileZ: number | undefined;
+    readonly maxTileX: number | undefined;
+    readonly maxTileZ: number | undefined;
+
+    locations: LoadedLocation[] | undefined;
+
+    readonly multiLocs: LoadedLocation[];
+    readonly waterPatches: WaterPatch[] | null;
+    readonly member4443: Location[];
+    readonly multiLocEntities: Location[];
+    readonly changedLocations: Location[];
+    readonly member4446: Location[];
+    readonly singleLocations: Location[];
+    readonly levels: Record<number, LocationLevel> = {};
+
+    private readonly locationSounds: LocationSound[] = [];
+
+    loadedLod: number;
+
+    constructor(
+        node: GraphNode,
+        parent: MapSquare,
+        world: World,
+        squareX: number,
+        squareZ: number,
+        minTileX: number,
+        minTileZ: number,
+        maxTileX: number,
+        maxTileZ: number,
+        locations: LoadedLocation[],
+        waterPatches: WaterPatch[]
+    ) {
         super();
-        this.squareX = undefined;
-        this.squareZ = undefined;
-        this.tileX$1 = undefined;
-        this.tileZ$1 = undefined;
-        this.member4440 = undefined;
-        this.member4441 = undefined;
-        this.member2547 = undefined;
-        this.member4442 = new Array(0);
-        this.member1566 = null;
+        this.multiLocs = new Array(0);
         this.member4443 = new Array(0);
-        this.member4444 = new Array(0);
-        this.member4445 = new Array(0);
+        this.multiLocEntities = new Array(0);
+        this.changedLocations = new Array(0);
         this.member4446 = new Array(0);
-        this.member4447 = new Array(0);
-        this.member4448 = {};
-        for (let y = 0; y < LOD_LEVELS.length; y++) {
-            this.member4448[LOD_LEVELS[y]] = {
-                member2547: new Array(0),
-                member4449: undefined,
-                member4450: n,
-                member4451: null,
-                member4415: null
+        this.singleLocations = new Array(0);
+        for (let index = 0; index < LOD_LEVELS.length; index++) {
+            this.levels[LOD_LEVELS[index]] = {
+                instances: new Array(0),
+                buildJob: undefined,
+                cacheState: CACHE_UNCHECKED,
+                cachePacket: null,
+                combinedLocations: null
             };
         }
-        this.member4452 = LODLevel.NONE;
-        if (
-            node !== undefined &&
-            parent !== undefined &&
-            world !== undefined &&
-            squareX !== undefined &&
-            squareZ !== undefined &&
-            tileX !== undefined &&
-            tileZ !== undefined &&
-            x !== undefined &&
-            u !== undefined &&
-            C !== undefined &&
-            B !== undefined
-        ) {
-            this.initEntity(node, parent, world, EntityType.LOCATIONCONTAINER, -1);
-            this.squareX = squareX;
-            this.squareZ = squareZ;
-            this.tileX$1 = tileX;
-            this.tileZ$1 = tileZ;
-            this.member4440 = x;
-            this.member4441 = u;
-            this.member2547 = C;
-            this.member1566 = B;
-            this.setAABB(
-                AABB(
-                    new Float32Array([0, 0, 0]),
-                    new Float32Array([
-                        (this.member4440 - this.tileX$1 + 1) * MapConstants.FINE_PER_TILE,
-                        MapConstants.FINE_PER_SQUARE,
-                        (this.member4441 - this.tileZ$1 + 1) * MapConstants.FINE_PER_TILE
-                    ])
-                )
-            );
-            this.member4453();
-        } else {
-            throw new Error('1156 ');
-        }
+        this.loadedLod = LODLevel.NONE;
+        this.initEntity(node, parent, world, EntityType.LOCATIONCONTAINER, -1);
+        this.squareX = squareX;
+        this.squareZ = squareZ;
+        this.minTileX = minTileX;
+        this.minTileZ = minTileZ;
+        this.maxTileX = maxTileX;
+        this.maxTileZ = maxTileZ;
+        this.locations = locations;
+        this.waterPatches = waterPatches;
+        this.setAABB(
+            AABB.acquire(
+                new Float32Array([0, 0, 0]),
+                new Float32Array([
+                    (this.maxTileX - this.minTileX + 1) * MapConstants.FINE_PER_TILE,
+                    MapConstants.FINE_PER_SQUARE,
+                    (this.maxTileZ - this.minTileZ + 1) * MapConstants.FINE_PER_TILE
+                ])
+            )
+        );
+        this.member4453();
     }
-    member4410() {
-        return this.tileX$1;
+
+    getMinTileX() {
+        return this.minTileX;
     }
-    member4411() {
-        return this.tileZ$1;
+
+    getMinTileZ() {
+        return this.minTileZ;
     }
+
     member4454() {
-        return (this.member4440 - this.tileX$1) * MapConstants.FINE_PER_TILE;
+        return (this.maxTileX - this.minTileX) * MapConstants.FINE_PER_TILE;
     }
+
     member4455() {
-        return this.member4452 === LODLevel.MAX;
+        return this.loadedLod === LODLevel.MAX;
     }
+
     member4453() {
-        const y = this.getWorld().member4082();
-        for (let v = 0; v < this.member2547.length; v++) {
-            const location = this.member2547[v];
-            if (!this.member4456(location)) {
+        const linkMap = this.getWorld().getLinkMap();
+        for (let v = 0; v < this.locations.length; v++) {
+            const location = this.locations[v];
+            if (!this.containsLocation(location)) {
                 continue;
             }
-            if (location.config.member4370()) {
-                this.member4442.push(location);
+            if (location.config.hasMultiLoc()) {
+                this.multiLocs.push(location);
                 continue;
             }
-            const z = this.member4457(location, y);
-            location.member2517 = z;
+            // Hidden ambience markers and low-detail locations can have no mesh.
+            // Own their sounds here so model batching and cache hits cannot drop them.
+            if (LocationSound.hasSound(location.config)) {
+                const tileX = this.squareX * MapConstants.TILES_PER_SQUARE + location.x;
+                const tileZ = this.squareZ * MapConstants.TILES_PER_SQUARE + location.z;
+                const x = (tileX + location.config.getLocWidth(location.angle) / 2) * MapConstants.FINE_PER_TILE;
+                const z = (tileZ + location.config.getLocLength(location.angle) / 2) * MapConstants.FINE_PER_TILE;
+                const position = new Float32Array([x, 0, z]);
+                this.locationSounds.push(new LocationSound(location.config, position, location.level));
+            }
+            const lod = this.getLocationLOD(location, linkMap);
+            location.locationLod = lod;
             const locationContainerInstance = new LocationContainerInstance(
                 location,
-                location.config.member4373(
-                    y,
+                location.config.getRoofRemovalLevel(
+                    linkMap,
                     location.level,
                     this.squareX * MapConstants.TILES_PER_SQUARE + location.x,
                     this.squareZ * MapConstants.TILES_PER_SQUARE + location.z,
                     location.angle
                 )
             );
-            this.member4448[z].member2547.push(locationContainerInstance);
+            this.levels[lod].instances.push(locationContainerInstance);
         }
-        this.member2547 = undefined;
+        this.locations = undefined;
     }
-    member4456(u) {
-        if (u === undefined) {
+
+    containsLocation(location: LoadedLocation) {
+        if (location === undefined) {
             return false;
         }
-        if (u.x < this.tileX$1 || u.x > this.member4440) {
+        if (location.x < this.minTileX || location.x > this.maxTileX) {
             return false;
         }
-        if (u.z < this.tileZ$1 || u.z > this.member4441) {
+        if (location.z < this.minTileZ || location.z > this.maxTileZ) {
             return false;
         }
-        if (u.config === null) {
-            throw new Error('1157 ' + u.type + '1157 ' + this.squareX + '1157 ' + this.squareZ);
+        if (location.config === null) {
+            throw new Error('1157 ' + location.type + '1157 ' + this.squareX + '1157 ' + this.squareZ);
         }
         return true;
     }
-    member4457(location, G) {
+
+    getLocationLOD(location: LoadedLocation, linkMap: LinkMap) {
         const locWidth = location.config.getLocWidth(location.angle);
         const locLength = location.config.getLocLength(location.angle);
         let z = true;
@@ -213,7 +239,7 @@ export class LocationContainer extends Entity {
         }
         member4458: for (let A = H; A < E; A++) {
             for (let u = F; u < C; u++) {
-                const tileLink = G.getTileLink(
+                const tileLink = linkMap.getTileLink(
                     location.level,
                     this.squareX * MapConstants.TILES_PER_SQUARE + A,
                     this.squareZ * MapConstants.TILES_PER_SQUARE + u
@@ -226,19 +252,30 @@ export class LocationContainer extends Entity {
         }
         return this.getLODForDistance(location, z);
     }
-    build(v, u, K, H, C, y, I, A) {
-        const E = this.member4058();
+
+    build(
+        v: number,
+        u: typeof RT7Core,
+        K: typeof Js5ResourceProvider,
+        H: typeof ConfigProvider,
+        C: typeof AssetBuilder,
+        y: AssetBuilder2,
+        I: number,
+        A: boolean
+    ) {
+        let J: GraphNode | null;
+
         const lod = this.getLOD();
         for (let i = 0; i < LOD_LEVELS.length; i++) {
-            const priority = LOD_LEVELS[i];
-            if (lod <= priority) {
-                if (!this.member4463(u, C, y, this.member4448[priority], getPriorityForLOD(priority), priority)) {
+            const levelLod = LOD_LEVELS[i];
+            if (lod <= levelLod) {
+                if (!this.buildLevel(u, C, y, this.levels[levelLod], getPriorityForLOD(levelLod), levelLod)) {
                     return;
                 }
             } else if (!A) {
-                this.member4464(this.member4448[priority], priority);
-                if (this.member4452 < priority) {
-                    this.member4452 = priority;
+                this.member4464(this.levels[levelLod], levelLod);
+                if (this.loadedLod < levelLod) {
+                    this.loadedLod = levelLod;
                 }
             }
         }
@@ -247,7 +284,7 @@ export class LocationContainer extends Entity {
             if (!this.member4465(u, K, H, C, y, I)) {
                 x = false;
             }
-            if (!this.member4466(this.member4445, u, K, H, C, y, I)) {
+            if (!this.member4466(this.changedLocations, u, K, H, C, y, I)) {
                 x = false;
             }
             if (!this.member4466(this.member4446, u, K, H, C, y, I)) {
@@ -258,25 +295,25 @@ export class LocationContainer extends Entity {
             x = false;
         }
         if (x) {
-            this.member4059(lod);
-            this.member4452 = lod;
-            for (var z = 0; z < LOD_LEVELS.length; z++) {
+            this.setBuiltLOD(lod);
+            this.loadedLod = lod;
+            for (let z = 0; z < LOD_LEVELS.length; z++) {
                 const B = LOD_LEVELS[z];
-                this.member4468(v, this.member4448[B], B, lod);
+                this.member4468(v, this.levels[B], B, lod);
             }
             const node = this.getNode();
             const scene = this.getWorld();
             if (lod === LODLevel.MAX) {
-                for (var z = 0; z < this.member4447.length; z++) {
-                    var J = this.member4447[z].getNode();
+                for (let z = 0; z < this.singleLocations.length; z++) {
+                    J = this.singleLocations[z].getNode();
                     if (!J.hasParent()) {
                         node.addChild(J);
                         J.visibilityTest2(v, scene.getFrustum(), 0);
                     }
                 }
             } else {
-                for (var z = 0; z < this.member4447.length; z++) {
-                    var J = this.member4447[z].getNode();
+                for (let z = 0; z < this.singleLocations.length; z++) {
+                    J = this.singleLocations[z].getNode();
                     if (J.hasParent()) {
                         J.removeFromParent();
                     }
@@ -285,21 +322,37 @@ export class LocationContainer extends Entity {
             this.getNode().unionAABBWithChildren(true);
         }
     }
-    member4465(v, D, B, A, y, C) {
+
+    member4465(
+        v: typeof RT7Core,
+        D: typeof Js5ResourceProvider,
+        B: typeof ConfigProvider,
+        A: typeof AssetBuilder,
+        y: AssetBuilder2,
+        C: number
+    ) {
         let x = true;
-        for (let z = 0; z < this.member4447.length; z++) {
-            const u = this.member4447[z];
+        for (let z = 0; z < this.singleLocations.length; z++) {
+            const u = this.singleLocations[z];
             u.build(v, D, B, A, y, C);
-            if (u.member4058() !== LODLevel.MAX) {
+            if (u.getBuiltLOD() !== LODLevel.MAX) {
                 x = false;
             }
         }
         return x;
     }
-    member4467(u, E, C, A, y, D) {
-        if (this.member4444.length === 0 && this.member4442.length > 0) {
-            for (let z = 0; z < this.member4442.length; z++) {
-                const B = this.member4442[z];
+
+    member4467(
+        u: typeof RT7Core,
+        E: typeof Js5ResourceProvider,
+        C: typeof ConfigProvider,
+        A: typeof AssetBuilder,
+        y: AssetBuilder2,
+        D: number
+    ) {
+        if (this.multiLocEntities.length === 0 && this.multiLocs.length > 0) {
+            for (let z = 0; z < this.multiLocs.length; z++) {
+                const B = this.multiLocs[z];
                 const graphNode = new GraphNode();
                 const v = new Location(
                     graphNode,
@@ -309,48 +362,58 @@ export class LocationContainer extends Entity {
                     B.type,
                     B.shape,
                     B.angle,
-                    B.member2515,
-                    !B.member2509,
+                    B.mirror,
+                    !B.surface,
                     this.squareX * MapConstants.TILES_PER_SQUARE + B.x,
                     this.squareZ * MapConstants.TILES_PER_SQUARE + B.z,
-                    B.x - this.tileX$1,
-                    B.z - this.tileZ$1,
-                    B.member2511,
+                    B.x - this.minTileX,
+                    B.z - this.minTileZ,
+                    B.roofRemovalLevel,
                     undefined,
-                    B.member2519,
-                    B.member2520
+                    B.wallWidth,
+                    B.offsetDiagonal
                 );
                 graphNode.setEntity(v);
-                this.member4444.push(v);
+                this.multiLocEntities.push(v);
                 this.getNode().addChild(graphNode);
-                v.member4061(LODLevel.MAX);
+                v.setLOD(LODLevel.MAX);
             }
         }
-        return this.member4466(this.member4444, u, E, C, A, y, D);
+        return this.member4466(this.multiLocEntities, u, E, C, A, y, D);
     }
-    member4466(E, u, D, B, z, x, C) {
+
+    member4466(
+        E: Location[],
+        u: typeof RT7Core,
+        D: typeof Js5ResourceProvider,
+        B: typeof ConfigProvider,
+        z: typeof AssetBuilder,
+        x: AssetBuilder2,
+        C: number
+    ) {
         let v = true;
         for (let y = 0; y < E.length; y++) {
             const A = E[y];
             A.build(u, D, B, z, x, C);
-            if (A.member4058() !== LODLevel.MAX) {
+            if (A.getBuiltLOD() !== LODLevel.MAX) {
                 v = false;
             }
         }
         return v;
     }
-    getLODForDistance(location, z) {
-        let lod;
+
+    getLODForDistance(location: LoadedLocation, z: boolean) {
+        let lod: number;
         const minimumLODLevelOverride = location.config.getMinimumLODLevelOverride();
         const indoorsOverride = location.config.getIndoorsOverride();
         const shape = location.shape;
         if (minimumLODLevelOverride !== -1) {
             lod = minimumLODLevelOverride;
-        } else if (indoorsOverride === LocIndoorsOverride.member4436) {
+        } else if (indoorsOverride === LocIndoorsOverride.INDOORS) {
             lod = LODLevel.MAX;
         } else if (LocShape.isWall(shape)) {
             lod = LODLevel.LOW;
-        } else if (z && indoorsOverride !== LocIndoorsOverride.member4437) {
+        } else if (z && indoorsOverride !== LocIndoorsOverride.OUTDOORS) {
             lod = LODLevel.MAX;
         } else if (LocShape.isWallDecor(shape)) {
             lod = LODLevel.MAX;
@@ -376,212 +439,291 @@ export class LocationContainer extends Entity {
         }
         return lod;
     }
-    member4468(x, y, v, z) {
-        if (y.member4415 !== null) {
-            for (var u = 0; u < y.member4415.length; u++) {
-                y.member4415[u].member4059(z);
+
+    member4468(x: number, y: LocationLevel, v: number, z: number) {
+        if (y.combinedLocations !== null) {
+            for (let u = 0; u < y.combinedLocations.length; u++) {
+                y.combinedLocations[u].setBuiltLOD(z);
             }
             if (z === LODLevel.MAX) {
-                for (var u = 0; u < y.member4415.length; u++) {
-                    y.member4415[u].member4191();
+                for (let u = 0; u < y.combinedLocations.length; u++) {
+                    y.combinedLocations[u].member4191();
                 }
             } else {
-                for (var u = 0; u < y.member4415.length; u++) {
-                    y.member4415[u].member4192();
+                for (let u = 0; u < y.combinedLocations.length; u++) {
+                    y.combinedLocations[u].member4192();
                 }
             }
         }
     }
-    member4463(N, T, Q, P, J, priority) {
-        if (P.member2547.length === 0) {
+
+    buildLevel(
+        rt7Core: typeof RT7Core,
+        assetBuilder: typeof AssetBuilder,
+        modelBuilder: AssetBuilder2,
+        levelData: LocationLevel,
+        priority: number,
+        lod: number
+    ) {
+        let sceneManager;
+        let builtLocations: BuiltLocations | undefined;
+        let instance: LocationContainerInstance;
+
+        if (levelData.instances.length === 0) {
             return true;
         }
         const world = this.getWorld();
-        if (P.member4415 === null) {
-            if (this.getWorld().member4472() === BuildMode.NORMAL) {
-                var O = world.member4473();
-                const x = 'lc_' + priority + '_' + this.squareX + '_' + this.squareZ + '_' + this.tileX$1 + '_' + this.tileZ$1;
-                if (P.member4450 === n && i < m) {
-                    i++;
-                    O.member4474(
-                        x,
-                        function (V, W) {
-                            P.member4451 = W;
-                            P.member4450 = h;
-                            i--;
+        if (levelData.combinedLocations === null) {
+            if (this.getWorld().getRebuildType() === BuildMode.NORMAL) {
+                sceneManager = world.getSceneManager();
+                const cacheKey = 'lc_' + lod + '_' + this.squareX + '_' + this.squareZ + '_' + this.minTileX + '_' + this.minTileZ;
+                if (levelData.cacheState === CACHE_UNCHECKED && pendingCacheReads < MAX_CACHE_READS) {
+                    pendingCacheReads++;
+                    sceneManager.member4474(
+                        cacheKey,
+                        (V, W) => {
+                            levelData.cachePacket = W;
+                            levelData.cacheState = CACHE_HIT;
+                            pendingCacheReads--;
                         },
-                        function (V) {
-                            P.member4451 = undefined;
-                            P.member4450 = b;
-                            i--;
+                        (V) => {
+                            levelData.cachePacket = undefined;
+                            levelData.cacheState = CACHE_MISS;
+                            pendingCacheReads--;
                         }
                     );
-                    P.member4450 = t;
+                    levelData.cacheState = CACHE_LOADING;
                 }
-                if (P.member4451 === null) {
+                if (levelData.cachePacket === null) {
                     return false;
                 }
-                if (P.member4450 === h) {
+                if (levelData.cacheState === CACHE_HIT) {
                     try {
-                        P.member4449 = new BuildCombinedLocationMain(J, priority, N, this, P.member2547, this.squareX, this.squareZ, false);
-                        var M = P.member4449.member4215(P.member4451);
-                        P.member4449.member4219(AssetJobResult.member4202, M);
+                        levelData.buildJob = new BuildCombinedLocationMain(
+                            priority,
+                            lod,
+                            rt7Core,
+                            this,
+                            levelData.instances,
+                            this.squareX,
+                            this.squareZ,
+                            false
+                        );
+                        builtLocations = levelData.buildJob.member4215(levelData.cachePacket);
+                        levelData.buildJob.member4219(AssetJobResult.member4202, builtLocations);
                     } catch (area) {
-                        P.member4449 = undefined;
-                        P.member4451 = undefined;
-                        P.member4450 = b;
-                        O.member4475(x);
+                        levelData.buildJob = undefined;
+                        levelData.cachePacket = undefined;
+                        levelData.cacheState = CACHE_MISS;
+                        sceneManager.member4475(cacheKey);
                     }
                 }
             }
-            if (P.member4449 === undefined) {
-                const G = J;
+            if (levelData.buildJob === undefined) {
+                const modelPriority = priority;
                 const heightMap = world.getHeightMap();
-                const y = world.member4082();
-                let D = true;
-                let K = true;
-                member4476: for (var U = 0; U < P.member2547.length; U++) {
-                    var u = P.member2547[U];
-                    const L = u.member4408;
-                    if (u.member4409 === null) {
-                        const H = L.config.member4376(Q, G, L.shape, L.angle, L.member2515, undefined, false);
-                        if (H !== null) {
-                            u.member4409 = H;
-                            if (H !== undefined) {
-                                H.member2375.incRefCount();
-                                u.member4461 = H.member2375.getAABB().getMaxPoint()[1];
+                const linkMap = world.getLinkMap();
+                let modelsReady = true;
+                let heightsReady = true;
+                member4476: for (let index = 0; index < levelData.instances.length; index++) {
+                    instance = levelData.instances[index];
+                    const location = instance.location;
+                    if (instance.locModel === null) {
+                        const model = location.config.getModel(
+                            modelBuilder,
+                            modelPriority,
+                            location.shape,
+                            location.angle,
+                            location.mirror,
+                            undefined,
+                            false
+                        );
+                        if (model !== null) {
+                            instance.locModel = model;
+                            if (model !== undefined) {
+                                model.member2375.incRefCount();
+                                instance.modelHeight = model.member2375.getAABB().getMaxPoint()[1];
                             }
                         } else {
-                            D = false;
+                            modelsReady = false;
                         }
                     }
-                    if (!Q.member4477(G)) {
+                    if (!modelBuilder.canAddJob(modelPriority)) {
                         continue;
                     }
-                    const F = this.squareX * MapConstants.TILES_PER_SQUARE + L.x;
-                    const C = this.squareZ * MapConstants.TILES_PER_SQUARE + L.z;
-                    let level = L.level;
-                    if (y.isLinkBelow(F, C)) {
+                    const tileX = this.squareX * MapConstants.TILES_PER_SQUARE + location.x;
+                    const tileZ = this.squareZ * MapConstants.TILES_PER_SQUARE + location.z;
+                    let level = location.level;
+                    if (linkMap.isLinkBelow(tileX, tileZ)) {
                         level++;
                     }
-                    if (u.height === undefined) {
-                        const height = L.config.member4372(L.config, heightMap, level, F, C, L.angle, L.member2509);
+                    if (instance.height === undefined) {
+                        const height = location.config.getCentreHeight(
+                            location.config,
+                            heightMap,
+                            level,
+                            tileX,
+                            tileZ,
+                            location.angle,
+                            location.surface
+                        );
                         if (height !== -1) {
-                            u.height = height;
+                            instance.height = height;
                         } else {
-                            K = false;
+                            heightsReady = false;
                         }
                     }
-                    const hillChangeMode = L.config.getHillChangeMode();
-                    if (u.member2518 === undefined) {
+                    const hillChangeMode = location.config.getHillChangeMode();
+                    if (instance.flatFootprint === undefined) {
                         if (
                             hillChangeMode === HillChange.FLOOR_SKEW ||
                             hillChangeMode === HillChange.TREE_SKEW ||
                             hillChangeMode === HillChange.ROTATE$1
                         ) {
-                            u.member2518 = L.config.member4377(L.config, u.height, heightMap, level, F, C, L.angle, L.member2509);
+                            instance.flatFootprint = location.config.hasFlatFootprint(
+                                location.config,
+                                instance.height,
+                                heightMap,
+                                level,
+                                tileX,
+                                tileZ,
+                                location.angle,
+                                location.surface
+                            );
                         } else {
-                            u.member2518 = false;
+                            instance.flatFootprint = false;
                         }
                     }
-                    if (u.member2371 === undefined && u.member2518 === false && hillChangeMode !== HillChange.member1852) {
-                        u.member2371 = L.config.member4378(L.config, heightMap, level, F, C, L.angle, L.member2509);
-                        if (u.member2371 === undefined) {
-                            K = false;
+                    if (
+                        instance.contourHeights === undefined &&
+                        instance.flatFootprint === false &&
+                        hillChangeMode !== HillChange.member1852
+                    ) {
+                        instance.contourHeights = location.config.getContourHeights(
+                            location.config,
+                            heightMap,
+                            level,
+                            tileX,
+                            tileZ,
+                            location.angle,
+                            location.surface
+                        );
+                        if (instance.contourHeights === undefined) {
+                            heightsReady = false;
                         }
                     }
                 }
-                if (!D || !K) {
+                if (!modelsReady || !heightsReady) {
                     return false;
                 }
-                if (!Q.member4477(J)) {
+                if (!modelBuilder.canAddJob(priority)) {
                     return false;
                 }
-                P.member4449 = new BuildCombinedLocationMain(
-                    J,
+                levelData.buildJob = new BuildCombinedLocationMain(
                     priority,
-                    N,
+                    lod,
+                    rt7Core,
                     this,
-                    P.member2547,
+                    levelData.instances,
                     this.squareX,
                     this.squareZ,
-                    this.getWorld().member4472() === BuildMode.NORMAL
+                    this.getWorld().getRebuildType() === BuildMode.NORMAL
                 );
-                Q.member4478(P.member4449);
-                if (P.member4449.member1999()) {
-                    P.member4449 = undefined;
+                modelBuilder.addJob(levelData.buildJob);
+                if (levelData.buildJob.member1999()) {
+                    levelData.buildJob = undefined;
                     return false;
                 }
             }
-            if (!P.member4449.member1999()) {
+            if (!levelData.buildJob.member1999()) {
                 return false;
             }
-            if (!P.member4449.member4213()) {
-                P.member4449 = undefined;
+            if (!levelData.buildJob.member4213()) {
+                levelData.buildJob = undefined;
                 return false;
             }
-            const R = P.member4449.member4407();
-            if (R !== undefined) {
-                var O = world.member4473();
-                O.member4479(
-                    'lc_' + priority + '_' + this.squareX + '_' + this.squareZ + '_' + this.tileX$1 + '_' + this.tileZ$1,
-                    R.getData()
+            const cachePacket = levelData.buildJob.getCachePacket();
+            if (cachePacket !== undefined) {
+                sceneManager = world.getSceneManager();
+                sceneManager.member4479(
+                    'lc_' + lod + '_' + this.squareX + '_' + this.squareZ + '_' + this.minTileX + '_' + this.minTileZ,
+                    cachePacket.getData()
                 );
             }
-            var M = P.member4449.member4212();
-            P.member4415 = M.member4415;
-            for (var U = 0; U < M.member4418.length; U++) {
-                this.member4447.push(M.member4418[U]);
+            builtLocations = levelData.buildJob.member4212();
+            levelData.combinedLocations = builtLocations.combinedLocations;
+            for (let index = 0; index < builtLocations.singleLocations.length; index++) {
+                this.singleLocations.push(builtLocations.singleLocations[index]);
             }
-            P.member4449 = undefined;
-            for (var U = 0; U < P.member2547.length; U++) {
-                var u = P.member2547[U];
-                u.member4462();
+            levelData.buildJob = undefined;
+            for (let index = 0; index < levelData.instances.length; index++) {
+                instance = levelData.instances[index];
+                instance.releaseModel();
             }
-            P.member4451 = undefined;
+            levelData.cachePacket = undefined;
         }
         return true;
     }
-    destroy() {
-        for (let u = LOD_LEVELS.length - 1; u >= 0; u--) {
-            this.member4464(this.member4448[LOD_LEVELS[u]], u);
+
+    member4093(): void {
+        if (!this.locationSounds.length) {
+            return;
         }
-        this.member4480(this.member4444);
-        this.member4480(this.member4445);
-        this.member4480(this.member4446);
-        this.member4059(LODLevel.NONE);
-        this.member4452 = LODLevel.NONE;
+        this.member4096();
+        const now = performance.now();
+        const heights = this.getWorld().getHeightMap();
+        for (let index = 0; index < this.locationSounds.length; index++) {
+            const sound = this.locationSounds[index];
+            const position = sound.position;
+            position[1] = heights.member4086(sound.level, position[0], position[2], true);
+            sound.update(this, index, now);
+        }
     }
-    member4464(v, x) {
-        if (v.member4415 !== null) {
-            for (var u = 0; u < v.member4415.length; u++) {
-                const y = v.member4415[u];
+
+    destroy() {
+        this.member4094();
+        for (let u = LOD_LEVELS.length - 1; u >= 0; u--) {
+            this.member4464(this.levels[LOD_LEVELS[u]], u);
+        }
+        this.member4480(this.multiLocEntities);
+        this.member4480(this.changedLocations);
+        this.member4480(this.member4446);
+        this.setBuiltLOD(LODLevel.NONE);
+        this.loadedLod = LODLevel.NONE;
+    }
+
+    member4464(v: LocationLevel, x: number) {
+        if (v.combinedLocations !== null) {
+            for (let u = 0; u < v.combinedLocations.length; u++) {
+                const y = v.combinedLocations[u];
                 y.destroy();
                 this.getNode().removeChild(y.getNode());
             }
-            v.member4415 = null;
+            v.combinedLocations = null;
         }
-        for (var u = 0; u < this.member4447.length; u++) {
-            if (this.member4447[u].member4363() === x) {
-                this.member4447[u].destroy();
-                this.member4447.splice(u, 1);
+        for (let u = 0; u < this.singleLocations.length; u++) {
+            if (this.singleLocations[u].getLocationLOD() === x) {
+                this.singleLocations[u].destroy();
+                this.singleLocations.splice(u, 1);
                 u--;
             }
         }
-        if (v.member4449 !== undefined) {
-            v.member4449.cancel();
-            v.member4449 = undefined;
+        if (v.buildJob !== undefined) {
+            v.buildJob.cancel();
+            v.buildJob = undefined;
         }
-        v.member4451 = null;
-        v.member4450 = n;
+        v.cachePacket = null;
+        v.cacheState = CACHE_UNCHECKED;
     }
-    member4480(v) {
+
+    member4480(v: Location[]) {
         for (let u = 0; u < v.length; u++) {
             v[u].destroy();
         }
         v.length = 0;
     }
-    applyAddLocation(request) {
+
+    applyAddLocation(request: ChangeLocationRequest) {
         if (request.getCustomisation() === undefined) {
             const A = this.member4483(request);
             if (A !== undefined) {
@@ -607,8 +749,8 @@ export class LocationContainer extends Entity {
             false,
             tileX,
             tileZ,
-            (tileX % MapConstants.TILES_PER_SQUARE) - this.tileX$1,
-            (tileZ % MapConstants.TILES_PER_SQUARE) - this.tileZ$1,
+            (tileX % MapConstants.TILES_PER_SQUARE) - this.minTileX,
+            (tileZ % MapConstants.TILES_PER_SQUARE) - this.minTileZ,
             undefined,
             undefined,
             undefined,
@@ -618,13 +760,14 @@ export class LocationContainer extends Entity {
             request.getCustomisation()
         );
         node.setEntity(location);
-        this.member4445.push(location);
+        this.changedLocations.push(location);
         this.getNode().addChild(node);
-        location.member4061(LODLevel.MAX);
-        this.member4063(1);
+        location.setLOD(LODLevel.MAX);
+        this.invalidateLOD(1);
         return location;
     }
-    applyRemoveLocation(request, u) {
+
+    applyRemoveLocation(request: ChangeLocationRequest, u?: Location) {
         this.member4484(request, u, true);
         if (this.member4484(request, u, false)) {
             return;
@@ -632,56 +775,59 @@ export class LocationContainer extends Entity {
             this.member4489(request);
         }
     }
-    member4484(z, x, v) {
-        for (let u = 0; u < this.member4445.length; u++) {
-            const y = this.member4445[u];
+
+    member4484(z: ChangeLocationRequest, x: Location | null | undefined, v: boolean) {
+        for (let u = 0; u < this.changedLocations.length; u++) {
+            const y = this.changedLocations[u];
             if (y !== x && this.doesRequestMatchLocation(z, y)) {
                 if (v && !y.member4364()) {
                     continue;
                 }
                 y.destroy();
                 this.getNode().removeChild(y.getNode());
-                this.member4445.splice(u, 1);
+                this.changedLocations.splice(u, 1);
                 return true;
             }
         }
         return false;
     }
-    member4489(y) {
+
+    member4489(y: ChangeLocationRequest) {
         const v = y.getType();
-        let location;
-        for (var u = 0; u < this.member4444.length; u++) {
-            location = this.member4444[u];
+        let location: Location;
+        for (let u = 0; u < this.multiLocEntities.length; u++) {
+            location = this.multiLocEntities[u];
             if (!location.isHidden() && (v === -1 || v === location.getID()) && this.doesRequestMatchLocation(y, location)) {
                 location.hide();
                 return true;
             }
         }
-        for (var u = 0; u < this.member4446.length; u++) {
+        for (let u = 0; u < this.member4446.length; u++) {
             location = this.member4446[u];
             if (!location.isHidden() && (v === -1 || v === location.getID()) && this.doesRequestMatchLocation(y, location)) {
                 location.hide();
                 return true;
             }
         }
-        for (var u = 0; u < this.member4447.length; u++) {
-            location = this.member4447[u];
+        for (let u = 0; u < this.singleLocations.length; u++) {
+            location = this.singleLocations[u];
             if (!location.isHidden() && (v === -1 || v === location.getID()) && this.doesRequestMatchLocation(y, location)) {
                 location.hide();
                 return true;
             }
         }
-        for (var u = LOD_LEVELS.length - 1; u >= 0; u--) {
-            if (this.member4491(y, this.member4448[LOD_LEVELS[u]])) {
+        for (let u = LOD_LEVELS.length - 1; u >= 0; u--) {
+            if (this.member4491(y, this.levels[LOD_LEVELS[u]])) {
                 return true;
             }
         }
         return false;
     }
-    member4491(y, x) {
-        if (x.member4415 !== null) {
-            for (let u = 0; u < x.member4415.length; u++) {
-                const v = x.member4415[u].member4187(y.getType(), y.getLevel(), y.getTileX(), y.getTileZ(), y.getShape());
+
+    member4491(y: ChangeLocationRequest, x: LocationLevel) {
+        if (x.combinedLocations !== null) {
+            for (let u = 0; u < x.combinedLocations.length; u++) {
+                const v = x.combinedLocations[u].member4187(y.getType(), y.getLevel(), y.getTileX(), y.getTileZ(), y.getShape());
                 if (v) {
                     return true;
                 }
@@ -689,42 +835,44 @@ export class LocationContainer extends Entity {
         }
         return false;
     }
-    member4483(z) {
+
+    member4483(z: ChangeLocationRequest) {
         const v = z.getType();
-        let y;
-        for (var u = 0; u < this.member4444.length; u++) {
-            y = this.member4444[u];
+        let y: Location;
+        for (let u = 0; u < this.multiLocEntities.length; u++) {
+            y = this.multiLocEntities[u];
             if (y.isHidden() && v === y.getID() && this.doesRequestMatchLocation(z, y)) {
                 y.unhide();
                 return y;
             }
         }
-        for (var u = 0; u < this.member4446.length; u++) {
+        for (let u = 0; u < this.member4446.length; u++) {
             y = this.member4446[u];
             if (y.isHidden() && v === y.getID() && this.doesRequestMatchLocation(z, y)) {
                 y.unhide();
                 return y;
             }
         }
-        for (var u = 0; u < this.member4447.length; u++) {
-            y = this.member4447[u];
+        for (let u = 0; u < this.singleLocations.length; u++) {
+            y = this.singleLocations[u];
             if (y.isHidden() && v === y.getID() && this.doesRequestMatchLocation(z, y)) {
                 y.unhide();
                 return y;
             }
         }
-        for (var u = LOD_LEVELS.length - 1; u >= 0; u--) {
-            const x = this.member4492(z, this.member4448[LOD_LEVELS[u]]);
+        for (let u = LOD_LEVELS.length - 1; u >= 0; u--) {
+            const x = this.member4492(z, this.levels[LOD_LEVELS[u]]);
             if (x !== undefined) {
                 return x;
             }
         }
         return undefined;
     }
-    member4492(y, v) {
-        if (v.member4415 !== null) {
-            for (let u = 0; u < v.member4415.length; u++) {
-                const x = v.member4415[u].member4188(y.getType(), y.getLevel(), y.getTileX(), y.getTileZ(), y.getShape());
+
+    member4492(y: ChangeLocationRequest, v: LocationLevel) {
+        if (v.combinedLocations !== null) {
+            for (let u = 0; u < v.combinedLocations.length; u++) {
+                const x = v.combinedLocations[u].member4188(y.getType(), y.getLevel(), y.getTileX(), y.getTileZ(), y.getShape());
                 if (x) {
                     return x;
                 }
@@ -732,7 +880,8 @@ export class LocationContainer extends Entity {
         }
         return undefined;
     }
-    doesRequestMatchLocation(request, location) {
+
+    doesRequestMatchLocation(request: ChangeLocationRequest, location: Location) {
         const coord = location.getCoord();
         return (
             request.getLevel() === location.getLevel() &&
@@ -741,42 +890,56 @@ export class LocationContainer extends Entity {
             request.getShape() === location.getShape()
         );
     }
-    member4493(v, x) {
+
+    member4493(v: CoordFine, x: CoordFine) {
         this.member4494(v, x);
         for (let u = LOD_LEVELS.length - 1; u >= 0; u--) {
-            this.member4495(v, x, this.member4448[LOD_LEVELS[u]]);
+            this.member4495(v, x, this.levels[LOD_LEVELS[u]]);
         }
     }
-    member4494(v, y) {
-        for (var u = 0; u < this.member4445.length; u++) {
-            const x = this.member4445[u];
-            x.getNode().getTranslation(k);
-            if (k[0] >= v.position[0] && k[0] <= y.position[0] && k[2] >= v.position[2] && k[2] <= y.position[2]) {
+
+    member4494(v: CoordFine, y: CoordFine) {
+        for (let u = 0; u < this.changedLocations.length; u++) {
+            const x = this.changedLocations[u];
+            x.getNode().getTranslation(patchPosition);
+            if (
+                patchPosition[0] >= v.position[0] &&
+                patchPosition[0] <= y.position[0] &&
+                patchPosition[2] >= v.position[2] &&
+                patchPosition[2] <= y.position[2]
+            ) {
                 x.destroy();
                 this.getNode().removeChild(x.getNode());
-                this.member4445.splice(u, 1);
+                this.changedLocations.splice(u, 1);
                 u--;
             }
         }
-        for (var u = 0; u < this.member4447.length; u++) {
-            const z = this.member4447[u];
+        for (let u = 0; u < this.singleLocations.length; u++) {
+            const z = this.singleLocations[u];
             if (!z.isHidden()) {
                 continue;
             }
-            z.getNode().getTranslation(k);
-            if (k[0] >= v.position[0] && k[0] <= y.position[0] && k[2] >= v.position[2] && k[2] <= y.position[2]) {
+            z.getNode().getTranslation(patchPosition);
+            if (
+                patchPosition[0] >= v.position[0] &&
+                patchPosition[0] <= y.position[0] &&
+                patchPosition[2] >= v.position[2] &&
+                patchPosition[2] <= y.position[2]
+            ) {
                 z.unhide();
             }
         }
     }
-    member4495(v, x, y) {
-        if (y.member4415 !== null) {
-            for (let u = 0; u < y.member4415.length; u++) {
-                y.member4415[u].member4189(v, x);
+
+    member4495(v: CoordFine, x: CoordFine, y: LocationLevel) {
+        if (y.combinedLocations !== null) {
+            for (let u = 0; u < y.combinedLocations.length; u++) {
+                y.combinedLocations[u].member4189(v, x);
             }
         }
     }
-    applyAnimateLocation(request) {
+
+    applyAnimateLocation(request: ChangeLocationRequest) {
         const location = this.findRequestLocation(request);
         if (location === null) {
             return true;
@@ -793,13 +956,14 @@ export class LocationContainer extends Entity {
         }
         return true;
     }
-    findRequestLocation(request) {
+
+    findRequestLocation(request: ChangeLocationRequest) {
         let location = null;
-        location = this.findRequestLocationInList(this.member4444, request);
+        location = this.findRequestLocationInList(this.multiLocEntities, request);
         if (location !== null) {
             return location;
         }
-        location = this.findRequestLocationInList(this.member4445, request);
+        location = this.findRequestLocationInList(this.changedLocations, request);
         if (location !== null) {
             return location;
         }
@@ -807,19 +971,20 @@ export class LocationContainer extends Entity {
         if (location !== null) {
             return location;
         }
-        location = this.findRequestLocationInList(this.member4447, request);
+        location = this.findRequestLocationInList(this.singleLocations, request);
         if (location !== null) {
             return location;
         }
         for (let u = LOD_LEVELS.length - 1; u >= 0; u--) {
-            location = this.member4501(this.member4448[LOD_LEVELS[u]], request);
+            location = this.member4501(this.levels[LOD_LEVELS[u]], request);
             if (location !== null) {
                 return location;
             }
         }
         return null;
     }
-    findRequestLocationInList(locations, request) {
+
+    findRequestLocationInList(locations: Location[], request: ChangeLocationRequest) {
         if (locations === null) {
             return null;
         }
@@ -830,10 +995,11 @@ export class LocationContainer extends Entity {
         }
         return null;
     }
-    member4501(x, y) {
-        if (x.member4415 !== null) {
-            for (let u = 0; u < x.member4415.length; u++) {
-                const v = x.member4415[u].member4190(y.getLevel(), y.getTileX(), y.getTileZ(), y.getShape());
+
+    member4501(x: LocationLevel, y: ChangeLocationRequest) {
+        if (x.combinedLocations !== null) {
+            for (let u = 0; u < x.combinedLocations.length; u++) {
+                const v = x.combinedLocations[u].member4190(y.getLevel(), y.getTileX(), y.getTileZ(), y.getShape());
                 if (v !== undefined) {
                     return v;
                 }
@@ -841,76 +1007,77 @@ export class LocationContainer extends Entity {
         }
         return null;
     }
-    member4380(y) {
-        const x = y[0] - this.squareX * MapConstants.FINE_PER_SQUARE;
-        const v = y[2] - this.squareZ * MapConstants.FINE_PER_SQUARE;
-        for (let u = 0; u < this.member1566.length; u++) {
-            k[0] = x - this.member1566[u].origin[0];
-            k[1] = 0;
-            k[2] = v - this.member1566[u].origin[2];
-            quat4.multiplyVec3(quat4.conjugate(this.member1566[u].rotation, c), k);
-            if (Math.abs(k[0]) > this.member1566[u].width / 2) {
+
+    getWaterPatchAt(position: Float32Array) {
+        const x = position[0] - this.squareX * MapConstants.FINE_PER_SQUARE;
+        const v = position[2] - this.squareZ * MapConstants.FINE_PER_SQUARE;
+        for (let u = 0; u < this.waterPatches.length; u++) {
+            patchPosition[0] = x - this.waterPatches[u].origin[0];
+            patchPosition[1] = 0;
+            patchPosition[2] = v - this.waterPatches[u].origin[2];
+            quat4.multiplyVec3(quat4.conjugate(this.waterPatches[u].rotation, inverseRotation), patchPosition);
+            if (Math.abs(patchPosition[0]) > this.waterPatches[u].width / 2) {
                 continue;
             }
-            if (Math.abs(k[2]) > this.member1566[u].length / 2) {
+            if (Math.abs(patchPosition[2]) > this.waterPatches[u].length / 2) {
                 continue;
             }
-            return this.member1566[u];
+            return this.waterPatches[u];
         }
         return undefined;
     }
+
     member4502() {
         const heightMap = this.getWorld().getHeightMap();
         for (let x = 0; x < LOD_LEVELS.length; x++) {
-            const B = this.member4448[LOD_LEVELS[x]];
-            if (B.member4415 === null) {
+            const B = this.levels[LOD_LEVELS[x]];
+            if (B.combinedLocations === null) {
                 continue;
             }
-            for (let u = 0; u < B.member2547.length; u++) {
-                const v = B.member2547[u];
-                const C = v.member4408;
+            for (let u = 0; u < B.instances.length; u++) {
+                const v = B.instances[u];
+                const C = v.location;
                 const A = this.squareX * MapConstants.TILES_PER_SQUARE + C.x;
                 const z = this.squareZ * MapConstants.TILES_PER_SQUARE + C.z;
-                if (C.config.member4132(C.shape, !C.member2509)) {
+                if (C.config.raisesObjects(C.shape, !C.surface)) {
                     heightMap.member4133(
                         C.level,
                         A,
                         z,
                         C.config.getLocWidth(C.angle),
                         C.config.getLocLength(C.angle),
-                        C.config.member4385(C.shape) === 0 ? v.member4461 : C.config.member4385(C.shape)
+                        C.config.getGroundDecorHeight(C.shape) === 0 ? v.modelHeight : C.config.getGroundDecorHeight(C.shape)
                     );
                 }
             }
         }
     }
 }
-class LocationContainerInstance {
-    declare member4408: any;
-    declare member2511: any;
-    declare member4409: any;
-    declare member4461: number;
-    declare height: any;
-    declare member2518: any;
-    declare member2371: any;
-    declare member2517: number;
-    constructor(u, v) {
-        this.member4408 = u;
-        this.member2511 = v;
-        this.member4409 = null;
-        this.member4461 = 0;
-        this.height = undefined;
-        this.member2518 = undefined;
-        this.member2371 = undefined;
-        this.member2517 = -1;
+
+export class LocationContainerInstance {
+    readonly location: LoadedLocation;
+    readonly roofRemovalLevel: number | undefined;
+
+    locModel: LocModel | null | undefined = null;
+    modelHeight: number = 0;
+    height: number | undefined;
+    flatFootprint: boolean | undefined;
+    contourHeights: ContourHeights | undefined;
+
+    readonly locationLod: number = -1;
+
+    constructor(location: LoadedLocation, roofRemovalLevel: number | undefined) {
+        this.location = location;
+        this.roofRemovalLevel = roofRemovalLevel;
     }
-    member4462() {
-        if (this.member4409 !== undefined && this.member4409 !== null) {
-            this.member4409.member2375.decRefCount();
+
+    releaseModel() {
+        if (this.locModel !== undefined && this.locModel !== null) {
+            this.locModel.member2375.decRefCount();
         }
-        this.member4409 = null;
+        this.locModel = null;
         this.height = undefined;
-        this.member2518 = undefined;
-        this.member2371 = undefined;
+        this.flatFootprint = undefined;
+        this.contourHeights = undefined;
     }
 }

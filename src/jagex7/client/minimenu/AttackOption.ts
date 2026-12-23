@@ -1,19 +1,13 @@
 // 858 bootstrap.bpv (module 526)
-const AttackOptionEntries = {
-    member8474: {
-        id: 0
-    },
-    member8475: {
-        id: 1
-    },
-    member8476: {
-        id: 2
-    }
-};
-export const AttackOption = AttackOptionEntries as typeof AttackOptionEntries & { byId: any };
-const b = new Array(2);
-for (let a in AttackOption) {
-    const d = AttackOption[a];
-    b[d.id] = d;
+export interface AttackOption {
+    readonly id: number;
 }
-AttackOption.byId = b;
+
+const byId: AttackOption[] = [{ id: 0 }, { id: 1 }, { id: 2 }];
+
+export const AttackOption = {
+    member8474: byId[0],
+    member8475: byId[1],
+    member8476: byId[2],
+    byId
+} as const;

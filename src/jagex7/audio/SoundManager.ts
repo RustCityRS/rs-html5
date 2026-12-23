@@ -1,79 +1,108 @@
 // 858 bootstrap.cn (module 355)
+import type { Js5ArchiveSettings } from '../js5/Js5ArchiveSettings';
+import type { Js5ResourceProvider } from '../js5/Js5ResourceProvider';
+import type { AudioChannelSettings } from '../hal/audio/AudioChannelSettings';
 import { WebAudioRenderer } from '../hal/audio/WebAudioRenderer';
 import { StreamingSoundResource } from '../game/runetek5/audio/resources/StreamingSoundResource';
 import { BufferedSoundResource } from '../game/runetek5/audio/resources/BufferedSoundResource';
+
+export type SoundResource = BufferedSoundResource | StreamingSoundResource;
+export type ResourceReady = (resource: SoundResource, size: number | undefined, id: number, streaming: boolean) => void;
+
+export interface BussVolume {
+    readVolume(): number | undefined;
+    preference: { value?: number };
+    maxVolume?: number;
+}
+
 export class SoundManager {
-    static member3986() {
-        return a;
+    static getRenderer() {
+        return renderer;
     }
-    static member3987(d) {
-        a = WebAudioRenderer({
-            member3359: d
+
+    static init(settings: AudioChannelSettings) {
+        renderer = new WebAudioRenderer({
+            settings: settings
         });
-        const c = a.member3345();
-        return c;
+        return renderer.isInitialized();
     }
-    static member3355() {
-        if (a !== undefined) {
-            a.member3355();
+
+    static update() {
+        if (renderer !== undefined) {
+            renderer.update();
         }
     }
-    static member3357(d, c) {
-        if (a !== undefined) {
-            a.member3357(d, c);
+
+    static updateListener(position: Float32Array, orientation: Float32Array) {
+        if (renderer !== undefined) {
+            renderer.updateListener(position, orientation);
         }
     }
+
     static shutdown() {
-        a?.member497();
-        a = undefined;
+        renderer?.shutdown();
+        renderer = undefined;
     }
-    static addBuss(g, c, e, d?: any) {
-        a.member3346().addBuss(g, c, e, d);
+
+    static addBuss(id: number, parentId: number | undefined, priority: number, volumeSource?: BussVolume) {
+        renderer.getMixer().addBuss(id, parentId, priority, volumeSource);
     }
-    static member3275(c) {
-        return a.member3346().member3275(c);
+
+    static getBuss(id: number) {
+        return renderer.getMixer().getBuss(id);
     }
-    static member3989(c) {}
-    static member3990(c) {}
-    static member3991(c, e, d, h, g) {
-        if (g) {
-            return StreamingSoundResource(c, e, d, a, h);
+
+    static member3989(c: number) {}
+
+    static member3990(c: number) {}
+
+    static createResource(
+        provider: typeof Js5ResourceProvider,
+        archive: Js5ArchiveSettings,
+        id: number,
+        onReady: ResourceReady,
+        streaming: boolean
+    ) {
+        if (streaming) {
+            return new StreamingSoundResource(provider, archive, id, renderer, onReady);
         }
-        return BufferedSoundResource(c, e, d, a, h);
+        return new BufferedSoundResource(provider, archive, id, renderer, onReady);
     }
-    static toRotationMat4() {
-        return a.toRotationMat4();
+
+    static acquireCustomVoice() {
+        return renderer.acquireCustomVoice();
     }
-    static member3992(e, h) {
-        if (a === undefined) {
+
+    static areBussesRelated(firstId: number, secondId: number) {
+        if (renderer === undefined) {
             return false;
         }
-        if (e == h) {
+        if (firstId == secondId) {
             return true;
         }
-        const g = a.member3346().member3275(e);
-        const d = a.member3346().member3275(h);
-        let c = g;
-        while (c != null) {
-            c = c.member3262();
-            if (c == d) {
+        const first = renderer.getMixer().getBuss(firstId);
+        const second = renderer.getMixer().getBuss(secondId);
+        let current = first;
+        while (current != null) {
+            current = current.getParent();
+            if (current == second) {
                 return true;
             }
-            if (c == g) {
+            if (current == first) {
                 return false;
             }
         }
-        c = d;
-        while (c != null) {
-            c = c.member3262();
-            if (c == g) {
+        current = second;
+        while (current != null) {
+            current = current.getParent();
+            if (current == first) {
                 return true;
             }
-            if (c == d) {
+            if (current == second) {
                 return false;
             }
         }
         return false;
     }
 }
-var a = undefined;
+let renderer: WebAudioRenderer | undefined = undefined;

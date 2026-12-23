@@ -1,8 +1,13 @@
 // 858 f.dbw, bootstrap.bmf (module 157)
+import type { RT7Core } from '../RT7Core';
+import type { ViewTransforms } from '../../view/ViewTransforms';
+import type { PointLightList } from '../lighting/PointLightList';
+import type { GLProgram } from '../../../hal/render/shaders/GLProgram';
+import type { DrawableQueueManager } from '../renderer/DrawableQueueManager';
 import { EffectList } from '../effects/EffectList';
 import { RenderResource } from '../RenderResource';
 import { RenderResourceTracker } from '../RenderResourceTracker';
-import { TextureAtlasesInfo } from '../materials/textures/TextureAtlasesInfo';
+import { TextureAtlasesInfo, type SerializedTextureAtlases } from '../materials/textures/TextureAtlasesInfo';
 import { vec3 } from '../../../glMatrix/vec3';
 import { quat4 } from '../../../glMatrix/quat4';
 import { TerrainConstants } from './TerrainConstants';
@@ -23,28 +28,100 @@ import { DrawCommandType } from '../renderer/DrawCommandType';
 import { DrawCommandPriority } from '../renderer/DrawCommandPriority';
 import { ShaderElement } from '../materials/shaders/ShaderElement';
 import { TextureAtlasManager } from '../materials/textures/TextureAtlasManager';
+
+export interface SerializedTerrainPatch {
+    faceCount: number;
+    arrayBufferData: ArrayBuffer;
+    textureAtlasesInfo: SerializedTextureAtlases | undefined;
+    member1563: TerrainRange[];
+    tileUnit: number;
+    tileResolution: number;
+    buildWorld: WorldMapLighting | undefined;
+}
+
+type TerrainShader = typeof ShaderType.TERRAIN | typeof ShaderType.member405;
+export interface TerrainSource {
+    member754?: number;
+    priority?: number;
+    member760?: boolean;
+    rgba: number;
+    textureID: number;
+    textureScale: number;
+    textureSlot?: number;
+    size?: number;
+    textured?: number;
+    blended?: boolean;
+    underwaterHeight?: number;
+    underwaterColour?: number;
+}
+export interface TerrainVertex extends Partial<TerrainSource> {
+    x?: number;
+    y?: number;
+    z?: number;
+    tileNormal: Float32Array;
+}
+export type TerrainTriangle = TerrainVertex[] & { member760?: boolean };
+export interface GridTile extends TerrainSource {
+    rotation?: number;
+    tileUnderlay?: TerrainSource | null;
+    tileOverlay?: TerrainSource | null;
+    height: number;
+    roofRemovable?: number;
+    member766: number;
+    overlayShape: {
+        getTriangles(tile: GridTile, gridX: number, gridZ: number, patch: TerrainPatch): (TerrainTriangle | undefined)[] | undefined;
+        getDominantSource(tile: GridTile, corner: number, patch: TerrainPatch): TerrainSource;
+    };
+}
+interface TerrainRange {
+    member1579: number;
+    member1580: number;
+    member1581: number;
+}
+interface WaterSource {
+    width: number;
+    length: number;
+    rotation: Float32Array;
+    origin: Float32Array;
+    material: { baseRgba: number };
+    gridSize: number;
+}
+export interface WorldMapLighting {
+    worldMap3DViewLightingX: number;
+    worldMap3DViewLightingY: number;
+    worldMap3DViewLightingZ: number;
+    level?: number;
+    member1566?: WaterSource[];
+    member1605: number;
+    member1606: number;
+}
+interface MapPoint {
+    x: number;
+    y: number;
+}
+interface WaterFootprint {
+    vertexA: MapPoint;
+    vertexB: MapPoint;
+    vertexC: MapPoint;
+    vertexD: MapPoint;
+    origin: MapPoint;
+    rgba: number;
+}
+interface TerrainPatchOptions {
+    tileResolution?: number;
+    tileUnit?: number;
+    tiles?: GridTile[][];
+    buildWorld?: WorldMapLighting;
+    textureAtlasesInfo?: TextureAtlasesInfo;
+    rt7Core?: typeof RT7Core;
+    member680?: SerializedTerrainPatch;
+}
+
 const n = new Float32Array(4);
 let dataBufferSize = 0;
 let A = 0;
-const s = undefined;
-const g = undefined;
-const q = undefined;
-const o = undefined;
-let shaderType;
+let shaderType: TerrainShader | undefined;
 const v = new EffectList();
-const k = {
-    tileNormal: new Float32Array(3)
-};
-const j = {
-    tileNormal: new Float32Array(3)
-};
-const h = {
-    tileNormal: new Float32Array(3)
-};
-const b = new Array(3);
-b[0] = k;
-b[1] = j;
-b[2] = h;
 const d = new Float32Array(3);
 let lightDir = new Float32Array(3);
 const i = {
@@ -52,7 +129,6 @@ const i = {
     y: 0,
     z: 0
 };
-const e = {} as Record<string, any>;
 const textureWeights = [
     [1, 0, 0],
     [0, 1, 0],
@@ -70,71 +146,61 @@ m += 4 * 1;
 let u = 0;
 u += 3 * 4;
 u += 4 * 1;
+
 export class TerrainPatch extends RenderResource {
-    declare member1559: number;
-    declare tileResolution: any;
-    declare tileUnit: any;
-    declare tiles: any;
-    declare member1563: any[];
-    declare member1564: any;
-    declare buildWorld: any;
-    declare member1566: any[];
-    declare member1567: boolean;
-    declare faceCount: number;
-    declare textureAtlasesInfo: TextureAtlasesInfo;
-    declare arrayBufferData: ArrayBuffer;
-    declare member1571: number;
-    declare arrayBufferId: any;
-    declare member1573: any;
-    declare rt7Core: any;
-    declare arrayBufferDataFloat: Float32Array;
-    declare member1576: Uint16Array;
-    declare arrayBufferDataShort: Int16Array;
-    declare arrayBufferDataByte: Uint8Array;
-    constructor(B) {
+    readonly member1559: number = 0;
+
+    tileResolution: number | undefined;
+    tileUnit: number | undefined;
+    tiles: GridTile[][] | undefined;
+    member1563: TerrainRange[] | undefined;
+    member1564: null | undefined;
+    buildWorld: WorldMapLighting | undefined;
+    member1566: WaterFootprint[] | undefined;
+    member1567: boolean = false;
+    faceCount: number = 0;
+    textureAtlasesInfo: TextureAtlasesInfo | undefined;
+    arrayBufferData: ArrayBuffer | undefined;
+    member1571: number = 0;
+    arrayBufferId: WebGLBuffer | undefined;
+    member1573: Record<string, WebGLVertexArrayObjectOES> = {};
+    rt7Core: typeof RT7Core | undefined;
+    arrayBufferDataFloat: Float32Array | undefined;
+    member1576: Uint16Array | undefined;
+    arrayBufferDataShort: Int16Array | undefined;
+    arrayBufferDataByte: Uint8Array | undefined;
+
+    constructor(options: TerrainPatchOptions) {
         super();
-        this.member1559 = 0;
-        this.tileResolution = undefined;
-        this.tileUnit = undefined;
-        this.tiles = undefined;
-        this.member1563 = undefined;
-        this.member1564 = undefined;
-        this.buildWorld = undefined;
-        this.member1566 = undefined;
-        this.member1567 = false;
-        this.faceCount = 0;
-        this.textureAtlasesInfo = undefined;
-        this.arrayBufferData = undefined;
-        this.member1571 = 0;
-        this.arrayBufferId = undefined;
-        this.member1573 = {};
-        this.init(B);
+        this.init(options);
         this.initRenderResource(RenderResourceTracker.member61);
     }
-    init(B) {
-        if (B.tileResolution !== undefined && B.tileUnit !== undefined && B.tiles !== undefined) {
-            this.tileResolution = B.tileResolution;
-            this.tileUnit = B.tileUnit;
-            this.tiles = B.tiles;
-            this.buildWorld = B.buildWorld;
-            this.textureAtlasesInfo = B.textureAtlasesInfo;
+
+    init(options: TerrainPatchOptions) {
+        if (options.tileResolution !== undefined && options.tileUnit !== undefined && options.tiles !== undefined) {
+            this.tileResolution = options.tileResolution;
+            this.tileUnit = options.tileUnit;
+            this.tiles = options.tiles;
+            this.buildWorld = options.buildWorld;
+            this.textureAtlasesInfo = options.textureAtlasesInfo;
             this.member1574();
-        } else if (B.rt7Core !== undefined && B.member680 !== undefined) {
-            this.rt7Core = B.rt7Core;
-            this.faceCount = B.member680.faceCount;
-            this.arrayBufferData = B.member680.arrayBufferData;
-            if (B.member680.textureAtlasesInfo !== undefined) {
-                this.textureAtlasesInfo = new TextureAtlasesInfo(B.member680.textureAtlasesInfo);
+        } else if (options.rt7Core !== undefined && options.member680 !== undefined) {
+            this.rt7Core = options.rt7Core;
+            this.faceCount = options.member680.faceCount;
+            this.arrayBufferData = options.member680.arrayBufferData;
+            if (options.member680.textureAtlasesInfo !== undefined) {
+                this.textureAtlasesInfo = new TextureAtlasesInfo(options.member680.textureAtlasesInfo);
             }
-            this.member1563 = B.member680.member1563;
-            this.tileUnit = B.member680.tileUnit;
-            this.tileResolution = B.member680.tileResolution;
-            this.buildWorld = B.member680.buildWorld;
+            this.member1563 = options.member680.member1563;
+            this.tileUnit = options.member680.tileUnit;
+            this.tileResolution = options.member680.tileResolution;
+            this.buildWorld = options.member680.buildWorld;
             this.uploadState();
         } else {
             throw new Error('892 ');
         }
     }
+
     getVboMemoryUsage() {
         if (this.member1567) {
             return this.member1571;
@@ -142,11 +208,12 @@ export class TerrainPatch extends RenderResource {
             return 0;
         }
     }
+
     destroy() {
         if (this.rt7Core !== undefined) {
             const oesVaoExt = this.rt7Core.getOESVaoExt();
             if (oesVaoExt !== undefined) {
-                for (let B in this.member1573) {
+                for (const B in this.member1573) {
                     oesVaoExt.deleteVertexArrayOES(this.member1573[B]);
                 }
                 this.member1573 = {};
@@ -162,6 +229,7 @@ export class TerrainPatch extends RenderResource {
             this.arrayBufferData = undefined;
         }
     }
+
     member1574() {
         dataBufferSize = 0;
         A = 0;
@@ -171,7 +239,7 @@ export class TerrainPatch extends RenderResource {
         this.member1576 = new Uint16Array(this.arrayBufferData);
         this.arrayBufferDataShort = new Int16Array(this.arrayBufferData);
         this.arrayBufferDataByte = new Uint8Array(this.arrayBufferData);
-        const C = 0;
+
         this.faceCount = 0;
         this.member1563 = new Array(1);
         this.member1563[this.member1559] = {
@@ -224,54 +292,56 @@ export class TerrainPatch extends RenderResource {
         this.arrayBufferDataShort = undefined;
         this.member1566 = undefined;
     }
-    expandSource(source) {
+
+    expandSource(source: Partial<TerrainSource>) {
         if (source !== undefined && source !== null && source.textureID !== undefined) {
             source.textureSlot = this.getMaterialTextureSlotID(source.textureID);
             source.size = this.getTextureSize(source.textureID);
             source.textured = this.member1590(source.textureID);
         }
     }
-    member1586(M) {
-        if (M !== undefined) {
-            this.member1566 = new Array(0);
-            for (let G = 0; G < M.length; G++) {
-                const B = M[G];
+
+    member1586(patches: WaterSource[]) {
+        if (patches !== undefined) {
+            this.member1566 = [];
+            for (let G = 0; G < patches.length; G++) {
+                const B = patches[G];
                 if (B === undefined) {
                     continue;
                 }
-                const I = B.member1591 | 255;
-                const D = Math.floor(B.width / B.member1592) + 2;
-                const C = Math.floor(B.length / B.member1592) + 2;
+                const I = B.material.baseRgba | 255;
+                const D = Math.floor(B.width / B.gridSize) + 2;
+                const C = Math.floor(B.length / B.gridSize) + 2;
                 let F = B.width / 2;
-                F = Math.floor(F / B.member1592) * B.member1592;
+                F = Math.floor(F / B.gridSize) * B.gridSize;
                 let K = B.length / 2;
-                K = Math.floor(K / B.member1592) * B.member1592;
+                K = Math.floor(K / B.gridSize) * B.gridSize;
                 d[1] = 0;
                 d[0] = -F;
                 d[2] = -K;
                 quat4.multiplyVec3(B.rotation, d);
-                var vertexD = {
+                const vertexD = {
                     x: d[0] + B.origin[0],
                     y: d[2] + B.origin[2]
                 };
                 d[0] = -F;
-                d[2] = C * B.member1592 - K;
+                d[2] = C * B.gridSize - K;
                 quat4.multiplyVec3(B.rotation, d);
-                var vertexA = {
+                const vertexA = {
                     x: d[0] + B.origin[0],
                     y: d[2] + B.origin[2]
                 };
-                d[0] = D * B.member1592 - F;
-                d[2] = C * B.member1592 - K;
+                d[0] = D * B.gridSize - F;
+                d[2] = C * B.gridSize - K;
                 quat4.multiplyVec3(B.rotation, d);
-                var vertexB = {
+                const vertexB = {
                     x: d[0] + B.origin[0],
                     y: d[2] + B.origin[2]
                 };
-                d[0] = D * B.member1592 - F;
+                d[0] = D * B.gridSize - F;
                 d[2] = -K;
                 quat4.multiplyVec3(B.rotation, d);
-                var vertexC = {
+                const vertexC = {
                     x: d[0] + B.origin[0],
                     y: d[2] + B.origin[2]
                 };
@@ -289,7 +359,8 @@ export class TerrainPatch extends RenderResource {
             }
         }
     }
-    addTile(gridX, gridZ) {
+
+    addTile(gridX: number, gridZ: number) {
         const tile = this.tiles[gridX][gridZ];
         if (tile === undefined) {
             return;
@@ -309,7 +380,8 @@ export class TerrainPatch extends RenderResource {
             }
         }
     }
-    getMaterialTextureSlotID(materialID) {
+
+    getMaterialTextureSlotID(materialID: number) {
         let textureAtlas = undefined;
         if (this.textureAtlasesInfo !== undefined) {
             const material = MaterialManager.getMaterial(materialID);
@@ -325,10 +397,11 @@ export class TerrainPatch extends RenderResource {
             return textureAtlas.getTextureSlotID(materialID);
         }
     }
-    getTextureSize(B) {
+
+    getTextureSize(materialId: number) {
         let D = undefined;
         if (this.textureAtlasesInfo !== undefined) {
-            const material = MaterialManager.getMaterial(B);
+            const material = MaterialManager.getMaterial(materialId);
             if (material !== undefined && material.isHdr() && TextureManager.isTextureFloatSupported()) {
                 D = this.textureAtlasesInfo.getSecondaryTextureAtlas();
             } else {
@@ -338,12 +411,13 @@ export class TerrainPatch extends RenderResource {
         if (D === undefined) {
             return -1;
         } else {
-            return D.getTextureSize(B);
+            return D.getTextureSize(materialId);
         }
     }
-    member1590(B) {
+
+    member1590(materialId: number) {
         if (this.textureAtlasesInfo !== undefined) {
-            const material = MaterialManager.getMaterial(B);
+            const material = MaterialManager.getMaterial(materialId);
             if (material !== undefined && material.isHdr() && TextureManager.isTextureFloatSupported()) {
                 return 1;
             } else {
@@ -352,17 +426,18 @@ export class TerrainPatch extends RenderResource {
         }
         return -1;
     }
-    getSharedVertex(terrainVertex, gridX, gridZ, C, M, G) {
-        if (!G.blended) {
+
+    getSharedVertex(terrainVertex: TerrainVertex, gridX: number, gridZ: number, tileX: number, tileZ: number, source: TerrainSource) {
+        if (!source.blended) {
             terrainVertex.x = gridX * this.tileUnit;
             terrainVertex.y = this.tiles[gridX][gridZ].height;
             terrainVertex.z = gridZ * this.tileUnit;
             terrainVertex.tileNormal = this.getVertexNormal(terrainVertex.tileNormal, gridX, gridZ);
-            TerrainConstants.copyVertexSource(G, terrainVertex);
+            TerrainConstants.copyVertexSource(source, terrainVertex);
             return terrainVertex;
         }
         let allowSamePriority = true;
-        let dominantSource = G;
+        let dominantSource = source;
         const tile = this.tiles[gridX][gridZ];
         if (tile !== undefined) {
             dominantSource = TerrainConstants.getDominantSource(
@@ -406,14 +481,23 @@ export class TerrainPatch extends RenderResource {
         TerrainConstants.copyVertexSource(dominantSource, terrainVertex);
         return terrainVertex;
     }
-    interpolateCentreVertex(gridTile, gridX, gridZ, xFactor, zFactor, result, dominantSource) {
+
+    interpolateCentreVertex(
+        gridTile: GridTile,
+        gridX: number,
+        gridZ: number,
+        xFactor: number,
+        zFactor: number,
+        result: Partial<TerrainVertex> & { tileNormal: Float32Array },
+        dominantSource: TerrainSource
+    ) {
         const x = gridX * this.tileUnit + (this.tileUnit * (1 + xFactor)) / 2;
         const z = gridZ * this.tileUnit + (this.tileUnit * (1 + zFactor)) / 2;
         let heightFactor = (1 - xFactor) * (1 - zFactor);
         let height = gridTile.height * heightFactor;
         let underwaterHeight = gridTile.underwaterHeight * heightFactor;
         let tile = this.tiles[gridX + 1][gridZ];
-        let K;
+        let K: number;
         if (tile !== undefined) {
             K = (1 + xFactor) * (1 - zFactor);
             height += tile.height * K;
@@ -443,9 +527,10 @@ export class TerrainPatch extends RenderResource {
         TerrainConstants.copyVertexSource(dominantSource, result);
         result.underwaterHeight = underwaterHeight;
     }
-    member1602(C) {
-        i.x = (C[0].x + C[1].x + C[2].x) / 3;
-        i.y = (C[0].z + C[1].z + C[2].z) / 3;
+
+    member1602(vertices: TerrainVertex[]) {
+        i.x = (vertices[0].x + vertices[1].x + vertices[2].x) / 3;
+        i.y = (vertices[0].z + vertices[1].z + vertices[2].z) / 3;
         let D = -1;
         let F = Number.MAX_VALUE;
         for (let B = 0; B < this.member1566.length; B++) {
@@ -467,18 +552,19 @@ export class TerrainPatch extends RenderResource {
         }
         return 4278255615;
     }
-    addTriangle(vertices, K, lightLevel) {
-        const B = this.member1563[K];
+
+    addTriangle(vertices: TerrainVertex[], roofId: number, lightLevel: boolean) {
+        const B = this.member1563[roofId];
         if (this.buildWorld !== undefined) {
             const C = lightLevel ? this.member1602(vertices) : undefined;
-            for (var vertexIndex = 0; vertexIndex < 3; vertexIndex++, A++) {
+            for (let vertexIndex = 0; vertexIndex < 3; vertexIndex++, A++) {
                 this.member1603(vertices[vertexIndex], !lightLevel, this.buildWorld.level, C);
             }
         } else {
             const textureSlots = [vertices[0].textureSlot, vertices[1].textureSlot, vertices[2].textureSlot];
             const textureSizes = [vertices[0].size, vertices[1].size, vertices[2].size];
             const textureds = [vertices[0].textured, vertices[1].textured, vertices[2].textured];
-            for (var vertexIndex = 0; vertexIndex < 3; vertexIndex++, A++) {
+            for (let vertexIndex = 0; vertexIndex < 3; vertexIndex++, A++) {
                 const uvs = [
                     [
                         vertices[vertexIndex].x / this.tileUnit / vertices[0].textureScale,
@@ -499,7 +585,8 @@ export class TerrainPatch extends RenderResource {
         this.faceCount++;
         B.member1581++;
     }
-    member1603(tile, prebakeLighting, overrideHeight, overrideColour) {
+
+    member1603(tile: TerrainVertex, prebakeLighting: boolean, overrideHeight: number, overrideColour: number) {
         this.arrayBufferDataFloat[dataBufferSize / 4] = Math.floor(tile.x - this.tileUnit);
         dataBufferSize += 4;
         this.arrayBufferDataFloat[dataBufferSize / 4] = Math.floor(overrideHeight !== undefined ? overrideHeight : tile.y);
@@ -518,7 +605,15 @@ export class TerrainPatch extends RenderResource {
         this.arrayBufferDataByte[dataBufferSize++] = Math.min(255, ((colour >> 8) & 255) * lightFactor) & 255;
         this.arrayBufferDataByte[dataBufferSize++] = colour & 255;
     }
-    addVertex(tile, textureSlots, textureSizes, textureWeights, textureds, uvs) {
+
+    addVertex(
+        tile: TerrainVertex,
+        textureSlots: number[],
+        textureSizes: number[],
+        textureWeights: number[],
+        textureds: number[],
+        uvs: number[][]
+    ) {
         this.arrayBufferDataFloat[dataBufferSize / 4] = Math.floor(tile.x - this.tileUnit);
         dataBufferSize += 4;
         this.arrayBufferDataFloat[dataBufferSize / 4] = Math.floor(tile.y);
@@ -561,8 +656,9 @@ export class TerrainPatch extends RenderResource {
         this.arrayBufferDataByte[dataBufferSize++] = (tile.underwaterColour >> 8) & 255;
         this.arrayBufferDataByte[dataBufferSize++] = tile.underwaterHeight * 255;
     }
-    getVertexNormal(out, gridX, gridZ) {
-        let h, v;
+
+    getVertexNormal(out: Float32Array, gridX: number, gridZ: number) {
+        let h: number, v: number;
         if (gridX < this.tileResolution + 1) {
             h = this.tiles[gridX - 1][gridZ].height - this.tiles[gridX + 1][gridZ].height;
         }
@@ -581,21 +677,23 @@ export class TerrainPatch extends RenderResource {
         vec3.normalize(out);
         return out;
     }
-    getCentreVertexNormal(E, gridX, gridZ, D, F) {
-        const vertexNormal = this.getVertexNormal(E, gridX, gridZ);
-        vec3.scale(vertexNormal, (1 - D) * (1 - F));
-        var C = this.getVertexNormal(d, gridX + 1, gridZ);
-        vec3.scale(C, (1 + D) * (1 - F));
+
+    getCentreVertexNormal(out: Float32Array, gridX: number, gridZ: number, xFactor: number, zFactor: number) {
+        const vertexNormal = this.getVertexNormal(out, gridX, gridZ);
+        vec3.scale(vertexNormal, (1 - xFactor) * (1 - zFactor));
+        let C = this.getVertexNormal(d, gridX + 1, gridZ);
+        vec3.scale(C, (1 + xFactor) * (1 - zFactor));
         vec3.add(vertexNormal, C);
-        var C = this.getVertexNormal(d, gridX + 1, gridZ + 1);
-        vec3.scale(C, (1 + D) * (1 + F));
+        C = this.getVertexNormal(d, gridX + 1, gridZ + 1);
+        vec3.scale(C, (1 + xFactor) * (1 + zFactor));
         vec3.add(vertexNormal, C);
-        var C = this.getVertexNormal(d, gridX, gridZ + 1);
-        vec3.scale(C, (1 - D) * (1 + F));
+        C = this.getVertexNormal(d, gridX, gridZ + 1);
+        vec3.scale(C, (1 - xFactor) * (1 + zFactor));
         vec3.add(vertexNormal, C);
         vec3.scale(vertexNormal, 1 / 4);
         return vertexNormal;
     }
+
     uploadState() {
         this.member1571 = this.arrayBufferData.byteLength;
         this.arrayBufferId = this.rt7Core.gl.createBuffer();
@@ -608,7 +706,8 @@ export class TerrainPatch extends RenderResource {
         this.arrayBufferDataByte = undefined;
         this.member1567 = true;
     }
-    serialize() {
+
+    serialize(): SerializedTerrainPatch {
         return {
             faceCount: this.faceCount,
             arrayBufferData: this.arrayBufferData,
@@ -619,6 +718,7 @@ export class TerrainPatch extends RenderResource {
             buildWorld: this.buildWorld
         };
     }
+
     member1619() {
         shaderType = ShaderType.TERRAIN;
         v.enable(EffectType.member110);
@@ -626,10 +726,12 @@ export class TerrainPatch extends RenderResource {
             v.enable(EffectType.member111);
         }
     }
-    member1620(E, D, C, B) {
-        this.member1621(E, D, C, B);
+
+    member1620(terrainShader: TerrainShader, worldMap: boolean, fog: boolean, upperLevel: boolean) {
+        this.member1621(terrainShader, worldMap, fog, upperLevel);
         v.enable(EffectType.member96);
     }
+
     member1622() {
         shaderType = ShaderType.TERRAIN;
         v.enable(EffectType.member110);
@@ -637,6 +739,7 @@ export class TerrainPatch extends RenderResource {
             v.enable(EffectType.member111);
         }
     }
+
     member1623() {
         shaderType = ShaderType.TERRAIN;
         v.enable(EffectType.member110);
@@ -645,10 +748,11 @@ export class TerrainPatch extends RenderResource {
             v.enable(EffectType.member111);
         }
     }
-    member1621(G, F, E, B) {
-        shaderType = G;
+
+    member1621(terrainShader: TerrainShader, worldMap: boolean, fog: boolean, upperLevel: boolean) {
+        shaderType = terrainShader;
         const effects = EffectManager.getEffectState();
-        if (F) {
+        if (worldMap) {
             v.enable(EffectType.member109);
         } else {
             v.enable(EffectType.member109);
@@ -659,7 +763,7 @@ export class TerrainPatch extends RenderResource {
                     v.enable(EffectType.TEXTURE_ATLAS_SECONDARY);
                 }
             }
-            if (E) {
+            if (fog) {
                 v.enable(EffectType.DISTANCE_FOG);
             }
             if (effects.isEffectEnabled(EffectId.SUNLIGHT_SHADOWS)) {
@@ -676,7 +780,7 @@ export class TerrainPatch extends RenderResource {
             if (ReflectionManager.member1195()) {
                 v.enable(EffectType.member108);
             }
-            if (B && effects.isEffectEnabled(EffectId.member102)) {
+            if (upperLevel && effects.isEffectEnabled(EffectId.member102)) {
                 v.enable(EffectType.member102);
             }
             const H = effects.getEffect(EffectId.POINTLIGHT);
@@ -688,14 +792,25 @@ export class TerrainPatch extends RenderResource {
             }
         }
     }
-    gatherDrawCommands(D, V, U, T, S, Q, P, N, G) {
+
+    gatherDrawCommands(
+        queue: DrawableQueueManager,
+        lights: PointLightList,
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        normalMatrix: Float32Array,
+        tint: Float32Array,
+        upperLevel: boolean,
+        roofId: number,
+        terrainShader: TerrainShader
+    ) {
         if (this.faceCount === 0) {
             return;
         }
         const L = this.buildWorld !== undefined;
         const effectState = EffectManager.getEffectState();
-        const M = effectState.isEffectEnabled(EffectId.SUNLIGHT_SHADOWS);
-        const B = effectState.isEffectEnabled(EffectId.member96);
+        effectState.isEffectEnabled(EffectId.SUNLIGHT_SHADOWS);
+        effectState.isEffectEnabled(EffectId.member96);
         const F = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
         const H = effectState.member522(EffectId.member96);
         const R = effectState.member522(EffectId.member416);
@@ -703,79 +818,154 @@ export class TerrainPatch extends RenderResource {
         let E = false;
         if (effectState.isEffectEnabled(EffectId.member500)) {
             const effect = effectState.getEffect(EffectId.member500);
-            if (effect.member880(T, this.tileUnit * this.tileResolution, U.viewMatrix)) {
+            if (effect.member880(modelMatrix, this.tileUnit * this.tileResolution, viewTransforms.viewMatrix)) {
                 E = true;
             }
         }
-        const J = !F && (E || Q !== undefined || ReflectionManager.member1194());
-        let shader;
+        const J = !F && (E || tint !== undefined || ReflectionManager.member1194());
+        let shader: GLProgram;
         shaderType = undefined;
         v.reset();
         if (F) {
             this.member1619();
         } else if (H) {
-            this.member1620(G, L, E, P);
+            this.member1620(terrainShader, L, E, upperLevel);
         } else if (R) {
             this.member1622();
         } else if (C) {
             this.member1623();
         } else {
-            this.member1621(G, L, E, P);
+            this.member1621(terrainShader, L, E, upperLevel);
             if (this.rt7Core.member1625()) {
                 v.enable(EffectType.member96);
             }
         }
         shader = ShaderManager.getShader(shaderType.id, v);
-        if (D.isDrawGathering(D.drawRenderPassType)) {
-            this.member1628(D, D.drawRenderPassType, V, U, T, S, Q, P, N, L, shader, J);
+        if (queue.isDrawGathering(queue.drawRenderPassType)) {
+            this.member1628(
+                queue,
+                queue.drawRenderPassType,
+                lights,
+                viewTransforms,
+                modelMatrix,
+                normalMatrix,
+                tint,
+                upperLevel,
+                roofId,
+                L,
+                shader,
+                J
+            );
         }
-        if (D.drawRenderPassType !== RenderPassType.member117 && D.isDrawGathering(RenderPassType.member117)) {
+        if (queue.drawRenderPassType !== RenderPassType.member117 && queue.isDrawGathering(RenderPassType.member117)) {
             v.reset();
             this.member1623();
             shader = ShaderManager.getShader(shaderType.id, v);
-            this.member1628(D, RenderPassType.member117, V, U, T, S, Q, P, N, L, shader, J);
+            this.member1628(
+                queue,
+                RenderPassType.member117,
+                lights,
+                viewTransforms,
+                modelMatrix,
+                normalMatrix,
+                tint,
+                upperLevel,
+                roofId,
+                L,
+                shader,
+                J
+            );
         }
-        if (D.drawRenderPassType !== RenderPassType.member416 && D.isDrawGathering(RenderPassType.member416)) {
+        if (queue.drawRenderPassType !== RenderPassType.member416 && queue.isDrawGathering(RenderPassType.member416)) {
             v.reset();
             this.member1622();
             shader = ShaderManager.getShader(shaderType.id, v);
-            this.member1628(D, RenderPassType.member416, V, U, T, S, Q, P, N, L, shader, J);
+            this.member1628(
+                queue,
+                RenderPassType.member416,
+                lights,
+                viewTransforms,
+                modelMatrix,
+                normalMatrix,
+                tint,
+                upperLevel,
+                roofId,
+                L,
+                shader,
+                J
+            );
         }
-        if (D.drawRenderPassType !== RenderPassType.member96 && D.isDrawGathering(RenderPassType.member96)) {
+        if (queue.drawRenderPassType !== RenderPassType.member96 && queue.isDrawGathering(RenderPassType.member96)) {
             v.reset();
-            this.member1620(G, L, E, P);
+            this.member1620(terrainShader, L, E, upperLevel);
             shader = ShaderManager.getShader(shaderType.id, v);
-            this.member1628(D, RenderPassType.member96, V, U, T, S, Q, P, N, L, shader, J);
+            this.member1628(
+                queue,
+                RenderPassType.member96,
+                lights,
+                viewTransforms,
+                modelMatrix,
+                normalMatrix,
+                tint,
+                upperLevel,
+                roofId,
+                L,
+                shader,
+                J
+            );
         }
     }
-    member1628(drawableQueue, renderPassType, J, I, H, E, D, C, P, O, N, L) {
+
+    member1628(
+        queue: DrawableQueueManager,
+        renderPassType: number,
+        lights: PointLightList,
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        normalMatrix: Float32Array,
+        tint: Float32Array,
+        upperLevel: boolean,
+        roofId: number,
+        worldMap: boolean,
+        program: GLProgram,
+        blend: boolean
+    ) {
         const drawCommand = DrawCommandPool.allocate(DrawCommandType.TERRAIN, createDrawCommand);
         const effectState = EffectManager.getEffectState();
         const pointLightEffect = effectState.getEffect(EffectId.POINTLIGHT);
-        drawCommand.drawEyeDepth = drawableQueue.drawEyeDepth;
+        drawCommand.drawEyeDepth = queue.drawEyeDepth;
         drawCommand.member1607 = this;
         drawCommand.priority = DrawCommandPriority.member926;
         drawCommand.pointLightEffect = pointLightEffect;
-        drawCommand.member1609 = J;
-        drawCommand.member441 = I;
-        drawCommand.member1610 = H;
-        drawCommand.member1611 = E;
-        drawCommand.member1612 = D;
-        drawCommand.member1613 = C;
-        drawCommand.member1614 = P;
-        drawCommand.member1615 = O;
-        drawCommand.member1616 = N;
-        drawCommand.member1617 = L;
-        drawableQueue.append2(renderPassType, drawCommand);
+        drawCommand.member1609 = lights;
+        drawCommand.member441 = viewTransforms;
+        drawCommand.member1610 = modelMatrix;
+        drawCommand.member1611 = normalMatrix;
+        drawCommand.member1612 = tint;
+        drawCommand.member1613 = upperLevel;
+        drawCommand.member1614 = roofId;
+        drawCommand.member1615 = worldMap;
+        drawCommand.member1616 = program;
+        drawCommand.member1617 = blend;
+        queue.append2(renderPassType, drawCommand);
     }
-    member1630(T, S, R, P, O, M, F) {
+
+    member1630(
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        normalMatrix: Float32Array,
+        tint: Float32Array,
+        upperLevel: boolean,
+        roofId: number,
+        terrainShader: TerrainShader
+    ) {
         if (this.faceCount === 0) {
             return;
         }
         const K = this.buildWorld !== undefined;
         const effectState = EffectManager.getEffectState();
-        const L = effectState.isEffectEnabled(EffectId.SUNLIGHT_SHADOWS);
-        const B = effectState.isEffectEnabled(EffectId.member96);
+        effectState.isEffectEnabled(EffectId.SUNLIGHT_SHADOWS);
+        effectState.isEffectEnabled(EffectId.member96);
         const E = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
         const G = effectState.member522(EffectId.member96);
         const Q = effectState.member522(EffectId.member416);
@@ -783,38 +973,49 @@ export class TerrainPatch extends RenderResource {
         let D = false;
         if (effectState.isEffectEnabled(EffectId.member500)) {
             const effect = effectState.getEffect(EffectId.member500);
-            if (effect.member880(S, this.tileUnit * this.tileResolution, T.viewMatrix)) {
+            if (effect.member880(modelMatrix, this.tileUnit * this.tileResolution, viewTransforms.viewMatrix)) {
                 D = true;
             }
         }
-        const I = !E && (D || P !== undefined || ReflectionManager.member1194());
+        const I = !E && (D || tint !== undefined || ReflectionManager.member1194());
         shaderType = undefined;
         v.reset();
         if (E) {
             this.member1619();
         } else if (G) {
-            this.member1620(F, K, D, O);
+            this.member1620(terrainShader, K, D, upperLevel);
         } else if (Q) {
             this.member1622();
         } else if (C) {
             this.member1623();
         } else {
-            this.member1621(F, K, D, O);
+            this.member1621(terrainShader, K, D, upperLevel);
             if (this.rt7Core.member1625()) {
                 v.enable(EffectType.member96);
             }
         }
         const shader = ShaderManager.getShader(shaderType.id, v);
-        this.member1618(T, S, R, P, O, M, K, shader, I);
+        this.member1618(viewTransforms, modelMatrix, normalMatrix, tint, upperLevel, roofId, K, shader, I);
     }
-    member1618(S, modelMatrix, rt7Core, O, M, K, I, program, G) {
+
+    member1618(
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        normalMatrix: Float32Array,
+        tint: Float32Array,
+        upperLevel: boolean,
+        roofId: number,
+        worldMap: boolean,
+        program: GLProgram,
+        blend: boolean
+    ) {
         const gl = this.rt7Core.gl;
         const effectState = EffectManager.getEffectState();
-        this.rt7Core.setBlendState(G);
+        this.rt7Core.setBlendState(blend);
         const effectList = program.getEffectList();
         let oesVaoExt = this.rt7Core.getOESVaoExt();
-        let E = this.member1573[effectList];
-        if (I) {
+        let E = this.member1573[String(effectList)];
+        if (worldMap) {
             oesVaoExt = undefined;
             E = undefined;
         }
@@ -823,7 +1024,7 @@ export class TerrainPatch extends RenderResource {
             oesVaoExt.bindVertexArrayOES(E);
         } else {
             if (oesVaoExt !== undefined) {
-                E = this.member1573[effectList] = oesVaoExt.createVertexArrayOES();
+                E = this.member1573[String(effectList)] = oesVaoExt.createVertexArrayOES();
                 oesVaoExt.bindVertexArrayOES(E);
                 gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.aVertexPosition.id));
                 if (!effectList.isEnabled(EffectType.member96) && effectList.isEnabled(EffectType.member109)) {
@@ -847,7 +1048,7 @@ export class TerrainPatch extends RenderResource {
                 }
             }
             gl.bindBuffer(gl.ARRAY_BUFFER, this.arrayBufferId);
-            if (I) {
+            if (worldMap) {
                 this.rt7Core.gl.vertexAttribPointer(
                     program.getAttributeLocation(ShaderElement.aVertexPosition.id),
                     3,
@@ -891,7 +1092,7 @@ export class TerrainPatch extends RenderResource {
                 }
             }
         }
-        S.member1631(program);
+        viewTransforms.member1631(program);
         program.setUniform(ShaderElement.uModelMatrix, modelMatrix);
         if (!effectList.isEnabled(EffectType.member96) && effectList.isEnabled(EffectType.TEXTURE_ATLAS)) {
             TextureAtlasManager.bindTextureAtlases(this.textureAtlasesInfo, program);
@@ -903,15 +1104,15 @@ export class TerrainPatch extends RenderResource {
                 effectList.isEnabled(EffectType.member88) ||
                 effectList.isEnabled(EffectType.member89))
         ) {
-            program.setUniform(ShaderElement.member145, rt7Core);
+            program.setUniform(ShaderElement.member145, normalMatrix);
             if (!effectList.isEnabled(EffectType.member96)) {
                 effectState.member943(program);
             }
         }
         if (!effectList.isEnabled(EffectType.member96)) {
             if (effectList.isEnabled(EffectType.member109)) {
-                if (O !== undefined) {
-                    program.setUniform(ShaderElement.member230, O);
+                if (tint !== undefined) {
+                    program.setUniform(ShaderElement.member230, tint);
                 } else {
                     program.setUniform(ShaderElement.member230, n);
                 }
@@ -942,8 +1143,8 @@ export class TerrainPatch extends RenderResource {
         }
         let first = 0,
             count = this.faceCount * 3;
-        if (K !== undefined) {
-            const C = this.member1563[K];
+        if (roofId !== undefined) {
+            const C = this.member1563[roofId];
             if (C === undefined) {
                 return;
             }
@@ -959,36 +1160,26 @@ export class TerrainPatch extends RenderResource {
         this.rt7Core.member587();
     }
 }
+
 class TerrainDrawCommand extends DrawCommand {
-    declare shaderTypeID: any;
-    declare member1607: any;
-    declare pointLightEffect: any;
-    declare member1609: any;
-    declare member441: any;
-    declare member1610: any;
-    declare member1611: any;
-    declare member1612: any;
-    declare member1613: any;
-    declare member1614: any;
-    declare member1615: any;
-    declare member1616: any;
-    declare member1617: any;
+    member1607: TerrainPatch | undefined;
+    pointLightEffect: { member990(lights: PointLightList): void } | undefined;
+    member1609: PointLightList | undefined;
+    member441: ViewTransforms | undefined;
+    member1610: Float32Array | undefined;
+    member1611: Float32Array | undefined;
+    member1612: Float32Array | undefined;
+    member1613: boolean | undefined;
+    member1614: number | undefined;
+    member1615: boolean | undefined;
+    member1616: GLProgram | undefined;
+    member1617: boolean | undefined;
+
     constructor() {
         super();
         this.shaderTypeID = ShaderType.TERRAIN.id;
-        this.member1607 = undefined;
-        this.pointLightEffect = undefined;
-        this.member1609 = undefined;
-        this.member441 = undefined;
-        this.member1610 = undefined;
-        this.member1611 = undefined;
-        this.member1612 = undefined;
-        this.member1613 = undefined;
-        this.member1614 = undefined;
-        this.member1615 = undefined;
-        this.member1616 = undefined;
-        this.member1617 = undefined;
     }
+
     execute() {
         this.pointLightEffect.member990(this.member1609);
         this.member1607.member1618(
@@ -1004,6 +1195,6 @@ class TerrainDrawCommand extends DrawCommand {
         );
     }
 }
-var createDrawCommand = function () {
+function createDrawCommand() {
     return new TerrainDrawCommand();
-};
+}

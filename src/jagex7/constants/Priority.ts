@@ -3,4 +3,4 @@ export const Priority = {
     HIGHEST: 0,
     HIGH: 1,
     LOW: 2
-};
+} as const;

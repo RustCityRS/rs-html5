@@ -1,43 +1,49 @@
 // 858 f.dgo, g.fsa, bootstrap.cab (module 65)
 import { EffectList } from '../../effects/EffectList';
 import { ShaderType } from './ShaderType';
+
 export class ShaderHistory {
-    list: any[] = new Array(0);
-    constructor(m?: any) {
-        if (m !== undefined) {
+    readonly list: ShaderHistoryEntry[] = [];
+
+    constructor(source?: string) {
+        if (source !== undefined) {
             try {
                 let c = 0;
                 while (true) {
-                    let i = m.indexOf(':', c);
-                    const j = parseInt(m.substring(c, i));
+                    let i = source.indexOf(':', c);
+                    const j = parseInt(source.substring(c, i));
                     c = i + 1;
-                    i = m.indexOf(':', c);
+                    i = source.indexOf(':', c);
                     const d = new EffectList();
-                    const n = d.fromString(m.substring(c, i));
+                    const n = d.fromString(source.substring(c, i));
                     c = i + 1;
-                    const g = m.indexOf(',', c);
-                    const k = parseInt(m.substring(c, g));
+                    const g = source.indexOf(',', c);
+                    const k = parseInt(source.substring(c, g));
                     c = g + 1;
                     if (!isNaN(j) && n) {
                         this.addShader(ShaderType.getById(j), d, k);
                     }
-                    if (c >= m.length) {
+                    if (c >= source.length) {
                         break;
                     }
                 }
             } catch (h) {}
         }
     }
+
     getRecents() {
         return this.list;
     }
+
     getSize() {
         return this.list.length;
     }
-    addShader(e, d, c) {
-        this.list.push(new a(e, d, c));
+
+    addShader(e: { id: number }, d: EffectList, c: number) {
+        this.list.push(new ShaderHistoryEntry(e, d, c));
     }
-    member428(d) {
+
+    member428(d: number) {
         for (let c = 0; c < this.list.length; c++) {
             const e = this.list[c];
             if (e.member425.isEnabled(d)) {
@@ -46,7 +52,8 @@ export class ShaderHistory {
             }
         }
     }
-    member429(e) {
+
+    member429(e: number) {
         for (let c = 0; c < this.list.length; c++) {
             const d = this.list[c];
             if (d.member426 < e) {
@@ -55,6 +62,7 @@ export class ShaderHistory {
             }
         }
     }
+
     member430() {
         let e = '';
         for (let c = 0; c < this.list.length; c++) {
@@ -64,8 +72,11 @@ export class ShaderHistory {
         return e;
     }
 }
-var a = function (d, c, e) {
-    this.member424 = d;
-    this.member425 = c;
-    this.member426 = e;
-};
+
+class ShaderHistoryEntry {
+    constructor(
+        readonly member424: { id: number },
+        readonly member425: EffectList,
+        readonly member426: number
+    ) {}
+}

@@ -5,53 +5,51 @@ import '../jagex7/core/memory/BufferHeap';
 import { CapabilityQueryType } from '../jagex7/hal/render/CapabilityQueryType';
 
 self.postMessage = BrowserRuntime.getPrefixedProperty(self, 'postMessage');
-const d = {
+const supported = {
     supported: true
 };
-const c = {
+const unsupported = {
     supported: false
 };
-const a = function (f, g) {
-    const e = g();
+
+function respond(messageType: number, query: () => { supported: boolean; data?: boolean }) {
+    const result = query();
     self.postMessage({
-        messageType: f,
-        supported: e.supported,
-        data: e.data
+        messageType,
+        supported: result.supported,
+        data: result.data
     });
-};
-self.onmessage = function (f) {
-    if (f.data === undefined || f.data === null) {
+}
+self.onmessage = ({ data: request }: MessageEvent<number>) => {
+    if (request === undefined || request === null) {
         return;
     }
     try {
-        switch (f.data) {
-            case CapabilityQueryType.member58:
-                a(f.data, b);
-                break;
-            default:
+        if (request === CapabilityQueryType.member58) {
+            respond(request, checkWebSocket);
         }
     } catch (g) {
         self.postMessage({
-            messageType: f.data,
+            messageType: request,
             error: g.message,
             supported: false
         });
     }
 };
-var b = function () {
+function checkWebSocket() {
     if (!self.WebSocket) {
-        return c;
+        return unsupported;
     }
     if ('binaryType' in WebSocket.prototype) {
-        return d;
+        return supported;
     }
     try {
         if (!new WebSocket(('https:' == location.protocol ? 'wss' : 'ws') + '://.').binaryType) {
-            return c;
+            return unsupported;
         } else {
-            return d;
+            return supported;
         }
     } catch (f) {
-        return c;
+        return unsupported;
     }
-};
+}

@@ -1,13 +1,16 @@
 // 858 bootstrap.bam (module 682)
+import type { Client } from '../../../Client';
 import { IndexedList } from '../../datastructure/IndexedList';
 import { GraphNode } from '../../graphics/runetek7/scenegraph/GraphNode';
 import { ZoneUpdate } from '../network/packethandlers/ZoneUpdate';
-import { ProjectileAnimation } from './entities/ProjectileAnimation';
+import { ProjectileAnimation, type ProjectileRequest } from './entities/ProjectileAnimation';
+
 export class ProjectileList {
-    static init(_client) {
-        client = _client;
+    static init(gameClient: typeof Client) {
+        client = gameClient;
     }
-    static changeMainState(i, h) {
+
+    static changeMainState(i: number, h: number) {
         let g = b.getFirst();
         while (g !== undefined) {
             g.destroy();
@@ -15,6 +18,7 @@ export class ProjectileList {
         }
         b.reset();
     }
+
     static mainLogic() {
         const gameCycle = client.gameStateManager.getGameCycle();
         let g = b.getFirst();
@@ -28,6 +32,7 @@ export class ProjectileList {
             g = b.getNext();
         }
     }
+
     static mainDraw() {
         const gameCycle = client.gameStateManager.getGameCycle();
         let g = b.getFirst();
@@ -36,26 +41,8 @@ export class ProjectileList {
             g = b.getNext();
         }
     }
-    static add(h) {
-        if (
-            h.member6315 === undefined ||
-            h.member873 === undefined ||
-            h.member875 === undefined ||
-            h.member6316 === undefined ||
-            h.member6317 === undefined ||
-            h.member6318 === undefined ||
-            h.member6319 === undefined ||
-            h.member6320 === undefined ||
-            h.member6321 === undefined ||
-            h.member6322 === undefined ||
-            h.member6323 === undefined ||
-            h.member6324 === undefined ||
-            h.member6325 === undefined ||
-            h.member6326 === undefined ||
-            h.member1788 === undefined
-        ) {
-            throw new Error('1513 ');
-        }
+
+    static add(h: ProjectileRequest) {
         let sceneRootNode = null;
         const graphNode = new GraphNode();
         const activeWorld = client.sceneManager.getActiveWorld();
@@ -63,17 +50,17 @@ export class ProjectileList {
             sceneRootNode = activeWorld.getSceneRootNode();
             sceneRootNode.addChild(graphNode);
         }
-        h.client = client;
-        h.parent = sceneRootNode;
-        h.world = activeWorld;
-        h.node = graphNode;
-        h.level = ZoneUpdate.member9788();
-        const i = ProjectileAnimation(h);
+        const i = new ProjectileAnimation({
+            ...h,
+            client,
+            parent: sceneRootNode,
+            world: activeWorld,
+            node: graphNode,
+            level: ZoneUpdate.member9788()
+        });
         graphNode.setEntity(i);
         b.member2038(i);
     }
 }
-var client;
-var b = new IndexedList();
-const e = ProjectileList.init;
-const c = ProjectileList.changeMainState;
+let client: typeof Client;
+const b = new IndexedList<ProjectileAnimation>();

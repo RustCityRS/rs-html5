@@ -18,7 +18,9 @@ async function openClient(t, deviceScaleFactor, noAdapter = false) {
     t.after(() => page.close());
     // Serve the real module in a secure context without starting the game or opening a socket.
     await page.route('**/*', (route) => {
-        if (route.request().url().endsWith('/scaler.js')) return route.fulfill({ contentType: 'text/javascript', body: script });
+        if (route.request().url().endsWith('/scaler.js')) {
+            return route.fulfill({ contentType: 'text/javascript', body: script });
+        }
         return route.fulfill({
             contentType: 'text/html',
             body: `<!doctype html><div id="canvasContainer" style="position:relative;width:fit-content">
@@ -40,7 +42,9 @@ async function openClient(t, deviceScaleFactor, noAdapter = false) {
         const { SharpUpscaler } = await import('/scaler.js');
         const canvas = document.getElementById('client');
         const gl = canvas.getContext('webgl', { alpha: false, preserveDrawingBuffer: false });
-        if (!gl) throw new Error('WebGL 1 is required');
+        if (!gl) {
+            throw new Error('WebGL 1 is required');
+        }
         window.scaler = new SharpUpscaler(canvas);
         window.draw = (blue = false) => {
             gl.clearColor(blue ? 0 : 1, 0, blue ? 1 : 0, 1);
@@ -73,7 +77,9 @@ for (const dpr of [1, 2]) {
 
 test('WebGPU preserves a sharp, upright WebGL frame across resizes and display scale changes', async (t) => {
     const page = await openClient(t, 2);
-    if (!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter())))) return t.skip('No WebGPU adapter in Chrome');
+    if (!(await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter())))) {
+        return t.skip('No WebGPU adapter in Chrome');
+    }
 
     const session = await page.context().newCDPSession(page);
     const setScale = (deviceScaleFactor) =>

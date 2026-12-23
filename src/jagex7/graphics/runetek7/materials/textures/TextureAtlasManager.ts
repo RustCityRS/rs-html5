@@ -1,4 +1,6 @@
 // 858 f.ebn, g.fbl, bootstrap.bss (module 150)
+import type { Material } from '../Material';
+import type { GLProgram } from '../../../../hal/render/shaders/GLProgram';
 import { TextureInfo } from './TextureInfo';
 import { TextureAtlasSettings } from './TextureAtlasSettings';
 import { AlphaMode } from '../../constants/AlphaMode';
@@ -7,36 +9,56 @@ import { TextureAtlas } from './TextureAtlas';
 import { TextureUnits } from './TextureUnits';
 import { ShaderElement } from '../shaders/ShaderElement';
 import { EffectType } from '../../effects/EffectType';
+import type { TextureAtlasesInfo, TextureAtlasesOptions } from './TextureAtlasesInfo';
+import type { TextureManager, TextureRenderer } from './TextureManager';
+
+interface AtlasManagerOptions {
+    rt7Core?: TextureRenderer;
+    textureManager: typeof TextureManager;
+    buildTextureAtlas(options: TextureAtlasesOptions): TextureAtlasesInfo;
+}
+
 export class TextureAtlasManager {
-    declare static applyAnisotropicFilter: typeof i;
+    static applyAnisotropicFilter() {
+        for (const n in textureAtlases) {
+            textureAtlases[n].applyAnisotropicFilter();
+        }
+    }
+
     static getTextureAtlases() {
         return textureAtlases;
     }
+
     static member1505() {
         return j;
     }
-    static member1506(n) {
+
+    static member1506(n: boolean) {
         j = n;
     }
-    static init(params) {
+
+    static init(params: AtlasManagerOptions) {
         rt7Core = params.rt7Core;
         textureManager = params.textureManager;
         buildTextureAtlas = params.buildTextureAtlas;
     }
-    static createTextureAtlasesInfoFromMaterials(materials) {
-        const primaryTextureInfos = new Array(0),
-            secondaryTextureInfos = new Array(0);
+
+    static createTextureAtlasesInfoFromMaterials(materials: ArrayLike<Material | undefined>) {
+        const primaryTextureInfos = new Array<TextureInfo>(0),
+            secondaryTextureInfos = new Array<TextureInfo>(0);
         for (let i = 0; i < materials.length; i++) {
-            if (materials[i] === undefined) {
+            const material = materials[i];
+            if (material === undefined) {
                 continue;
             }
-            populateTextureInfos(materials[i], primaryTextureInfos, secondaryTextureInfos);
+            populateTextureInfos(material, primaryTextureInfos, secondaryTextureInfos);
         }
         return createTextureAtlasesInfo(primaryTextureInfos, secondaryTextureInfos);
     }
-    static createTextureAtlasesInfoFromMaterialIDList(materialIDList) {
-        const primaryTextureInfos = new Array(0),
-            secondaryTextureInfos = new Array(0);
+
+    static createTextureAtlasesInfoFromMaterialIDList(materialIDList: ArrayLike<number>) {
+        const primaryTextureInfos = new Array<TextureInfo>(0),
+            secondaryTextureInfos = new Array<TextureInfo>(0);
         for (let i = 0; i < materialIDList.length; i++) {
             const materialID = materialIDList[i];
             if (materialID === undefined) {
@@ -54,12 +76,15 @@ export class TextureAtlasManager {
         }
         return createTextureAtlasesInfo(primaryTextureInfos, secondaryTextureInfos);
     }
-    static createTextureAtlas(textureInfos, hdr) {
+
+    static createTextureAtlas(textureInfos: TextureInfo[], hdr: boolean) {
+        let atlas: TextureAtlas;
+
         if (textureInfos.length === 0) {
             return undefined;
         }
-        for (var atlasID in textureAtlases) {
-            var atlas = textureAtlases[atlasID];
+        for (const atlasID in textureAtlases) {
+            atlas = textureAtlases[atlasID];
             if (hdr !== atlas.isFloatTexture()) {
                 continue;
             }
@@ -67,8 +92,8 @@ export class TextureAtlasManager {
                 return atlas;
             }
         }
-        for (var atlasID in textureAtlases) {
-            var atlas = textureAtlases[atlasID];
+        for (const atlasID in textureAtlases) {
+            atlas = textureAtlases[atlasID];
             if (hdr !== atlas.isFloatTexture()) {
                 continue;
             }
@@ -80,7 +105,7 @@ export class TextureAtlasManager {
         while (textureAtlases[newAtlasID] !== undefined) {
             newAtlasID++;
         }
-        const textureAtlas = TextureAtlas({
+        const textureAtlas = new TextureAtlas({
             rt7Core,
             textureManager,
             id: newAtlasID,
@@ -92,10 +117,12 @@ export class TextureAtlasManager {
         textureAtlases[newAtlasID] = textureAtlas;
         return textureAtlas;
     }
-    static getTextureAtlas(atlasId) {
+
+    static getTextureAtlas(atlasId: number) {
         return textureAtlases[atlasId];
     }
-    static bindTextureAtlases(textureAtlasesInfo, program) {
+
+    static bindTextureAtlases(textureAtlasesInfo: TextureAtlasesInfo | null | undefined, program: GLProgram) {
         let primaryAtlas = undefined,
             secondaryAtlas = undefined;
         if (textureAtlasesInfo !== undefined && textureAtlasesInfo !== null) {
@@ -127,14 +154,17 @@ export class TextureAtlasManager {
             program.setUniform(ShaderElement.uAtlasMetaSecondary, atlasMeta);
         }
     }
+
     static mainLogic() {}
+
     static printEntries() {
-        for (let textureAtlas in textureAtlases) {
+        for (const textureAtlas in textureAtlases) {
             textureAtlases[textureAtlas].printEntries(textureAtlas);
         }
     }
+
     static mainDraw() {
-        for (let textureAtlas in textureAtlases) {
+        for (const textureAtlas in textureAtlases) {
             textureAtlases[textureAtlas].service();
             if (!textureAtlases[textureAtlas].isTextureAtlasUsed()) {
                 textureAtlases[textureAtlas].destroy();
@@ -143,13 +173,14 @@ export class TextureAtlasManager {
         }
     }
 }
-var atlasMeta = new Float32Array(3);
-var rt7Core;
-var textureManager;
-let buildTextureAtlas;
-var textureAtlases = {} as Record<string, any>;
-var j = false;
-var createTextureAtlasesInfo = function (primaryTextureInfos, secondaryTextureInfos) {
+const atlasMeta = new Float32Array(3);
+let rt7Core: TextureRenderer | undefined;
+let textureManager: typeof TextureManager;
+let buildTextureAtlas: (options: TextureAtlasesOptions) => TextureAtlasesInfo;
+const textureAtlases: Record<string, TextureAtlas> = {};
+let j = false;
+
+function createTextureAtlasesInfo(primaryTextureInfos: TextureInfo[], secondaryTextureInfos: TextureInfo[]) {
     if (primaryTextureInfos.length === 0 && secondaryTextureInfos.length === 0) {
         return undefined;
     } else {
@@ -168,8 +199,8 @@ var createTextureAtlasesInfo = function (primaryTextureInfos, secondaryTextureIn
             secondaryTextureInfos
         });
     }
-};
-var populateTextureInfos = function (material, primaryTextureInfos, secondaryTextureInfos) {
+}
+function populateTextureInfos(material: Material, primaryTextureInfos: TextureInfo[], secondaryTextureInfos: TextureInfo[]) {
     const size = material.getSize();
     const n = material.member1337();
     if (material.member1361()) {
@@ -179,11 +210,5 @@ var populateTextureInfos = function (material, primaryTextureInfos, secondaryTex
             primaryTextureInfos.push(new TextureInfo(material.getID(), size, n, material.getAlphaMode()));
         }
     }
-};
-var c = TextureAtlasManager.createTextureAtlas;
-const i = function () {
-    for (let n in textureAtlases) {
-        textureAtlases[n].applyAnisotropicFilter();
-    }
-};
-TextureAtlasManager.applyAnisotropicFilter = i;
+}
+const c = TextureAtlasManager.createTextureAtlas;

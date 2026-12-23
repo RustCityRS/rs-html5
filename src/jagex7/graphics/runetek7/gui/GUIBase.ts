@@ -3,7 +3,9 @@ import type { RT7Core } from '../RT7Core';
 import type { DummyRT7Core } from '../DummyRT7Core';
 import type { TextureManager } from '../materials/textures/TextureManager';
 
-interface GuiTexture {
+export interface GuiTexture {
+    getTextureId?(): WebGLTexture;
+    member561?(): HTMLCanvasElement;
     getWidth(): number;
     getHeight(): number;
 }
@@ -24,11 +26,11 @@ type GuiQuad = [
 type RotatedQuad = [...quad: Required<GuiQuad>, angle: number, pivotX?: number, pivotY?: number];
 type Rectangle = (x: number, y: number, width: number, height: number, colour: number, opaque?: boolean) => void;
 
-interface GuiRenderer {
+export interface GuiRenderer<Core = typeof RT7Core | typeof DummyRT7Core> {
     member3782?: number;
     member3783?: number;
     member3784?: number;
-    init(config: { rt7Core: typeof RT7Core | typeof DummyRT7Core; textureManager: typeof TextureManager }): void;
+    init(config: { rt7Core: Core; textureManager: typeof TextureManager }): void;
     member3766(): void;
     member3767: Rectangle;
     member3768(vertices: ArrayLike<number>, indices: ArrayLike<number>, colour: number, opaque?: boolean): void;
@@ -85,67 +87,84 @@ interface GuiRenderer {
     member3778(mode: number, width?: number, height?: number): void;
 }
 
-export function GUIBase() {
-    const a = {} as GuiRenderer;
-    a.init = function () {
+export class GUIBase<Core> implements GuiRenderer<Core> {
+    init() {
         throw new Error('1493 ');
-    };
-    a.member3766 = function () {
+    }
+
+    member3766() {
         throw new Error('1494 ');
-    };
-    a.member3767 = function () {
+    }
+
+    member3767() {
         throw new Error('1495 ');
-    };
-    a.member3768 = function () {
+    }
+
+    member3768() {
         throw new Error('1496 ');
-    };
-    a.member3769 = function () {
+    }
+
+    member3769() {
         throw new Error('1497 ');
-    };
-    a.member3770 = function () {
+    }
+
+    member3770() {
         throw new Error('1498 ');
-    };
-    a.member3594 = function () {
+    }
+
+    member3594() {
         throw new Error('1499 ');
-    };
-    a.member3771 = function () {
+    }
+
+    member3771() {
         throw new Error('1500 ');
-    };
-    a.member3772 = function () {
+    }
+
+    member3772() {
         throw new Error('1501 ');
-    };
-    a.member3595 = function () {
+    }
+
+    member3595() {
         throw new Error('1502 ');
-    };
-    a.member3773 = function () {
+    }
+
+    member3773() {
         throw new Error('1503 ');
-    };
-    a.member3598 = function () {
+    }
+
+    member3598() {
         throw new Error('1504 ');
-    };
-    a.member3774 = function () {
+    }
+
+    member3774() {
         throw new Error('1505 ');
-    };
-    a.member3775 = function () {
+    }
+
+    member3775() {
         throw new Error('1506 ');
-    };
-    a.member3612 = function () {
+    }
+
+    member3612() {
         throw new Error('1507 ');
-    };
-    a.member3613 = function () {
+    }
+
+    member3613() {
         throw new Error('1508 ');
-    };
-    a.member3776 = function () {
+    }
+
+    member3776() {
         throw new Error('1509 ');
-    };
-    a.member3777 = function () {
+    }
+
+    member3777() {
         throw new Error('1510 ');
-    };
-    a.member1630 = function () {
+    }
+
+    member1630() {
         throw new Error('1511 ');
-    };
-    a.member3778 = function () {
+    }
+
+    member3778() {
         throw new Error('1512 ');
-    };
-    return a;
+    }
 }

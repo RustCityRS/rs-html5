@@ -1,9 +1,13 @@
 // 858 f.dnr, g.fac, bootstrap.bu (module 58)
+import type { ShaderInput } from '../../../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../../../effects/EffectList';
+
 export class LineFS {
     static member283() {
         return '';
     }
-    static getSource(b) {
+
+    static getSource(b: EffectList) {
         let c = '';
         c += 'precision mediump float;\n';
         c += 'varying vec4 vVertexAlbedo;\n';
@@ -12,8 +16,9 @@ export class LineFS {
         c += '}';
         return c;
     }
-    static getShaderConstants(b) {
-        const c = new Array(0);
+
+    static getShaderConstants(b: EffectList): ShaderInput[] {
+        const c = new Array<ShaderInput>(0);
         return c;
     }
 }

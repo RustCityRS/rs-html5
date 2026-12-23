@@ -1,319 +1,174 @@
 // 858 bootstrap.bfq (module 285)
-import { IndexedList } from '../../datastructure/IndexedList';
-const c = false;
-const h = false;
-const t = false;
-const n = {
-    id: 0,
-    name: '',
-    perform: function (v, u) {
-        v.readFile(u.filename, u.onSuccess, u.onError);
+import type { CacheStorage, FileSuccess, ReadSuccess, FileFailure, ListSuccess } from '../../hal/file/CacheStorage';
+
+interface Operation {
+    id: number;
+    name: string;
+}
+
+interface PendingOperation {
+    requestType: Operation;
+    filename?: string;
+    run(): void;
+}
+
+export class DiskCache {
+    static readonly member3563 = { id: 0, name: '' };
+    static readonly WRITE = { id: 1, name: '' };
+    static readonly DELETE = { id: 2, name: '' };
+    static readonly RESET = { id: 3, name: '' };
+    static readonly BUSY = { id: 4, name: '' };
+    static readonly member3564 = { id: 5, name: '' };
+
+    private readonly active = new Map<string, Operation>();
+    private readonly pending: PendingOperation[] = [];
+
+    private resetRequested = false;
+    private resetting = false;
+    private status = 'Wait...';
+
+    constructor(private readonly storage: CacheStorage) {
+        storage.member3560 = () => this.drain();
     }
-};
-const o = {
-    id: 1,
-    name: '',
-    perform: function (v, u) {
-        v.writeFile(u.filename, u.data, u.append, u.onSuccess, u.onError);
-        u.data = undefined;
-        u.append = undefined;
+
+    static printStacks(): void {}
+
+    member3238(): string {
+        return this.status;
     }
-};
-const m = {
-    id: 2,
-    name: '',
-    perform: function (v, u) {
-        v.deleteFile(u.filename, u.onSuccess, u.onError);
+
+    member3558(): void {
+        this.storage.member3558();
+        this.status = 'FQ:' + this.active.size + ', ' + this.storage.member3238();
     }
-};
-const e = {
-    id: 3,
-    name: '',
-    perform: function (v, u) {
-        v.reset(u.onSuccess, u.onError);
+
+    member3559(): number {
+        return this.active.size;
     }
-};
-const j = {
-    id: 4,
-    name: ''
-};
-const k = {
-    id: 5,
-    name: '',
-    perform: function (v, u) {
-        v.listFiles(u.onSuccess, u.onError);
+
+    ready(): boolean {
+        return this.storage.ready() && !this.resetRequested;
     }
-};
-const b = [];
-const q = function () {
-    const u = b.pop();
-    if (u === undefined) {
-        return {
-            requestType: undefined,
-            filename: undefined,
-            onSuccess: undefined,
-            onError: undefined
-        };
-    } else {
-        return u;
+
+    getFileStatus(filename: string): Operation | undefined {
+        return this.ready() ? this.active.get(filename) : DiskCache.BUSY;
     }
-};
-const d = function (u) {
-    b.push(u);
-};
-const i = [];
-const g = function () {
-    const u = i.pop();
-    if (u === undefined) {
-        return {
-            filename: undefined,
-            state: undefined
-        };
-    } else {
-        return u;
+
+    member3562(filename: string, type: Operation): boolean {
+        return (
+            this.active.get(filename) === type || this.pending.some((entry) => entry.filename === filename && entry.requestType === type)
+        );
     }
-};
-const s = function (u) {
-    i.push(u);
-};
-const a = {} as Record<string, any>;
-export function DiskCache(K) {
-    const D = {} as {
-        member3238: () => string;
-        member3558: () => void;
-        member3559: () => any;
-        ready: () => boolean;
-        getFileStatus: (M?: any) => any;
-        member3562: (O?: any, N?: any) => boolean;
-        writeFile: (N?: any, Q?: any, M?: any, R?: any, O?: any) => void;
-        readFile: (M?: any, P?: any, N?: any) => void;
-        deleteFile: (M?: any, O?: any, N?: any) => void;
-        reset: (N?: any, M?: any) => void;
-        listFiles: (N?: any, M?: any) => void;
-    };
-    let I;
-    let G;
-    const u = [];
-    let v = false;
-    let J = false;
-    let B = 'Wait...';
-    D.member3238 = function () {
-        return B;
-    };
-    D.member3558 = function () {
-        I.member3558();
-        B = (G === undefined ? '' : 'FQ:' + G.getSize()) + ', ' + I.member3238();
-    };
-    const E = function (M, N, P, O) {
-        const Q = q();
-        Q.requestType = M;
-        Q.filename = N;
-        Q.onSuccess = P;
-        Q.onError = O;
-        u.push(Q);
-        return Q;
-    };
-    const C = function () {
-        const O = u.length;
-        for (let M = 0; M < O; M++) {
-            var N = u.shift();
-            z(N);
+
+    writeFile(filename: string, data: ArrayBuffer, append: boolean, success?: FileSuccess, failure?: FileFailure): void {
+        if (!this.ready() || this.active.has(filename)) {
+            this.pending.push({
+                filename,
+                requestType: DiskCache.WRITE,
+                run: () => this.writeFile(filename, data, append, success, failure)
+            });
+            return;
         }
-    };
-    const A = function (N) {
-        const O = u.length;
-        for (let M = 0; M < O; M++) {
-            var P = u[M];
-            if (P.filename === N || (P.filename === undefined && M === 0)) {
-                u.splice(M, 1);
-                z(P);
-                break;
-            } else if (P.filename === undefined) {
-                break;
+        this.active.set(filename, DiskCache.WRITE);
+        this.storage.writeFile(
+            filename,
+            data,
+            append,
+            (name) => {
+                this.complete(name);
+                success?.(name);
+            },
+            (name) => {
+                this.complete(name);
+                failure?.(name, '');
             }
+        );
+    }
+
+    readFile(filename: string, success?: ReadSuccess, failure?: FileFailure): void {
+        if (!this.ready() || this.active.has(filename)) {
+            this.pending.push({ filename, requestType: DiskCache.member3563, run: () => this.readFile(filename, success, failure) });
+            return;
         }
-    };
-    var z = function (M) {
-        if (M.requestType.perform === undefined) {
-            throw new Error('1097 ' + M.requestType.id);
+        this.active.set(filename, DiskCache.member3563);
+        this.storage.readFile(
+            filename,
+            (name, data) => {
+                this.complete(name);
+                success?.(name, data);
+            },
+            (name) => {
+                this.complete(name);
+                failure?.(name, '');
+            }
+        );
+    }
+
+    deleteFile(filename: string, success?: FileSuccess, failure?: FileFailure): void {
+        if (!this.ready() || this.active.has(filename)) {
+            this.pending.push({ filename, requestType: DiskCache.DELETE, run: () => this.deleteFile(filename, success, failure) });
+            return;
         }
-        M.requestType.perform(D, M);
-        d(M);
-    };
-    const H = function () {
-        G = new IndexedList();
-    };
-    const F = function (M, O) {
-        for (var N = G.getFirst(); N !== undefined; N = G.getNext()) {
-            if (N.filename === M) {
-                if (O === undefined) {
-                    G.remove();
-                    s(N);
-                } else {
-                    N.state = O;
-                }
+        this.active.set(filename, DiskCache.DELETE);
+        this.storage.deleteFile(
+            filename,
+            (name) => {
+                this.complete(name);
+                success?.(name);
+            },
+            (name) => {
+                this.complete(name);
+                failure?.(name, '');
+            }
+        );
+    }
+
+    reset(success?: () => void, failure?: () => void): void {
+        this.resetRequested = true;
+        if (!this.storage.ready()) {
+            this.pending.unshift({ requestType: DiskCache.RESET, run: () => this.reset(success, failure) });
+            return;
+        }
+        if (this.resetting || this.active.size > 0) {
+            this.pending.push({ requestType: DiskCache.RESET, run: () => this.reset(success, failure) });
+            return;
+        }
+        this.resetting = true;
+        this.storage.reset(() => {
+            this.active.clear();
+            this.resetting = this.resetRequested = false;
+            this.drain();
+            success?.();
+        }, failure);
+    }
+
+    listFiles(success: ListSuccess, failure?: FileFailure): void {
+        if (!this.ready()) {
+            this.pending.push({ requestType: DiskCache.member3564, run: () => this.listFiles(success, failure) });
+            return;
+        }
+        this.storage.listFiles(success, failure);
+    }
+
+    private drain(): void {
+        const count = this.pending.length;
+        for (let i = 0; i < count; i++) {
+            this.pending.shift().run();
+        }
+    }
+
+    private complete(filename: string): void {
+        this.active.delete(filename);
+        for (let i = 0; i < this.pending.length; i++) {
+            const operation = this.pending[i];
+            if (operation.filename === filename || (operation.filename === undefined && i === 0)) {
+                this.pending.splice(i, 1);
+                operation.run();
+                return;
+            }
+            if (operation.filename === undefined) {
                 return;
             }
         }
-        if (O !== undefined) {
-            var N = g();
-            N.filename = M;
-            N.state = O;
-            G.member2038(N);
-        }
-    };
-    const y = function (M) {
-        for (let N = G.getFirst(); N !== undefined; N = G.getNext()) {
-            if (N.filename === M) {
-                return N.state;
-            }
-        }
-        return undefined;
-    };
-    D.member3559 = function () {
-        return G.getSize();
-    };
-    if (K === undefined) {
-        throw new Error('1098 ');
     }
-    I = K;
-    I.member3560 = C;
-    H();
-    D.ready = function () {
-        return I.ready() && !v;
-    };
-    const L = D.ready;
-    const x = function (M) {
-        F(M, undefined);
-        A(M);
-    };
-    D.getFileStatus = function (M) {
-        if (!L()) {
-            return j;
-        }
-        return y(M);
-    };
-    D.member3562 = function (O, N) {
-        if (y(O) === N) {
-            return true;
-        }
-        for (let M = 0; M < u.length; M++) {
-            if (u[M].filename === O && u[M].requestType === N) {
-                return true;
-            }
-        }
-        return false;
-    };
-    D.writeFile = function (N, Q, M, R, O) {
-        const P = y(N);
-        if (!L() || P !== undefined) {
-            const S = E(o, N, R, O);
-            S.data = Q;
-            S.append = M;
-            return;
-        }
-        F(N, o);
-        I.writeFile(
-            N,
-            Q,
-            M,
-            function (T) {
-                x(T);
-                if (R !== undefined) {
-                    R(T);
-                }
-            },
-            function (T, U) {
-                x(T);
-                if (O !== undefined) {
-                    O(T, '');
-                }
-            }
-        );
-    };
-    D.readFile = function (M, P, N) {
-        const O = y(M);
-        if (!L() || O !== undefined) {
-            E(n, M, P, N);
-            return;
-        }
-        F(M, n);
-        I.readFile(
-            M,
-            function (Q, R) {
-                x(Q);
-                if (P !== undefined) {
-                    P(Q, R);
-                }
-            },
-            function (Q, R) {
-                x(Q);
-                if (N !== undefined) {
-                    N(Q, '');
-                }
-            }
-        );
-    };
-    D.deleteFile = function (M, O, N) {
-        if (!L() || y(M) !== undefined) {
-            E(m, M, O, N);
-            return;
-        }
-        F(M, m);
-        I.deleteFile(
-            M,
-            function (P) {
-                x(P);
-                if (O !== undefined) {
-                    O(P);
-                }
-            },
-            function (P) {
-                x(P);
-                if (N !== undefined) {
-                    N(P, '');
-                }
-            }
-        );
-    };
-    D.reset = function (N, M) {
-        v = true;
-        if (!I.ready()) {
-            const O = q();
-            O.requestType = e;
-            O.filename = undefined;
-            O.onSuccess = N;
-            O.onError = M;
-            u.unshift(O);
-            return;
-        } else if (J || G.getSize() > 0) {
-            E(e, undefined, N, M);
-            return;
-        }
-        J = true;
-        I.reset(function () {
-            H();
-            J = false;
-            v = false;
-            C();
-            if (N !== undefined) {
-                N();
-            }
-        }, M);
-    };
-    D.listFiles = function (N, M) {
-        if (!L()) {
-            E(k, undefined, N, M);
-            return;
-        }
-        I.listFiles(N, M);
-    };
-    return D;
 }
-DiskCache.printStacks = function () {};
-DiskCache.member3563 = n;
-DiskCache.WRITE = o;
-DiskCache.DELETE = m;
-DiskCache.RESET = e;
-DiskCache.member3564 = k;
-DiskCache.BUSY = j;

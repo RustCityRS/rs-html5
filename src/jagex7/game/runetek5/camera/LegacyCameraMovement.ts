@@ -1,76 +1,83 @@
 // 858 bootstrap.rk (module 554)
+import type { Vector } from './Camera';
 import { vec3 } from '../../../glMatrix/vec3';
 import { quat4 } from '../../../glMatrix/quat4';
 import { AngleConversion } from '../../../math/conversion/AngleConversion';
+
 export class LegacyCameraMovement {
-    static member8748(k, j, h, m, i) {
-        if (i >= 100) {
-            vec3.set(h, j);
+    static movePosition(delta: number, position: Vector, target: Vector, step: number, acceleration: number) {
+        if (acceleration >= 100) {
+            vec3.set(target, position);
             return;
         }
-        for (let g = 0; g < 3; g++) {
-            const n = h[g] - j[g];
-            if (n > 0) {
-                j[g] += m + (n * i) / 1000;
-                if (j[g] > h[g]) {
-                    j[g] = h[g];
+        for (let axis = 0; axis < 3; axis++) {
+            const remaining = target[axis] - position[axis];
+            if (remaining > 0) {
+                position[axis] += step + (remaining * acceleration) / 1000;
+                if (position[axis] > target[axis]) {
+                    position[axis] = target[axis];
                 }
             } else {
-                j[g] -= m - (n * i) / 1000;
-                if (j[g] < h[g]) {
-                    j[g] = h[g];
+                position[axis] -= step - (remaining * acceleration) / 1000;
+                if (position[axis] < target[axis]) {
+                    position[axis] = target[axis];
                 }
             }
         }
     }
-    static member8749(t, j, k, h, s, i) {
-        if (i >= 100) {
-            vec3.set(h, k);
+
+    static moveLookat(delta: number, eye: Vector, lookat: Vector, target: Vector, angularStep: number, acceleration: number) {
+        if (acceleration >= 100) {
+            vec3.set(target, lookat);
             return;
         }
-        if (k[0] === h[0] && k[1] === h[1] && k[2] === h[2]) {
+        if (lookat[0] === target[0] && lookat[1] === target[1] && lookat[2] === target[2]) {
             return;
         }
-        s = AngleConversion.member4656(s);
-        vec3.subtract(k, j, e);
-        vec3.subtract(h, j, a);
-        vec3.normalize(e);
-        vec3.normalize(a);
-        const n = Math.acos(vec3.dot(e, a));
-        const m = s + (n * i) / 1000;
-        if (m > n || isNaN(m)) {
-            vec3.set(h, k);
+        angularStep = AngleConversion.member4656(angularStep);
+        vec3.subtract(lookat, eye, direction);
+        vec3.subtract(target, eye, targetDirection);
+        vec3.normalize(direction);
+        vec3.normalize(targetDirection);
+        const angle = Math.acos(vec3.dot(direction, targetDirection));
+        const step = angularStep + (angle * acceleration) / 1000;
+        if (step > angle || isNaN(step)) {
+            vec3.set(target, lookat);
             return;
         }
-        vec3.member328(k, h, d);
-        vec3.cross(e, a, a);
-        vec3.normalize(a);
-        quat4.fromAngleAxis(a, m, c);
-        quat4.multiplyVec3(c, e);
-        let r, o;
-        if (j[0] === k[0]) {
-            r = 1;
-            o = 2;
+        vec3.member328(lookat, target, offset);
+        vec3.cross(direction, targetDirection, targetDirection);
+        vec3.normalize(targetDirection);
+        quat4.fromAngleAxis(targetDirection, step, rotation);
+        quat4.multiplyVec3(rotation, direction);
+        let firstAxis: number, secondAxis: number;
+        if (eye[0] === lookat[0]) {
+            firstAxis = 1;
+            secondAxis = 2;
         } else {
-            r = 0;
-            if (j[1] === k[1]) {
-                o = 2;
+            firstAxis = 0;
+            if (eye[1] === lookat[1]) {
+                secondAxis = 2;
             } else {
-                o = 1;
+                secondAxis = 1;
             }
         }
-        let q = e[o] * k[r] - e[r] * k[o] + e[r] * j[o] - e[o] * j[r];
-        const g = d[o] * e[r] - e[o] * d[r];
-        if (g === 0) {
-            vec3.set(h, k);
+        let scale =
+            direction[secondAxis] * lookat[firstAxis] -
+            direction[firstAxis] * lookat[secondAxis] +
+            direction[firstAxis] * eye[secondAxis] -
+            direction[secondAxis] * eye[firstAxis];
+        const determinant = offset[secondAxis] * direction[firstAxis] - direction[secondAxis] * offset[firstAxis];
+        if (determinant === 0) {
+            vec3.set(target, lookat);
         } else {
-            q = q / g;
-            vec3.scale(d, q);
-            vec3.add(k, d);
+            scale = scale / determinant;
+            vec3.scale(offset, scale);
+            vec3.add(lookat, offset);
         }
     }
 }
-var e = vec3.create();
-var a = vec3.create();
-var d = vec3.create();
-var c = quat4.create();
+const direction = vec3.create();
+const targetDirection = vec3.create();
+const offset = vec3.create();
+const rotation = quat4.create();

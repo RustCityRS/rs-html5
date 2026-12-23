@@ -17,30 +17,44 @@ function parameter<T = ParameterValue>(name: ParameterName): Parameter<T> {
 }
 
 function parseValue(value: string | undefined): ParameterValue {
-    if (value === 'true') return true;
-    if (value === 'false') return false;
-    if (value === 'undefined' || value === undefined) return undefined;
+    if (value === 'true') {
+        return true;
+    }
+    if (value === 'false') {
+        return false;
+    }
+    if (value === 'undefined' || value === undefined) {
+        return undefined;
+    }
     return /^-?[0-9]+$/.test(value) ? Number.parseInt(value, 10) : value;
 }
 
 /** The 858 launcher uses numeric keys. Local launchers can use the field names directly. */
 function readParameters(values: Record<string, string>, local = false): void {
     for (const name of Object.keys(ClientParameterIDs) as ParameterName[]) {
-        const field: Parameter<ParameterValue> = ClientParameters[name];
-        field.value = parseValue(values[local ? name : field.id]);
+        const field = ClientParameters[name];
+        const value = parseValue(values[local ? name : field.id]);
+        if (name === 'MODEWHERE') {
+            ClientParameters.MODEWHERE.value = ModeWhere.getByID(typeof value === 'number' ? value : undefined);
+        } else if (name === 'MODE_GAME') {
+            ClientParameters.MODE_GAME.value = ModeGame.getByID(typeof value === 'number' ? value : undefined);
+        } else if (name === 'LANG') {
+            ClientParameters.LANG.value = Language.getByID(typeof value === 'number' ? value : undefined);
+        } else {
+            field.value = value;
+        }
     }
-    const { MODEWHERE, MODE_GAME, LANG, CREATE_ADDITIONAL_INFO } = ClientParameters;
-    MODEWHERE.value = ModeWhere.getByID(MODEWHERE.value);
-    MODE_GAME.value = ModeGame.getByID(MODE_GAME.value);
-    LANG.value = Language.getByID(LANG.value);
-    if (CREATE_ADDITIONAL_INFO.value?.length > 100) CREATE_ADDITIONAL_INFO.value = undefined;
+    const { CREATE_ADDITIONAL_INFO } = ClientParameters;
+    if (CREATE_ADDITIONAL_INFO.value?.length > 100) {
+        CREATE_ADDITIONAL_INFO.value = undefined;
+    }
 }
 
 export const ClientParameters = {
     PARAMETER_4: parameter('PARAMETER_4'),
-    MODEWHERE: parameter<ReturnType<typeof ModeWhere.getByID>>('MODEWHERE'),
+    MODEWHERE: parameter<ModeWhere | null>('MODEWHERE'),
     MODEWHAT: parameter('MODEWHAT'),
-    MODE_GAME: parameter<ReturnType<typeof ModeGame.getByID>>('MODE_GAME'),
+    MODE_GAME: parameter<ModeGame | null>('MODE_GAME'),
     PARAMETER_52: parameter('PARAMETER_52'),
     WORLD_ID: parameter<number>('WORLD_ID'),
     WORLD_PORT: parameter<number>('WORLD_PORT'),
@@ -51,31 +65,31 @@ export const ClientParameters = {
     LOBBY_ADDRESS: parameter<string>('LOBBY_ADDRESS'),
     LOBBY_PORT: parameter<number>('LOBBY_PORT'),
     LOBBY_PORT_SECURE: parameter<number>('LOBBY_PORT_SECURE'),
-    LANG: parameter<ReturnType<typeof Language.getByID>>('LANG'),
+    LANG: parameter<Language | null>('LANG'),
     AFFILIATE_ID: parameter<number>('AFFILIATE_ID'),
     ADVERT: parameter('ADVERT'),
     QUIT_URL: parameter<string>('QUIT_URL'),
-    SITESETTINGS: parameter('SITESETTINGS'),
+    SITESETTINGS: parameter<string>('SITESETTINGS'),
     HAVE_IE6: parameter('HAVE_IE6'),
     HAVE_FIREFOX: parameter('HAVE_FIREFOX'),
     RUN_INFRAME: parameter('RUN_INFRAME'),
     COOKIE_PREFIX: parameter<string>('COOKIE_PREFIX'),
     COOKIE_HOST: parameter<string>('COOKIE_HOST'),
     FROM_BILLING: parameter('FROM_BILLING'),
-    USERFLOW_LSB: parameter('USERFLOW_LSB'),
-    USERFLOW_MSB: parameter('USERFLOW_MSB'),
-    AUTOMATEDTEST_LSB: parameter('AUTOMATEDTEST_LSB'),
-    AUTOMATEDTEST_MSB: parameter('AUTOMATEDTEST_MSB'),
+    USERFLOW_LSB: parameter<number>('USERFLOW_LSB'),
+    USERFLOW_MSB: parameter<number>('USERFLOW_MSB'),
+    AUTOMATEDTEST_LSB: parameter<number>('AUTOMATEDTEST_LSB'),
+    AUTOMATEDTEST_MSB: parameter<number>('AUTOMATEDTEST_MSB'),
     CREATE_ADDITIONAL_INFO: parameter<string>('CREATE_ADDITIONAL_INFO'),
     UNDER_13: parameter('UNDER_13'),
     PARAMETER_44: parameter('PARAMETER_44'),
     OWNER: parameter('OWNER'),
     HAVE_CHROME: parameter('HAVE_CHROME'),
-    PARAMETER_37: parameter('PARAMETER_37'),
+    PARAMETER_37: parameter<number>('PARAMETER_37'),
     JS5REMOTE_SESSION: parameter<string>('JS5REMOTE_SESSION'),
     EMAIL: parameter<string>('EMAIL'),
     PARAMETER_10: parameter('PARAMETER_10'),
-    PARAMETER_25: parameter('PARAMETER_25'),
+    PARAMETER_25: parameter<string>('PARAMETER_25'),
     HTML5_CLIENTVERSION: parameter('HTML5_CLIENTVERSION'),
     HTML5_CODEBASE: parameter<string>('HTML5_CODEBASE'),
     GAMELOGSPECS: parameter<string>('GAMELOGSPECS'),

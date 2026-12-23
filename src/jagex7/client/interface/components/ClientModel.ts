@@ -1,4 +1,7 @@
 // 858 bootstrap.bji (module 601)
+import type { PlayerEntity } from '../../scene/entities/PlayerEntity';
+import type { InterfaceManager } from '../InterfaceManager';
+import type { Client } from '../../../../Client';
 import { ViewTransforms } from '../../../graphics/view/ViewTransforms';
 import { mat4 } from '../../../glMatrix/mat4';
 import { vec3 } from '../../../glMatrix/vec3';
@@ -11,20 +14,19 @@ import { StringTools } from '../../../core/stringtools/StringTools';
 import { MapConstants } from '../../../constants/MapConstants';
 import { AngleConversion } from '../../../math/conversion/AngleConversion';
 import { AABB } from '../../../math/primitives/AABB';
+
 const viewTransforms = new ViewTransforms(mat4.create(), mat4.create(), vec3.create(), vec3.create());
 const e = vec3.create();
-const a = ViewCamera();
+const a = new ViewCamera();
 const c = mat3.identity();
 const i = mat4.create();
 const g = mat4.identity();
-let b = undefined;
+let b: EffectState | undefined = undefined;
+
 export class ClientModel extends IfModel {
-    constructor(n, m, u, v, o, q, r, j, t, k, s) {
-        super(n, m, u, v, o, q, r, j, t, k, s);
-    }
-    member7535(client, r, o, m, q, n, k) {
+    setModelLighting(client: typeof Client, r: number, o: number, m: number, q: number[], n: Float32Array, k: number) {
         if (b === undefined) {
-            b = EffectState({
+            b = new EffectState({
                 rt7Core: client.rt7Core,
                 js5ResourceProvider: client.js5ResourceProvider
             });
@@ -35,12 +37,16 @@ export class ClientModel extends IfModel {
         b.member1011([m * q[0], m * q[1], m * q[2]], 0);
         b.member1012(n, 0);
     }
-    member7536() {
+
+    resetModelLighting() {
         b = undefined;
     }
-    drawComponent(L, client, q, m) {
+
+    drawComponent(L: typeof InterfaceManager, client: typeof Client, q: number, m: number) {
+        let k: PlayerEntity | undefined;
+
         if (b === undefined) {
-            b = EffectState({
+            b = new EffectState({
                 rt7Core: client.rt7Core,
                 js5ResourceProvider: client.js5ResourceProvider
             });
@@ -49,12 +55,12 @@ export class ClientModel extends IfModel {
             b.member1010([1, 1, 1], 0);
             b.member1012([-50, 10, -50], 0);
         }
-        let t = undefined;
+
         const userDetails = client.getUserDetails();
         if (userDetails !== undefined) {
             const player = userDetails.getPlayer();
             if (player !== undefined) {
-                t = player.member7019();
+                player.member7019();
             }
         }
         const u = this.member1886();
@@ -63,7 +69,6 @@ export class ClientModel extends IfModel {
             u === ComponentModelType.PLAYER_HEAD ||
             u === ComponentModelType.PLAYER_HEAD_IGNORE_WORN
         ) {
-            var k;
             if (this.member7384() === -1) {
                 k = client.getUserDetails().getPlayer();
             } else if (this.member7384() < -1) {
@@ -80,9 +85,9 @@ export class ClientModel extends IfModel {
             if (k === undefined || k === null) {
                 return;
             }
-            t = k.member7019();
+            k.member7019();
         }
-        const G = this.member6958(client.rt7Core, client.assetBuilder, client.inventoryManager, k, client.gameStateManager.getGameCycle());
+        const G = this.getModelRT7(client.rt7Core, client.assetBuilder, client.inventoryManager, k, client.gameStateManager.getGameCycle());
         if (G === null || G === undefined) {
             return;
         }
@@ -135,7 +140,7 @@ export class ClientModel extends IfModel {
             mat4.rotateZ(i, AngleConversion.member4656(o[2]));
             i[14] += j;
         }
-        const A = AABB(G.getAABB());
+        const A = AABB.acquire(G.getAABB());
         A.transform(i);
         let v = A.getMinPoint()[2],
             z = A.getMaxPoint()[2];
@@ -147,7 +152,7 @@ export class ClientModel extends IfModel {
             mat4.member356(C, B, K, J, v, z, D, I, viewTransforms.projectionMatrix);
         }
         a.getViewMatrix(viewTransforms.viewMatrix);
-        a.member3620(viewTransforms.member3435);
+        a.getViewDirection(viewTransforms.member3435);
         viewTransforms.member3437();
         G.member1630(
             client.gameStateManager.getGameCycle(),

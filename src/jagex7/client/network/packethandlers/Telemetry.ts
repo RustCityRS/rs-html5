@@ -2,25 +2,20 @@
 import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
 import { TelemetryGrid } from '../../../game/runetek5/telemetry/grid/TelemetryGrid';
 import { TelemetryGridGroup } from '../../../game/runetek5/telemetry/grid/TelemetryGridGroup';
-export class Telemetry {
-    static init(c) {
-        a = c;
-    }
-}
-let a;
-ServerProt.TELEMETRY_GRID_FULL.handler = function (packet, size) {
+
+ServerProt.TELEMETRY_GRID_FULL.handler = (packet, size) => {
     TelemetryGrid.clear();
     const m = packet.g1();
     for (let o = 0; o < m; o++) {
         const d = packet.g4s();
-        const n = TelemetryGridGroup(d);
+        const n = new TelemetryGridGroup(d);
         TelemetryGrid.member9170(n);
         const i = packet.g1();
-        for (var e = 0; e < i; e++) {
+        for (let e = 0; e < i; e++) {
             n.member10073(packet.g4s());
         }
         const k = packet.g1();
-        for (var e = 0; e < k; e++) {
+        for (let e = 0; e < k; e++) {
             n.member10070(packet.g4s());
         }
         for (let h = 0; h < i; h++) {
@@ -35,7 +30,7 @@ ServerProt.TELEMETRY_GRID_FULL.handler = function (packet, size) {
         }
     }
 };
-ServerProt.TELEMETRY_GRID_VALUES_DELTA.handler = function (packet, size) {
+ServerProt.TELEMETRY_GRID_VALUES_DELTA.handler = (packet, size) => {
     const pos = packet.getPos();
     let g = packet.g1s();
     while (g !== -1) {
@@ -54,56 +49,56 @@ ServerProt.TELEMETRY_GRID_VALUES_DELTA.handler = function (packet, size) {
         g = packet.g1s();
     }
 };
-ServerProt.TELEMETRY_GRID_ADD_GROUP.handler = function (packet, size) {
+ServerProt.TELEMETRY_GRID_ADD_GROUP.handler = (packet, size) => {
     const c = packet.g4s_alt3();
     const e = packet.g1s_alt1();
-    TelemetryGrid.member9170(TelemetryGridGroup(c), e);
+    TelemetryGrid.member9170(new TelemetryGridGroup(c), e);
 };
-ServerProt.TELEMETRY_GRID_REMOVE_GROUP.handler = function (packet, size) {
+ServerProt.TELEMETRY_GRID_REMOVE_GROUP.handler = (packet, size) => {
     const d = packet.g1_alt2();
     TelemetryGrid.member9171(d);
 };
-ServerProt.TELEMETRY_GRID_ADD_ROW.handler = function (packet, size) {
+ServerProt.TELEMETRY_GRID_ADD_ROW.handler = (packet, size) => {
     const e = packet.g4s_alt1();
     const h = packet.g1s_alt1();
     const d = packet.g1_alt3();
     TelemetryGrid.member3966(d).member10073(e, h);
 };
-ServerProt.TELEMETRY_GRID_REMOVE_ROW.handler = function (packet, size) {
+ServerProt.TELEMETRY_GRID_REMOVE_ROW.handler = (packet, size) => {
     const d = packet.g1_alt2();
     const g = packet.g1();
     TelemetryGrid.member3966(d).member10074(g);
 };
-ServerProt.TELEMETRY_GRID_SET_ROW_PINNED.handler = function (packet, size) {
+ServerProt.TELEMETRY_GRID_SET_ROW_PINNED.handler = (packet, size) => {
     const h = packet.g1_alt2();
     const c = packet.g1_alt2() == 1;
     const e = packet.g1_alt2();
     TelemetryGrid.member3966(e).member10069(h, c);
 };
-ServerProt.TELEMETRY_GRID_MOVE_ROW.handler = function (packet, size) {
+ServerProt.TELEMETRY_GRID_MOVE_ROW.handler = (packet, size) => {
     const g = packet.g1();
     const c = packet.g1();
     const d = packet.g1_alt2();
     TelemetryGrid.member3966(g).member10072(d, c);
 };
-ServerProt.TELEMETRY_GRID_ADD_COLUMN.handler = function (packet, size) {
+ServerProt.TELEMETRY_GRID_ADD_COLUMN.handler = (packet, size) => {
     const g = packet.g4s_alt2();
     const e = packet.g1_alt2();
     const c = packet.g1s_alt2();
     TelemetryGrid.member3966(e).member10070(g, c);
 };
-ServerProt.TELEMETRY_GRID_REMOVE_COLUMN.handler = function (packet, size) {
+ServerProt.TELEMETRY_GRID_REMOVE_COLUMN.handler = (packet, size) => {
     const c = packet.g1();
     const e = packet.g1_alt2();
     TelemetryGrid.member3966(e).member10071(c);
 };
-ServerProt.TELEMETRY_GRID_MOVE_COLUMN.handler = function (packet, size) {
+ServerProt.TELEMETRY_GRID_MOVE_COLUMN.handler = (packet, size) => {
     const c = packet.g1();
     const d = packet.g1_alt1();
     const g = packet.g1_alt3();
     TelemetryGrid.member3966(g).member10075(d, c);
 };
-ServerProt.TELEMETRY_CLEAR_GRID_VALUE.handler = function (packet, size) {
+ServerProt.TELEMETRY_CLEAR_GRID_VALUE.handler = (packet, size) => {
     const h = packet.g1_alt2();
     const e = packet.g1_alt2();
     const c = packet.g1_alt2();

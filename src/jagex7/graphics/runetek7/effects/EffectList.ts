@@ -1,114 +1,115 @@
 // 858 f.eaj, g.fdd, bootstrap.bdk (module 29)
 import { EffectType } from './EffectType';
+
+/** Shader options indexed by EffectType. Cache keys use both packed flags and their text form. */
 export class EffectList {
-    member296: boolean = false;
-    stringDirty: boolean = true;
-    flagsDirty: boolean = true;
-    str: string = '';
-    declare flags: Uint32Array;
-    declare effectList$0: any[];
-    constructor(c?: any) {
+    member296 = false;
+    stringDirty = true;
+    flagsDirty = true;
+    str = '';
+
+    readonly flags: Uint32Array;
+    readonly effectList$0: number[];
+
+    constructor(initial?: readonly EffectType[]) {
         this.flags = new Uint32Array(((EffectType.effectCount / 32) | 0) + 1);
         this.effectList$0 = new Array(EffectType.effectCount);
         this.reset();
-        if (c !== undefined) {
-            for (let b = 0; b < c.length; b++) {
-                this.enable(c[b]);
+        if (initial !== undefined) {
+            for (const type of initial) {
+                this.enable(type);
             }
         }
     }
-    copyState(c) {
-        for (let b = 0; b < this.effectList$0.length; b++) {
-            c.effectList$0[b] = this.effectList$0[b];
+
+    copyState(destination: EffectList): void {
+        for (let i = 0; i < this.effectList$0.length; i++) {
+            destination.effectList$0[i] = this.effectList$0[i];
         }
     }
-    member303(c) {
-        const e = this.getFlags();
-        const d = c.getFlags();
-        for (let b = 0; b < e.length; b++) {
-            if (e[b] !== d[b]) {
+
+    member303(other: EffectList): boolean {
+        const ownFlags = this.getFlags();
+        const otherFlags = other.getFlags();
+        for (let word = 0; word < ownFlags.length; word++) {
+            if (ownFlags[word] !== otherFlags[word]) {
                 return false;
             }
         }
         return true;
     }
-    computeFlags() {
-        for (var b = 0; b < this.flags.length; b++) {
-            this.flags[b] = 0;
-        }
-        for (var b = 0; b < this.effectList$0.length; b++) {
-            const c = (b / 32) | 0;
-            const d = b - c * 32;
-            if (this.isEnabled(b)) {
-                this.flags[c] |= 1 << d;
+
+    computeFlags(): void {
+        this.flags.fill(0);
+        for (let index = 0; index < this.effectList$0.length; index++) {
+            const word = (index / 32) | 0;
+            const bit = index - word * 32;
+            if (this.isEnabled(index)) {
+                this.flags[word] |= 1 << bit;
             }
         }
     }
-    toString() {
+
+    toString(): string {
         if (this.stringDirty) {
             this.str = this.effectList$0.join('');
             this.stringDirty = false;
         }
         return this.str;
     }
-    getFlags() {
+
+    getFlags(): Uint32Array {
         if (this.flagsDirty) {
             this.computeFlags();
             this.flagsDirty = false;
         }
         return this.flags;
     }
-    fromString(c) {
-        for (let b = 0; b < c.length; b++) {
-            const d = c.charAt(b);
-            if (d === '1') {
-                this.effectList$0[b] = 1;
-            } else {
-                this.effectList$0[b] = 0;
-            }
+
+    fromString(encoded: string): boolean {
+        for (let i = 0; i < encoded.length; i++) {
+            this.effectList$0[i] = encoded.charAt(i) === '1' ? 1 : 0;
         }
         return true;
     }
-    derive(d, c?: any) {
-        const e = new EffectList();
-        for (var b = 0; b < this.effectList$0.length; b++) {
-            e.effectList$0[b] = this.effectList$0[b];
-        }
-        if (d !== undefined) {
-            for (var b = 0; b < d.length; b++) {
-                e.enable(d[b]);
+
+    derive(additions?: readonly EffectType[], mark?: boolean): EffectList {
+        const derived = new EffectList();
+        this.copyState(derived);
+        if (additions !== undefined) {
+            for (const type of additions) {
+                derived.enable(type);
             }
         }
-        if (c === true) {
-            e.member296 = true;
+        if (mark === true) {
+            derived.member296 = true;
         }
-        return e;
+        return derived;
     }
-    enable(b) {
-        this.effectList$0[b] = 1;
+
+    enable(type: EffectType): void {
+        this.effectList$0[type] = 1;
         this.stringDirty = true;
         this.flagsDirty = true;
     }
-    disable(b) {
-        this.effectList$0[b] = 0;
+
+    disable(type: EffectType): void {
+        this.effectList$0[type] = 0;
         this.stringDirty = true;
         this.flagsDirty = true;
     }
-    isEnabled(b) {
-        if (this.effectList$0[b] === 1) {
-            return true;
-        }
-        return false;
+
+    isEnabled(type: number): boolean {
+        return this.effectList$0[type] === 1;
     }
-    isDisabled(b) {
-        if (this.effectList$0[b] === 0) {
-            return true;
-        }
-        return false;
+
+    isDisabled(type: EffectType): boolean {
+        return this.effectList$0[type] === 0;
     }
-    reset() {
-        for (let b = 0; b < this.effectList$0.length; b++) {
-            this.disable(b);
+
+    reset(): void {
+        for (let index = 0; index < this.effectList$0.length; index++) {
+            this.disable(index as EffectType);
         }
     }
 }

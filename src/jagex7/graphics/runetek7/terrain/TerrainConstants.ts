@@ -1,24 +1,40 @@
 // 858 f.dxt, bootstrap.btw (module 87)
+import type { TerrainVertex, TerrainSource } from './TerrainPatch';
+
+type MutableVertex = Partial<TerrainVertex> & { tileNormal: Float32Array };
+
 export class TerrainConstants {
-    declare static CORNER_0: number;
-    declare static CORNER_1: number;
-    declare static CORNER_2: number;
-    declare static CORNER_3: number;
-    declare static CORNER_4: number;
-    declare static CORNER_5: number;
-    declare static CORNER_6: number;
-    declare static CORNER_7: number;
-    declare static EMPTY_SOURCE: any;
-    declare static member748: number;
-    declare static member749: number;
-    declare static member750: number;
-    static getCornerCoord(h, i) {
+    static readonly CORNER_0: number = 0;
+    static readonly CORNER_1: number = 1;
+    static readonly CORNER_2: number = 2;
+    static readonly CORNER_3: number = 3;
+    static readonly CORNER_4: number = 4;
+    static readonly CORNER_5: number = 5;
+    static readonly CORNER_6: number = 6;
+    static readonly CORNER_7: number = 7;
+    static readonly EMPTY_SOURCE = {
+        priority: -1,
+        rgba: 0,
+        textureID: -1,
+        textureScale: 512,
+        textureSlot: -1,
+        size: -1,
+        underwaterColour: 0,
+        underwaterHeight: 0
+    };
+    static readonly member748: number = 0;
+    static readonly member749: number = 1;
+    static readonly member750: number = 2;
+
+    static getCornerCoord(h: number, i: number) {
         return CORNERS[(i + h) & 3];
     }
-    static getEdgeCentreOffset(corner, rotation) {
+
+    static getEdgeCentreOffset(corner: number, rotation: number) {
         return EDGE_CENTRE_OFFSETS[(corner + rotation) & 3];
     }
-    static copyVertexSource(src, dst) {
+
+    static copyVertexSource(src: Partial<TerrainVertex>, dst: Partial<TerrainSource>) {
         dst.rgba = src.rgba;
         dst.member754 = src.member754;
         dst.textureID = src.textureID;
@@ -26,7 +42,8 @@ export class TerrainConstants {
         dst.underwaterColour = src.underwaterColour;
         dst.underwaterHeight = src.underwaterHeight;
     }
-    static copyVertexLocationAndNormal(src, dst) {
+
+    static copyVertexLocationAndNormal(src: MutableVertex, dst: MutableVertex) {
         dst.x = src.x;
         dst.y = src.y;
         dst.z = src.z;
@@ -34,26 +51,32 @@ export class TerrainConstants {
         dst.tileNormal[1] = src.tileNormal[1];
         dst.tileNormal[2] = src.tileNormal[2];
     }
-    static copyVertex(src, dst) {
+
+    static copyVertex(src: MutableVertex, dst: MutableVertex) {
         copyVertexLocationAndNormal(src, dst);
         copyVertexSource(src, dst);
     }
-    static createTriangle(h, tileUnderlay, tileOverlay) {
-        let k;
+
+    static createTriangle(h: boolean, tileUnderlay: TerrainSource | null, tileOverlay: TerrainSource | null): TerrainSource | undefined {
+        let k: Partial<TerrainSource> | undefined;
         if (h) {
             k = {};
             copyTriangleSource(tileUnderlay, k);
         } else if (tileOverlay !== null) {
             k = {};
             copyTriangleSource(tileOverlay, k);
+        } else {
+            return undefined;
         }
         return k;
     }
-    static getDominantSource(allowSamePriority, _arg1?: unknown, _arg2?: unknown, _arg3?: unknown) {
-        let j = arguments[1];
-        let i;
-        for (let h = 2; h < arguments.length; h++) {
-            i = arguments[h];
+
+    static getDominantSource(
+        allowSamePriority: boolean,
+        j: TerrainSource | null | undefined,
+        ...candidates: (TerrainSource | null | undefined)[]
+    ) {
+        for (const i of candidates) {
             if (i === undefined || i === null) {
                 continue;
             }
@@ -73,46 +96,26 @@ export class TerrainConstants {
         return j;
     }
 }
-TerrainConstants.CORNER_0 = 0;
-TerrainConstants.CORNER_1 = 1;
-TerrainConstants.CORNER_2 = 2;
-TerrainConstants.CORNER_3 = 3;
-TerrainConstants.CORNER_4 = 4;
-TerrainConstants.CORNER_5 = 5;
-TerrainConstants.CORNER_6 = 6;
-TerrainConstants.CORNER_7 = 7;
-TerrainConstants.EMPTY_SOURCE = {
-    priority: -1,
-    rgba: 0,
-    textureID: -1,
-    textureScale: 512,
-    textureSlot: -1,
-    size: -1,
-    underwaterColour: 0,
-    underwaterHeight: 0
-};
-var EDGE_CENTRE_OFFSETS = [
+const EDGE_CENTRE_OFFSETS = [
     [-1, 0],
     [0, 1],
     [1, 0],
     [0, -1]
 ];
-var CORNERS = [
+const CORNERS = [
     [0, 0],
     [0, 1],
     [1, 1],
     [1, 0]
 ];
-TerrainConstants.member748 = 0;
-TerrainConstants.member749 = 1;
-TerrainConstants.member750 = 2;
-var copyVertexSource = TerrainConstants.copyVertexSource;
-var copyVertexLocationAndNormal = TerrainConstants.copyVertexLocationAndNormal;
-var copyTriangleSource = function (src, dst) {
+const copyVertexSource = TerrainConstants.copyVertexSource;
+const copyVertexLocationAndNormal = TerrainConstants.copyVertexLocationAndNormal;
+
+function copyTriangleSource(src: TerrainSource, dst: Partial<TerrainSource>): asserts dst is TerrainSource {
     dst.rgba = src.rgba;
     dst.textureID = src.textureID;
     dst.textureScale = src.textureScale;
     dst.priority = src.priority;
     dst.blended = src.blended;
     dst.member760 = src.member760;
-};
+}

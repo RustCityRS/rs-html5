@@ -1,413 +1,270 @@
 // 858 bootstrap.cag (module 774)
+import type { PlayerVarDomain } from '../vartype/PlayerVarDomain';
+import type { PlayerStats } from '../../player/PlayerStats';
+import type { QuestTypeList } from './QuestTypeList';
+import type { ConfigParams } from '../ConfigDecode';
+import type { Packet } from '../../../../bytepacking/Packet';
 import { VarDomainType } from '../vartype/constants/VarDomainType';
+
 export class QuestType {
-    declare myID: any;
-    declare myList: any;
-    declare name: string;
-    declare member10332: number;
-    declare type: number;
-    declare member10333: number;
-    declare member8259: boolean;
-    declare member10334: number;
-    declare icon: number;
-    declare member10325: any;
-    declare member10326: any[];
-    declare member10327: any[];
-    declare member10328: any[];
-    declare member10329: any[];
-    declare member10330: any[];
-    declare member10331: any[];
-    declare member10335: any[];
-    declare member10336: any;
-    declare member10337: any[];
-    declare member10338: any[];
-    declare member10339: any[];
-    declare member10340: any;
-    declare member10341: any[];
-    declare member10342: any[];
-    declare member10343: any[];
-    declare member10344: any[];
-    declare member10345: any[];
-    declare member10346: any[];
-    declare member10347: any[];
-    declare member10348: any[];
-    declare params: any;
-    constructor(myID, myList) {
-        if (myID !== undefined && myList !== undefined) {
-            this.myID = myID;
-            this.myList = myList;
-        } else {
-            throw new Error('888 ');
-        }
-        this.name = '';
-        this.member10332 = -1;
-        this.type = 0;
-        this.member10333 = 0;
-        this.member8259 = false;
-        this.member10334 = 0;
-        this.icon = -1;
+    readonly id: number;
+    readonly questTypeList: QuestTypeList;
+
+    name = '';
+    sortName: string | undefined;
+    type = 0;
+    difficulty = 0;
+    members = false;
+    questPoints = 0;
+    icon = -1;
+
+    progressVarps: number[] | undefined;
+    varpStartValues: number[] | undefined;
+    varpFinishValues: number[] | undefined;
+    progressVarbits: number[] | undefined;
+    varbitStartValues: number[] | undefined;
+    varbitFinishValues: number[] | undefined;
+
+    questRequirements: number[] | undefined;
+    questPointsRequired: number | undefined;
+    skillRequirements: number[] | undefined;
+    skillLevels: number[] | undefined;
+    varpRequirements: number[] | undefined;
+    varpMinValues: number[] | undefined;
+    varpMaxValues: number[] | undefined;
+    varpRequirementNames: string[] | undefined;
+    varbitRequirements: number[] | undefined;
+    varbitMinValues: number[] | undefined;
+    varbitMaxValues: number[] | undefined;
+    varbitRequirementNames: string[] | undefined;
+
+    opcode5Id = -1;
+    opcode10Ids: number[] | undefined;
+    opcode12Value: number | undefined;
+    params: ConfigParams | undefined;
+
+    constructor(id: number, list: QuestTypeList) {
+        this.id = id;
+        this.questTypeList = list;
     }
-    getID() {
-        return this.myID;
-    }
-    getName() {
-        return this.name;
-    }
-    member9514() {
-        return this.member10325;
-    }
-    member10349() {
-        return this.member10326;
-    }
-    member10350() {
-        return this.member10327;
-    }
-    member10351() {
-        return this.member10328;
-    }
-    member10352() {
-        return this.member10329;
-    }
-    member10353() {
-        return this.member10330;
-    }
-    member10354() {
-        return this.member10331;
-    }
-    member10355() {
-        return this.member10332;
-    }
-    member2776() {
-        return this.type;
-    }
-    member9515() {
-        return this.member10333;
-    }
-    member8296() {
-        return this.member8259;
-    }
-    member2951() {
-        return this.member10334;
-    }
-    member10356() {
-        return this.member10335;
-    }
-    member10357() {
-        return this.member10336;
-    }
-    member9516() {
-        return this.member10337;
-    }
-    member9520() {
-        return this.member10338;
-    }
-    member9521() {
-        return this.member10339;
-    }
-    member9518() {
-        return this.member10340;
-    }
-    member9523() {
-        return this.member10341;
-    }
-    member10358() {
-        return this.member10342;
-    }
-    member10359() {
-        return this.member10343;
-    }
-    member9524() {
-        return this.member10344;
-    }
-    member9526() {
-        return this.member10345;
-    }
-    member10360() {
-        return this.member10346;
-    }
-    member10361() {
-        return this.member10347;
-    }
-    member9527() {
-        return this.member10348;
-    }
-    getParams() {
-        return this.params;
-    }
-    getIcon() {
-        return this.icon;
-    }
-    decode(packet) {
-        let c = -1;
+
+    decode(packet: Packet): void {
+        let previousOpcode = -1;
         while (true) {
-            const b = packet.g1();
-            if (b === undefined) {
-                throw new Error('889 ' + this.myID + '889 ' + c);
-                break;
+            const opcode = packet.g1();
+            if (opcode === undefined) {
+                throw new Error('889 ' + this.id + '889 ' + previousOpcode);
             }
-            if (b === 0) {
-                break;
+            if (opcode === 0) {
+                return;
             }
-            this.decodeNext(packet, b, c);
-            c = b;
+            this.decodeNext(packet, opcode);
+            previousOpcode = opcode;
         }
     }
-    decodeNext(packet, k, i) {
-        switch (k) {
-            case 1:
-                this.name = packet.gjstr(true);
-                return;
-            case 2:
-                this.member10325 = packet.gjstr(true);
-                return;
-            case 3:
-                var m = packet.g1();
-                this.member10326 = new Array(m);
-                this.member10327 = new Array(m);
-                this.member10328 = new Array(m);
-                for (var e = 0; e < m; e++) {
-                    this.member10326[e] = packet.g2();
-                    this.member10327[e] = packet.g4();
-                    this.member10328[e] = packet.g4();
+
+    decodeNext(packet: Packet, opcode: number): void {
+        if (opcode === 1) {
+            this.name = packet.gjstr(true);
+        } else if (opcode === 2) {
+            this.sortName = packet.gjstr(true);
+        } else if (opcode === 3) {
+            const count = packet.g1();
+            this.progressVarps = new Array(count);
+            this.varpStartValues = new Array(count);
+            this.varpFinishValues = new Array(count);
+            for (let index = 0; index < count; index++) {
+                this.progressVarps[index] = packet.g2();
+                this.varpStartValues[index] = packet.g4();
+                this.varpFinishValues[index] = packet.g4();
+            }
+        } else if (opcode === 4) {
+            const count = packet.g1();
+            this.progressVarbits = new Array(count);
+            this.varbitStartValues = new Array(count);
+            this.varbitFinishValues = new Array(count);
+            for (let index = 0; index < count; index++) {
+                this.progressVarbits[index] = packet.g2();
+                this.varbitStartValues[index] = packet.g4();
+                this.varbitFinishValues[index] = packet.g4();
+            }
+        } else if (opcode === 5) {
+            this.opcode5Id = packet.g2();
+        } else if (opcode === 6) {
+            this.type = packet.g1();
+        } else if (opcode === 7) {
+            this.difficulty = packet.g1();
+        } else if (opcode === 8) {
+            this.members = true;
+        } else if (opcode === 9) {
+            this.questPoints = packet.g1();
+        } else if (opcode === 10) {
+            const count = packet.g1();
+            this.opcode10Ids = new Array(count);
+            for (let index = 0; index < count; index++) {
+                this.opcode10Ids[index] = packet.g4();
+            }
+        } else if (opcode === 12) {
+            this.opcode12Value = packet.g4();
+        } else if (opcode === 13) {
+            const count = packet.g1();
+            this.questRequirements = new Array(count);
+            for (let index = 0; index < count; index++) {
+                this.questRequirements[index] = packet.g2();
+            }
+        } else if (opcode === 14) {
+            const count = packet.g1();
+            this.skillRequirements = new Array(count);
+            this.skillLevels = new Array(count);
+            for (let index = 0; index < count; index++) {
+                this.skillRequirements[index] = packet.g1();
+                this.skillLevels[index] = packet.g1();
+            }
+        } else if (opcode === 15) {
+            this.questPointsRequired = packet.g2();
+        } else if (opcode === 17) {
+            this.icon = packet.gSmart2or4null();
+        } else if (opcode === 18) {
+            const count = packet.g1();
+            this.varpRequirements = new Array(count);
+            this.varpMinValues = new Array(count);
+            this.varpMaxValues = new Array(count);
+            this.varpRequirementNames = new Array(count);
+            for (let index = 0; index < count; index++) {
+                this.varpRequirements[index] = packet.g4();
+                this.varpMinValues[index] = packet.g4();
+                this.varpMaxValues[index] = packet.g4();
+                this.varpRequirementNames[index] = packet.gjstr();
+            }
+        } else if (opcode === 19) {
+            const count = packet.g1();
+            this.varbitRequirements = new Array(count);
+            this.varbitMinValues = new Array(count);
+            this.varbitMaxValues = new Array(count);
+            this.varbitRequirementNames = new Array(count);
+            for (let index = 0; index < count; index++) {
+                this.varbitRequirements[index] = packet.g4();
+                this.varbitMinValues[index] = packet.g4();
+                this.varbitMaxValues[index] = packet.g4();
+                this.varbitRequirementNames[index] = packet.gjstr();
+            }
+        } else if (opcode === 249) {
+            const count = packet.g1();
+            this.params = [];
+            for (let index = 0; index < count; index++) {
+                const isString = packet.g1() === 1;
+                const key = packet.g3();
+                if (isString) {
+                    this.params[key] = packet.gjstr();
+                } else {
+                    this.params[key] = packet.g4s();
                 }
-                return;
-            case 4:
-                var j = packet.g1();
-                this.member10329 = new Array(j);
-                this.member10330 = new Array(j);
-                this.member10331 = new Array(j);
-                for (var e = 0; e < j; e++) {
-                    this.member10329[e] = packet.g2();
-                    this.member10330[e] = packet.g4();
-                    this.member10331[e] = packet.g4();
-                }
-                return;
-            case 5:
-                this.member10332 = packet.g2();
-                return;
-            case 6:
-                this.type = packet.g1();
-                return;
-            case 7:
-                this.member10333 = packet.g1();
-                return;
-            case 8:
-                this.member8259 = true;
-                return;
-            case 9:
-                this.member10334 = packet.g1();
-                return;
-            case 10:
-                var o = packet.g1();
-                this.member10335 = new Array(o);
-                for (var h = 0; h < o; h++) {
-                    this.member10335[h] = packet.g4();
-                }
-                return;
-            case 12:
-                this.member10336 = packet.g4();
-                return;
-            case 13:
-                var o = packet.g1();
-                this.member10337 = new Array(o);
-                for (var h = 0; h < o; h++) {
-                    this.member10337[h] = packet.g2();
-                }
-                return;
-            case 14:
-                var o = packet.g1();
-                this.member10338 = new Array(o);
-                this.member10339 = new Array(o);
-                for (var h = 0; h < o; h++) {
-                    this.member10338[h] = packet.g1();
-                    this.member10339[h] = packet.g1();
-                }
-                return;
-            case 15:
-                this.member10340 = packet.g2();
-                return;
-            case 17:
-                this.icon = packet.gSmart2or4null();
-                return;
-            case 18:
-                var o = packet.g1();
-                this.member10341 = new Array(o);
-                this.member10342 = new Array(o);
-                this.member10343 = new Array(o);
-                this.member10344 = new Array(o);
-                for (var h = 0; h < o; h++) {
-                    this.member10341[h] = packet.g4();
-                    this.member10342[h] = packet.g4();
-                    this.member10343[h] = packet.g4();
-                    this.member10344[h] = packet.gjstr();
-                }
-                return;
-            case 19:
-                var o = packet.g1();
-                this.member10345 = new Array(o);
-                this.member10346 = new Array(o);
-                this.member10347 = new Array(o);
-                this.member10348 = new Array(o);
-                for (var h = 0; h < o; h++) {
-                    this.member10345[h] = packet.g4();
-                    this.member10346[h] = packet.g4();
-                    this.member10347[h] = packet.g4();
-                    this.member10348[h] = packet.gjstr();
-                }
-                return;
-            case 249:
-                var q = packet.g1();
-                this.params = [];
-                for (let g = 0; g < q; g++) {
-                    const c = packet.g1() === 1;
-                    const b = packet.g3();
-                    if (c) {
-                        this.params[b] = packet.gjstr();
-                    } else {
-                        this.params[b] = packet.g4s();
-                    }
-                }
-                return;
-            default:
-                return;
+            }
         }
     }
+
     postDecode() {
-        if (this.member10325 === undefined) {
-            this.member10325 = this.name;
+        if (this.sortName === undefined) {
+            this.sortName = this.name;
         }
     }
-    getParam(d, c) {
-        if (this.params === undefined) {
-            return c;
-        }
-        const b = this.params[d];
-        if (b === undefined) {
-            return c;
-        } else {
-            return b;
-        }
+
+    getParam(id: number, fallback: string): string;
+    getParam(id: number, fallback: number): number;
+    getParam(id: number, fallback: string | number): string | number;
+    getParam(id: number, fallback: number | string): number | string {
+        return this.params?.[id] ?? fallback;
     }
-    member9530(e) {
-        if (this.member10326 !== undefined) {
-            for (var b = 0; b < this.member10326.length; b++) {
-                const varType = this.myList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.member10326[b]);
-                if (varType !== null && e.getVarValue(varType) >= this.member10327[b]) {
+
+    startedQuest(vars: PlayerVarDomain): boolean {
+        return this.hasProgress(vars, this.varpStartValues, this.varbitStartValues);
+    }
+
+    finishedQuest(vars: PlayerVarDomain): boolean {
+        return this.hasProgress(vars, this.varpFinishValues, this.varbitFinishValues);
+    }
+
+    private hasProgress(vars: PlayerVarDomain, varpValues: number[] | undefined, varbitValues: number[] | undefined): boolean {
+        if (this.progressVarps !== undefined) {
+            for (let i = 0; i < this.progressVarps.length; i++) {
+                const varp = this.questTypeList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.progressVarps[i]);
+                if (varp !== null && Number(vars.getVarValue(varp)) >= varpValues[i]) {
                     return true;
                 }
             }
         }
-        if (this.member10329 !== undefined) {
-            for (var b = 0; b < this.member10329.length; b++) {
-                const varBitType = this.myList.getVarTypeProvider().getVarBitType(this.member10329[b]);
-                if (varBitType !== null && e.getVarBitValue(varBitType) >= this.member10330[b]) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-    member2950(e) {
-        if (this.member10326 !== undefined) {
-            for (var b = 0; b < this.member10326.length; b++) {
-                const varType = this.myList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.member10326[b]);
-                if (varType !== null && e.getVarValue(varType) >= this.member10328[b]) {
-                    return true;
-                }
-            }
-        }
-        if (this.member10329 !== undefined) {
-            for (var b = 0; b < this.member10329.length; b++) {
-                const varBitType = this.myList.getVarTypeProvider().getVarBitType(this.member10329[b]);
-                if (varBitType !== null && e.getVarBitValue(varBitType) >= this.member10331[b]) {
+        if (this.progressVarbits !== undefined) {
+            for (let i = 0; i < this.progressVarbits.length; i++) {
+                const varbit = this.questTypeList.getVarTypeProvider().getVarBitType(this.progressVarbits[i]);
+                if (varbit !== null && vars.getVarBitValue(varbit) >= varbitValues[i]) {
                     return true;
                 }
             }
         }
         return false;
     }
-    member9529(h, g) {
-        if (h.getTotalQuestPoints() < this.member10340) {
+
+    allRequirementsMet(vars: PlayerVarDomain, stats: PlayerStats): boolean {
+        if (!this.pointsRequirementMet(vars)) {
             return false;
         }
-        if (this.member10338 !== undefined) {
-            for (var b = 0; b < this.member10338.length; b++) {
-                if (g.member9532(this.member10338[b]) < this.member10339[b]) {
-                    return false;
-                }
+        for (let i = 0; i < (this.skillRequirements?.length ?? 0); i++) {
+            if (!this.statRequirementMet(stats, i)) {
+                return false;
             }
         }
-        if (this.member10337 !== undefined) {
-            for (var b = 0; b < this.member10337.length; b++) {
-                if (!this.myList.list(this.member10337[b]).member2950(h)) {
-                    return false;
-                }
+        for (let i = 0; i < (this.questRequirements?.length ?? 0); i++) {
+            if (!this.questRequirementMet(vars, i)) {
+                return false;
             }
         }
-        if (this.member10341 !== undefined) {
-            for (var b = 0; b < this.member10341.length; b++) {
-                const varType = this.myList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.member10341[b]);
-                var e = h.getVarValue(varType);
-                if (e < this.member10342[b] || e > this.member10343[b]) {
-                    return false;
-                }
+        for (let i = 0; i < (this.varpRequirements?.length ?? 0); i++) {
+            if (!this.varpRequirementMet(vars, i)) {
+                return false;
             }
         }
-        if (this.member10345 !== undefined) {
-            for (var b = 0; b < this.member10345.length; b++) {
-                const varBitType = this.myList.getVarTypeProvider().getVarBitType(this.member10345[b]);
-                var e = h.getVarBitValue(varBitType);
-                if (e < this.member10346[b] || e > this.member10347[b]) {
-                    return false;
-                }
+        for (let i = 0; i < (this.varbitRequirements?.length ?? 0); i++) {
+            if (!this.varbitRequirementMet(vars, i)) {
+                return false;
             }
         }
         return true;
     }
-    member9519(b) {
-        if (b.getTotalQuestPoints() < this.member10340) {
-            return false;
-        }
-        return true;
+
+    pointsRequirementMet(vars: PlayerVarDomain): boolean {
+        const points = vars.getTotalQuestPoints();
+        return this.questPointsRequired === undefined || points >= this.questPointsRequired;
     }
-    member9522(c, b) {
-        if (this.member10338 === undefined || b < 0 || b >= this.member10338.length) {
+
+    statRequirementMet(stats: PlayerStats, index: number): boolean {
+        if (this.skillRequirements === undefined || index < 0 || index >= this.skillRequirements.length) {
             return false;
         }
-        if (c.member9532(this.member10338[b]) < this.member10339[b]) {
-            return false;
-        }
-        return true;
+        return stats.member9532(this.skillRequirements[index]) >= this.skillLevels[index];
     }
-    member9517(b, c) {
-        if (this.member10337 === undefined || c < 0 || c >= this.member10337.length) {
+
+    questRequirementMet(vars: PlayerVarDomain, index: number): boolean {
+        if (this.questRequirements === undefined || index < 0 || index >= this.questRequirements.length) {
             return false;
         }
-        if (!this.myList.list(this.member10337[c]).member2950(b)) {
-            return false;
-        }
-        return true;
+        return this.questTypeList.list(this.questRequirements[index]).finishedQuest(vars);
     }
-    member9525(e, c) {
-        if (this.member10341 === undefined || c < 0 || c >= this.member10341.length) {
+
+    varpRequirementMet(vars: PlayerVarDomain, index: number): boolean {
+        if (this.varpRequirements === undefined || index < 0 || index >= this.varpRequirements.length) {
             return false;
         }
-        const varType = this.myList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.member10341[c]);
-        const varValue = e.getVarValue(varType);
-        if (varValue < this.member10342[c] || varValue > this.member10343[c]) {
-            return false;
-        }
-        return true;
+        const varp = this.questTypeList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.varpRequirements[index]);
+        const value = Number(vars.getVarValue(varp));
+        return !(value < this.varpMinValues[index] || value > this.varpMaxValues[index]);
     }
-    member9528(e, d) {
-        if (this.member10345 === undefined || d < 0 || d >= this.member10345.length) {
+
+    varbitRequirementMet(vars: PlayerVarDomain, index: number): boolean {
+        if (this.varbitRequirements === undefined || index < 0 || index >= this.varbitRequirements.length) {
             return false;
         }
-        const varBitType = this.myList.getVarTypeProvider().getVarBitType(this.member10345[d]);
-        const varBitValue = e.getVarBitValue(varBitType);
-        if (varBitValue < this.member10346[d] || varBitValue > this.member10347[d]) {
-            return false;
-        }
-        return true;
+        const varbit = this.questTypeList.getVarTypeProvider().getVarBitType(this.varbitRequirements[index]);
+        const value = vars.getVarBitValue(varbit);
+        return !(value < this.varbitMinValues[index] || value > this.varbitMaxValues[index]);
     }
 }

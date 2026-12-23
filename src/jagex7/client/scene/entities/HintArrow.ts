@@ -1,12 +1,18 @@
 // 858 bootstrap.va (module 523)
+import type { DrawableQueueManager } from '../../../graphics/runetek7/renderer/DrawableQueueManager';
+import type { World } from '../../../game/runetek5/scene/World';
+import type { CoordFine } from '../../../game/shared/movement/CoordFine';
+import type { ViewTransforms } from '../../../graphics/view/ViewTransforms';
+import type { Client } from '../../../../Client';
 import { vec3 } from '../../../glMatrix/vec3';
 import { Entity } from '../../../game/runetek5/scene/Entity';
+import type { GraphNode } from '../../../graphics/runetek7/scenegraph/GraphNode';
 import { EntityType } from '../../../game/runetek5/scene/EntityType';
 import { HintArrowType } from '../HintArrowType';
 import { ReflectionManager } from '../../../graphics/runetek7/reflection/ReflectionManager';
 import { EffectManager } from '../../../graphics/runetek7/effects/EffectManager';
 import { EffectId } from '../../../graphics/runetek7/effects/EffectId';
-import { HardCodedSprites } from '../../draw/HardCodedSprites';
+import { HardCodedSprites, type HeadIconSprite } from '../../draw/HardCodedSprites';
 import { MapConstants } from '../../../constants/MapConstants';
 import { GameShell } from '../../../framework/baseapp/GameShell';
 import { ScreenSpace } from '../../../game/runetek5/scene/ScreenSpace';
@@ -15,55 +21,66 @@ import { ShaderType } from '../../../graphics/runetek7/materials/shaders/ShaderT
 import { DrawCommandPool } from '../../../graphics/runetek7/renderer/DrawCommandPool';
 import { DrawCommandType } from '../../../graphics/runetek7/renderer/DrawCommandType';
 import { DrawableSortFlags } from '../../../graphics/runetek7/renderer/DrawableSortFlags';
+
 const c = vec3.create();
-export class HintArrow extends Entity {
-    declare member8459: any;
-    declare fine: any;
-    declare member8460: boolean;
-    declare member8461: any;
-    declare member8462: any;
-    declare client: any;
-    declare member3672: any;
-    declare member8457: any;
-    declare member8458: any;
-    declare member3270: any;
-    declare world: any;
-    constructor(client, node, parent, q, g, e, m, j, k, fine, n) {
+
+export class HintArrow extends Entity<GraphNode> {
+    readonly targetId: number | undefined;
+    readonly fine: CoordFine | undefined;
+
+    member8460: boolean = false;
+    member8461: HeadIconSprite | null = null;
+
+    readonly member8462: Float32Array;
+    readonly client: typeof Client;
+    readonly targetType: number;
+    readonly spriteIndex: number;
+    readonly flashPeriod: number | undefined;
+    readonly range: number | undefined;
+
+    constructor(
+        client: typeof Client,
+        node: GraphNode,
+        parent: GraphNode,
+        world: World,
+        level: number,
+        targetType: number,
+        spriteIndex: number,
+        targetId: number | undefined,
+        flashPeriod: number | undefined,
+        fine: CoordFine | undefined,
+        range: number | undefined
+    ) {
         super();
-        this.member8459 = undefined;
-        this.fine = undefined;
-        this.member8460 = false;
-        this.member8461 = null;
         this.member8462 = vec3.create();
-        if (node !== undefined && parent !== undefined && q !== undefined && g !== undefined) {
-            this.initEntity(node, parent, q, EntityType.HINTARROW, g);
-            this.client = client;
-            this.member3672 = e;
-            this.member8457 = m;
-            this.member8458 = k;
-            this.member8459 = j;
-            this.fine = fine;
-            this.member3270 = n;
-        } else {
-            throw new Error('1024 ');
-        }
+        this.initEntity(node, parent, world, EntityType.HINTARROW, level);
+        this.client = client;
+        this.targetType = targetType;
+        this.spriteIndex = spriteIndex;
+        this.flashPeriod = flashPeriod;
+        this.targetId = targetId;
+        this.fine = fine;
+        this.range = range;
     }
-    member8463() {
-        return this.member8457;
+
+    getSpriteIndex() {
+        return this.spriteIndex;
     }
-    member8464() {
-        return this.member8459;
+
+    getTargetId() {
+        return this.targetId;
     }
+
     mainLogic() {
         if (
-            this.member3672 === HintArrowType.TARGET_NPC ||
-            this.member3672 === HintArrowType.TARGET_PLAYER ||
-            this.member3672 === HintArrowType.TARGET_COORD
+            this.targetType === HintArrowType.TARGET_NPC ||
+            this.targetType === HintArrowType.TARGET_PLAYER ||
+            this.targetType === HintArrowType.TARGET_COORD
         ) {
             const e = this.getParent();
             if (e === undefined || !e.hasParent()) {
-                if (this.member3672 === HintArrowType.TARGET_PLAYER) {
-                    const player = this.client.playerList.getPlayer(this.member8459);
+                if (this.targetType === HintArrowType.TARGET_PLAYER) {
+                    const player = this.client.playerList.getPlayer(this.targetId);
                     if (player === undefined) {
                         return;
                     }
@@ -71,8 +88,8 @@ export class HintArrow extends Entity {
                         this.getNode().removeFromParent();
                     }
                     player.getNode().addChild(this.getNode());
-                } else if (this.member3672 === HintArrowType.TARGET_NPC) {
-                    const npc = this.client.npcList.getNPC(this.member8459);
+                } else if (this.targetType === HintArrowType.TARGET_NPC) {
+                    const npc = this.client.npcList.getNPC(this.targetId);
                     if (npc === undefined) {
                         return;
                     }
@@ -80,7 +97,7 @@ export class HintArrow extends Entity {
                         this.getNode().removeFromParent();
                     }
                     npc.getNode().addChild(this.getNode());
-                } else if (this.member3672 === HintArrowType.TARGET_COORD) {
+                } else if (this.targetType === HintArrowType.TARGET_COORD) {
                     if (this.world !== this.client.sceneManager.getActiveWorld()) {
                         this.world = this.client.sceneManager.getActiveWorld();
                         this.world.getSceneRootNode().addChild(this.getNode());
@@ -89,7 +106,8 @@ export class HintArrow extends Entity {
             }
         }
     }
-    member3408(h, x, n, e, t) {
+
+    member3408(h: number, x: Float32Array, n: Float32Array, e: Float32Array, t: number) {
         if (this.member4074(h)) {
             if (this.getParent() === undefined) {
                 this.member4076(false);
@@ -107,7 +125,7 @@ export class HintArrow extends Entity {
             this.member4078(false);
             return;
         }
-        if (this.world.member4719()) {
+        if (this.world.isWorldMap3DView()) {
             return;
         }
         const effectState = EffectManager.getEffectState();
@@ -121,30 +139,30 @@ export class HintArrow extends Entity {
             this.member4078(false);
             return;
         }
-        this.member8461 = s[this.member8457];
+        this.member8461 = s[this.spriteIndex];
         const worldTranslation = this.getNode().getWorldTranslation();
         vec3.set(worldTranslation, this.member8462);
-        if (this.member3672 === HintArrowType.TARGET_COORD) {
+        if (this.targetType === HintArrowType.TARGET_COORD) {
             const node = this.client.getUserDetails().getPlayer().getNode();
             node.getTranslation(c);
             const q = this.member8462[0] - c[0];
             const o = this.member8462[2] - c[2];
             const m = q * q + o * o;
-            const j = this.member3270 * MapConstants.FINE_PER_TILE;
+            const j = this.range * MapConstants.FINE_PER_TILE;
             if (m > j * j) {
                 this.member4078(false);
                 return;
             }
-        } else if (this.member3672 === HintArrowType.TARGET_NPC || this.member3672 === HintArrowType.TARGET_PLAYER) {
+        } else if (this.targetType === HintArrowType.TARGET_NPC || this.targetType === HintArrowType.TARGET_PLAYER) {
             this.member8462[1] += this.getParent().getEntity().getOverlayHeight();
         }
         let i = true;
-        if (this.member3672 === HintArrowType.TARGET_NPC) {
-            const u = (GameShell.member3542 * 1000) / this.member8458 / 2;
+        if (this.targetType === HintArrowType.TARGET_NPC) {
+            const u = (GameShell.member3542 * 1000) / this.flashPeriod / 2;
             i = this.client.gameStateManager.getGameCycle() % (u * 2) < u;
-        } else if (this.member3672 === HintArrowType.TARGET_COORD) {
+        } else if (this.targetType === HintArrowType.TARGET_COORD) {
             i = this.client.gameStateManager.getGameCycle() % 20 < 10;
-        } else if (this.member3672 === HintArrowType.TARGET_PLAYER) {
+        } else if (this.targetType === HintArrowType.TARGET_PLAYER) {
             i = true;
         }
         if (!i) {
@@ -158,7 +176,8 @@ export class HintArrow extends Entity {
         }
         this.member4078(true);
     }
-    gatherDrawCommands(k, j, i, h, g) {
+
+    gatherDrawCommands(k: DrawableQueueManager, j: ViewTransforms, i: Float32Array, h: number, g: number) {
         const e = DrawCommandPool.allocate(DrawCommandType.HINT_ARROW, b);
         e.drawEyeDepth = k.drawEyeDepth;
         e.member8466 = this;
@@ -168,11 +187,12 @@ export class HintArrow extends Entity {
         e.alphaMode = g;
         k.append(e);
     }
-    mainDraw(k, s, r, q) {
-        const h = 1 / this.world.member8239();
+
+    mainDraw(k: ViewTransforms, s: Float32Array, r: number, q: number) {
+        const h = 1 / this.world.getRenderScale();
         const canvasWidth = this.client.rt7Core.getCanvasWidth();
         const canvasHeight = this.client.rt7Core.getCanvasHeight();
-        const viewport = this.world.member4137();
+        const viewport = this.world.getViewportSize();
         const width = this.member8461.width * ((canvasWidth * h) / viewport.width);
         const height = this.member8461.height * ((canvasHeight * h) / viewport.height);
         const m = ((this.member8462[0] + 1) * canvasWidth * h) / 2;
@@ -194,11 +214,13 @@ export class HintArrow extends Entity {
             false
         );
     }
+
     destroy() {
         this.getNode().removeFromParent();
     }
+
     member8465() {
-        if (this.member3672 === HintArrowType.TARGET_COORD) {
+        if (this.targetType === HintArrowType.TARGET_COORD) {
             const e = this.getWorld().getHeightMap().member4086(this.member4081(), this.fine.position[0], this.fine.position[2], true);
             this.member8462[0] = this.fine.position[0];
             this.member8462[1] = 0;
@@ -208,34 +230,32 @@ export class HintArrow extends Entity {
                 this.member8460 = true;
             }
             this.node.setPosition(this.member8462);
-        } else if (this.member3672 === HintArrowType.TARGET_NPC || this.member3672 === HintArrowType.TARGET_PLAYER) {
+        } else if (this.targetType === HintArrowType.TARGET_NPC || this.targetType === HintArrowType.TARGET_PLAYER) {
             this.member8460 = true;
         }
     }
+
     member4073() {
         this.member4072(DrawableSortFlags.FLAG_OPAQUE);
     }
 }
+
 class HintArrowDrawCommand extends DrawCommand {
-    declare shaderTypeID: any;
-    declare member8466: any;
-    declare member441: any;
-    declare member4585: any;
-    declare member4586: any;
-    declare alphaMode: any;
+    member8466: HintArrow | undefined;
+    member441: ViewTransforms | undefined;
+    member4585: Float32Array | undefined;
+    member4586: number | undefined;
+    alphaMode: number | undefined;
+
     constructor() {
         super();
         this.shaderTypeID = ShaderType.member393.id;
-        this.member8466 = undefined;
-        this.member441 = undefined;
-        this.member4585 = undefined;
-        this.member4586 = undefined;
-        this.alphaMode = undefined;
     }
+
     execute() {
         this.member8466.mainDraw(this.member441, this.member4585, this.member4586, this.alphaMode);
     }
 }
-var b = function () {
+function b() {
     return new HintArrowDrawCommand();
-};
+}

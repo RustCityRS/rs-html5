@@ -1,68 +1,72 @@
 // 858 bootstrap.bjp (module 704)
-const ChatCrownTypeEntries = {
+export interface ChatCrownType {
+    readonly serialID: number;
+    readonly id: number;
+    readonly moderator: boolean;
+    readonly ignorable: boolean;
+}
+
+export const ChatCrownType = {
     NONE: {
         serialID: 0,
-        member9920: -1,
-        member9921: false,
-        member9922: true
+        id: -1,
+        moderator: false,
+        ignorable: true
     },
-    member9923: {
+    PLAYER_MOD: {
         serialID: 1,
-        member9920: 0,
-        member9921: true,
-        member9922: true
+        id: 0,
+        moderator: true,
+        ignorable: true
     },
-    member9924: {
+    STAFF_MOD: {
         serialID: 2,
-        member9920: 1,
-        member9921: true,
-        member9922: false
+        id: 1,
+        moderator: true,
+        ignorable: false
     },
-    member9925: {
+    LOCAL_MOD: {
         serialID: 3,
-        member9920: 8,
-        member9921: true,
-        member9922: true
+        id: 8,
+        moderator: true,
+        ignorable: true
     },
-    member9926: {
+    PREMIER_CLUB: {
         serialID: 4,
-        member9920: 9,
-        member9921: false,
-        member9922: true
+        id: 9,
+        moderator: false,
+        ignorable: true
     },
-    member9927: {
+    PREMIER_CLUB_PLAYER_MOD: {
         serialID: 5,
-        member9920: 10,
-        member9921: true,
-        member9922: true
+        id: 10,
+        moderator: true,
+        ignorable: true
     },
-    member9928: {
+    IRONMAN: {
         serialID: 6,
-        member9920: 11,
-        member9921: false,
-        member9922: true
+        id: 11,
+        moderator: false,
+        ignorable: true
     },
-    member9929: {
+    HARDCORE: {
         serialID: 7,
-        member9920: 12,
-        member9921: false,
-        member9922: true
+        id: 12,
+        moderator: false,
+        ignorable: true
     },
-    member9930: {
+    HARDCORE_IRONMAN: {
         serialID: 8,
-        member9920: 13,
-        member9921: false,
-        member9922: true
-    }
-};
-export const ChatCrownType = ChatCrownTypeEntries as typeof ChatCrownTypeEntries & { getByID: typeof b };
-const b = function (e) {
-    for (let c in ChatCrownType) {
-        const d = ChatCrownType[c];
-        if (d.serialID === e) {
-            return d;
+        id: 13,
+        moderator: false,
+        ignorable: true
+    },
+    getByID(id: number): ChatCrownType | null {
+        for (const entry of Object.values(ChatCrownType)) {
+            if (typeof entry === 'object' && entry.serialID === id) {
+                return entry;
+            }
         }
+        return null;
     }
-    return null;
-};
-ChatCrownType.getByID = b;
+} as const;

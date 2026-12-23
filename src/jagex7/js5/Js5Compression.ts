@@ -23,18 +23,17 @@ function decompress(container: Packet): Packet {
     const size = container.g4s();
     const offset = container.getPos();
     if (type === COMPRESSION_LZMA) {
-        if (compressedSize < 0 || compressedSize > container.getRemaining()) throw new Error('Invalid LZMA container length');
+        if (compressedSize < 0 || compressedSize > container.getRemaining()) {
+            throw new Error('Invalid LZMA container length');
+        }
         const payload = new Uint8Array(container.getData(), offset, compressedSize);
         return new Packet(undefined, decompressLzma(payload, size));
     }
     const output = new ArrayBuffer(size);
-    switch (type) {
-        case COMPRESSION_BZIP:
-            Bz2Decoder.decompress(output, size, container.getData(), compressedSize, offset);
-            break;
-        case COMPRESSION_GZIP:
-            Inflater.inflate(output, container.getData(), offset);
-            break;
+    if (type === COMPRESSION_BZIP) {
+        Bz2Decoder.decompress(output, size, container.getData(), compressedSize, offset);
+    } else if (type === COMPRESSION_GZIP) {
+        Inflater.inflate(output, container.getData(), offset);
     }
     return new Packet(undefined, output);
 }

@@ -1,416 +1,546 @@
 // 858 bootstrap.bok (module 422)
+import type { PacketLong } from '../../../../../bytepacking/Packet';
+
+/** Cache hooks contain integer and string operands. Script-defined hooks can also supply longs. */
+export type ComponentHookArgument =
+    | { isInteger: true; isObject: false; isLong?: false; value: number }
+    | { isInteger: false; isObject: true; isLong?: false; value: string }
+    | { isInteger: false; isObject: false; isLong: true; value: PacketLong };
+
+export interface ComponentHook {
+    scriptID: number;
+    hookArguments: ComponentHookArgument[];
+}
+
+type TransmitList = Int32Array | null;
+
 export class HookProperties {
-    member6342: boolean = false;
-    member6343: boolean = false;
-    onLoad: any = null;
-    onClick: any = null;
-    onClickRepeat: any = null;
-    onRelease: any = null;
-    onHold: any = null;
-    onMouseOver: any = null;
-    onMouseRepeat: any = null;
-    onMouseLeave: any = null;
-    onDrag: any = null;
-    onDragComplete: any = null;
-    onTargetEnter: any = null;
-    onTargetLeave: any = null;
-    onVarTransmit: any = null;
-    onVarTransmitList: any = null;
-    onInvTransmit: any = null;
-    onInvTransmitList: any = null;
-    onStatTransmit: any = null;
-    onStatTransmitList: any = null;
-    onVarcTransmit: any = null;
-    onVarcTransmitList: any = null;
-    onVarcStrTransmit: any = null;
-    onVarcStrTransmitList: any = null;
-    onVarClanTransmit: any = null;
-    onVarClanTransmitList: any = null;
-    onTimer: any = null;
-    onOp: any = null;
-    onOpt: any = null;
-    onScrollWheel: any = null;
-    onChatTransmit: any = null;
-    onKey: any = null;
-    onGamepadButton: any = null;
-    onGamepadButtonHeld: any = null;
-    onGamepadAxis: any = null;
-    onGamepadTrigger: any = null;
-    onFriendTransmit: any = null;
-    onClanTransmit: any = null;
-    onClanSettingsTransmit: any = null;
-    onClanChannelTransmit: any = null;
-    member6382: any = null;
-    onMiscTransmit: any = null;
-    onStockTransmit: any = null;
-    onDialogAbort: any = null;
-    onSubChange: any = null;
-    onCamFinished: any = null;
-    onResize: any = null;
-    onPlayerGroupTransmit: any = null;
-    onPlayerGroupVarpTransmit: any = null;
-    onCameraUpdateTransmit: any = null;
-    member6392: boolean = false;
-    member6393: boolean = false;
-    member6394: number = -1;
-    member6395: number = 0;
-    member6396: number = 0;
-    member6397: number = 0;
-    member6398: number = 0;
-    member6399: number = 0;
-    member6400: number = 0;
-    constructor() {}
-    member6401(c, b) {
-        if (c) {
-            this.member6342 = true;
+    hasMouseHooks: boolean = false;
+    hasTransmitHooks: boolean = false;
+    onLoad: ComponentHook | null = null;
+    onClick: ComponentHook | null = null;
+    onClickRepeat: ComponentHook | null = null;
+    onRelease: ComponentHook | null = null;
+    onHold: ComponentHook | null = null;
+    onMouseOver: ComponentHook | null = null;
+    onMouseRepeat: ComponentHook | null = null;
+    onMouseLeave: ComponentHook | null = null;
+    onDrag: ComponentHook | null = null;
+    onDragComplete: ComponentHook | null = null;
+    onTargetEnter: ComponentHook | null = null;
+    onTargetLeave: ComponentHook | null = null;
+    onVarTransmit: ComponentHook | null = null;
+    onVarTransmitList: TransmitList | undefined | null = null;
+    onInvTransmit: ComponentHook | null = null;
+    onInvTransmitList: TransmitList | undefined | null = null;
+    onStatTransmit: ComponentHook | null = null;
+    onStatTransmitList: TransmitList | undefined | null = null;
+    onVarcTransmit: ComponentHook | null = null;
+    onVarcTransmitList: TransmitList | undefined | null = null;
+    onVarcStrTransmit: ComponentHook | null = null;
+    onVarcStrTransmitList: TransmitList | undefined | null = null;
+    onVarClanTransmit: ComponentHook | null = null;
+    onVarClanTransmitList: TransmitList | undefined | null = null;
+    onTimer: ComponentHook | null = null;
+    onOp: ComponentHook | null = null;
+    onOpt: ComponentHook | null = null;
+    onScrollWheel: ComponentHook | null = null;
+    onChatTransmit: ComponentHook | null = null;
+    onKey: ComponentHook | null = null;
+    onGamepadButton: ComponentHook | null = null;
+    onGamepadButtonHeld: ComponentHook | null = null;
+    onGamepadAxis: ComponentHook | null = null;
+    onGamepadTrigger: ComponentHook | null = null;
+    onFriendTransmit: ComponentHook | null = null;
+    onClanTransmit: ComponentHook | null = null;
+    onClanSettingsTransmit: ComponentHook | null = null;
+    onClanChannelTransmit: ComponentHook | null = null;
+
+    readonly member6382: ComponentHook | null = null;
+
+    onMiscTransmit: ComponentHook | null = null;
+    onStockTransmit: ComponentHook | null = null;
+    onDialogAbort: ComponentHook | null = null;
+    onSubChange: ComponentHook | null = null;
+    onCamFinished: ComponentHook | null = null;
+    onResize: ComponentHook | null = null;
+    onPlayerGroupTransmit: ComponentHook | null = null;
+    onPlayerGroupVarpTransmit: ComponentHook | null = null;
+    onCameraUpdateTransmit: ComponentHook | null = null;
+    mouseOver: boolean = false;
+    pressed: boolean = false;
+    lastTransmitCycle: number = -1;
+    varChangeCount: number = 0;
+    inventoryChangeCount: number = 0;
+    statChangeCount: number = 0;
+    varcChangeCount: number = 0;
+    varcStringChangeCount: number = 0;
+    clanVarChangeCount: number = 0;
+
+    member6401(mouse: boolean, transmit: boolean): void {
+        if (mouse) {
+            this.hasMouseHooks = true;
         }
-        if (b) {
-            this.member6343 = true;
+        if (transmit) {
+            this.hasTransmitHooks = true;
         }
     }
-    member6402() {
-        return this.member6342;
+
+    member6402(): boolean {
+        return this.hasMouseHooks;
     }
-    member6403() {
-        return this.member6343;
+
+    member6403(): boolean {
+        return this.hasTransmitHooks;
     }
-    getOnLoad() {
+
+    getOnLoad(): ComponentHook | null {
         return this.onLoad;
     }
-    setOnLoad(onLoad) {
+
+    setOnLoad(onLoad: ComponentHook | null): void {
         this.onLoad = onLoad;
     }
-    getOnClick() {
+
+    getOnClick(): ComponentHook | null {
         return this.onClick;
     }
-    setOnClick(onClick) {
+
+    setOnClick(onClick: ComponentHook | null): void {
         this.onClick = onClick;
     }
-    getOnClickRepeat() {
+
+    getOnClickRepeat(): ComponentHook | null {
         return this.onClickRepeat;
     }
-    setOnClickRepeat(onClickRepeat) {
+
+    setOnClickRepeat(onClickRepeat: ComponentHook | null): void {
         this.onClickRepeat = onClickRepeat;
     }
-    getOnRelease() {
+
+    getOnRelease(): ComponentHook | null {
         return this.onRelease;
     }
-    setOnRelease(onRelease) {
+
+    setOnRelease(onRelease: ComponentHook | null): void {
         this.onRelease = onRelease;
     }
-    getOnHold() {
+
+    getOnHold(): ComponentHook | null {
         return this.onHold;
     }
-    setOnHold(onHold) {
+
+    setOnHold(onHold: ComponentHook | null): void {
         this.onHold = onHold;
     }
-    getOnMouseOver() {
+
+    getOnMouseOver(): ComponentHook | null {
         return this.onMouseOver;
     }
-    setOnMouseOver(onMouseOver) {
+
+    setOnMouseOver(onMouseOver: ComponentHook | null): void {
         this.onMouseOver = onMouseOver;
     }
-    getOnMouseRepeat() {
+
+    getOnMouseRepeat(): ComponentHook | null {
         return this.onMouseRepeat;
     }
-    setOnMouseRepeat(onMouseRepeat) {
+
+    setOnMouseRepeat(onMouseRepeat: ComponentHook | null): void {
         this.onMouseRepeat = onMouseRepeat;
     }
-    getOnMouseLeave() {
+
+    getOnMouseLeave(): ComponentHook | null {
         return this.onMouseLeave;
     }
-    setOnMouseLeave(onMouseLeave) {
+
+    setOnMouseLeave(onMouseLeave: ComponentHook | null): void {
         this.onMouseLeave = onMouseLeave;
     }
-    getOnDrag() {
+
+    getOnDrag(): ComponentHook | null {
         return this.onDrag;
     }
-    setOnDrag(onDrag) {
+
+    setOnDrag(onDrag: ComponentHook | null): void {
         this.onDrag = onDrag;
     }
-    getOnDragComplete() {
+
+    getOnDragComplete(): ComponentHook | null {
         return this.onDragComplete;
     }
-    setOnDragComplete(onDragComplete) {
+
+    setOnDragComplete(onDragComplete: ComponentHook | null): void {
         this.onDragComplete = onDragComplete;
     }
-    getOnTargetEnter() {
+
+    getOnTargetEnter(): ComponentHook | null {
         return this.onTargetEnter;
     }
-    setOnTargetEnter(onTargetEnter) {
+
+    setOnTargetEnter(onTargetEnter: ComponentHook | null): void {
         this.onTargetEnter = onTargetEnter;
     }
-    getOnTargetLeave() {
+
+    getOnTargetLeave(): ComponentHook | null {
         return this.onTargetLeave;
     }
-    setOnTargetLeave(onTargetLeave) {
+
+    setOnTargetLeave(onTargetLeave: ComponentHook | null): void {
         this.onTargetLeave = onTargetLeave;
     }
-    getOnVarTransmit() {
+
+    getOnVarTransmit(): ComponentHook | null {
         return this.onVarTransmit;
     }
-    getOnVarTransmitList() {
+
+    getOnVarTransmitList(): TransmitList | undefined {
         return this.onVarTransmitList;
     }
-    setOnVarTransmitList(onVarTransmitList) {
+
+    setOnVarTransmitList(onVarTransmitList: TransmitList): void {
         this.onVarTransmitList = onVarTransmitList;
     }
-    setOnVarTransmit(onVarTransmit, onVarTransmitList?: any) {
+
+    setOnVarTransmit(onVarTransmit: ComponentHook | null, onVarTransmitList?: TransmitList): void {
         this.onVarTransmit = onVarTransmit;
         this.onVarTransmitList = onVarTransmitList;
     }
-    getOnInvTransmit() {
+
+    getOnInvTransmit(): ComponentHook | null {
         return this.onInvTransmit;
     }
-    getOnInvTransmitList() {
+
+    getOnInvTransmitList(): TransmitList | undefined {
         return this.onInvTransmitList;
     }
-    setOnInvTransmitList(onInvTransmitList) {
+
+    setOnInvTransmitList(onInvTransmitList: TransmitList): void {
         this.onInvTransmitList = onInvTransmitList;
     }
-    setOnInvTransmit(onInvTransmit, onInvTransmitList?: any) {
+
+    setOnInvTransmit(onInvTransmit: ComponentHook | null, onInvTransmitList?: TransmitList): void {
         this.onInvTransmit = onInvTransmit;
         this.onInvTransmitList = onInvTransmitList;
     }
-    getOnStatTransmit() {
+
+    getOnStatTransmit(): ComponentHook | null {
         return this.onStatTransmit;
     }
-    getOnStatTransmitList() {
+
+    getOnStatTransmitList(): TransmitList | undefined {
         return this.onStatTransmitList;
     }
-    setOnStatTransmitList(onStatTransmitList) {
+
+    setOnStatTransmitList(onStatTransmitList: TransmitList): void {
         this.onStatTransmitList = onStatTransmitList;
     }
-    setOnStatTransmit(onStatTransmit, onStatTransmitList?: any) {
+
+    setOnStatTransmit(onStatTransmit: ComponentHook | null, onStatTransmitList?: TransmitList): void {
         this.onStatTransmit = onStatTransmit;
         this.onStatTransmitList = onStatTransmitList;
     }
-    getOnVarcTransmit() {
+
+    getOnVarcTransmit(): ComponentHook | null {
         return this.onVarcTransmit;
     }
-    getOnVarcTransmitList() {
+
+    getOnVarcTransmitList(): TransmitList | undefined {
         return this.onVarcTransmitList;
     }
-    setOnVarcTransmitList(onVarcTransmitList) {
+
+    setOnVarcTransmitList(onVarcTransmitList: TransmitList): void {
         this.onVarcTransmitList = onVarcTransmitList;
     }
-    setOnVarcTransmit(onVarcTransmit, onVarcTransmitList?: any) {
+
+    setOnVarcTransmit(onVarcTransmit: ComponentHook | null, onVarcTransmitList?: TransmitList): void {
         this.onVarcTransmit = onVarcTransmit;
         this.onVarcTransmitList = onVarcTransmitList;
     }
-    getOnVarcStrTransmit() {
+
+    getOnVarcStrTransmit(): ComponentHook | null {
         return this.onVarcStrTransmit;
     }
-    getVarcStrTransmitList() {
+
+    getVarcStrTransmitList(): TransmitList | undefined {
         return this.onVarcStrTransmitList;
     }
-    setOnVarcStrTransmitList(onVarcStrTransmitList) {
+
+    setOnVarcStrTransmitList(onVarcStrTransmitList: TransmitList): void {
         this.onVarcStrTransmitList = onVarcStrTransmitList;
     }
-    setOnVarcStrTransmit(onVarcStrTransmit, onVarcStrTransmitList?: any) {
+
+    setOnVarcStrTransmit(onVarcStrTransmit: ComponentHook | null, onVarcStrTransmitList?: TransmitList): void {
         this.onVarcStrTransmit = onVarcStrTransmit;
         this.onVarcStrTransmitList = onVarcStrTransmitList;
     }
-    getOnVarClanTransmit() {
+
+    getOnVarClanTransmit(): ComponentHook | null {
         return this.onVarClanTransmit;
     }
-    getOnVarClanTransmitList() {
+
+    getOnVarClanTransmitList(): TransmitList | undefined {
         return this.onVarClanTransmitList;
     }
-    setOnVarClanTransmit(onVarClanTransmit, onVarClanTransmitList) {
+
+    setOnVarClanTransmit(onVarClanTransmit: ComponentHook | null, onVarClanTransmitList: TransmitList): void {
         this.onVarClanTransmit = onVarClanTransmit;
         this.onVarClanTransmitList = onVarClanTransmitList;
     }
-    getOnTimer() {
+
+    getOnTimer(): ComponentHook | null {
         return this.onTimer;
     }
-    setOnTimer(onTimer) {
+
+    setOnTimer(onTimer: ComponentHook | null): void {
         this.onTimer = onTimer;
     }
-    getOnOp() {
+
+    getOnOp(): ComponentHook | null {
         return this.onOp;
     }
-    setOnOp(onOp) {
+
+    setOnOp(onOp: ComponentHook | null): void {
         this.onOp = onOp;
     }
-    getOnOpt() {
+
+    getOnOpt(): ComponentHook | null {
         return this.onOpt;
     }
-    setOnOpt(onOpt) {
+
+    setOnOpt(onOpt: ComponentHook | null): void {
         this.onOpt = onOpt;
     }
-    getOnScrollWheel() {
+
+    getOnScrollWheel(): ComponentHook | null {
         return this.onScrollWheel;
     }
-    setOnScrollWheel(onScrollWheel) {
+
+    setOnScrollWheel(onScrollWheel: ComponentHook | null): void {
         this.onScrollWheel = onScrollWheel;
     }
-    setOnChatTransmit(onChatTransmit) {
+
+    setOnChatTransmit(onChatTransmit: ComponentHook | null): void {
         this.onChatTransmit = onChatTransmit;
     }
-    getOnChatTransmit() {
+
+    getOnChatTransmit(): ComponentHook | null {
         return this.onChatTransmit;
     }
-    getOnKey() {
+
+    getOnKey(): ComponentHook | null {
         return this.onKey;
     }
-    setOnKey(onKey) {
+
+    setOnKey(onKey: ComponentHook | null): void {
         this.onKey = onKey;
     }
-    getOnGamepadButton() {
+
+    getOnGamepadButton(): ComponentHook | null {
         return this.onGamepadButton;
     }
-    setOnGamepadButton(onGamepadButton) {
+
+    setOnGamepadButton(onGamepadButton: ComponentHook | null): void {
         this.onGamepadButton = onGamepadButton;
     }
-    getOnGamepadButtonHeld() {
+
+    getOnGamepadButtonHeld(): ComponentHook | null {
         return this.onGamepadButtonHeld;
     }
-    setOnGamepadButtonHeld(onGamepadButtonHeld) {
+
+    setOnGamepadButtonHeld(onGamepadButtonHeld: ComponentHook | null): void {
         this.onGamepadButtonHeld = onGamepadButtonHeld;
     }
-    getOnGamepadAxis() {
+
+    getOnGamepadAxis(): ComponentHook | null {
         return this.onGamepadAxis;
     }
-    setOnGamepadAxis(onGamepadAxis) {
+
+    setOnGamepadAxis(onGamepadAxis: ComponentHook | null): void {
         this.onGamepadAxis = onGamepadAxis;
     }
-    getOnGamepadTrigger() {
+
+    getOnGamepadTrigger(): ComponentHook | null {
         return this.onGamepadTrigger;
     }
-    setOnGamepadTrigger(onGamepadTrigger) {
+
+    setOnGamepadTrigger(onGamepadTrigger: ComponentHook | null): void {
         this.onGamepadTrigger = onGamepadTrigger;
     }
-    getOnFriendTransmit() {
+
+    getOnFriendTransmit(): ComponentHook | null {
         return this.onFriendTransmit;
     }
-    setOnFriendTransmit(onFriendTransmit) {
+
+    setOnFriendTransmit(onFriendTransmit: ComponentHook | null): void {
         this.onFriendTransmit = onFriendTransmit;
     }
-    getOnClanTransmit() {
+
+    getOnClanTransmit(): ComponentHook | null {
         return this.onClanTransmit;
     }
-    setOnClanTransmit(onClanTransmit) {
+
+    setOnClanTransmit(onClanTransmit: ComponentHook | null): void {
         this.onClanTransmit = onClanTransmit;
     }
-    getOnClanSettingsTransmit() {
+
+    getOnClanSettingsTransmit(): ComponentHook | null {
         return this.onClanSettingsTransmit;
     }
-    setOnClanSettingsTransmit(onClanSettingsTransmit) {
+
+    setOnClanSettingsTransmit(onClanSettingsTransmit: ComponentHook | null): void {
         this.onClanSettingsTransmit = onClanSettingsTransmit;
     }
-    getOnClanChannelTransmit() {
+
+    getOnClanChannelTransmit(): ComponentHook | null {
         return this.onClanChannelTransmit;
     }
-    setOnClanChannelTransmit(onClanChannelTransmit) {
+
+    setOnClanChannelTransmit(onClanChannelTransmit: ComponentHook | null): void {
         this.onClanChannelTransmit = onClanChannelTransmit;
     }
-    getOnMiscTransmit() {
+
+    getOnMiscTransmit(): ComponentHook | null {
         return this.onMiscTransmit;
     }
-    setOnMiscTransmit(onMiscTransmit) {
+
+    setOnMiscTransmit(onMiscTransmit: ComponentHook | null): void {
         this.onMiscTransmit = onMiscTransmit;
     }
-    getOnStockTransmit() {
+
+    getOnStockTransmit(): ComponentHook | null {
         return this.onStockTransmit;
     }
-    setOnStockTransmit(onStockTransmit) {
+
+    setOnStockTransmit(onStockTransmit: ComponentHook | null): void {
         this.onStockTransmit = onStockTransmit;
     }
-    getOnDialogAbort() {
+
+    getOnDialogAbort(): ComponentHook | null {
         return this.onDialogAbort;
     }
-    setOnDialogAbort(onDialogAbort) {
+
+    setOnDialogAbort(onDialogAbort: ComponentHook | null): void {
         this.onDialogAbort = onDialogAbort;
     }
-    getOnSubChange() {
+
+    getOnSubChange(): ComponentHook | null {
         return this.onSubChange;
     }
-    setOnSubChange(onSubChange) {
+
+    setOnSubChange(onSubChange: ComponentHook | null): void {
         this.onSubChange = onSubChange;
     }
-    getOnCamFinished() {
+
+    getOnCamFinished(): ComponentHook | null {
         return this.onCamFinished;
     }
-    setOnCamFinished(onCamFinished) {
+
+    setOnCamFinished(onCamFinished: ComponentHook | null): void {
         this.onCamFinished = onCamFinished;
     }
-    setOnResize(onResize) {
+
+    setOnResize(onResize: ComponentHook | null): void {
         this.onResize = onResize;
     }
-    getOnResize() {
+
+    getOnResize(): ComponentHook | null {
         return this.onResize;
     }
-    getOnPlayerGroupTransmit() {
+
+    getOnPlayerGroupTransmit(): ComponentHook | null {
         return this.onPlayerGroupTransmit;
     }
-    setOnPlayerGroupTransmit(onPlayerGroupTransmit) {
+
+    setOnPlayerGroupTransmit(onPlayerGroupTransmit: ComponentHook | null): void {
         this.onPlayerGroupTransmit = onPlayerGroupTransmit;
     }
-    getOnPlayerGroupVarpTransmit() {
+
+    getOnPlayerGroupVarpTransmit(): ComponentHook | null {
         return this.onPlayerGroupVarpTransmit;
     }
-    setOnPlayerGroupVarpTransmit(onPlayerGroupVarpTransmit) {
+
+    setOnPlayerGroupVarpTransmit(onPlayerGroupVarpTransmit: ComponentHook | null): void {
         this.onPlayerGroupVarpTransmit = onPlayerGroupVarpTransmit;
     }
-    getOnCameraUpdateTransmit() {
+
+    getOnCameraUpdateTransmit(): ComponentHook | null {
         return this.onCameraUpdateTransmit;
     }
-    setOnCameraUpdateTransmit(onCameraUpdateTransmit) {
+
+    setOnCameraUpdateTransmit(onCameraUpdateTransmit: ComponentHook | null): void {
         this.onCameraUpdateTransmit = onCameraUpdateTransmit;
     }
-    member6497() {
-        return this.member6392;
+
+    member6497(): boolean {
+        return this.mouseOver;
     }
-    member6498(b) {
-        this.member6392 = b;
+
+    member6498(mouseOver: boolean): void {
+        this.mouseOver = mouseOver;
     }
-    member6499() {
-        return this.member6393;
+
+    member6499(): boolean {
+        return this.pressed;
     }
-    member6500(b) {
-        this.member6393 = b;
+
+    member6500(pressed: boolean): void {
+        this.pressed = pressed;
     }
-    member6501() {
-        return this.member6394;
+
+    member6501(): number {
+        return this.lastTransmitCycle;
     }
-    member6502(b) {
-        this.member6394 = b;
+
+    member6502(lastTransmitCycle: number): void {
+        this.lastTransmitCycle = lastTransmitCycle;
     }
-    member6503() {
-        return this.member6395;
+
+    member6503(): number {
+        return this.varChangeCount;
     }
-    member6504(b) {
-        this.member6395 = b;
+
+    member6504(varChangeCount: number): void {
+        this.varChangeCount = varChangeCount;
     }
-    member6505() {
-        return this.member6396;
+
+    member6505(): number {
+        return this.inventoryChangeCount;
     }
-    member6506(b) {
-        this.member6396 = b;
+
+    member6506(inventoryChangeCount: number): void {
+        this.inventoryChangeCount = inventoryChangeCount;
     }
-    member6507() {
-        return this.member6397;
+
+    member6507(): number {
+        return this.statChangeCount;
     }
-    member6508(b) {
-        this.member6397 = b;
+
+    member6508(statChangeCount: number): void {
+        this.statChangeCount = statChangeCount;
     }
-    member6509() {
-        return this.member6398;
+
+    member6509(): number {
+        return this.varcChangeCount;
     }
-    member6510(b) {
-        this.member6398 = b;
+
+    member6510(varcChangeCount: number): void {
+        this.varcChangeCount = varcChangeCount;
     }
-    member6511() {
-        return this.member6399;
+
+    member6511(): number {
+        return this.varcStringChangeCount;
     }
-    member6512(b) {
-        this.member6399 = b;
+
+    member6512(varcStringChangeCount: number): void {
+        this.varcStringChangeCount = varcStringChangeCount;
     }
-    member6513() {
-        return this.member6400;
+
+    member6513(): number {
+        return this.clanVarChangeCount;
     }
-    member6514(b) {
-        this.member6400 = b;
+
+    member6514(clanVarChangeCount: number): void {
+        this.clanVarChangeCount = clanVarChangeCount;
     }
 }

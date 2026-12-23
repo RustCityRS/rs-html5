@@ -1,114 +1,130 @@
 // 858 bootstrap.ua (module 728)
-import { quat4 } from '../../../glMatrix/quat4';
-import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
-import { CameraHelpers } from '../../../game/runetek5/camera/CameraHelpers';
+import { client } from '../PacketContext';
+import type { Packet } from '../../../bytepacking/Packet';
 import { MapConstants } from '../../../constants/MapConstants';
+import { CameraHelpers } from '../../../game/runetek5/camera/CameraHelpers';
 import { OldShake } from '../../../game/runetek5/camera/effects/OldShake';
-export const Camera = {} as { init: typeof init };
-const d = quat4.create();
-const c = new Float64Array(3);
-let client;
-const init = function (g) {
-    client = g;
-};
-Camera.init = init;
-ServerProt.CAMERA_UPDATE.handler = function (packet, size) {
-    client.mainLogicManager.member8952().member6102(packet, size, client);
+import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
+import { quat4 } from '../../../glMatrix/quat4';
+
+const rotation = quat4.create();
+const start = new Float64Array(3);
+
+function cameraUpdate(packet: Packet, size: number): void {
+    client.mainLogicManager.getScriptedCamera().decode(packet, size, client);
     client.transmissionManager.member9047();
-};
-ServerProt.CAM2_ENABLE.handler = function (packet, size) {
-    const g = packet.g1() === 1;
-    client.mainLogicManager.member8955(g);
-};
-ServerProt.CAM_RESET.handler = function (packet, size) {
-    client.mainLogicManager.member7727(client.gameStateManager.getGraphicsDefaults().member7728());
+}
+
+function enableCamera(packet: Packet): void {
+    client.mainLogicManager.member8955(packet.g1() === 1);
+}
+
+function resetCamera(): void {
+    client.mainLogicManager.member7727(client.gameStateManager.getGraphicsDefaults().useClientCamera);
     client.delayedStateChange.incrementVerifyID();
-};
-ServerProt.CAM_FORCEANGLE.handler = function (packet, size) {
-    const i = packet.g2_alt1();
-    const h = packet.g2_alt1();
-    CameraHelpers.member4672(h, i, 0, d);
-    client.mainLogicManager.member8953().member8810(d);
+}
+
+function forceAngle(packet: Packet): void {
+    const yaw = packet.g2_alt1();
+    const pitch = packet.g2_alt1();
+    CameraHelpers.buildRotation(pitch, yaw, 0, rotation);
+    client.mainLogicManager.getFollowCamera().setRotationQuat(rotation);
     client.delayedStateChange.incrementVerifyID();
-};
-ServerProt.CAM_MOVETO.handler = function (packet, size) {
-    const worldOrigin = client.mainLogicManager.getWorldOrigin();
-    const h = (packet.g1_alt3() + worldOrigin.z) * MapConstants.FINE_PER_TILE + MapConstants.FINE_PER_TILE / 2;
-    const i = (packet.g1_alt1() + worldOrigin.x) * MapConstants.FINE_PER_TILE + MapConstants.FINE_PER_TILE / 2;
-    let r = packet.g2_alt2() << MapConstants.TILE_BITS_SCALE;
-    const n = packet.g1();
-    const o = packet.g1_alt1();
-    const g = client.mainLogicManager.member8967(i, h);
-    if (g === -1) {
+}
+
+function moveTo(packet: Packet): boolean | void {
+    const logic = client.mainLogicManager;
+    const origin = logic.getWorldOrigin();
+    const z = (packet.g1_alt3() + origin.z) * MapConstants.FINE_PER_TILE + MapConstants.FINE_PER_TILE / 2;
+    const x = (packet.g1_alt1() + origin.x) * MapConstants.FINE_PER_TILE + MapConstants.FINE_PER_TILE / 2;
+    const height = packet.g2_alt2() << MapConstants.TILE_BITS_SCALE;
+    const speed = packet.g1();
+    const acceleration = packet.g1_alt1();
+    const ground = logic.member8967(x, z);
+    if (ground === -1) {
         return true;
     }
-    r += g;
-    const k = client.mainLogicManager.member8951();
-    client.mainLogicManager.member8954().member3621(c);
-    if (k) {
-        client.mainLogicManager.member8955(false);
+
+    const usingCamera2 = logic.member8951();
+    logic.getActiveCamera().getCameraPosition(start);
+    if (usingCamera2) {
+        logic.member8955(false);
     }
-    client.mainLogicManager.member8953().moveTo(i, h, r, n, o, true, c);
-    if (k) {
-        client.mainLogicManager.member8952().member8907(c);
-        client.mainLogicManager.member8953().lookAt(c[0], c[2], c[1], n, CameraHelpers.member4669, true, c);
+    logic.getFollowCamera().moveTo(x, z, height + ground, speed, acceleration, true, start);
+    if (usingCamera2) {
+        logic.getScriptedCamera().getLookatPosition(start);
+        logic.getFollowCamera().lookAt(start[0], start[2], start[1], speed, CameraHelpers.INSTANT_ACCELERATION, true, start);
     }
     client.delayedStateChange.incrementVerifyID();
-};
-ServerProt.CAM_LOOKAT.handler = function (packet, size) {
-    const worldOrigin = client.mainLogicManager.getWorldOrigin();
-    const h = (packet.g1_alt3() + worldOrigin.z) * MapConstants.FINE_PER_TILE + MapConstants.FINE_PER_TILE / 2;
-    const i = (packet.g1_alt2() + worldOrigin.x) * MapConstants.FINE_PER_TILE + MapConstants.FINE_PER_TILE / 2;
-    let r = packet.g2_alt3() << MapConstants.TILE_BITS_SCALE;
-    const n = packet.g1_alt2();
-    const o = packet.g1_alt3();
-    const g = client.mainLogicManager.member8967(i, h);
-    if (g === -1) {
+}
+
+function lookAt(packet: Packet): boolean | void {
+    const logic = client.mainLogicManager;
+    const origin = logic.getWorldOrigin();
+    const z = (packet.g1_alt3() + origin.z) * MapConstants.FINE_PER_TILE + MapConstants.FINE_PER_TILE / 2;
+    const x = (packet.g1_alt2() + origin.x) * MapConstants.FINE_PER_TILE + MapConstants.FINE_PER_TILE / 2;
+    const height = packet.g2_alt3() << MapConstants.TILE_BITS_SCALE;
+    const speed = packet.g1_alt2();
+    const acceleration = packet.g1_alt3();
+    const ground = logic.member8967(x, z);
+    if (ground === -1) {
         return true;
     }
-    r += g;
-    const k = client.mainLogicManager.member8951();
-    client.mainLogicManager.member8954().member8907(c);
-    if (k) {
-        client.mainLogicManager.member8955(false);
+
+    const usingCamera2 = logic.member8951();
+    logic.getActiveCamera().getLookatPosition(start);
+    if (usingCamera2) {
+        logic.member8955(false);
     }
-    client.mainLogicManager.member8953().lookAt(i, h, r, n, o, true, c);
-    if (k) {
-        client.mainLogicManager.member8952().member3621(c);
-        client.mainLogicManager.member8953().moveTo(c[0], c[2], c[1], n, CameraHelpers.member4669, true, c);
+    logic.getFollowCamera().lookAt(x, z, height + ground, speed, acceleration, true, start);
+    if (usingCamera2) {
+        logic.getScriptedCamera().getCameraPosition(start);
+        logic.getFollowCamera().moveTo(start[0], start[2], start[1], speed, CameraHelpers.INSTANT_ACCELERATION, true, start);
     }
     client.delayedStateChange.incrementVerifyID();
-};
-ServerProt.CAM_SMOOTHRESET.handler = function (packet, size) {
-    if (client.gameStateManager.getGraphicsDefaults().member7728()) {
+}
+
+function smoothReset(): void {
+    if (client.gameStateManager.getGraphicsDefaults().useClientCamera) {
         client.mainLogicManager.member8957();
     } else {
-        if (!client.mainLogicManager.member8953().ready()) {
+        const camera = client.mainLogicManager.getFollowCamera();
+        if (!camera.ready()) {
             return;
         }
-        client.mainLogicManager.member8953().member8938(client.getUserDetails().getPlayer(), client.gameStateManager.getGameCycle());
+        camera.transitionToFollow(client.getUserDetails().getPlayer(), client.gameStateManager.getGameCycle());
     }
     client.delayedStateChange.incrementVerifyID();
-};
-ServerProt.CAM_SHAKE.handler = function (packet, size) {
-    const j = packet.g2();
-    const n = packet.g1();
-    const i = packet.g1_alt2();
-    const g = packet.g1_alt1();
-    const o = packet.g1_alt1();
-    const q = {
-        member3672: i,
-        random: g,
-        member4620: o,
-        member8853: n,
-        position: j
-    };
-    const k = OldShake(q);
-    client.mainLogicManager.member8953().member8886(k);
+}
+
+function shake(packet: Packet): void {
+    const position = packet.g2();
+    const frequency = packet.g1();
+    const mode = packet.g1_alt2();
+    const random = packet.g1_alt1();
+    const amplitude = packet.g1_alt1();
+    const effect = new OldShake({
+        mode: mode,
+        random,
+        amplitude: amplitude,
+        frequency: frequency,
+        position
+    });
+    client.mainLogicManager.getFollowCamera().addEffect(effect);
     client.delayedStateChange.incrementVerifyID();
-};
-ServerProt.CAM_REMOVEROOF.handler = function (packet, size) {
-    const coord = packet.g4s_alt3();
-    client.mainLogicManager.member3930(coord !== -1);
+}
+
+function removeRoof(packet: Packet): void {
+    client.mainLogicManager.member3930(packet.g4s_alt3() !== -1);
     client.delayedStateChange.incrementVerifyID();
-};
+}
+
+ServerProt.CAMERA_UPDATE.handler = cameraUpdate;
+ServerProt.CAM2_ENABLE.handler = enableCamera;
+ServerProt.CAM_RESET.handler = resetCamera;
+ServerProt.CAM_FORCEANGLE.handler = forceAngle;
+ServerProt.CAM_MOVETO.handler = moveTo;
+ServerProt.CAM_LOOKAT.handler = lookAt;
+ServerProt.CAM_SMOOTHRESET.handler = smoothReset;
+ServerProt.CAM_SHAKE.handler = shake;
+ServerProt.CAM_REMOVEROOF.handler = removeRoof;

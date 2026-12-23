@@ -1,73 +1,73 @@
 // 858 f.dwk, g.eyy, bootstrap.bwz (module 89)
-export function Js5ArchiveSet() {
-    const e = {} as {
-        member771: () => number;
-        member772: (i?: any) => void;
-        member773: () => void;
-        member774: (i?: any) => void;
-        member775: () => any;
-        add: (i?: any) => any;
-        getByID: (i?: any) => any;
-        getFirst: () => any;
-        getNext: () => any;
-    };
-    let g = -1;
-    const c = [];
-    let d;
-    const h = [];
-    let b;
-    e.member771 = function () {
-        return g;
-    };
-    e.member772 = function (i) {
-        h.push(i);
-    };
-    e.member773 = function () {
-        for (let i = 0; i < h.length; i++) {
-            h[i](d);
+import type { Js5ArchiveSettings } from './Js5ArchiveSettings';
+
+export class Js5ArchiveSet {
+    private maxId = -1;
+
+    private readonly archives: (Js5ArchiveSettings | undefined)[] = [];
+
+    private diskSize: number | undefined;
+
+    private readonly listeners: ((size: number | undefined) => void)[] = [];
+
+    private cursor: number | undefined;
+
+    member771() {
+        return this.maxId;
+    }
+
+    member772(i: (size: number | undefined) => void) {
+        this.listeners.push(i);
+    }
+
+    member773() {
+        for (let i = 0; i < this.listeners.length; i++) {
+            this.listeners[i](this.diskSize);
         }
-    };
-    e.member774 = function (i) {
-        d = i;
-        e.member773();
-    };
-    e.member775 = function () {
-        return d;
-    };
-    e.add = function (i) {
-        if (i === undefined) {
-            throw new Error('1618 ');
+    }
+
+    member774(i: number) {
+        this.diskSize = i;
+        this.member773();
+    }
+
+    member775() {
+        return this.diskSize;
+    }
+
+    add(archive: Js5ArchiveSettings) {
+        const id = archive.getID();
+        if (this.archives[id] !== undefined) {
+            throw new Error('1619 ' + archive.getID());
         }
-        const j = i.getID();
-        if (c[j] !== undefined) {
-            throw new Error('1619 ' + i.getID());
+        if (this.maxId < id) {
+            this.maxId = id;
+            this.archives.length = this.maxId + 1;
         }
-        if (g < j) {
-            g = j;
-            c.length = g + 1;
-        }
-        c[j] = i;
-        return i;
-    };
-    e.getByID = function (i) {
-        return c[i];
-    };
-    e.getFirst = function () {
-        b = -1;
-        return e.getNext();
-    };
-    e.getNext = function () {
-        if (b === undefined) {
+        this.archives[id] = archive;
+        return archive;
+    }
+
+    getByID(i: number) {
+        return this.archives[i];
+    }
+
+    getFirst() {
+        this.cursor = -1;
+        return this.getNext();
+    }
+
+    getNext() {
+        if (this.cursor === undefined) {
             throw new Error('1620 ');
         }
-        for (let i = b + 1; i < c.length; i++) {
-            if (c[i] !== undefined) {
-                b = i;
-                return c[i];
+        for (let i = this.cursor + 1; i < this.archives.length; i++) {
+            if (this.archives[i] !== undefined) {
+                this.cursor = i;
+                return this.archives[i];
             }
         }
-        b = undefined;
+        this.cursor = undefined;
         return undefined;
-    };
-    return e;
+    }
 }

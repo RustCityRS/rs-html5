@@ -1,69 +1,71 @@
 // 858 bootstrap.jh (module 677)
+import type { VarDomainType } from './constants/VarDomainType';
+import type { Packet } from '../../../../bytepacking/Packet';
 import { VarLifetime } from './constants/VarLifetime';
 import { VarTransmitLevel } from './constants/VarTransmitLevel';
 import { VarTypeEncodingKey } from './VarTypeEncodingKey';
 import { ScriptVarType } from './ScriptVarType';
+
 export class VarType {
-    declare lifetime: any;
-    declare transmitlevel: any;
-    declare domaindefault: boolean;
-    declare myID: any;
-    declare domain$1: any;
-    declare scriptVarType: any;
-    declare debugname: any;
-    declare clientcode: any;
-    constructor(myID, domain) {
-        this.lifetime = VarLifetime.TEMPORARY;
-        this.transmitlevel = VarTransmitLevel.NEVER;
-        this.domaindefault = true;
-        if (myID !== undefined && domain !== undefined) {
-            this.myID = myID;
-            this.domain$1 = domain;
-        } else {
-            throw new Error('1169 ');
-        }
-    }
+    lifetime: VarLifetime | null = VarLifetime.TEMPORARY;
+    transmitLevel: VarTransmitLevel | null = VarTransmitLevel.NEVER;
+    domainDefault = true;
+    scriptVarType: ScriptVarType | null;
+    debugName: string;
+    clientCode: number;
+
+    constructor(
+        private readonly id: number,
+        private readonly domain: VarDomainType
+    ) {}
+
     getDomain() {
-        return this.domain$1;
+        return this.domain;
     }
+
     getID() {
-        return this.myID;
+        return this.id;
     }
+
     getScriptVarType() {
         return this.scriptVarType;
     }
+
     getLifetime() {
         return this.lifetime;
     }
+
     getClientCode() {
-        return this.clientcode;
+        return this.clientCode;
     }
-    decode(packet) {
+
+    decode(packet: Packet) {
         while (true) {
             const opcode = packet.g1();
             if (opcode === 0) {
                 break;
             }
             if (opcode === VarTypeEncodingKey.TYPE.serialID) {
-                const b = packet.g1();
-                this.scriptVarType = ScriptVarType.getByID(b);
+                const typeId = packet.g1();
+                this.scriptVarType = ScriptVarType.getByID(typeId);
                 if (this.scriptVarType === null) {
-                    throw new Error('1170 ' + b);
+                    throw new Error('1170 ' + typeId);
                 }
             } else if (opcode === VarTypeEncodingKey.DEBUGNAME.serialID) {
-                this.debugname = packet.gjstr(true);
+                this.debugName = packet.gjstr(true);
             } else if (opcode === VarTypeEncodingKey.LIFETIME.serialID) {
                 this.lifetime = VarLifetime.getByID(packet.g1());
             } else if (opcode === VarTypeEncodingKey.TRANSMITLEVEL.serialID) {
-                this.transmitlevel = VarTransmitLevel.getByID(packet.g1());
+                this.transmitLevel = VarTransmitLevel.getByID(packet.g1());
             } else if (opcode === VarTypeEncodingKey.CLIENTCODE.serialID) {
-                this.clientcode = packet.g2();
+                this.clientCode = packet.g2();
             } else if (opcode === VarTypeEncodingKey.DOMAINDEFAULT.serialID) {
-                this.domaindefault = false;
+                this.domainDefault = false;
             }
         }
     }
+
     getDefaultValue() {
-        return this.domain$1.getDefaultValue(this);
+        return this.domain.getDefaultValue(this);
     }
 }

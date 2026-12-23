@@ -1,226 +1,166 @@
 // 858 bootstrap.bax (module 464)
-import { Js5Archive } from '../Js5Archive';
+import type { Packet } from '../../../../bytepacking/Packet';
 import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
 import { Model } from '../../../../graphics/runetek5/model/Model';
-export function IDKType(k) {
-    const u = {} as {
-        getRetexS: () => any;
-        getRetexD: () => any;
-        serialize: typeof j;
-        decode: typeof s;
-        member7545: typeof h;
-        member7429: typeof g;
-        member7546: typeof d;
-        member7427: typeof c;
-    };
-    let x;
-    let b = -1;
-    if (k.myID !== undefined && k.myList !== undefined) {
-        b = k.myID;
-        x = k.myList;
-    } else {
-        throw new Error('1214 ');
+import type { ConfigTypeList } from '../ConfigTypeList';
+import { readIndices } from '../ConfigDecode';
+import { Js5Archive } from '../Js5Archive';
+
+export class IDKType {
+    static readonly maleKitParts = [0, 1, 2, 3, 4, 5, 6, 14];
+    static readonly femaleKitParts = [7, 8, 9, 10, 11, 12, 13, 15];
+
+    private readonly myID: number;
+    private readonly myList: ConfigTypeList<IDKType>;
+
+    private models: number[] | null = null;
+
+    private readonly headModels: number[] = [-1, -1, -1, -1, -1];
+
+    private recolourFrom: number[] | null = null;
+    private recolourTo: number[] | null = null;
+    private recolourIndexMap: number[] | null = null;
+    private retextureFrom: number[] | null = null;
+    private retextureTo: number[] | null = null;
+    private retextureIndexMap: number[] | null = null;
+
+    constructor(id: number, list: ConfigTypeList<IDKType>) {
+        this.myID = id;
+        this.myList = list;
     }
-    let i = null;
-    const q = [-1, -1, -1, -1, -1];
-    let v = null;
-    let e = null;
-    let t = null;
-    let r = null;
-    u.getRetexS = function () {
-        return r;
-    };
-    let n = null;
-    u.getRetexD = function () {
-        return n;
-    };
-    let m = null;
-    const j = function () {
+
+    getRetexS() {
+        return this.retextureFrom;
+    }
+
+    getRetexD() {
+        return this.retextureTo;
+    }
+
+    isBodyModelReady() {
+        return this.modelsReady(this.models);
+    }
+
+    getBodyModel() {
+        return this.buildModel(this.models);
+    }
+
+    isHeadModelReady() {
+        return this.modelsReady(this.headModels);
+    }
+
+    getHeadModel() {
+        return this.buildModel(this.headModels);
+    }
+
+    serialize() {
         return {
-            myID: b,
-            models: i,
-            headModels: q,
-            recol_s: v,
-            recol_d: e,
-            recolindex: t,
-            retex_s: r,
-            retex_d: n,
-            retexindex: m
+            myID: this.myID,
+            models: this.models,
+            headModels: this.headModels,
+            recol_s: this.recolourFrom,
+            recol_d: this.recolourTo,
+            recolindex: this.recolourIndexMap,
+            retex_s: this.retextureFrom,
+            retex_d: this.retextureTo,
+            retexindex: this.retextureIndexMap
         };
-    };
-    u.serialize = j;
-    const s = function (packet) {
-        while (true) {
-            const y = packet.g1();
-            if (y === undefined) {
+    }
+
+    decode(packet: Packet): void {
+        for (;;) {
+            const opcode = packet.g1();
+            if (opcode === undefined) {
                 throw new Error('1215 ');
-                break;
             }
-            if (y === 0) {
-                break;
+            if (opcode === 0) {
+                return;
             }
-            o(packet, y);
+            this.decodeNext(packet, opcode);
         }
-    };
-    u.decode = s;
-    var o = function (packet, H) {
-        if (H === 1) {
-            packet.g1();
-        } else if (H === 2) {
-            const F = packet.g1();
-            i = new Array(F);
-            for (var B: any = 0; B < F; B++) {
-                i[B] = packet.gSmart2or4null();
+    }
+
+    private decodeNext(packet: Packet, opcode: number): void {
+        if (opcode === 1) {
+            packet.g1(); // Legacy body part.
+        } else if (opcode === 2) {
+            const count = packet.g1();
+            this.models = new Array<number>(count);
+            for (let i = 0; i < count; i++) {
+                this.models[i] = packet.gSmart2or4null();
             }
-        } else if (H === 40) {
-            const z = packet.g1();
-            v = new Array(z);
-            e = new Array(z);
-            for (let y = 0; y < z; y++) {
-                v[y] = packet.g2();
-                e[y] = packet.g2();
+        } else if (opcode === 40) {
+            const count = packet.g1();
+            this.recolourFrom = new Array<number>(count);
+            this.recolourTo = new Array<number>(count);
+            for (let i = 0; i < count; i++) {
+                this.recolourFrom[i] = packet.g2();
+                this.recolourTo[i] = packet.g2();
             }
-        } else if (H === 41) {
-            const I = packet.g1();
-            r = new Array(I);
-            n = new Array(I);
-            for (let E = 0; E < I; E++) {
-                r[E] = packet.g2s();
-                n[E] = packet.g2s();
+        } else if (opcode === 41) {
+            const count = packet.g1();
+            this.retextureFrom = new Array<number>(count);
+            this.retextureTo = new Array<number>(count);
+            for (let i = 0; i < count; i++) {
+                this.retextureFrom[i] = packet.g2s();
+                this.retextureTo[i] = packet.g2s();
             }
-        } else if (H === 44) {
-            const G = packet.g2();
-            let J = 0;
-            for (var B: any = G; B > 0; B = B >> 1) {
-                J++;
-            }
-            t = new Array(J);
-            var C = 0;
-            for (var B: any = 0; B < J; B++) {
-                if ((G & (1 << B)) > 0) {
-                    t[B] = C++;
-                } else {
-                    t[B] = -1;
-                }
-            }
-        } else if (H === 45) {
-            const K = packet.g2();
-            let D = 0;
-            for (var B: any = K; B > 0; B = B >> 1) {
-                D++;
-            }
-            m = new Array(D);
-            var C = 0;
-            for (var B: any = 0; B < D; B++) {
-                if ((K & (1 << B)) > 0) {
-                    m[B] = C++;
-                } else {
-                    m[B] = -1;
-                }
-            }
-        } else if (H >= 60 && H < 65) {
-            q[H - 60] = packet.gSmart2or4null();
+        } else if (opcode === 44) {
+            this.recolourIndexMap = readIndices(packet.g2());
+        } else if (opcode === 45) {
+            this.retextureIndexMap = readIndices(packet.g2());
+        } else if (opcode >= 60 && opcode < 65) {
+            this.headModels[opcode - 60] = packet.gSmart2or4null();
         }
-    };
-    const h = function () {
-        if (i === null) {
+    }
+
+    private modelsReady(ids: number[] | null): boolean {
+        if (ids === null) {
             return true;
         }
-        let z = true;
-        const y = x.getResourceProvider();
-        for (let A = 0; A < i.length; A++) {
-            if (y.getFile(Js5Archive.JS5_MODELS, i[A], 0, Js5FetchPriority.member840) === null) {
-                z = false;
-            }
-        }
-        return z;
-    };
-    u.member7545 = h;
-    const g = function () {
-        if (i == null) {
-            return null;
-        }
-        const z = x.getResourceProvider();
-        const C = new Array(i.length);
-        for (var B = 0; B < i.length; B++) {
-            const file = z.getFile(Js5Archive.JS5_MODELS, i[B], 0, Js5FetchPriority.member840);
-            if (file === null) {
-                return null;
-            }
-            C[B] = new Model(file);
-        }
-        for (var B = 0; B < i.length; B++) {
-            if (C[B].member2197() < 13) {
-                C[B].member2226(2);
-            }
-        }
-        let model = null;
-        if (C.length === 1) {
-            model = C[0];
-        } else {
-            model = new Model(undefined, C);
-        }
-        if (model === null) {
-            return null;
-        }
-        if (v !== undefined && v !== null) {
-            model.member2228(v, e);
-        }
-        if (r !== null) {
-            model.member2230(r, n);
-        }
-        return model;
-    };
-    u.member7429 = g;
-    const d = function () {
-        const z = x.getResourceProvider();
-        let y = true;
-        for (let A = 0; A < q.length; A++) {
-            if (q[A] != -1 && z.getFile(Js5Archive.JS5_MODELS, q[A], 0, Js5FetchPriority.member840) === null) {
-                y = false;
-            }
-        }
-        return y;
-    };
-    u.member7546 = d;
-    const c = function () {
-        const z = x.getResourceProvider();
-        const C = new Array(0);
-        for (var B = 0; B < q.length; B++) {
-            if (q[B] === -1) {
+        const resources = this.myList.getResourceProvider();
+        let ready = true;
+        // Request every part on the first pass so pending downloads can run together.
+        for (const id of ids) {
+            if (ids === this.headModels && id === -1) {
                 continue;
             }
-            const file = z.getFile(Js5Archive.JS5_MODELS, q[B], 0, Js5FetchPriority.member840);
-            if (file === null) {
-                return null;
-            }
-            C[C.length] = new Model(file);
-        }
-        for (var B = 0; B < C.length; B++) {
-            if (C[B].member2197() < 13) {
-                C[B].member2226(2);
+            if (resources.getFile(Js5Archive.JS5_MODELS, id, 0, Js5FetchPriority.SHARED) === null) {
+                ready = false;
             }
         }
-        let model = null;
-        if (C.length === 1) {
-            model = C[0];
-        } else {
-            model = new Model(undefined, C);
-        }
-        if (model === null) {
+        return ready;
+    }
+
+    private buildModel(ids: number[] | null): Model | null {
+        if (ids === null) {
             return null;
         }
-        if (v !== undefined && v !== null) {
-            model.member2228(v, e);
+        const resources = this.myList.getResourceProvider();
+        const parts: Model[] = [];
+        for (const id of ids) {
+            if (ids === this.headModels && id === -1) {
+                continue;
+            }
+            const data = resources.getFile(Js5Archive.JS5_MODELS, id, 0, Js5FetchPriority.SHARED);
+            if (data === null) {
+                return null;
+            }
+            parts.push(new Model(data));
         }
-        if (r !== null) {
-            model.member2230(r, n);
+
+        for (const part of parts) {
+            if (part.getModelVersion() < 13) {
+                part.scaleByPowerOfTwo(2);
+            }
+        }
+        const model = parts.length === 1 ? parts[0] : new Model(undefined, parts);
+        if (this.recolourFrom !== null) {
+            model.recolourAll(this.recolourFrom, this.recolourTo);
+        }
+        if (this.retextureFrom !== null) {
+            model.retextureAll(this.retextureFrom, this.retextureTo);
         }
         return model;
-    };
-    u.member7427 = c;
-    k = undefined;
-    return u;
+    }
 }
-IDKType.member7547 = [0, 1, 2, 3, 4, 5, 6, 14];
-IDKType.member7548 = [7, 8, 9, 10, 11, 12, 13, 15];

@@ -1,21 +1,19 @@
 // 858 bootstrap.btz (module 732)
+import { client } from '../PacketContext';
+import type { PlayerVarDomain } from '../../../game/runetek5/config/vartype/PlayerVarDomain';
 import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
 import { VarDomainType } from '../../../game/runetek5/config/vartype/constants/VarDomainType';
-export const Variables = {} as { init: typeof init };
-let client;
-let varValueProvider = undefined;
-const init = function (_client) {
-    client = _client;
-};
-Variables.init = init;
-ServerProt.RESET_CLIENT_VARCACHE.handler = function (packet, size) {
+
+let varValueProvider: PlayerVarDomain | null | undefined;
+
+ServerProt.RESET_CLIENT_VARCACHE.handler = (packet, size) => {
     if (varValueProvider === undefined) {
         varValueProvider = client.getVarValueProvider();
     }
     varValueProvider.reset();
     client.transmissionManager.member9022();
 };
-ServerProt.VARP_SMALL.handler = function (packet, size) {
+ServerProt.VARP_SMALL.handler = (packet, size) => {
     const e = packet.g2_alt2();
     const i = packet.g1s_alt1();
     const varType = client.configProvider.getVarType(VarDomainType.PLAYER, e);
@@ -25,7 +23,7 @@ ServerProt.VARP_SMALL.handler = function (packet, size) {
         varValueProvider.setVarValueFromServer(varType, i);
     }
 };
-ServerProt.VARP_LARGE.handler = function (packet, size) {
+ServerProt.VARP_LARGE.handler = (packet, size) => {
     const i = packet.g4s_alt1();
     const e = packet.g2_alt2();
     const varType = client.configProvider.getVarType(VarDomainType.PLAYER, e);
@@ -35,7 +33,7 @@ ServerProt.VARP_LARGE.handler = function (packet, size) {
         varValueProvider.setVarValueFromServer(varType, i);
     }
 };
-ServerProt.VARBIT_SMALL.handler = function (packet, size) {
+ServerProt.VARBIT_SMALL.handler = (packet, size) => {
     const i = packet.g1_alt3();
     const e = packet.g2_alt2();
     const varBitType = client.configProvider.getVarBitType(e);
@@ -45,7 +43,7 @@ ServerProt.VARBIT_SMALL.handler = function (packet, size) {
         varValueProvider.setVarBitValueFromServer(varBitType, i);
     }
 };
-ServerProt.VARBIT_LARGE.handler = function (packet, size) {
+ServerProt.VARBIT_LARGE.handler = (packet, size) => {
     const i = packet.g4s_alt1();
     const e = packet.g2_alt3();
     const varBitType = client.configProvider.getVarBitType(e);
@@ -55,7 +53,7 @@ ServerProt.VARBIT_LARGE.handler = function (packet, size) {
         varValueProvider.setVarBitValueFromServer(varBitType, i);
     }
 };
-ServerProt.CLIENT_SETVARC_SMALL.handler = function (packet, size) {
+ServerProt.CLIENT_SETVARC_SMALL.handler = (packet, size) => {
     const e = packet.g2();
     const i = packet.g1s_alt3();
     const varType = client.configProvider.getVarType(VarDomainType.CLIENT, e);
@@ -65,7 +63,7 @@ ServerProt.CLIENT_SETVARC_SMALL.handler = function (packet, size) {
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member9505(true, varType, i);
 };
-ServerProt.CLIENT_SETVARC_LARGE.handler = function (packet, size) {
+ServerProt.CLIENT_SETVARC_LARGE.handler = (packet, size) => {
     const i = packet.g4s_alt1();
     const e = packet.g2_alt1();
     const varType = client.configProvider.getVarType(VarDomainType.CLIENT, e);
@@ -75,7 +73,7 @@ ServerProt.CLIENT_SETVARC_LARGE.handler = function (packet, size) {
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member9505(true, varType, i);
 };
-ServerProt.CLIENT_SETVARCBIT_SMALL.handler = function (packet, size) {
+ServerProt.CLIENT_SETVARCBIT_SMALL.handler = (packet, size) => {
     const e = packet.g2_alt3();
     const i = packet.g1s_alt3();
     const varBitType = client.configProvider.getVarBitType(e);
@@ -85,7 +83,7 @@ ServerProt.CLIENT_SETVARCBIT_SMALL.handler = function (packet, size) {
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member10087(true, varBitType, i);
 };
-ServerProt.CLIENT_SETVARCBIT_LARGE.handler = function (packet, size) {
+ServerProt.CLIENT_SETVARCBIT_LARGE.handler = (packet, size) => {
     const i = packet.g4s_alt3();
     const e = packet.g2_alt2();
     const varBitType = client.configProvider.getVarBitType(e);
@@ -95,7 +93,7 @@ ServerProt.CLIENT_SETVARCBIT_LARGE.handler = function (packet, size) {
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member10087(true, varBitType, i);
 };
-ServerProt.CLIENT_SETVARCSTR_SMALL.handler = function (packet, size) {
+ServerProt.CLIENT_SETVARCSTR_SMALL.handler = (packet, size) => {
     const h = packet.gjstr(false);
     const e = packet.g2_alt3();
     const varType = client.configProvider.getVarType(VarDomainType.CLIENT, e);
@@ -106,19 +104,19 @@ ServerProt.CLIENT_SETVARCSTR_SMALL.handler = function (packet, size) {
     client.delayedStateChange.member9506(true, varType, h);
 };
 ServerProt.CLIENT_SETVARCSTR_LARGE.handler = ServerProt.CLIENT_SETVARCSTR_SMALL.handler;
-ServerProt.STORE_SERVERPERM_VARCS_ACK.handler = function (packet, size) {
+ServerProt.STORE_SERVERPERM_VARCS_ACK.handler = (packet, size) => {
     client.gameStateManager.member9649().member10088();
 };
-ServerProt.VARCLAN_DISABLE.handler = function (packet, size) {
+ServerProt.VARCLAN_DISABLE.handler = (packet, size) => {
     client.gameStateManager.member10089();
 };
-ServerProt.VARCLAN_ENABLE.handler = function (packet, size) {
+ServerProt.VARCLAN_ENABLE.handler = (packet, size) => {
     client.gameStateManager.member10090();
 };
-ServerProt.VARCLAN.handler = function (packet, size) {
+ServerProt.VARCLAN.handler = (packet, size) => {
     client.gameStateManager.member10090();
     const varClanTypeList = client.configProvider.getVarClanTypeList();
-    const h = varClanTypeList.member3000(packet);
+    const h = varClanTypeList.decodeValue(packet);
     if (h === null) {
         return true;
     }
@@ -126,10 +124,8 @@ ServerProt.VARCLAN.handler = function (packet, size) {
     e.member2921(h.id, h.value);
     client.transmissionManager.setVarClanTransmitted(h.id);
 };
-ServerProt.UPDATE_STAT.handler = function (packet) {
+ServerProt.UPDATE_STAT.handler = (packet) => {
     const h = packet.g1();
-    const skillDefaults = client.gameStateManager.getSkillDefaults();
-    const m = skillDefaults.member2968(h);
     const k = packet.g1_alt1();
     const i = packet.g4s_alt2();
     const g = client.gameStateManager.member8672().member10092();

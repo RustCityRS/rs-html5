@@ -1,15 +1,31 @@
 // 858 f.ebb, g.elr, bootstrap.is (module 50)
 import { mat4 } from '../../../glMatrix/mat4';
-const AnimationConstantsEntries = {
-    member358: 400,
-    member359: 400,
-    member360: 400,
+
+const boneCapacity = 400;
+const labelCapacity = 400;
+const billboardLabelCapacity = 400;
+const billboardStride = 8;
+const identityBoneMatrix = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
+const boneMatrixBuffer = new Float32Array(boneCapacity * 12);
+for (let offset = 0; offset < boneMatrixBuffer.length; offset += 12) {
+    boneMatrixBuffer.set(identityBoneMatrix, offset);
+}
+const billboardTransforms = new Float32Array(billboardLabelCapacity * billboardStride);
+for (let offset = 0; offset < billboardTransforms.length; offset += billboardStride) {
+    billboardTransforms[offset + 2] = 1;
+    billboardTransforms[offset + 3] = 1;
+}
+
+export const AnimationConstants = {
+    member358: boneCapacity,
+    member359: labelCapacity,
+    member360: billboardLabelCapacity,
     MAX_BONECOUNT: 56,
     MAX_LABELCOUNT: 32,
     MAX_BILLBOARDLABELCOUNT: 10,
     member364: mat4.identity(),
     member365: new Float32Array(4),
-    member366: 8,
+    member366: billboardStride,
     member367: new Float32Array([0, 0, 1, 1, 0, 0, 0, 0]),
     member368: 0,
     member369: 1,
@@ -20,33 +36,12 @@ const AnimationConstantsEntries = {
     member374: 0,
     member375: 1,
     member376: 2,
-    member377: 3
+    member377: 3,
+    member378: identityBoneMatrix,
+    boneMatrixBuffer,
+    member380: new Float32Array(labelCapacity * 4),
+    member381: billboardTransforms,
+    member382: new Uint8Array(boneCapacity),
+    member383: new Uint8Array(labelCapacity),
+    member384: new Uint8Array(billboardLabelCapacity)
 };
-export const AnimationConstants = AnimationConstantsEntries as typeof AnimationConstantsEntries & {
-    member378: Float32Array;
-    boneMatrixBuffer: Float32Array;
-    member380: Float32Array;
-    member381: Float32Array;
-    member382: Uint8Array;
-    member383: Uint8Array;
-    member384: Uint8Array;
-};
-AnimationConstants.member378 = new Float32Array(12);
-AnimationConstants.member378[0] = 1;
-AnimationConstants.member378[4] = 1;
-AnimationConstants.member378[8] = 1;
-AnimationConstants.boneMatrixBuffer = new Float32Array(AnimationConstants.member358 * 12);
-for (var a = 0; a < AnimationConstants.member358; a++) {
-    AnimationConstants.boneMatrixBuffer[a * 12] = 1;
-    AnimationConstants.boneMatrixBuffer[a * 12 + 4] = 1;
-    AnimationConstants.boneMatrixBuffer[a * 12 + 8] = 1;
-}
-AnimationConstants.member380 = new Float32Array(AnimationConstants.member359 * 4);
-AnimationConstants.member381 = new Float32Array(AnimationConstants.member360 * AnimationConstants.member366);
-for (var a = 0; a < AnimationConstants.member360; a++) {
-    AnimationConstants.member381[a * AnimationConstants.member366 + 2] = 1;
-    AnimationConstants.member381[a * AnimationConstants.member366 + 3] = 1;
-}
-AnimationConstants.member382 = new Uint8Array(AnimationConstants.member358);
-AnimationConstants.member383 = new Uint8Array(AnimationConstants.member359);
-AnimationConstants.member384 = new Uint8Array(AnimationConstants.member360);

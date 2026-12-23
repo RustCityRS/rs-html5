@@ -1,122 +1,140 @@
 // 858 bootstrap.uw (module 763)
+import type { PathingEntity } from './entities/PathingEntity';
+import type { CoordFine } from '../../game/shared/movement/CoordFine';
+import type { Client } from '../../../Client';
 import { GraphNode } from '../../graphics/runetek7/scenegraph/GraphNode';
 import { HintArrowType } from './HintArrowType';
 import { HintArrow } from './entities/HintArrow';
 import { HintArrowPointer } from './entities/HintArrowPointer';
+
 export class HintArrowList {
-    static init(e) {
-        client = e;
+    static init(gameClient: typeof Client) {
+        client = gameClient;
     }
-    static changeMainState(h, g) {
-        for (let e = 0; e < b.length; e++) {
-            if (b[e] !== undefined) {
-                b[e].destroy();
-                b[e] = undefined;
+
+    static changeMainState(h: number, g: number) {
+        for (let e = 0; e < arrows.length; e++) {
+            if (arrows[e] !== undefined) {
+                arrows[e].destroy();
+                arrows[e] = undefined;
             }
-            if (d[e] !== undefined) {
-                d[e].destroy();
-                d[e] = undefined;
+            if (pointers[e] !== undefined) {
+                pointers[e].destroy();
+                pointers[e] = undefined;
             }
         }
     }
-    static forEachHintArrow(g) {
-        for (let e = 0; e < b.length; e++) {
-            const h = b[e];
+
+    static forEachHintArrow(g: (arrow: HintArrow) => void) {
+        for (let e = 0; e < arrows.length; e++) {
+            const h = arrows[e];
             if (h !== undefined) {
                 g(h);
             }
         }
     }
-    static member10044(h) {
-        for (let e = 0; e < b.length; e++) {
-            const g = b[e];
-            if (g !== undefined && g.member8464() === h.getSlotID()) {
+
+    static member10044(h: PathingEntity) {
+        for (let e = 0; e < arrows.length; e++) {
+            const g = arrows[e];
+            if (g !== undefined && g.getTargetId() === h.getSlotID()) {
                 return true;
             }
         }
         return false;
     }
-    static add(u, type, y, n, m, v, i, h) {
-        if (u === undefined || type === undefined || y === undefined || n === undefined) {
-            throw new Error('1814 ');
-        }
-        const s = client.getUserDetails().getPlayer();
-        if (s === undefined) {
+
+    static add(
+        slot: number,
+        targetType: number,
+        spriteIndex: number,
+        modelId: number,
+        targetId: number | undefined,
+        flashPeriod: number | undefined,
+        fine: CoordFine | undefined,
+        range: number | undefined
+    ) {
+        const localPlayer = client.getUserDetails().getPlayer();
+        if (localPlayer === undefined) {
             return false;
         }
         const node = new GraphNode();
         const world = client.sceneManager.getActiveWorld();
-        let parent;
-        if (type === HintArrowType.TARGET_PLAYER) {
-            const player = client.playerList.getPlayer(m);
+        let parent: GraphNode | null | undefined;
+        if (targetType === HintArrowType.TARGET_PLAYER) {
+            const player = client.playerList.getPlayer(targetId);
             if (player === undefined) {
                 return false;
             }
             parent = player.getNode();
-        } else if (type === HintArrowType.TARGET_NPC) {
-            const npc = client.npcList.getNPC(m);
+        } else if (targetType === HintArrowType.TARGET_NPC) {
+            const npc = client.npcList.getNPC(targetId);
             if (npc === undefined) {
                 return false;
             }
             parent = npc.getNode();
-        } else if (type === HintArrowType.TARGET_COORD) {
+        } else if (targetType === HintArrowType.TARGET_COORD) {
             if (world === null) {
                 return false;
             }
             parent = world.getSceneRootNode();
         }
         parent.addChild(node);
-        let level = s.getLevel();
-        if (i !== undefined) {
-            level = i.level;
+        let level = localPlayer.getLevel();
+        if (fine !== undefined) {
+            level = fine.level;
         }
-        const hintArrow = new HintArrow(client, node, parent, world, level, type, y, m, v, i, h);
+        const hintArrow = new HintArrow(client, node, parent, world, level, targetType, spriteIndex, targetId, flashPeriod, fine, range);
         node.setEntity(hintArrow);
-        b[u] = hintArrow;
-        if (n !== -1) {
-            if (d[u] !== undefined) {
-                d[u].destroy();
+        arrows[slot] = hintArrow;
+        if (modelId !== -1) {
+            if (pointers[slot] !== undefined) {
+                pointers[slot].destroy();
             }
-            const r = s.getNode();
+            const playerNode = localPlayer.getNode();
             const graphNode = new GraphNode();
-            r.addChild(graphNode);
-            d[u] = new HintArrowPointer(client, graphNode, r, world, level, type, n, m, i, h);
-            graphNode.setEntity(d[u]);
-            d[u].build();
+            playerNode.addChild(graphNode);
+            pointers[slot] = new HintArrowPointer(client, graphNode, playerNode, world, level, targetType, modelId, targetId, fine, range);
+            graphNode.setEntity(pointers[slot]);
+            pointers[slot].build();
         }
         return true;
     }
+
     static mainDraw() {
-        for (let e = 0; e < b.length; e++) {
-            if (d[e] !== undefined) {
-                d[e].build();
+        for (let e = 0; e < arrows.length; e++) {
+            if (pointers[e] !== undefined) {
+                pointers[e].build();
             }
         }
     }
+
     static mainLogic() {
-        for (let e = 0; e < b.length; e++) {
-            if (b[e] !== undefined) {
-                b[e].mainLogic();
+        for (let e = 0; e < arrows.length; e++) {
+            if (arrows[e] !== undefined) {
+                arrows[e].mainLogic();
             }
-            if (d[e] !== undefined) {
-                d[e].member9792();
+            if (pointers[e] !== undefined) {
+                pointers[e].member9792();
             }
         }
     }
-    static remove(e) {
-        if (b[e] !== undefined) {
-            b[e].destroy();
+
+    static remove(e: number) {
+        if (arrows[e] !== undefined) {
+            arrows[e].destroy();
         }
-        b[e] = undefined;
-        if (d[e] !== undefined) {
-            d[e].destroy();
+        arrows[e] = undefined;
+        if (pointers[e] !== undefined) {
+            pointers[e].destroy();
         }
-        d[e] = undefined;
+        pointers[e] = undefined;
     }
-    static member8617(e) {
-        return b[e] !== undefined;
+
+    static member8617(e: number) {
+        return arrows[e] !== undefined;
     }
 }
-var client;
-var b = new Array(8);
-var d = new Array(8);
+let client: typeof Client;
+const arrows = new Array<HintArrow | undefined>(8);
+const pointers = new Array<HintArrowPointer | undefined>(8);

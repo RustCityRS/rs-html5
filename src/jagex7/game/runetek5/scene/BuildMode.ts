@@ -1,4 +1,9 @@
 // 858 bootstrap.bwi (module 377)
+export interface BuildMode {
+    member4420: boolean;
+    member4421: boolean;
+}
+
 export const BuildMode = {
     member4419: {
         member4420: false,

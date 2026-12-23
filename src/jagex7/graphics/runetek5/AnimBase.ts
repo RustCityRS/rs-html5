@@ -1,62 +1,72 @@
 // 858 f.dga, bootstrap.bkg (module 168)
+import type { Packet } from '../../bytepacking/Packet';
 import { AnimTransformType } from './AnimTransformType';
+
+export type SerializedAnimBase = Pick<AnimBase, 'member1827' | 'transformCount' | 'transformType' | 'transformLabels'>;
+
 export class AnimBase {
     member1827: number = -1;
     transformCount: number = -1;
-    transformType: any = undefined;
-    transformLabels: any = undefined;
+    transformType: Uint8Array;
+    transformLabels: Uint16Array[];
     member1831: number = -1;
-    constructor(d, e, c?: any) {
-        if (d !== undefined && e !== undefined) {
-            b.call(this, d, e);
-        } else if (c !== undefined) {
-            this.member1827 = c.member1827;
-            this.transformCount = c.transformCount;
-            this.transformType = c.transformType;
-            this.transformLabels = c.transformLabels;
+
+    constructor(...source: [id: number, packet: Packet] | [data: SerializedAnimBase]) {
+        if (source.length === 2) {
+            this.decode(source[0], source[1]);
         } else {
-            throw new Error('1564 ');
+            const [data] = source;
+            this.member1827 = data.member1827;
+            this.transformCount = data.transformCount;
+            this.transformType = data.transformType;
+            this.transformLabels = data.transformLabels;
         }
     }
+
     serialize() {
         return this;
     }
+
     getTransformCount() {
         return this.transformCount;
     }
-    getTransformType(c) {
-        return this.transformType[c];
+
+    getTransformType(index: number) {
+        return this.transformType[index];
     }
-    getTransformLabels(c) {
-        return this.transformLabels[c];
+
+    getTransformLabels(index: number) {
+        return this.transformLabels[index];
     }
+
     member1835() {
         return this.member1831;
     }
-}
-var b = function (e, packet) {
-    this.member1827 = e;
-    this.transformCount = packet.g2();
-    this.transformType = new Uint8Array(this.transformCount);
-    this.transformLabels = new Array(this.transformCount);
-    for (var d = 0; d < this.transformCount; d++) {
-        this.transformType[d] = packet.g1();
-        if (this.transformType[d] === AnimTransformType.ROTATE2) {
-            this.transformType[d] = AnimTransformType.ROTATE$0;
+
+    private decode(id: number, packet: Packet) {
+        this.member1827 = id;
+        this.transformCount = packet.g2();
+        this.transformType = new Uint8Array(this.transformCount);
+        this.transformLabels = new Array(this.transformCount);
+        for (let index = 0; index < this.transformCount; index++) {
+            this.transformType[index] = packet.g1();
+            if (this.transformType[index] === AnimTransformType.ROTATE2) {
+                this.transformType[index] = AnimTransformType.ROTATE$0;
+            }
         }
-    }
-    packet.setPos(packet.getPos() + this.transformCount);
-    packet.setPos(packet.getPos() + this.transformCount * 2);
-    for (d = 0; d < this.transformCount; d++) {
-        this.transformLabels[d] = new Uint16Array(packet.gSmart1or2());
-    }
-    for (d = 0; d < this.transformCount; d++) {
-        for (let c = 0; c < this.transformLabels[d].length; c++) {
-            const g = packet.gSmart1or2();
-            this.transformLabels[d][c] = g;
-            if (g > this.member1831) {
-                this.member1831 = g;
+        packet.setPos(packet.getPos() + this.transformCount);
+        packet.setPos(packet.getPos() + this.transformCount * 2);
+        for (let index = 0; index < this.transformCount; index++) {
+            this.transformLabels[index] = new Uint16Array(packet.gSmart1or2());
+        }
+        for (let index = 0; index < this.transformCount; index++) {
+            for (let slot = 0; slot < this.transformLabels[index].length; slot++) {
+                const label = packet.gSmart1or2();
+                this.transformLabels[index][slot] = label;
+                if (label > this.member1831) {
+                    this.member1831 = label;
+                }
             }
         }
     }
-};
+}

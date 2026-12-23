@@ -11,16 +11,21 @@ function probabilities(count: number): Uint16Array {
 
 class RangeDecoder {
     private readonly input: Uint8Array;
+
     private cursor: number;
     private range = 0xffffffff;
     private code: number;
 
     constructor(input: Uint8Array, offset: number) {
-        if (input.length < offset + 5 || input[offset] !== 0) throw new Error('Invalid LZMA range header');
+        if (input.length < offset + 5 || input[offset] !== 0) {
+            throw new Error('Invalid LZMA range header');
+        }
         this.input = input;
         this.cursor = offset + 5;
         this.code = new DataView(input.buffer, input.byteOffset + offset + 1, 4).getUint32(0);
-        if (this.code === this.range) throw new Error('Invalid LZMA code');
+        if (this.code === this.range) {
+            throw new Error('Invalid LZMA code');
+        }
     }
 
     finished(): boolean {
@@ -28,8 +33,12 @@ class RangeDecoder {
     }
 
     private normalize(): void {
-        if (this.range >= 0x1000000) return;
-        if (this.cursor === this.input.length) throw new Error('Truncated LZMA stream');
+        if (this.range >= 0x1000000) {
+            return;
+        }
+        if (this.cursor === this.input.length) {
+            throw new Error('Truncated LZMA stream');
+        }
         this.range *= 256;
         this.code = this.code * 256 + this.input[this.cursor++];
     }
@@ -55,8 +64,12 @@ class RangeDecoder {
         for (let i = 0; i < count; i++) {
             this.range >>>= 1;
             const bit = this.code >= this.range ? 1 : 0;
-            if (bit) this.code -= this.range;
-            if (this.code === this.range) throw new Error('Invalid LZMA direct bit');
+            if (bit) {
+                this.code -= this.range;
+            }
+            if (this.code === this.range) {
+                throw new Error('Invalid LZMA direct bit');
+            }
             value = (value << 1) | bit;
             this.normalize();
         }
@@ -65,7 +78,9 @@ class RangeDecoder {
 
     tree(model: Uint16Array, offset: number, bits: number): number {
         let node = 1;
-        for (let i = 0; i < bits; i++) node = (node << 1) | this.bit(model, offset + node);
+        for (let i = 0; i < bits; i++) {
+            node = (node << 1) | this.bit(model, offset + node);
+        }
         return node - (1 << bits);
     }
 
@@ -88,8 +103,12 @@ class MatchLength {
     private readonly high = probabilities(256);
 
     read(decoder: RangeDecoder, positionState: number): number {
-        if (!decoder.bit(this.choice, 0)) return 2 + decoder.tree(this.low, positionState * 8, 3);
-        if (!decoder.bit(this.choice, 1)) return 10 + decoder.tree(this.middle, positionState * 8, 3);
+        if (!decoder.bit(this.choice, 0)) {
+            return 2 + decoder.tree(this.low, positionState * 8, 3);
+        }
+        if (!decoder.bit(this.choice, 1)) {
+            return 10 + decoder.tree(this.middle, positionState * 8, 3);
+        }
         return 18 + decoder.tree(this.high, 0, 8);
     }
 }
@@ -102,10 +121,14 @@ class MatchDistance {
     /** One less than the distance, or END_MARKER. Arithmetic stays unsigned for the largest slots. */
     read(decoder: RangeDecoder, length: number): number {
         const slot = decoder.tree(this.slots, Math.min(length - 2, 3) * 64, 6);
-        if (slot < 4) return slot;
+        if (slot < 4) {
+            return slot;
+        }
         const bits = (slot >>> 1) - 1;
         const base = (2 + (slot & 1)) * 2 ** bits;
-        if (slot < 14) return base + decoder.reverseTree(this.distances, base - slot - 1, bits);
+        if (slot < 14) {
+            return base + decoder.reverseTree(this.distances, base - slot - 1, bits);
+        }
         return base + decoder.directBits(bits - 4) * 16 + decoder.reverseTree(this.alignment, 0, 4);
     }
 }
@@ -119,16 +142,24 @@ function readLiteral(decoder: RangeDecoder, literals: Uint16Array, context: numb
             const predicted = (match >>> i) & 1;
             const bit = decoder.bit(literals, offset + ((predicted + 1) << 8) + node);
             node = (node << 1) | bit;
-            if (predicted !== bit) break;
+            if (predicted !== bit) {
+                break;
+            }
         }
     }
-    while (node < 256) node = (node << 1) | decoder.bit(literals, offset + node);
+    while (node < 256) {
+        node = (node << 1) | decoder.bit(literals, offset + node);
+    }
     return node - 256;
 }
 
 export function decompressLzma(payload: Uint8Array, size: number): ArrayBuffer {
-    if (size < 0 || size > MAX_OUTPUT) throw new Error('Invalid LZMA output size');
-    if (payload.length < 10 || payload[0] >= 9 * 5 * 5) throw new Error('Invalid LZMA properties');
+    if (size < 0 || size > MAX_OUTPUT) {
+        throw new Error('Invalid LZMA output size');
+    }
+    if (payload.length < 10 || payload[0] >= 9 * 5 * 5) {
+        throw new Error('Invalid LZMA properties');
+    }
     const lc = payload[0] % 9;
     const lp = Math.floor(payload[0] / 9) % 5;
     const pb = Math.floor(payload[0] / 45);
@@ -156,11 +187,15 @@ export function decompressLzma(payload: Uint8Array, size: number): ArrayBuffer {
     const history = [1, 1, 1, 1];
     for (;;) {
         // A known-size stream may finish without the optional end marker.
-        if (!unknownSize && position === size && decoder.finished()) return output.buffer;
+        if (!unknownSize && position === size && decoder.finished()) {
+            return output.buffer;
+        }
         const positionState = position & ((1 << pb) - 1);
         const stateIndex = state * POSITION_STATES + positionState;
         if (!decoder.bit(isMatch, stateIndex)) {
-            if (position === size) throw new Error('LZMA output exceeds declared size');
+            if (position === size) {
+                throw new Error('LZMA output exceeds declared size');
+            }
             const previous = position === 0 ? 0 : output[position - 1];
             const context = ((position & ((1 << lp) - 1)) << lc) + (previous >>> (8 - lc));
             const match = state < 7 ? undefined : output[position - history[0]];
@@ -174,7 +209,9 @@ export function decompressLzma(payload: Uint8Array, size: number): ArrayBuffer {
             length = matchLength.read(decoder, positionState);
             const encoded = distance.read(decoder, length);
             if (encoded === END_MARKER) {
-                if (position !== size || !decoder.finished()) throw new Error('Invalid LZMA end marker or output length');
+                if (position !== size || !decoder.finished()) {
+                    throw new Error('Invalid LZMA end marker or output length');
+                }
                 return output.buffer;
             }
             history[3] = history[2];
@@ -191,7 +228,9 @@ export function decompressLzma(payload: Uint8Array, size: number): ArrayBuffer {
                 if (!recent) {
                     const index = !decoder.bit(repeat1, state) ? 1 : 2 + decoder.bit(repeat2, state);
                     const selected = history[index];
-                    for (let i = index; i > 0; i--) history[i] = history[i - 1];
+                    for (let i = index; i > 0; i--) {
+                        history[i] = history[i - 1];
+                    }
                     history[0] = selected;
                 }
                 length = repeatLength.read(decoder, positionState);
@@ -199,9 +238,15 @@ export function decompressLzma(payload: Uint8Array, size: number): ArrayBuffer {
             }
         }
         const back = history[0];
-        if (back > position || back > dictionarySize) throw new Error('Invalid LZMA match distance');
-        if (position + length > size) throw new Error('LZMA match exceeds declared size');
+        if (back > position || back > dictionarySize) {
+            throw new Error('Invalid LZMA match distance');
+        }
+        if (position + length > size) {
+            throw new Error('LZMA match exceeds declared size');
+        }
         // Match copies may overlap, including runs with distance one.
-        for (let i = 0; i < length; i++, position++) output[position] = output[position - back];
+        for (let i = 0; i < length; i++, position++) {
+            output[position] = output[position - back];
+        }
     }
 }

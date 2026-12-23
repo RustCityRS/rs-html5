@@ -1,86 +1,95 @@
 // 858 bootstrap.bdt (module 298)
+import type { NumericArray } from './NumericArray';
+
 export class mat2 {
-    static create(k?: any) {
-        const m = new Float32Array(4);
-        if (k) {
-            m[0] = k[0];
-            m[1] = k[1];
-            m[2] = k[2];
-            m[3] = k[3];
+    static create(mat?: ArrayLike<number>) {
+        const dest = new Float32Array(4);
+        if (mat) {
+            dest[0] = mat[0];
+            dest[1] = mat[1];
+            dest[2] = mat[2];
+            dest[3] = mat[3];
         }
-        return m;
+        return dest;
     }
-    static set(k, m) {
-        m[0] = k[0];
-        m[1] = k[1];
-        m[2] = k[2];
-        m[3] = k[3];
-        return m;
+
+    static set<T extends NumericArray>(mat: ArrayLike<number>, dest: T): T {
+        dest[0] = mat[0];
+        dest[1] = mat[1];
+        dest[2] = mat[2];
+        dest[3] = mat[3];
+        return dest;
     }
-    static identity(k) {
-        if (!k) {
-            k = c();
+
+    static identity(dest?: undefined): Float32Array<ArrayBuffer>;
+    static identity<T extends NumericArray>(dest: T): T;
+    static identity(dest?: NumericArray): NumericArray {
+        if (!dest) {
+            dest = mat2.create();
         }
-        k[0] = 1;
-        k[1] = 0;
-        k[2] = 0;
-        k[3] = 1;
-        return k;
+        dest[0] = 1;
+        dest[1] = 0;
+        dest[2] = 0;
+        dest[3] = 1;
+        return dest;
     }
-    static transpose(k, n) {
-        if (!n || k === n) {
-            const m = k[1];
-            k[1] = k[2];
-            k[2] = m;
-            return k;
+
+    static transpose<T extends NumericArray>(mat: T, dest?: undefined): T;
+    static transpose<T extends NumericArray>(mat: ArrayLike<number>, dest: T): T;
+    static transpose(mat: NumericArray, dest?: NumericArray): NumericArray {
+        if (!dest || mat === dest) {
+            const a01 = mat[1];
+            mat[1] = mat[2];
+            mat[2] = a01;
+            return mat;
         }
-        n[0] = k[0];
-        n[1] = k[2];
-        n[2] = k[1];
-        n[3] = k[3];
-        return n;
+        dest[0] = mat[0];
+        dest[1] = mat[2];
+        dest[2] = mat[1];
+        dest[3] = mat[3];
+        return dest;
     }
-    static str(k) {
-        return '[' + k[0] + ', ' + k[1] + ', ' + k[2] + ', ' + k[3] + ']';
+
+    static str(mat: ArrayLike<number>): string {
+        return '[' + mat[0] + ', ' + mat[1] + ', ' + mat[2] + ', ' + mat[3] + ']';
     }
-    static inverse(o, s) {
-        if (!s) {
-            s = o;
+
+    static inverse<T extends NumericArray>(mat: T, dest?: undefined): T | null;
+    static inverse<T extends NumericArray>(mat: ArrayLike<number>, dest: T): T | null;
+    static inverse(mat: NumericArray, dest?: NumericArray): NumericArray | null {
+        if (!dest) {
+            dest = mat;
         }
-        const n = o[0],
-            m = o[1],
-            k = o[2],
-            r = o[3];
-        let q = n * r - k * m;
-        if (q === 0) {
+        const a00 = mat[0],
+            a01 = mat[1],
+            a10 = mat[2];
+        const a11 = mat[3];
+        let det = a00 * a11 - a10 * a01;
+        if (det === 0) {
             return null;
         }
-        q = 1 / q;
-        s[0] = r * q;
-        s[1] = -m * q;
-        s[2] = -k * q;
-        s[3] = n * q;
-        return s;
+        det = 1 / det;
+        dest[0] = a11 * det;
+        dest[1] = -a01 * det;
+        dest[2] = -a10 * det;
+        dest[3] = a00 * det;
+        return dest;
     }
-    static member3659(n, m, q?: any) {
-        if (!q) {
-            q = m;
+
+    static member3659<T extends NumericArray>(mat: ArrayLike<number>, vec: T, dest?: undefined): T;
+    static member3659<T extends NumericArray>(mat: ArrayLike<number>, vec: ArrayLike<number>, dest: T): T;
+    static member3659(mat: ArrayLike<number>, vec: NumericArray, dest?: NumericArray): NumericArray {
+        if (!dest) {
+            dest = vec;
         }
-        const k = m[0],
-            o = m[1];
-        q[0] = k * n[0] + o * n[1];
-        q[1] = k * n[2] + o * n[3];
-        return q;
+        const x = vec[0],
+            y = vec[1];
+        dest[0] = x * mat[0] + y * mat[1];
+        dest[1] = x * mat[2] + y * mat[3];
+        return dest;
     }
-    static determinant(k) {
-        return k[0] * k[3] - k[1] * k[2];
+
+    static determinant(mat: ArrayLike<number>): number {
+        return mat[0] * mat[3] - mat[1] * mat[2];
     }
 }
-var c = mat2.create;
-const h = mat2.set;
-const g = mat2.identity;
-const j = mat2.transpose;
-const i = mat2.str;
-const b = mat2.inverse;
-const e = mat2.member3659;
-const d = mat2.determinant;

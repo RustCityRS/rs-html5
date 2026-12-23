@@ -1,12 +1,21 @@
 // 858 f.ebd, g.eog, bootstrap.zr (module 188)
+import type { RT7Core } from '../RT7Core';
+import type { ViewTransforms } from '../../view/ViewTransforms';
+import type { AnimationBlender } from '../../../game/runetek5/animation/AnimationBlender';
+import type { AssetTransferBuffer } from '../../../game/runetek5/assetbuilder/AssetTransferBuffer';
+import type { Packet } from '../../../bytepacking/Packet';
+import type { Model } from '../../runetek5/model/Model';
+import type { ModelRaw } from './ModelRaw';
+import type { DrawableQueueManager } from '../renderer/DrawableQueueManager';
+import type { ParticleSystem } from '../particles/ParticleSystem';
 import { mat4 } from '../../../glMatrix/mat4';
 import { EffectList } from '../effects/EffectList';
 import { RenderResource } from '../RenderResource';
-import { TextureAtlasesInfo } from '../materials/textures/TextureAtlasesInfo';
+import { TextureAtlasesInfo, type SerializedTextureAtlases } from '../materials/textures/TextureAtlasesInfo';
 import { AABB } from '../../../math/primitives/AABB';
-import { GeometryBatch } from './GeometryBatch';
-import { BillboardBatch } from './BillboardBatch';
-import { ModelParticleSource } from './particles/ModelParticleSource';
+import { GeometryBatch, type SerializedGeometryBatch } from './GeometryBatch';
+import { BillboardBatch, type SerializedBillboardBatch } from './BillboardBatch';
+import { ModelParticleSource, type SerializedParticleSource } from './particles/ModelParticleSource';
 import { RenderResourceTracker } from '../RenderResourceTracker';
 import { MaterialManager } from '../materials/MaterialManager';
 import { BillboardManager } from './billboards/BillboardManager';
@@ -25,130 +34,149 @@ import { ShadowQuality } from '../effects/shadows/ShadowQuality';
 import { ReflectionManager } from '../reflection/ReflectionManager';
 import { RenderPassType } from '../constants/RenderPassType';
 import { EffectListPool } from '../effects/EffectListPool';
-const m = 1;
-const o = 2;
-const g = 3;
+
+type RawModel = ModelRaw;
+type ParticleSource = ModelParticleSource;
+export interface SerializedModel {
+    member2090: SerializedGeometryBatch[];
+    member2094: SerializedBillboardBatch[];
+    particleEmitter: SerializedParticleSource[] | undefined;
+    textureAtlasesInfo: SerializedTextureAtlases | undefined;
+    member2095: { minPoint: Float32Array; maxPoint: Float32Array };
+}
+
+export type MeshSource = Model | RawModel;
+export type HeightSampler = (x: number, z: number) => number;
+export type HillTransform = typeof n;
+export interface BatchRange {
+    member1704: number;
+    member1579: number;
+    member1705: number;
+}
+
 const k = new Float32Array(3);
 const t = new Float32Array(3);
 const r = new Float32Array(3);
-const j = new Float32Array(4);
-const s = new Float32Array(4);
+
 const b = mat4.create();
 const h = mat4.create();
-const a = new Array(3);
+const a = new Array<number>(3);
+
 export class ModelRT7 extends RenderResource {
-    declare rt7Core: any;
-    declare member2076: boolean;
-    declare member2077: boolean;
-    declare member2078: any;
-    declare member2079: any;
-    declare textureAtlasesInfo: TextureAtlasesInfo;
-    declare member2080: any;
-    declare member2081: EffectList;
-    declare member2082: any;
-    declare member2083: EffectList;
-    declare member2084: boolean;
-    declare aabbUpdated: boolean;
-    declare aabb: any;
-    declare member1713: boolean;
-    declare member1728: any;
-    declare billboard: any;
-    declare member1564: any;
-    declare member1567: boolean;
-    declare destroyed: boolean;
-    declare particleEmitter: any[];
-    declare member2088: number;
-    declare member2089: any;
-    declare member2090: any[];
-    declare member2091: number;
-    declare member2092: number;
-    declare member2093: number;
-    declare member2094: any[];
-    constructor(z, A, rt7Core, D?: any, v?: any, E?: any, u?: any, y?: any, x?: any, B?: any) {
+    rt7Core: typeof RT7Core | undefined;
+    member2076: boolean = true;
+    member2077: boolean = false;
+    member2078: MeshSource | null = null;
+
+    readonly member2079: number | undefined;
+
+    textureAtlasesInfo: TextureAtlasesInfo | undefined;
+    member2080: typeof ShaderType.MODEL_GEOMETRY | undefined;
+
+    readonly member2081: EffectList;
+
+    member2082: typeof ShaderType.MODEL_BILLBOARD | undefined;
+    member2083: EffectList;
+    member2084: boolean = false;
+    aabbUpdated: boolean = false;
+    aabb: AABB | null = null;
+    member1713: boolean = false;
+    member1728: AnimationBlender | undefined;
+
+    readonly billboard: Billboard | null = null;
+    readonly member1564: null | undefined = null;
+
+    member1567: boolean = false;
+
+    particleEmitter: ParticleSource[] | undefined;
+    member2088: number = 0;
+    member2089: number | undefined;
+    member2090: GeometryBatch[] | undefined;
+    member2091: number = 0;
+    member2092: number = 0;
+    member2093: number = 0;
+    member2094: BillboardBatch[] | undefined;
+
+    constructor(
+        model: MeshSource | undefined,
+        rawModel: MeshSource | undefined,
+        rt7Core: typeof RT7Core | undefined,
+        atlases?: TextureAtlasesInfo,
+        source?: ModelRT7,
+        sources?: ModelRT7[],
+        serialized?: SerializedModel,
+        groupId?: number,
+        packet?: Packet | AssetTransferBuffer,
+        resetTextureSlots?: boolean
+    ) {
         super();
         this.rt7Core = rt7Core;
-        this.member2076 = true;
-        this.member2077 = false;
-        this.member2078 = null;
-        this.member2079 = y;
-        this.textureAtlasesInfo = undefined;
-        this.member2080 = undefined;
+        this.member2079 = groupId;
         this.member2081 = new EffectList();
-        this.member2082 = undefined;
         this.member2083 = new EffectList();
-        this.member2084 = false;
-        this.aabbUpdated = false;
-        this.aabb = null;
-        this.member1713 = false;
-        this.member1728 = undefined;
-        this.billboard = null;
-        this.member1564 = null;
-        this.member1567 = false;
         this.destroyed = false;
-        this.particleEmitter = undefined;
-        this.member2088 = 0;
-        this.member2089 = undefined;
-        this.member2090 = undefined;
-        this.member2091 = 0;
-        this.member2092 = 0;
-        this.member2093 = 0;
-        this.member2094 = undefined;
-        this.init(z, A, rt7Core, D, v, E, u, x, B);
+        this.init(model, rawModel, rt7Core, atlases, source, sources, serialized, packet, resetTextureSlots);
     }
-    init(Y, E, S, O, v, K, N, packet, G) {
-        if (S !== undefined && (Y !== undefined || E !== undefined)) {
-            if (Y !== undefined) {
-                e.call(this, Y);
-            } else if (E !== undefined) {
-                e.call(this, E);
+
+    init(
+        model: MeshSource | undefined,
+        rawModel: MeshSource | undefined,
+        rt7Core: typeof RT7Core | undefined,
+        atlases: TextureAtlasesInfo,
+        source: ModelRT7,
+        sources: ModelRT7[],
+        serialized: SerializedModel,
+        packet: Packet | AssetTransferBuffer,
+        resetTextureSlots: boolean
+    ) {
+        if (rt7Core !== undefined && (model !== undefined || rawModel !== undefined)) {
+            if (model !== undefined) {
+                e.call(this, model);
+            } else if (rawModel !== undefined) {
+                e.call(this, rawModel);
             }
             d.call(this);
-        } else if ((Y !== undefined || E !== undefined) && O !== undefined) {
-            if (Y !== undefined) {
-                e.call(this, Y, O);
-            } else if (E !== undefined) {
-                e.call(this, E, O);
+        } else if ((model !== undefined || rawModel !== undefined) && atlases !== undefined) {
+            if (model !== undefined) {
+                e.call(this, model, atlases);
+            } else if (rawModel !== undefined) {
+                e.call(this, rawModel, atlases);
             }
             d.call(this);
-        } else if (N !== undefined) {
-            this.textureAtlasesInfo = new TextureAtlasesInfo(N.textureAtlasesInfo);
-            this.aabb = AABB({
-                member680: N.member2095
+        } else if (serialized !== undefined) {
+            this.textureAtlasesInfo = new TextureAtlasesInfo(serialized.textureAtlasesInfo);
+            this.aabb = AABB.acquire({
+                member680: serialized.member2095
             });
             this.aabbUpdated = true;
-            this.member2088 = N.member2090.length;
+            this.member2088 = serialized.member2090.length;
             this.member2090 = new Array(this.member2088);
-            for (var aa = 0; aa < this.member2088; aa++) {
-                this.member2090[aa] = new GeometryBatch(undefined, undefined, undefined, undefined, N.member2090[aa]);
+            for (let aa = 0; aa < this.member2088; aa++) {
+                this.member2090[aa] = new GeometryBatch(undefined, undefined, undefined, undefined, serialized.member2090[aa]);
             }
-            this.member2093 = N.member2094.length;
+            this.member2093 = serialized.member2094.length;
             this.member2094 = new Array(this.member2093);
-            for (var aa = 0; aa < this.member2093; aa++) {
-                this.member2094[aa] = new BillboardBatch(undefined, undefined, N.member2094[aa], undefined);
+            for (let aa = 0; aa < this.member2093; aa++) {
+                this.member2094[aa] = new BillboardBatch(undefined, undefined, serialized.member2094[aa], undefined);
             }
-            this.particleEmitter = N.particleEmitter;
-            if (this.particleEmitter !== undefined) {
-                for (var aa = 0; aa < this.particleEmitter.length; aa++) {
-                    this.particleEmitter[aa] = ModelParticleSource(this.particleEmitter[aa]);
-                }
-            }
+            this.particleEmitter = hydrateParticleSources(serialized.particleEmitter);
             d.call(this);
         } else if (packet !== undefined) {
             this.member2088 = packet.g1();
             this.member2090 = new Array(this.member2088);
-            for (var X = 0; X < this.member2088; X++) {
+            for (let X = 0; X < this.member2088; X++) {
                 this.member2090[X] = new GeometryBatch(undefined, undefined, undefined, undefined, undefined, undefined, packet);
             }
             this.member2093 = packet.g1();
             this.member2094 = new Array(this.member2093);
-            for (var F = 0; F < this.member2093; F++) {
+            for (let F = 0; F < this.member2093; F++) {
                 this.member2094[F] = new BillboardBatch(undefined, undefined, undefined, undefined, packet);
             }
             const M = packet.g2();
             if (M > 0) {
                 this.particleEmitter = new Array(M);
-                for (var aa = 0; aa < M; aa++) {
-                    this.particleEmitter[aa] = ModelParticleSource({
+                for (let aa = 0; aa < M; aa++) {
+                    this.particleEmitter[aa] = new ModelParticleSource({
                         serialisedPacket: packet
                     });
                 }
@@ -157,66 +185,66 @@ export class ModelRT7 extends RenderResource {
             if (J) {
                 this.textureAtlasesInfo = new TextureAtlasesInfo({
                     serialisedPacket: packet,
-                    member1525: G
+                    member1525: resetTextureSlots
                 });
-                if (G) {
-                    for (var aa = 0; aa < this.member2088; aa++) {
+                if (resetTextureSlots) {
+                    for (let aa = 0; aa < this.member2088; aa++) {
                         this.member2090[aa].member1726(this.textureAtlasesInfo);
                     }
-                    for (var aa = 0; aa < this.member2093; aa++) {
+                    for (let aa = 0; aa < this.member2093; aa++) {
                         this.member2094[aa].member1726(this.textureAtlasesInfo);
                     }
                     this.textureAtlasesInfo.resetTextureSlotIDs();
                 }
             }
-            this.aabb = AABB({
+            this.aabb = AABB.acquire({
                 serialisedPacket: packet
             });
             d.call(this);
-        } else if (v !== undefined) {
-            if (v.member2096()) {
+        } else if (source !== undefined) {
+            if (source.member2096()) {
                 throw new Error('1636 ');
             }
-            this.textureAtlasesInfo = new TextureAtlasesInfo(v.member2097().serialize());
-            this.aabb = AABB(v.getAABB());
+            this.textureAtlasesInfo = new TextureAtlasesInfo(source.member2097().serialize());
+            this.aabb = AABB.acquire(source.getAABB());
             this.aabbUpdated = true;
-            const U = v.member2099();
+            const U = source.member2099();
             this.member2088 = U.length;
             this.member2090 = new Array(this.member2088);
-            for (var aa = 0; aa < this.member2088; aa++) {
+            for (let aa = 0; aa < this.member2088; aa++) {
                 this.member2090[aa] = new GeometryBatch(undefined, undefined, undefined, undefined, U[aa].serialize(true, undefined));
             }
-            const P = v.member2100();
+            const P = source.member2100();
             this.member2093 = P.length;
             this.member2094 = new Array(this.member2093);
-            for (var aa = 0; aa < this.member2093; aa++) {
+            for (let aa = 0; aa < this.member2093; aa++) {
                 this.member2094[aa] = new BillboardBatch(undefined, undefined, P[aa].serialize(true, undefined), undefined);
             }
-            const Z = v.member2101();
+            const Z = source.member2101();
             if (Z !== undefined) {
                 this.particleEmitter = i(Z);
             }
             d.call(this);
-        } else if (K !== undefined) {
-            this.member2090 = new Array(0);
-            this.member2094 = new Array(0);
-            this.aabb = AABB(new Float32Array([0, 0, 0]), new Float32Array([0, 0, 0]));
+        } else {
+            this.member2090 = [];
+            this.member2094 = [];
+            this.aabb = AABB.acquire(new Float32Array([0, 0, 0]), new Float32Array([0, 0, 0]));
             this.aabbUpdated = true;
             this.textureAtlasesInfo = new TextureAtlasesInfo({
                 empty: true
             });
             let z = 0;
-            for (var aa = 0; aa < K.length; aa++) {
-                var R = K[aa];
+            for (let aa = 0; aa < sources.length; aa++) {
+                const R = sources[aa];
                 this.aabb.addBox(R.getAABB());
                 this.textureAtlasesInfo.member1532(R.member2097());
-                var Q = R.member2101();
+                const Q = R.member2101();
                 z += Q === undefined ? 0 : Q.length;
                 const W = R.member2099();
                 for (let V = 0; V < W.length; V++) {
                     const I = W[V];
-                    var H = false;
-                    for (var X = 0; X < this.member2090.length; X++) {
+                    let H = false;
+                    for (let X = 0; X < this.member2090.length; X++) {
                         const L = this.member2090[X];
                         if (!L.member1715(I)) {
                             continue;
@@ -233,8 +261,8 @@ export class ModelRT7 extends RenderResource {
                 const D = R.member2100();
                 for (let u = 0; u < D.length; u++) {
                     const x = D[u];
-                    var H = false;
-                    for (var F = 0; F < this.member2094.length; F++) {
+                    let H = false;
+                    for (let F = 0; F < this.member2094.length; F++) {
                         const C = this.member2094[F];
                         if (!C.member1715(x)) {
                             continue;
@@ -249,221 +277,238 @@ export class ModelRT7 extends RenderResource {
                     }
                 }
             }
-            for (var X = 0; X < this.member2090.length; X++) {
+            for (let X = 0; X < this.member2090.length; X++) {
                 this.member2090[X].member1716();
             }
-            for (var F = 0; F < this.member2094.length; F++) {
+            for (let F = 0; F < this.member2094.length; F++) {
                 this.member2094[F].member1716();
             }
             if (z > 0) {
                 this.particleEmitter = new Array(z);
                 let B = 0;
-                for (var aa = 0; aa < K.length; aa++) {
-                    var R = K[aa];
-                    var Q = R.member2101();
+                for (let aa = 0; aa < sources.length; aa++) {
+                    const R = sources[aa];
+                    const Q = R.member2101();
                     if (Q === undefined) {
                         continue;
                     }
                     for (let T = 0; T < Q.length; T++) {
                         const A = Q[T].serialize();
                         A.member1704 = R.member2102();
-                        this.particleEmitter[B++] = ModelParticleSource(A);
+                        this.particleEmitter[B++] = new ModelParticleSource(A);
                     }
                 }
             }
             this.textureAtlasesInfo.useTextures();
             d.call(this);
-        } else {
-            throw new Error('1637 ');
         }
     }
-    member2104(rt7Core) {
+
+    member2104(rt7Core: typeof RT7Core) {
         this.rt7Core = rt7Core;
     }
+
     member2102() {
         return this.member2079;
     }
+
     member2097() {
         return this.textureAtlasesInfo;
     }
+
     getAABB() {
         return this.aabb;
     }
+
     member2096() {
         return this.member1567;
     }
+
     member2105() {
         return this.destroyed;
     }
+
     member2101() {
         return this.particleEmitter;
     }
+
     member2106() {
         return this.member2088 + this.member2093;
     }
+
     member2099() {
         return this.member2090;
     }
+
     member2100() {
         return this.member2094;
     }
+
     member2107() {
         return this.member2088 + this.member2093 === 0 && this.particleEmitter === undefined;
     }
+
     member2108() {
         this.member2076 = true;
         e.call(this, this.member2078);
     }
-    member2103(B, D, x, z) {
+
+    member2103(batches: GeometryBatch[], ordered: GeometryBatch[], count: number, model?: MeshSource) {
         let A = 0,
             y = 0;
-        for (let u = 0; u < x; u++) {
-            const v = B[u];
+        for (let u = 0; u < count; u++) {
+            const v = batches[u];
             const alphaMode = v.getAlphaMode();
             if (alphaMode !== AlphaMode.BLENDED) {
-                D[A++] = v;
+                ordered[A++] = v;
             } else {
-                D[x - 1 - y++] = v;
-                if (z !== undefined) {
-                    v.member1913(z);
+                ordered[count - 1 - y++] = v;
+                if (model !== undefined) {
+                    v.sortFacesByPriority(model);
                 }
             }
         }
         return A;
     }
-    transform(v) {
+
+    transform(matrix: ArrayLike<number>) {
         if (this.member1567) {
             throw new Error('1639 ');
         }
         for (let y = 0; y < this.member2088; y++) {
-            this.member2090[y].transform(v);
+            this.member2090[y].transform(matrix);
         }
         for (let x = 0; x < this.member2093; x++) {
-            this.member2094[x].transform(v);
+            this.member2094[x].transform(matrix);
         }
         if (this.particleEmitter !== undefined) {
             for (let u = 0; u < this.particleEmitter.length; u++) {
-                this.particleEmitter[u].transform(v);
+                this.particleEmitter[u].transform(matrix);
             }
         }
-        this.aabb.transform(v);
+        this.aabb.transform(matrix);
     }
-    translate(v) {
+
+    translate(offset: ArrayLike<number>) {
         if (this.member1567) {
             throw new Error('1640 ');
         }
         for (let y = 0; y < this.member2088; y++) {
-            this.member2090[y].translate(v);
+            this.member2090[y].translate(offset);
         }
         for (let x = 0; x < this.member2093; x++) {
-            this.member2094[x].translate(v);
+            this.member2094[x].translate(offset);
         }
         if (this.particleEmitter !== undefined) {
             for (let u = 0; u < this.particleEmitter.length; u++) {
-                this.particleEmitter[u].translate(v);
+                this.particleEmitter[u].translate(offset);
             }
         }
-        this.aabb.translate(v);
+        this.aabb.translate(offset);
     }
-    rotate(x, v) {
+
+    rotate(rotation: ArrayLike<number>, rotateNormals?: boolean) {
         if (this.member1567) {
             throw new Error('1641 ');
         }
         for (let z = 0; z < this.member2088; z++) {
-            this.member2090[z].rotate(x, v);
+            this.member2090[z].rotate(rotation, rotateNormals);
         }
         for (let y = 0; y < this.member2093; y++) {
-            this.member2094[y].rotate(x);
+            this.member2094[y].rotate(rotation);
         }
         if (this.particleEmitter !== undefined) {
             for (let u = 0; u < this.particleEmitter.length; u++) {
-                this.particleEmitter[u].rotate(x);
+                this.particleEmitter[u].rotate(rotation);
             }
         }
-        quat4.toMat4(x, b);
+        quat4.toMat4(rotation, b);
         this.aabb.transform(b);
     }
-    zoneAngle(y, v) {
+
+    zoneAngle(quarterTurns: number, rotateNormals?: boolean) {
         if (this.member1567) {
             throw new Error('1642 ');
         }
         for (let z = 0; z < this.member2088; z++) {
-            this.member2090[z].zoneAngle(y, v);
+            this.member2090[z].zoneAngle(quarterTurns, rotateNormals);
         }
         for (let x = 0; x < this.member2093; x++) {
-            this.member2094[x].zoneAngle(y);
+            this.member2094[x].zoneAngle(quarterTurns);
         }
         if (this.particleEmitter !== undefined) {
             for (let u = 0; u < this.particleEmitter.length; u++) {
-                this.particleEmitter[u].zoneAngle(y);
+                this.particleEmitter[u].zoneAngle(quarterTurns);
             }
         }
         mat4.identity(b);
-        mat4.rotateY(b, (Math.PI * 2 * y) / 4);
+        mat4.rotateY(b, (Math.PI * 2 * quarterTurns) / 4);
         this.aabb.transform(b);
     }
-    member1725(y, u, A, v) {
+
+    member1725(mode: number, value: number, floorHeight: HeightSampler, ceilingHeight?: HeightSampler) {
         if (this.member1567) {
             throw new Error('1643 ');
         }
         const x = this.aabb.getMaxPoint()[1];
         const height = this.aabb.getHeight();
         for (let z = 0; z < this.member2088; z++) {
-            this.member2090[z].member1725(y, u, A, v, x, height, n);
+            this.member2090[z].member1725(mode, value, floorHeight, ceilingHeight, x, height, n);
         }
         for (let F = 0; F < this.member2093; F++) {
-            this.member2094[F].member1725(y, u, A, v, x, height, n);
+            this.member2094[F].member1725(mode, value, floorHeight, ceilingHeight, x, height, n);
         }
         if (this.particleEmitter !== undefined) {
             for (let C = 0; C < this.particleEmitter.length; C++) {
                 const G = this.particleEmitter[C].member2064().member2069;
-                G[1] = n(y, u, A, v, x, height, G[0], G[1], G[2]);
+                G[1] = n(mode, value, floorHeight, ceilingHeight, x, height, G[0], G[1], G[2]);
                 const E = this.particleEmitter[C].member2065().member2069;
-                E[1] = n(y, u, A, v, x, height, E[0], E[1], E[2]);
+                E[1] = n(mode, value, floorHeight, ceilingHeight, x, height, E[0], E[1], E[2]);
                 const D = this.particleEmitter[C].member2066().member2069;
-                D[1] = n(y, u, A, v, x, height, D[0], D[1], D[2]);
+                D[1] = n(mode, value, floorHeight, ceilingHeight, x, height, D[0], D[1], D[2]);
             }
         }
     }
-    member2120(C, I, K, J, A) {
+
+    member2120(width: number, length: number, maxPitch: number, maxRoll: number, sampleHeight: HeightSampler) {
         let x = undefined;
         const u = Math.PI * 2;
-        const B = A(C, 0);
-        const F = A(0, 0);
-        const H = A(C, I);
-        const v = A(0, I);
+        const B = sampleHeight(width, 0);
+        const F = sampleHeight(0, 0);
+        const H = sampleHeight(width, length);
+        const v = sampleHeight(0, length);
         const G = B > F ? B : F;
         const M = H > v ? H : v;
         const E = F > v ? F : v;
         const O = B > H ? B : H;
-        if (I !== 0) {
-            let D = Math.atan2(G - M, I) % u;
+        if (length !== 0) {
+            let D = Math.atan2(G - M, length) % u;
             if (D !== 0) {
-                if (K !== 0) {
+                if (maxPitch !== 0) {
                     if (D > Math.PI) {
-                        const N = u - K;
+                        const N = u - maxPitch;
                         if (D < N) {
                             D = N;
                         }
-                    } else if (D > K) {
-                        D = K;
+                    } else if (D > maxPitch) {
+                        D = maxPitch;
                     }
                 }
                 x = mat4.identity();
                 mat4.rotateX(x, D);
             }
         }
-        if (C !== 0) {
-            let z = Math.atan2(O - E, C) % u;
+        if (width !== 0) {
+            let z = Math.atan2(O - E, width) % u;
             if (z !== 0) {
-                if (J !== 0) {
+                if (maxRoll !== 0) {
                     if (z > Math.PI) {
-                        const L = u - J;
+                        const L = u - maxRoll;
                         if (z < L) {
                             z = L;
                         }
-                    } else if (z > J) {
-                        z = J;
+                    } else if (z > maxRoll) {
+                        z = maxRoll;
                     }
                 }
                 if (x === undefined) {
@@ -486,6 +531,7 @@ export class ModelRT7 extends RenderResource {
         }
         return x;
     }
+
     member2121() {
         if (this.member2093 > 0) {
             return true;
@@ -497,6 +543,7 @@ export class ModelRT7 extends RenderResource {
         }
         return false;
     }
+
     member2122() {
         for (let u = 0; u < this.member2088; u++) {
             if (this.member2090[u].getAlphaMode() !== AlphaMode.BLENDED) {
@@ -505,8 +552,9 @@ export class ModelRT7 extends RenderResource {
         }
         return false;
     }
-    uploadState(u?: any) {
-        if (this.member1567 && !u) {
+
+    uploadState(force?: boolean) {
+        if (this.member1567 && !force) {
             return;
         }
         for (let x = 0; x < this.member2088; x++) {
@@ -517,6 +565,7 @@ export class ModelRT7 extends RenderResource {
         }
         this.member1567 = true;
     }
+
     member2123() {
         if (!this.member2076) {
             this.member2108();
@@ -525,31 +574,34 @@ export class ModelRT7 extends RenderResource {
             return false;
         }
     }
-    member2124(u) {
-        this.member1728 = u;
+
+    member2124(blender: AnimationBlender) {
+        this.member1728 = blender;
         if (this.member1728 === null || !this.member1713) {
             this.member1728 = undefined;
         }
     }
-    member2125(y, x) {
+
+    member2125(viewTransforms: ViewTransforms, modelMatrix: Float32Array) {
         this.member2084 = false;
         const effectState = EffectManager.getEffectState();
         if (effectState.isEffectEnabled(EffectId.member500)) {
             const effect = effectState.getEffect(EffectId.member500);
-            if (effect.member880(x, this.aabb.member1801(), y.viewMatrix)) {
+            if (effect.member880(modelMatrix, this.aabb.member1801(), viewTransforms.viewMatrix)) {
                 this.member2084 = true;
             }
         }
     }
-    member2126(v, u) {
+
+    member2126(alphaMode: number, tint: Float32Array) {
         this.member2091 = 0;
         this.member2092 = this.member2088;
-        if (v !== undefined) {
-            if ((u !== undefined && u[3] < 0) || (this.member1728 !== undefined && this.member1728.isModifiesAlpha())) {
-                if (v !== AlphaMode.BLENDED) {
+        if (alphaMode !== undefined) {
+            if ((tint !== undefined && tint[3] < 0) || (this.member1728 !== undefined && this.member1728.isModifiesAlpha())) {
+                if (alphaMode !== AlphaMode.BLENDED) {
                     return false;
                 }
-            } else if (v === AlphaMode.BLENDED) {
+            } else if (alphaMode === AlphaMode.BLENDED) {
                 this.member2091 = this.member2089;
             } else {
                 this.member2092 = this.member2089;
@@ -557,7 +609,8 @@ export class ModelRT7 extends RenderResource {
         }
         return true;
     }
-    member1619(x) {
+
+    member1619(includeBillboards: boolean) {
         const effectState = EffectManager.getEffectState();
         this.member2080 = ShaderType.MODEL_GEOMETRY;
         this.member2081.enable(EffectType.member110);
@@ -574,7 +627,7 @@ export class ModelRT7 extends RenderResource {
                 this.member2081.enable(EffectType.TEXTURE_ATLAS_SECONDARY);
             }
         }
-        if (x) {
+        if (includeBillboards) {
             this.member2082 = ShaderType.MODEL_BILLBOARD;
             this.member2083 = new EffectList([EffectType.TEXTURE_ATLAS]);
             if (this.textureAtlasesInfo !== undefined && this.textureAtlasesInfo.hasSecondaryTextureInfos()) {
@@ -588,12 +641,14 @@ export class ModelRT7 extends RenderResource {
             }
         }
     }
-    member1620(v, x, u) {
-        this.member1621(v, x, u);
+
+    member1620(includeBillboards: boolean, x: boolean, u: boolean) {
+        this.member1621(includeBillboards, x, u);
         this.member2081.enable(EffectType.member96);
         this.member2083.enable(EffectType.member96);
     }
-    member1622(x) {
+
+    member1622(includeBillboards: boolean) {
         const effectState = EffectManager.getEffectState();
         this.member2080 = ShaderType.MODEL_GEOMETRY;
         this.member2081.enable(EffectType.member109);
@@ -604,14 +659,14 @@ export class ModelRT7 extends RenderResource {
         if (this.member1728 !== undefined) {
             this.member2081.enable(EffectType.member104);
         }
-        const u = effectState.getEffect(EffectId.SUNLIGHT_SHADOWS);
+        effectState.getEffect(EffectId.SUNLIGHT_SHADOWS);
         if (this.textureAtlasesInfo !== undefined) {
             this.member2081.enable(EffectType.TEXTURE_ATLAS);
             if (this.textureAtlasesInfo.hasSecondaryTextureInfos()) {
                 this.member2081.enable(EffectType.TEXTURE_ATLAS_SECONDARY);
             }
         }
-        if (x) {
+        if (includeBillboards) {
             this.member2082 = ShaderType.MODEL_BILLBOARD;
             this.member2083 = new EffectList([EffectType.TEXTURE_ATLAS]);
             if (this.textureAtlasesInfo !== undefined && this.textureAtlasesInfo.hasSecondaryTextureInfos()) {
@@ -625,7 +680,8 @@ export class ModelRT7 extends RenderResource {
             }
         }
     }
-    member1623(x, y, u) {
+
+    member1623(includeBillboards: boolean, y: boolean, u: boolean) {
         const effectState = EffectManager.getEffectState();
         this.member2080 = ShaderType.MODEL_GEOMETRY;
         this.member2081.enable(EffectType.member109);
@@ -643,7 +699,7 @@ export class ModelRT7 extends RenderResource {
                 this.member2081.enable(EffectType.member102);
             }
         }
-        if (x) {
+        if (includeBillboards) {
             this.member2082 = ShaderType.MODEL_BILLBOARD;
             this.member2083 = new EffectList([EffectType.TEXTURE_ATLAS]);
             if (this.textureAtlasesInfo !== undefined && this.textureAtlasesInfo.hasSecondaryTextureInfos()) {
@@ -656,7 +712,8 @@ export class ModelRT7 extends RenderResource {
         this.member2081.enable(EffectType.member117);
         this.member2083.enable(EffectType.member117);
     }
-    member1621(y, z, u) {
+
+    member1621(includeBillboards: boolean, z: boolean, u: boolean) {
         const effects = EffectManager.getEffectState();
         this.member2080 = ShaderType.MODEL_GEOMETRY;
         this.member2081.enable(EffectType.member109);
@@ -700,7 +757,7 @@ export class ModelRT7 extends RenderResource {
         if (effects.isEffectEnabled(EffectId.LIGHT_SCATTERING)) {
             this.member2081.enable(EffectType.LIGHT_SCATTERING);
         }
-        if (y) {
+        if (includeBillboards) {
             this.member2082 = ShaderType.MODEL_BILLBOARD;
             this.member2083 = new EffectList([EffectType.TEXTURE_ATLAS]);
             if (this.textureAtlasesInfo !== undefined && this.textureAtlasesInfo.hasSecondaryTextureInfos()) {
@@ -714,14 +771,26 @@ export class ModelRT7 extends RenderResource {
             }
         }
     }
-    member1630(z, L, K, I, J, u, C, G, F?: any, D?: any) {
+
+    member1630(
+        time: number,
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        normalMatrix: Float32Array,
+        blender: AnimationBlender,
+        u: boolean,
+        alphaMode: number,
+        tint?: Float32Array,
+        F?: boolean,
+        visibility?: Readonly<Record<number, number>>
+    ) {
         this.member2123();
         if (ReflectionManager.member1195()) {
             return;
         }
-        this.member2124(J);
-        this.member2125(L, K);
-        if (!this.member2126(C, G)) {
+        this.member2124(blender);
+        this.member2125(viewTransforms, modelMatrix);
+        if (!this.member2126(alphaMode, tint)) {
             return;
         }
         const effectState = EffectManager.getEffectState();
@@ -730,7 +799,7 @@ export class ModelRT7 extends RenderResource {
         const B = effectState.member522(EffectId.member96);
         const H = effectState.member522(EffectId.member416);
         const y = effectState.member522(EffectId.member117);
-        const x = !u && !A && !N && !B && this.member2093 > 0 && (C === undefined || C === AlphaMode.BLENDED);
+        const x = !u && !A && !N && !B && this.member2093 > 0 && (alphaMode === undefined || alphaMode === AlphaMode.BLENDED);
         this.member2081.reset();
         this.member2083.reset();
         if (N) {
@@ -750,7 +819,7 @@ export class ModelRT7 extends RenderResource {
             }
         }
         let v: boolean | number = true;
-        for (var M = this.member2091; M < this.member2092; M++) {
+        for (let M = this.member2091; M < this.member2092; M++) {
             v =
                 Number(v) &
                 Number(
@@ -759,21 +828,21 @@ export class ModelRT7 extends RenderResource {
                         effectState,
                         this.member2080,
                         this.member2081,
-                        L,
-                        K,
-                        I,
+                        viewTransforms,
+                        modelMatrix,
+                        normalMatrix,
                         this.textureAtlasesInfo,
-                        G,
-                        z,
+                        tint,
+                        time,
                         this.member1728,
-                        D
+                        visibility
                     )
                 );
         }
         if (x) {
             this.rt7Core.setBlendState(true);
             this.rt7Core.disableDepthMask();
-            for (var M = 0; M < this.member2093; M++) {
+            for (let M = 0; M < this.member2093; M++) {
                 v =
                     Number(v) &
                     Number(
@@ -782,12 +851,12 @@ export class ModelRT7 extends RenderResource {
                             effectState,
                             this.member2082,
                             this.member2083,
-                            L,
-                            K,
+                            viewTransforms,
+                            modelMatrix,
                             this.textureAtlasesInfo,
-                            G,
+                            tint,
                             this.member1728,
-                            D
+                            visibility
                         )
                     );
             }
@@ -797,14 +866,27 @@ export class ModelRT7 extends RenderResource {
         this.rt7Core.member587();
         return v;
     }
-    gatherDrawCommands(y, z, L, K, I, J, u, C, G, F?: any, D?: any) {
+
+    gatherDrawCommands(
+        queue: DrawableQueueManager,
+        time: number,
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        normalMatrix: Float32Array,
+        blender: AnimationBlender,
+        u: boolean,
+        alphaMode: number,
+        tint?: Float32Array,
+        F?: boolean,
+        visibility?: Readonly<Record<number, number>>
+    ) {
         this.member2123();
         if (ReflectionManager.member1195()) {
             return;
         }
-        this.member2124(J);
-        this.member2125(L, K);
-        if (!this.member2126(C, G)) {
+        this.member2124(blender);
+        this.member2125(viewTransforms, modelMatrix);
+        if (!this.member2126(alphaMode, tint)) {
             return;
         }
         const effectState = EffectManager.getEffectState();
@@ -813,7 +895,7 @@ export class ModelRT7 extends RenderResource {
         const B = effectState.member522(EffectId.member96);
         const H = effectState.member522(EffectId.member416);
         const x = effectState.member522(EffectId.member117);
-        let v = !u && !A && !M && !B && this.member2093 > 0 && (C === undefined || C === AlphaMode.BLENDED);
+        let v = !u && !A && !M && !B && this.member2093 > 0 && (alphaMode === undefined || alphaMode === AlphaMode.BLENDED);
         this.member2081.reset();
         this.member2083.reset();
         if (M) {
@@ -832,87 +914,105 @@ export class ModelRT7 extends RenderResource {
                 this.member2081.enable(EffectType.member96);
             }
         }
-        if (y.isDrawGathering(y.drawRenderPassType)) {
-            this.member1628(y, v, y.drawRenderPassType, L, K, I, G, z, D);
+        if (queue.isDrawGathering(queue.drawRenderPassType)) {
+            this.member1628(queue, v, queue.drawRenderPassType, viewTransforms, modelMatrix, normalMatrix, tint, time, visibility);
         }
-        if (y.drawRenderPassType !== RenderPassType.member117 && y.isDrawGathering(RenderPassType.member117)) {
+        if (queue.drawRenderPassType !== RenderPassType.member117 && queue.isDrawGathering(RenderPassType.member117)) {
             this.member2081.reset();
             this.member2083.reset();
             this.member1623(v, u, F);
-            this.member1628(y, v, RenderPassType.member117, L, K, I, G, z, D);
+            this.member1628(queue, v, RenderPassType.member117, viewTransforms, modelMatrix, normalMatrix, tint, time, visibility);
         }
-        if (y.drawRenderPassType !== RenderPassType.member416 && y.isDrawGathering(RenderPassType.member416)) {
+        if (queue.drawRenderPassType !== RenderPassType.member416 && queue.isDrawGathering(RenderPassType.member416)) {
             this.member2081.reset();
             this.member2083.reset();
             this.member1622(v);
-            this.member1628(y, v, RenderPassType.member416, L, K, I, G, z, D);
+            this.member1628(queue, v, RenderPassType.member416, viewTransforms, modelMatrix, normalMatrix, tint, time, visibility);
         }
-        if (y.drawRenderPassType !== RenderPassType.member96 && y.isDrawGathering(RenderPassType.member96)) {
+        if (queue.drawRenderPassType !== RenderPassType.member96 && queue.isDrawGathering(RenderPassType.member96)) {
             v = false;
             this.member2081.reset();
             this.member2083.reset();
             this.member1620(v, u, F);
-            this.member1628(y, v, RenderPassType.member96, L, K, I, G, z, D);
+            this.member1628(queue, v, RenderPassType.member96, viewTransforms, modelMatrix, normalMatrix, tint, time, visibility);
         }
         this.rt7Core.member2127();
     }
-    member1628(u, F, H, C, B, y, x, I, v) {
+
+    member1628(
+        queue: DrawableQueueManager,
+        includeBillboards: boolean,
+        renderPassType: number,
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        normalMatrix: Float32Array,
+        tint: Float32Array,
+        time: number,
+        visibility: Readonly<Record<number, number>>
+    ) {
         const effectState = EffectManager.getEffectState();
         const G = EffectListPool.allocate();
         G.reset();
         this.member2081.copyState(G);
-        for (var E = this.member2091; E < this.member2092; E++) {
-            var A = this.member2090[E].gatherDrawCommands(
-                u,
+        for (let E = this.member2091; E < this.member2092; E++) {
+            const A = this.member2090[E].gatherDrawCommands(
+                queue,
                 this.rt7Core,
                 effectState,
                 this.member2080,
                 G,
-                C,
-                B,
-                y,
+                viewTransforms,
+                modelMatrix,
+                normalMatrix,
                 this.textureAtlasesInfo,
-                x,
-                I,
+                tint,
+                time,
                 this.member1728,
-                v
+                visibility
             );
-            u.append2(H, A);
+            queue.append2(renderPassType, A);
         }
-        if (F) {
+        if (includeBillboards) {
             const D = EffectListPool.allocate();
             D.reset();
             this.member2083.copyState(D);
-            for (var E = 0; E < this.member2093; E++) {
-                var A = this.member2094[E].gatherDrawCommands(
-                    u,
+            for (let E = 0; E < this.member2093; E++) {
+                const A = this.member2094[E].gatherDrawCommands(
+                    queue,
                     true,
                     false,
                     this.rt7Core,
                     effectState,
                     this.member2082,
                     D,
-                    C,
-                    B,
+                    viewTransforms,
+                    modelMatrix,
                     this.textureAtlasesInfo,
-                    x,
+                    tint,
                     this.member1728,
-                    v
+                    visibility
                 );
-                u.append2(H, A);
+                queue.append2(renderPassType, A);
             }
         }
     }
-    member2128(v, A, G, x, u) {
+
+    member2128(
+        particleSystem: ParticleSystem,
+        modelMatrix: Float32Array,
+        blender: AnimationBlender | undefined,
+        visibility?: Readonly<Record<number, number>>,
+        u?: boolean
+    ) {
         if (this.particleEmitter === undefined) {
             return;
         }
-        if (G === null || !this.member1713) {
-            G = undefined;
+        if (blender === null || !this.member1713) {
+            blender = undefined;
         }
         for (let C = 0; C < this.particleEmitter.length; C++) {
             const I = this.particleEmitter[C];
-            const y = x === undefined || x[I.member2067()] === 0;
+            const y = visibility === undefined || visibility[I.member2067()] === 0;
             if (!y) {
                 continue;
             }
@@ -922,41 +1022,43 @@ export class ModelRT7 extends RenderResource {
             vec3.set(F.member2069, k);
             vec3.set(E.member2069, t);
             vec3.set(D.member2069, r);
-            if (G !== undefined) {
-                var B;
+            if (blender !== undefined) {
+                let B: Float32Array;
                 if (F.member2011 !== undefined) {
-                    B = G.member1733(null, F.member2011, h);
+                    B = blender.member1733(null, F.member2011, h);
                     mat4.member341(B, k);
                 }
                 if (E.member2011 !== undefined) {
-                    var H;
+                    let H: Float32Array;
                     if (E.member2011 === F.member2011) {
                         H = B;
                     } else {
-                        H = G.member1733(null, E.member2011, h);
+                        H = blender.member1733(null, E.member2011, h);
                     }
                     mat4.member341(H, t);
                 }
                 if (D.member2011 !== undefined) {
-                    var z;
+                    let z: Float32Array;
                     if (D.member2011 === F.member2011) {
                         z = B;
                     } else {
-                        z = G.member1733(null, D.member2011, h);
+                        z = blender.member1733(null, D.member2011, h);
                     }
                     mat4.member341(z, r);
                 }
             }
-            mat4.multiplyVec3(A, k);
-            mat4.multiplyVec3(A, t);
-            mat4.multiplyVec3(A, r);
-            v.member2129(this.particleEmitter[C], k, t, r, u);
+            mat4.multiplyVec3(modelMatrix, k);
+            mat4.multiplyVec3(modelMatrix, t);
+            mat4.multiplyVec3(modelMatrix, r);
+            particleSystem.member2129(this.particleEmitter[C], k, t, r, u);
         }
     }
+
     member2130() {
         return this.textureAtlasesInfo === undefined || this.textureAtlasesInfo.texturesReady();
     }
-    serialize(u, y) {
+
+    serialize(copyBuffers?: boolean, transfers?: ArrayBuffer[]): SerializedModel {
         if (this.member1567) {
             throw new Error('1644 ');
         }
@@ -964,21 +1066,22 @@ export class ModelRT7 extends RenderResource {
             throw new Error('1645 ');
         }
         const v = {
-            member2090: new Array(this.member2090.length),
-            member2094: new Array(this.member2094.length),
+            member2090: new Array<SerializedGeometryBatch>(this.member2090.length),
+            member2094: new Array<SerializedBillboardBatch>(this.member2094.length),
             particleEmitter: q(this.particleEmitter),
             textureAtlasesInfo: this.textureAtlasesInfo === undefined ? undefined : this.textureAtlasesInfo.serialize(false),
             member2095: this.aabb.serialize()
         };
         for (let z = 0; z < this.member2088; z++) {
-            v.member2090[z] = this.member2090[z].serialize(u, y);
+            v.member2090[z] = this.member2090[z].serialize(copyBuffers, transfers);
         }
         for (let x = 0; x < this.member2093; x++) {
-            v.member2094[x] = this.member2094[x].serialize(u, y);
+            v.member2094[x] = this.member2094[x].serialize(copyBuffers, transfers);
         }
         return v;
     }
-    serializeToPacket(packet) {
+
+    serializeToPacket(packet: Packet | AssetTransferBuffer) {
         if (this.member1567) {
             throw new Error('1646 ');
         }
@@ -1009,26 +1112,28 @@ export class ModelRT7 extends RenderResource {
         }
         this.aabb.serializeToPacket(packet);
     }
+
     destroy() {
         if (this.textureAtlasesInfo !== undefined) {
             this.textureAtlasesInfo.destroy();
         }
-        for (var u = 0; u < this.member2088; u++) {
+        for (let u = 0; u < this.member2088; u++) {
             this.member2090[u].destroy(this.rt7Core);
         }
-        for (var u = 0; u < this.member2093; u++) {
+        for (let u = 0; u < this.member2093; u++) {
             this.member2094[u].destroy(this.rt7Core);
         }
         this.particleEmitter = undefined;
         this.destroyed = true;
     }
+
     getVboMemoryUsage() {
         if (this.member1567) {
             let v = 0;
-            for (var u = 0; u < this.member2088; u++) {
+            for (let u = 0; u < this.member2088; u++) {
                 v += this.member2090[u].member1714();
             }
-            for (var u = 0; u < this.member2093; u++) {
+            for (let u = 0; u < this.member2093; u++) {
                 v += this.member2094[u].member1714();
             }
             return v;
@@ -1037,18 +1142,18 @@ export class ModelRT7 extends RenderResource {
         }
     }
 }
-var d = function () {
-    const v = new Array(this.member2088);
+function d(this: ModelRT7) {
+    const v = new Array<GeometryBatch>(this.member2088);
     this.member2089 = this.member2103(this.member2090, v, this.member2088);
     this.member2090 = v;
-    for (var u = 0; u < this.member2088; u++) {
+    for (let u = 0; u < this.member2088; u++) {
         if (this.member2090[u].member1713()) {
             this.member1713 = true;
             break;
         }
     }
     if (!this.member1713) {
-        for (var u = 0; u < this.member2093; u++) {
+        for (let u = 0; u < this.member2093; u++) {
             if (this.member2094[u].member1713()) {
                 this.member1713 = true;
                 break;
@@ -1056,40 +1161,41 @@ var d = function () {
         }
     }
     this.initRenderResource(RenderResourceTracker.member60);
-};
-var e = function (model, textureAtlasesInfo) {
+}
+function e(this: ModelRT7, model: MeshSource, textureAtlasesInfo?: TextureAtlasesInfo) {
     this.member2078 = model;
-    var ah: any, af, z;
     if (!MaterialManager.hasMaterials() || !BillboardManager.member1900()) {
         this.member2076 = false;
         return;
     }
-    const I = {} as Record<string, any>;
+    const I: Record<number, boolean> = {};
     this.member2093 = 0;
-    this.member2094 = new Array(0);
+    this.member2094 = [];
+    // ModelRaw reports zero billboards and emitters. Only Model supplies their indexed accessors.
+    const detailed = model as Model;
     const ae = model.member1709();
     for (let W = 0; W < ae; W++) {
-        const C = BillboardManager.member1719(model.member2109(W));
+        const C = BillboardManager.member1719(detailed.member2109(W));
         const material = MaterialManager.getMaterial(C.getMaterialID());
-        if (C.member702()) {
-            I[model.member2110(W)] = true;
+        if (C.hidesFace()) {
+            I[detailed.member2110(W)] = true;
         }
-        const B = model.member2111(W);
-        var y = model.member2112(W);
-        const v = model.member2113(W);
-        const F = Billboard({
+        const B = detailed.member2111(W);
+        const y = detailed.member2112(W);
+        const v = detailed.member2113(W);
+        const F = new Billboard({
             member2070: C,
-            vertexA: model.member2114(W, 0),
-            vertexB: model.member2114(W, 1),
-            vertexC: model.member2114(W, 2),
-            member1924: model.member1887(model.member2110(W)),
+            vertexA: detailed.member2114(W, 0),
+            vertexB: detailed.member2114(W, 1),
+            vertexC: detailed.member2114(W, 2),
+            member1924: detailed.member1887(detailed.member2110(W), undefined),
             member2011: B,
             member2072: y,
             member2073: v,
-            member2071: model.member2115(W)
+            member2071: detailed.member2115(W)
         });
-        var D = false;
-        for (var P = 0; P < this.member2093; P++) {
+        let D = false;
+        for (let P = 0; P < this.member2093; P++) {
             D = this.member2094[P].member1717(F, material, B, y, v);
             if (D) {
                 break;
@@ -1105,24 +1211,24 @@ var e = function (model, textureAtlasesInfo) {
     if (Q > 0) {
         this.particleEmitter = new Array(Q);
         for (let R = 0; R < Q; R++) {
-            const S = model.member2116(R);
+            const S = detailed.member2116(R);
             const N = ParticleManager.member2030(S);
-            if (N.member702()) {
-                I[model.member2117(R)] = true;
+            if (N.hidesFace()) {
+                I[detailed.member2117(R)] = true;
             }
             const ad = {
-                member2069: model.member2118(R, 0),
-                member2011: model.member2119(R, 0)
+                member2069: detailed.member2118(R, 0),
+                member2011: detailed.member2119(R, 0)
             };
             const ac = {
-                member2069: model.member2118(R, 1),
-                member2011: model.member2119(R, 1)
+                member2069: detailed.member2118(R, 1),
+                member2011: detailed.member2119(R, 1)
             };
             const X = {
-                member2069: model.member2118(R, 2),
-                member2011: model.member2119(R, 2)
+                member2069: detailed.member2118(R, 2),
+                member2011: detailed.member2119(R, 2)
             };
-            this.particleEmitter[R] = ModelParticleSource({
+            this.particleEmitter[R] = new ModelParticleSource({
                 member2068: S,
                 vertexA: ad,
                 vertexB: ac,
@@ -1131,7 +1237,7 @@ var e = function (model, textureAtlasesInfo) {
         }
     }
     let x = 0;
-    const aj = new Array(0);
+    const aj: GeometryBatch[] = [];
     const faceCount = model.getFaceCount();
     const vertexCount = model.getVertexCount();
     for (let O = 0; O < faceCount; O++) {
@@ -1147,13 +1253,13 @@ var e = function (model, textureAtlasesInfo) {
             }
         }
         const u = model.member1867(O, a);
-        var y = model.member1723(O);
+        const y = model.member1723(O);
         let V = undefined;
         if (model.member1866(O)) {
             V = AlphaMode.BLENDED;
         }
-        var D = false;
-        for (var P = 0; P < x; P++) {
+        let D = false;
+        for (let P = 0; P < x; P++) {
             D = aj[P].member1912(O, H, u, y, V);
             if (D) {
                 break;
@@ -1180,9 +1286,9 @@ var e = function (model, textureAtlasesInfo) {
     this.member2088 = x;
     this.member2090 = new Array(this.member2088);
     this.member2089 = this.member2103(aj, this.member2090, this.member2088, model);
-    let A = new Array(faceCount);
-    let ab = new Array(vertexCount);
-    for (P = 0; P < this.member2088; P++) {
+    let A = new Array<Float32Array>(faceCount);
+    let ab = new Array<{ member1916: Float32Array; count: number }>(vertexCount);
+    for (let P = 0; P < this.member2088; P++) {
         this.member2090[P].member1915(model, A, ab, this.textureAtlasesInfo);
     }
     for (let ai = 0; ai < vertexCount; ai++) {
@@ -1196,15 +1302,15 @@ var e = function (model, textureAtlasesInfo) {
     }
     const aa = new Float32Array([9999999999, 9999999999, 9999999999]);
     const Y = new Float32Array([-9999999999, -9999999999, -9999999999]);
-    for (P = 0; P < this.member2088; P++) {
+    for (let P = 0; P < this.member2088; P++) {
         this.member2090[P].member1718(model, ab, A, aa, Y);
     }
     for (let E = 0; E < this.member2093; E++) {
         this.member2094[E].member1718(this.textureAtlasesInfo, aa, Y);
     }
-    this.aabb = AABB(aa, Y);
+    this.aabb = AABB.acquire(aa, Y);
     if (this.particleEmitter !== undefined) {
-        for (var ah: any = 0; ah < this.particleEmitter.length; ah++) {
+        for (let ah = 0; ah < this.particleEmitter.length; ah++) {
             const U = this.particleEmitter[ah];
             this.aabb.addPoint(U.member2064().member2069);
             this.aabb.addPoint(U.member2065().member2069);
@@ -1218,8 +1324,8 @@ var e = function (model, textureAtlasesInfo) {
     A = undefined;
     ab = undefined;
     this.member2077 = true;
-};
-var n = function (y, u, z, v, x, A, F, D, B) {
+}
+function n(y: number, u: number, z: HeightSampler, v: HeightSampler, x: number, A: number, F: number, D: number, B: number) {
     if (y === HillChange.FLOOR_SKEW) {
         return D + z(F, B);
     } else if (y === HillChange.TREE_SKEW) {
@@ -1230,7 +1336,7 @@ var n = function (y, u, z, v, x, A, F, D, B) {
             return D;
         }
     } else if (y === HillChange.CEILING_SKEW) {
-        var G = v(F, B);
+        const G = v(F, B);
         if (G === undefined) {
             return D;
         } else {
@@ -1238,7 +1344,7 @@ var n = function (y, u, z, v, x, A, F, D, B) {
         }
     } else if (y === HillChange.SKEW_TO_FIT) {
         const C = z(F, B);
-        var G = v(F, B);
+        const G = v(F, B);
         if (G === undefined) {
             return D;
         } else {
@@ -1246,21 +1352,33 @@ var n = function (y, u, z, v, x, A, F, D, B) {
             return (D / A) * E + C;
         }
     }
-};
-var q = function (x) {
+}
+function q(x: ParticleSource[]) {
     if (x === undefined) {
         return undefined;
     }
-    const v = new Array(x.length);
+    const v = new Array<SerializedParticleSource>(x.length);
     for (let u = 0; u < x.length; u++) {
         v[u] = x[u].serialize();
     }
     return v;
-};
-var i = function (v) {
-    const x = new Array(v.length);
+}
+function i(v: ParticleSource[]) {
+    const x = new Array<ParticleSource>(v.length);
     for (let u = 0; u < v.length; u++) {
-        x[u] = ModelParticleSource(v[u].serialize());
+        x[u] = new ModelParticleSource(v[u].serialize());
     }
     return x;
-};
+}
+
+function hydrateParticleSources(sources: SerializedParticleSource[] | undefined): ParticleSource[] | undefined {
+    if (sources === undefined) {
+        return undefined;
+    }
+    // Preserve the transferred array while replacing its records with live emitters.
+    const hydrated: (SerializedParticleSource | ParticleSource)[] = sources;
+    for (let index = 0; index < sources.length; index++) {
+        hydrated[index] = new ModelParticleSource(sources[index]);
+    }
+    return hydrated as ParticleSource[];
+}

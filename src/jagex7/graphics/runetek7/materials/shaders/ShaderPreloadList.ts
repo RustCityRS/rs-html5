@@ -3,6 +3,7 @@ import { ShaderHistory } from './ShaderHistory';
 import { ShaderType } from './ShaderType';
 import { EffectList } from '../../effects/EffectList';
 import { EffectType } from '../../effects/EffectType';
+
 export const ShaderPreloadList = new ShaderHistory();
 ShaderPreloadList.addShader(
     ShaderType.getById(0),

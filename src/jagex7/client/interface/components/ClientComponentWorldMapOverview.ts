@@ -1,10 +1,10 @@
 // 858 bootstrap.btl (module 595)
+import type { InterfaceManager } from '../InterfaceManager';
+import type { Client } from '../../../../Client';
 import { ClientLayer } from './ClientLayer';
+
 export class ClientComponentWorldMapOverview extends ClientLayer {
-    constructor(e, d, m, n, g, h, i, b, k, c, j) {
-        super(e, d, m, n, g, h, i, b, k, c, j);
-    }
-    drawComponent(k, b, j, i) {
+    drawComponent(k: typeof InterfaceManager, b: typeof Client, j: number, i: number) {
         const activeWorld = b.sceneManager.getActiveWorld();
         if (activeWorld === null) {
             return;

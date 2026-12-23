@@ -1,5 +1,6 @@
 // 858 f.dwf, g.fuh, bootstrap.vy (module 131)
 import { Priority } from '../../../constants/Priority';
+
 export const Js5ConfigGroup = {
     FLUTYPE: {
         groupId: 1,
@@ -232,14 +233,14 @@ export const Js5ConfigGroup = {
         groupId: 80,
         priority: Priority.HIGHEST
     },
-    member1261: 80,
-    getGroupSize: function (a) {
-        return 1 << a;
+    MAX_GROUP_ID: 80,
+    getGroupSize(fileBits: number): number {
+        return 1 << fileBits;
     },
-    getClientGroupID: function (b, a) {
-        return b >>> a;
+    getClientGroupID(id: number, fileBits: number): number {
+        return id >>> fileBits;
     },
-    getClientFileID: function (a, b) {
-        return a & ((1 << b) - 1);
+    getClientFileID(id: number, fileBits: number): number {
+        return id & ((1 << fileBits) - 1);
     }
-};
+} as const;

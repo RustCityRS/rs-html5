@@ -1,4 +1,9 @@
 // 858 bootstrap.cbv (module 376)
+import type { LocType } from '../../../config/loctype/LocType';
+import type { LightSource } from '../../../scene/entities/LightSource';
+import type { LocationContainer, LocationContainerInstance } from '../../../scene/entities/LocationContainer';
+import type { AssetTransferBuffer } from '../../AssetTransferBuffer';
+import type { RT7Core } from '../../../../../graphics/runetek7/RT7Core';
 import { CoordFine } from '../../../../shared/movement/CoordFine';
 import { PointLightConstants } from '../../../../../graphics/runetek7/lighting/PointLightConstants';
 import { AssetJob2 } from '../../AssetJob2';
@@ -13,173 +18,162 @@ import { ModelRT7 } from '../../../../../graphics/runetek7/model/ModelRT7';
 import { CombinedLocation } from '../../../scene/entities/CombinedLocation';
 import { Location } from '../../../scene/entities/Location';
 import { LODLevel } from '../../../lod/LODLevel';
+
 const coordFine = new CoordFine();
-const c = new Array(PointLightConstants.MAX_MODEL_POINTLIGHTS);
-interface LocationSound {
-    member2557?: number;
-    member2558?: Float32Array;
-    member2522?: number;
-    member2523?: number;
-    member2526?: number;
-    member2527?: number;
-    member2528?: number;
-    member2559?: number;
-    member2560?: number;
-    member2561?: number;
-    member2562?: number;
-    member2563?: number;
-}
+const pointLights = new Array<LightSource>(PointLightConstants.MAX_MODEL_POINTLIGHTS);
 
-interface RandomLocationSound {
-    bgsound_random?: Uint32Array;
-    bgsound_mindelay?: number;
-    bgsound_maxdelay?: number;
-    member2558?: Float32Array;
-    member2522?: number;
-    member2523?: number;
-    member2526?: number;
-    member2527?: number;
-    member2528?: number;
-    member2559?: number;
-    member2560?: number;
-    member2561?: number;
-    member2562?: number;
-    member2563?: number;
-}
-
-interface BuiltLocation {
+export interface BuiltLocation {
+    config?: LocType;
     member2079?: number;
     level?: number;
-    member2496?: number;
-    member2511?: number;
-    aabb?: ReturnType<typeof AABB>;
-    member2565?: Float32Array;
+    heightLevel?: number;
+    roofRemovalLevel?: number;
+    aabb?: AABB;
+    translation?: Float32Array;
     active?: boolean;
     type?: number;
     tileX$0?: number;
     tileZ$0?: number;
     shape?: number;
     angle?: number;
-    member2510?: boolean;
-    member2507?: number;
+    underwater?: boolean;
+    raiseHeight?: number;
     member2566?: boolean;
 }
 
-export class BuildCombinedLocationMain extends AssetJob2 {
-    declare member2493: any;
-    declare rt7Core: any;
-    declare member4403: any;
-    declare member4404: any;
-    declare squareX: any;
-    declare squareZ: any;
-    declare member4405: any;
-    declare member4406: Packet;
-    constructor(i, h, rt7Core, m, k, squareX, squareZ, j) {
-        if (i === undefined || h === undefined || m === undefined || k === undefined) {
-            throw new Error('1424 ');
-        }
-        super(WorkerJobType2.BUILD_COMBINED_LOCATION, AssetWorkerMessage2.BUILD_COMBINED_LOCATION, i);
-        this.member2493 = h;
+export interface BuiltLocations {
+    combinedLocations: CombinedLocation[];
+    singleLocations: Location[];
+}
+
+export class BuildCombinedLocationMain extends AssetJob2<BuiltLocations> {
+    readonly lod: number;
+    readonly rt7Core: typeof RT7Core;
+    readonly container: LocationContainer;
+    readonly instances: LocationContainerInstance[];
+    readonly squareX: number;
+    readonly squareZ: number;
+    readonly cacheResult: boolean;
+
+    cachePacket: Packet | undefined;
+
+    constructor(
+        priority: number,
+        lod: number,
+        rt7Core: typeof RT7Core,
+        container: LocationContainer,
+        instances: LocationContainerInstance[],
+        squareX: number,
+        squareZ: number,
+        cacheResult: boolean
+    ) {
+        super(WorkerJobType2.BUILD_COMBINED_LOCATION, AssetWorkerMessage2.BUILD_COMBINED_LOCATION, priority);
+        this.lod = lod;
         this.rt7Core = rt7Core;
-        this.member4403 = m;
-        this.member4404 = k;
+        this.container = container;
+        this.instances = instances;
         this.squareX = squareX;
         this.squareZ = squareZ;
-        this.member4405 = j;
-        this.member4406 = undefined;
+        this.cacheResult = cacheResult;
     }
-    member4407() {
-        return this.member4406;
+
+    getCachePacket() {
+        return this.cachePacket;
     }
-    runFirst(e, d) {
+
+    runFirst(_provider?: object, _configs?: object) {
         return true;
     }
-    serializeForTransfer(packet) {
-        packet.p1(this.member2493);
-        let G = 0;
-        const D = {} as Record<string, any>;
-        let F = 0;
+
+    serializeForTransfer(packet: Packet | AssetTransferBuffer) {
+        packet.p1(this.lod);
+        let instanceCount = 0;
+        const models: Record<number, ModelRT7> = {};
+        let modelCount = 0;
         const pos = packet.getPos();
         packet.setPos(pos + 2);
-        const world = this.member4403.getWorld();
-        const t = world.getHeightMap();
-        const g = world.member4082();
-        for (let L = 0; L < this.member4404.length; L++) {
-            const d = this.member4404[L];
-            const I = d.member4408;
-            if (d.member4409 === undefined || d.member4409.member2375 === undefined) {
+        const world = this.container.getWorld();
+        world.getHeightMap();
+        const linkMap = world.getLinkMap();
+        for (let index = 0; index < this.instances.length; index++) {
+            const instance = this.instances[index];
+            const location = instance.location;
+            if (instance.locModel === undefined || instance.locModel.member2375 === undefined) {
                 continue;
             }
-            if (d.member4409.member2375.member2107()) {
+            if (instance.locModel.member2375.member2107()) {
                 continue;
             }
-            const n = I.config.getLocWidth(I.angle) * MapConstants.FINE_PER_TILE;
-            const e = I.config.getLocLength(I.angle) * MapConstants.FINE_PER_TILE;
-            const k = this.squareX * MapConstants.FINE_PER_SQUARE + I.x * MapConstants.FINE_PER_TILE + n / 2;
-            const i = this.squareZ * MapConstants.FINE_PER_SQUARE + I.z * MapConstants.FINE_PER_TILE + e / 2;
-            const v = this.squareX * MapConstants.TILES_PER_SQUARE + I.x;
-            const q = this.squareZ * MapConstants.TILES_PER_SQUARE + I.z;
-            let level = I.level;
-            if (g.isLinkBelow(v, q)) {
+            const width = location.config.getLocWidth(location.angle) * MapConstants.FINE_PER_TILE;
+            const length = location.config.getLocLength(location.angle) * MapConstants.FINE_PER_TILE;
+            const centreX = this.squareX * MapConstants.FINE_PER_SQUARE + location.x * MapConstants.FINE_PER_TILE + width / 2;
+            const centreZ = this.squareZ * MapConstants.FINE_PER_SQUARE + location.z * MapConstants.FINE_PER_TILE + length / 2;
+            const tileX = this.squareX * MapConstants.TILES_PER_SQUARE + location.x;
+            const tileZ = this.squareZ * MapConstants.TILES_PER_SQUARE + location.z;
+            let level = location.level;
+            if (linkMap.isLinkBelow(tileX, tileZ)) {
                 level++;
             }
-            let A = 0;
-            if (I.config.member4132(I.shape, !I.member2509)) {
-                const E = I.config.member4385(I.shape);
-                A = E === 0 ? d.member4409.member2375.getAABB().getMaxPoint()[1] : E;
+            let raiseHeight = 0;
+            if (location.config.raisesObjects(location.shape, !location.surface)) {
+                const groundDecorHeight = location.config.getGroundDecorHeight(location.shape);
+                raiseHeight = groundDecorHeight === 0 ? instance.locModel.member2375.getAABB().getMaxPoint()[1] : groundDecorHeight;
             }
-            packet.p4(I.type);
-            packet.p1(I.level);
+            packet.p4(location.type);
+            packet.p1(location.level);
             packet.p1(level);
-            packet.p1(I.x - this.member4403.member4410());
-            packet.p1(I.z - this.member4403.member4411());
-            const z = I.config.getOffset();
-            packet.p2((I.x - this.member4403.member4410()) * MapConstants.FINE_PER_TILE + n / 2 + (z === null ? 0 : z[0]));
-            packet.p2(d.height);
-            packet.p2(z === null ? 0 : z[1]);
-            packet.p2((I.z - this.member4403.member4411()) * MapConstants.FINE_PER_TILE + e / 2 + (z === null ? 0 : z[2]));
-            packet.p2(v);
-            packet.p2(q);
-            packet.p3(k);
-            packet.p3(i);
-            packet.p2(n);
-            packet.p2(e);
-            packet.p2(A);
-            packet.p1(I.shape);
-            packet.p1(I.angle);
-            packet.p1(I.member2509 ? 1 : 0);
-            const H = I.config.member4373(g, I.level, v, q, I.angle);
-            packet.p1(H === undefined ? -1 : H);
-            packet.p1(I.config.getActive() || I.config.isFindable() ? 1 : 0);
-            packet.p1(I.config.getAnim() ? 1 : 0);
-            packet.p1(I.config.member4383(I.shape) ? 1 : 0);
-            packet.p1(I.member2515 ? 1 : 0);
-            packet.p1(I.config.member4384() ? 1 : 0);
-            packet.p1(I.member2517);
-            packet.p1(I.config.getHillChangeMode());
-            packet.p2(I.config.getHillChangeValue());
-            packet.p1(d.member2518 ? 1 : 0);
-            if (d.member2371 !== undefined) {
-                const u = d.member2371;
-                if (u.member2372 !== undefined) {
+            packet.p1(location.x - this.container.getMinTileX());
+            packet.p1(location.z - this.container.getMinTileZ());
+            const offset = location.config.getOffset();
+            packet.p2(
+                (location.x - this.container.getMinTileX()) * MapConstants.FINE_PER_TILE + width / 2 + (offset === null ? 0 : offset[0])
+            );
+            packet.p2(instance.height);
+            packet.p2(offset === null ? 0 : offset[1]);
+            packet.p2(
+                (location.z - this.container.getMinTileZ()) * MapConstants.FINE_PER_TILE + length / 2 + (offset === null ? 0 : offset[2])
+            );
+            packet.p2(tileX);
+            packet.p2(tileZ);
+
+            packet.p2(width);
+            packet.p2(length);
+            packet.p2(raiseHeight);
+            packet.p1(location.shape);
+            packet.p1(location.angle);
+            packet.p1(location.surface ? 1 : 0);
+            const roofRemovalLevel = location.config.getRoofRemovalLevel(linkMap, location.level, tileX, tileZ, location.angle);
+            packet.p1(roofRemovalLevel === undefined ? -1 : roofRemovalLevel);
+            packet.p1(location.config.getActive() || location.config.isFindable() ? 1 : 0);
+            packet.p1(location.config.getAnim() ? 1 : 0);
+            packet.p1(location.config.castsShadow(location.shape) ? 1 : 0);
+            packet.p1(location.mirror ? 1 : 0);
+            packet.p1(location.config.isHidden() ? 1 : 0);
+            packet.p1(location.locationLod);
+            packet.p1(location.config.getHillChangeMode());
+            packet.p2(location.config.getHillChangeValue());
+            packet.p1(instance.flatFootprint ? 1 : 0);
+            if (instance.contourHeights !== undefined) {
+                const contourHeights = instance.contourHeights;
+                if (contourHeights.floorHeights !== undefined) {
                     packet.p1(1);
-                    packet.p1(u.member2372.length);
-                    packet.p1(u.member2372[0].length);
-                    for (var B = 0; B < u.member2372.length; B++) {
-                        for (var s = 0; s < u.member2372[0].length; s++) {
-                            packet.p2(u.member2372[B][s]);
+                    packet.p1(contourHeights.floorHeights.length);
+                    packet.p1(contourHeights.floorHeights[0].length);
+                    for (let x = 0; x < contourHeights.floorHeights.length; x++) {
+                        for (let z = 0; z < contourHeights.floorHeights[0].length; z++) {
+                            packet.p2(contourHeights.floorHeights[x][z]);
                         }
                     }
                 } else {
                     packet.p1(0);
                 }
-                if (u.member2373 !== undefined) {
+                if (contourHeights.ceilingHeights !== undefined) {
                     packet.p1(1);
-                    packet.p1(u.member2373.length);
-                    packet.p1(u.member2373[0].length);
-                    for (var B = 0; B < u.member2373.length; B++) {
-                        for (var s = 0; s < u.member2373[0].length; s++) {
-                            packet.p2(u.member2373[B][s]);
+                    packet.p1(contourHeights.ceilingHeights.length);
+                    packet.p1(contourHeights.ceilingHeights[0].length);
+                    for (let x = 0; x < contourHeights.ceilingHeights.length; x++) {
+                        for (let z = 0; z < contourHeights.ceilingHeights[0].length; z++) {
+                            packet.p2(contourHeights.ceilingHeights[x][z]);
                         }
                     }
                 } else {
@@ -188,192 +182,139 @@ export class BuildCombinedLocationMain extends AssetJob2 {
             } else {
                 packet.p2(0);
             }
-            packet.p2(I.member2519);
-            packet.p1(I.member2520 ? 1 : 0);
-            coordFine.level = I.level;
-            coordFine.position[0] = k;
-            coordFine.position[1] = d.height;
-            coordFine.position[2] = i;
-            let m = world.member4374(coordFine, c, false);
-            if (m === -1) {
-                m = 0;
+            packet.p2(location.wallWidth);
+            packet.p1(location.offsetDiagonal ? 1 : 0);
+            coordFine.level = location.level;
+            coordFine.position[0] = centreX;
+            coordFine.position[1] = instance.height;
+            coordFine.position[2] = centreZ;
+            let lightCount = world.collectPointLights(coordFine, pointLights, false);
+            if (lightCount === -1) {
+                lightCount = 0;
             }
-            packet.p1(m);
-            for (let h = 0; h < m; h++) {
-                packet.p2(c[h].member4414());
+            packet.p1(lightCount);
+            for (let lightIndex = 0; lightIndex < lightCount; lightIndex++) {
+                packet.p2(pointLights[lightIndex].member4414());
             }
-            packet.p2(I.config.getLocWidth());
-            packet.p2(I.config.getLocLength());
-            packet.p2(I.config.getBackgroundSound());
-            packet.p1(I.config.member4387());
-            packet.p2(I.config.getBackgroundSoundVolume());
-            packet.p2(I.config.getBackgroundSoundRange());
-            packet.p2(I.config.getBackgroundSoundSize());
-            packet.p1(I.config.member4391());
-            packet.p2(I.config.member4392());
-            packet.p2(I.config.member4393());
-            packet.pFloat(I.config.member4394());
-            const backgroundSoundRandom = I.config.getBackgroundSoundRandom();
-            if (backgroundSoundRandom !== undefined) {
-                packet.p1(backgroundSoundRandom.length);
-                for (let y = 0; y < backgroundSoundRandom.length; y++) {
-                    packet.p2(backgroundSoundRandom[y]);
-                }
-                packet.p3(I.config.getBackgroundSoundMinDelay());
-                packet.p3(I.config.getBackgroundSoundMaxDelay());
-                packet.p1(I.config.member4396());
-                packet.p1(I.config.member4397());
-                packet.p2(I.config.member4398());
-                packet.p2(I.config.member4399());
-                packet.pFloat(I.config.member4400());
-            } else {
-                packet.p1(0);
+            const modelKey = location.shape | ((location.mirror ? 1 : 0) << 8) | (location.type << 9);
+            if (models[modelKey] === undefined) {
+                models[modelKey] = instance.locModel.member2375;
+                modelCount++;
             }
-            const C = I.shape | ((I.member2515 ? 1 : 0) << 8) | (I.type << 9);
-            if (D[C] === undefined) {
-                D[C] = d.member4409.member2375;
-                F++;
-            }
-            G++;
+            instanceCount++;
         }
-        const J = packet.getPos();
+        const endPos = packet.getPos();
         packet.setPos(pos);
-        packet.p2(G);
-        packet.setPos(J);
-        packet.p2(F);
-        for (let K in D) {
-            packet.p4(K);
-            D[K].serializeToPacket(packet);
+        packet.p2(instanceCount);
+        packet.setPos(endPos);
+        packet.p2(modelCount);
+        for (const key in models) {
+            packet.p4(Number(key));
+            models[key].serializeToPacket(packet);
         }
     }
-    member4214(d) {
-        this.serializeForTransfer(d);
-        d.setPos(0);
-        return new BuildCombinedLocationWorker(d);
+
+    member4214(packet: Packet) {
+        this.serializeForTransfer(packet);
+        packet.setPos(0);
+        return new BuildCombinedLocationWorker(packet);
     }
-    member4215(packet, W) {
-        if (this.member4405) {
-            this.member4406 = new Packet(W);
-            packet.gArrayBuffer(this.member4406.getData(), 0, W);
-            packet = this.member4406;
+
+    private skipCachedSounds(packet: Packet | AssetTransferBuffer): void {
+        // Older model caches store a 2-byte id and 29 bytes of spatial/filter data
+        // per loop. Random sounds have an id list and two 3-byte delays instead.
+        const loops = packet.g2();
+        packet.setPos(packet.getPos() + loops * 31);
+        const random = packet.g2();
+        for (let index = 0; index < random; index++) {
+            const ids = packet.g1();
+            packet.setPos(packet.getPos() + ids * 2 + 6 + 29);
+        }
+    }
+
+    member4215(packet: Packet | AssetTransferBuffer, resultSize?: number): BuiltLocations {
+        let underwater: boolean;
+        let lightCount: number;
+        let lightIds: Uint32Array<ArrayBuffer>;
+        let tileX: number;
+        let tileZ: number;
+        let model: ModelRT7;
+
+        if (this.cacheResult) {
+            this.cachePacket = new Packet(resultSize);
+            packet.gArrayBuffer(this.cachePacket.getData(), 0, resultSize);
+            packet = this.cachePacket;
             packet.setPos(0);
         }
-        const ac = {} as { member4415: any[]; member4418: any[] };
-        const world = this.member4403.getWorld();
+
+        const world = this.container.getWorld();
         const heightMap = world.getHeightMap();
-        const combinedLocations = (ac.member4415 = new Array(packet.g2()));
-        for (var af = 0; af < combinedLocations.length; af++) {
-            const M = packet.g1() === 1;
-            const K = packet.g1() === 1;
-            const y = packet.g1() === 1;
-            var s = packet.g1() === 1;
-            var Z = packet.g2();
-            var o = new Uint32Array(Z);
-            for (var z = 0; z < Z; z++) {
-                o[z] = packet.g2();
+        const combinedLocations = new Array<CombinedLocation>(packet.g2());
+        for (let index = 0; index < combinedLocations.length; index++) {
+            const hasOpaque = packet.g1() === 1;
+            const hasBlended = packet.g1() === 1;
+            const castsShadow = packet.g1() === 1;
+            underwater = packet.g1() === 1;
+            lightCount = packet.g2();
+            lightIds = new Uint32Array(lightCount);
+            for (let lightIndex = 0; lightIndex < lightCount; lightIndex++) {
+                lightIds[lightIndex] = packet.g2();
             }
-            const ab = packet.g2();
-            const J = new Array(ab);
-            for (var E = 0; E < ab; E++) {
-                const S: LocationSound = (J[E] = {});
-                S.member2557 = packet.g2();
-                var d = new Float32Array(3);
-                d[0] = packet.g3();
-                d[1] = packet.g3();
-                d[2] = packet.g3();
-                S.member2558 = d;
-                S.member2522 = packet.g2();
-                S.member2523 = packet.g2();
-                S.member2526 = packet.g2();
-                S.member2527 = packet.g2();
-                S.member2528 = packet.g2();
-                S.member2559 = packet.g1();
-                S.member2560 = packet.g1();
-                S.member2561 = packet.g2();
-                S.member2562 = packet.g2();
-                S.member2563 = packet.gFloat();
-            }
-            const Q = packet.g2();
-            const I = new Array(Q);
-            for (var E = 0; E < Q; E++) {
-                const A: RandomLocationSound = (I[E] = {});
-                const r = packet.g1();
-                A.bgsound_random = new Uint32Array(r);
-                for (let C = 0; C < r; C++) {
-                    A.bgsound_random[C] = packet.g2();
+            this.skipCachedSounds(packet);
+            const sectionCount = packet.g2();
+            const sections = new Array<BuiltLocation>(sectionCount);
+            for (let sectionIndex = 0; sectionIndex < sectionCount; sectionIndex++) {
+                const section: BuiltLocation = (sections[sectionIndex] = {});
+                section.member2079 = packet.g4();
+                section.level = packet.g1s();
+                section.heightLevel = packet.g1();
+                section.roofRemovalLevel = packet.g1s();
+                if (section.roofRemovalLevel === -1) {
+                    section.roofRemovalLevel = undefined;
                 }
-                A.bgsound_mindelay = packet.g3();
-                A.bgsound_maxdelay = packet.g3();
-                var d = new Float32Array(3);
-                d[0] = packet.g3();
-                d[1] = packet.g3();
-                d[2] = packet.g3();
-                A.member2558 = d;
-                A.member2522 = packet.g2();
-                A.member2523 = packet.g2();
-                A.member2526 = packet.g2();
-                A.member2527 = packet.g2();
-                A.member2528 = packet.g2();
-                A.member2559 = packet.g1();
-                A.member2560 = packet.g1();
-                A.member2561 = packet.g2();
-                A.member2562 = packet.g2();
-                A.member2563 = packet.gFloat();
-            }
-            const Y = packet.g2();
-            const U = new Array(Y);
-            for (let n = 0; n < Y; n++) {
-                const x: BuiltLocation = (U[n] = {});
-                x.member2079 = packet.g4();
-                x.level = packet.g1s();
-                x.member2496 = packet.g1();
-                x.member2511 = packet.g1s();
-                if (x.member2511 === -1) {
-                    x.member2511 = undefined;
-                }
-                const q = packet.g2();
-                var P = packet.g2();
-                var N = packet.g2();
-                x.aabb = AABB({
+                const raiseHeight = packet.g2();
+                tileX = packet.g2();
+                tileZ = packet.g2();
+                section.aabb = AABB.acquire({
                     serialisedPacket: packet
                 });
-                const L = new Float32Array(3);
-                L[0] = packet.g2();
-                L[1] = packet.g2();
-                L[2] = packet.g2();
-                x.member2565 = L;
-                const T = packet.g1();
-                const R = packet.g1();
-                x.active = packet.g1() === 1;
-                if (x.active) {
-                    x.type = packet.g4();
-                    x.tileX$0 = P;
-                    x.tileZ$0 = N;
-                    x.shape = packet.g1();
-                    x.angle = packet.g1();
-                    x.member2510 = packet.g1() === 1;
-                    x.member2507 = q;
+                const translation = new Float32Array(3);
+                translation[0] = packet.g2();
+                translation[1] = packet.g2();
+                translation[2] = packet.g2();
+                section.translation = translation;
+                const width = packet.g1();
+                const length = packet.g1();
+                section.active = packet.g1() === 1;
+                if (section.active) {
+                    section.type = packet.g4();
+                    section.tileX$0 = tileX;
+                    section.tileZ$0 = tileZ;
+                    section.shape = packet.g1();
+                    section.angle = packet.g1();
+                    section.underwater = packet.g1() === 1;
+                    section.raiseHeight = raiseHeight;
                 }
-                x.member2566 = packet.g1() === 1;
-                if (q !== 0) {
-                    heightMap.member4133(x.member2496, P, N, T, R, q);
+                section.member2566 = packet.g1() === 1;
+                if (raiseHeight !== 0) {
+                    heightMap.member4133(section.heightLevel, tileX, tileZ, width, length, raiseHeight);
                 }
             }
-            member4416: for (let X = 0; X < U.length; X++) {
-                const O = U[X];
-                if (O.active) {
-                    var ad = O.type;
-                    for (let v = 0; v < this.member4404.length; v++) {
-                        if (this.member4404[v].member4408.config.member682() === ad) {
-                            O.config = this.member4404[v].member4408.config;
+            member4416: for (let sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
+                const section = sections[sectionIndex];
+                if (section.active) {
+                    const typeId = section.type;
+                    for (let instanceIndex = 0; instanceIndex < this.instances.length; instanceIndex++) {
+                        if (this.instances[instanceIndex].location.config.getID() === typeId) {
+                            section.config = this.instances[instanceIndex].location.config;
                             continue member4416;
                         }
                     }
                 }
             }
             const graphNode = new GraphNode();
-            this.member4403.getNode().addChild(graphNode);
-            var ae = new ModelRT7(
+            this.container.getNode().addChild(graphNode);
+            model = new ModelRT7(
                 undefined,
                 undefined,
                 this.rt7Core,
@@ -383,50 +324,48 @@ export class BuildCombinedLocationMain extends AssetJob2 {
                 undefined,
                 undefined,
                 packet,
-                !this.member4405
+                !this.cacheResult
             );
-            combinedLocations[af] = new CombinedLocation(
+            combinedLocations[index] = new CombinedLocation(
                 this.rt7Core,
                 graphNode,
-                this.member4403,
+                this.container,
                 world,
-                M,
-                K,
-                y,
-                s,
-                ae,
-                J,
-                I,
-                world.member4417(o),
-                this.member4403.member4380(graphNode.getWorldTranslation()),
-                U
+                hasOpaque,
+                hasBlended,
+                castsShadow,
+                underwater,
+                model,
+                world.resolveLights(lightIds),
+                this.container.getWaterPatchAt(graphNode.getWorldTranslation()),
+                sections
             );
-            graphNode.setEntity(combinedLocations[af]);
+            graphNode.setEntity(combinedLocations[index]);
         }
-        const locations = (ac.member4418 = new Array(packet.g2()));
-        for (var af = 0; af < locations.length; af++) {
-            const m = packet.g1s();
-            let F = packet.g1s();
-            if (F === -1) {
-                F = undefined;
+        const locations = new Array<Location>(packet.g2());
+        for (let index = 0; index < locations.length; index++) {
+            const level = packet.g1s();
+            let roofRemovalLevel = packet.g1s();
+            if (roofRemovalLevel === -1) {
+                roofRemovalLevel = undefined;
             }
-            var ad = packet.g4();
-            var s = packet.g1() === 1;
-            const u = packet.g1();
-            const t = packet.g1();
-            const D = packet.g1() === 1;
-            const j = packet.g2();
-            const h = packet.g1() === 1;
-            var P = packet.g2();
-            var N = packet.g2();
-            const V = packet.g1();
-            var Z = packet.g1();
-            var o = new Uint32Array(Z);
-            for (var z = 0; z < Z; z++) {
-                o[z] = packet.g2();
+            const typeId = packet.g4();
+            underwater = packet.g1() === 1;
+            const shape = packet.g1();
+            const angle = packet.g1();
+            const mirror = packet.g1() === 1;
+            const wallWidth = packet.g2();
+            const offsetDiagonal = packet.g1() === 1;
+            tileX = packet.g2();
+            tileZ = packet.g2();
+            const locationLod = packet.g1();
+            lightCount = packet.g1();
+            lightIds = new Uint32Array(lightCount);
+            for (let lightIndex = 0; lightIndex < lightCount; lightIndex++) {
+                lightIds[lightIndex] = packet.g2();
             }
             const node = new GraphNode();
-            var ae = new ModelRT7(
+            model = new ModelRT7(
                 undefined,
                 undefined,
                 this.rt7Core,
@@ -436,32 +375,32 @@ export class BuildCombinedLocationMain extends AssetJob2 {
                 undefined,
                 undefined,
                 packet,
-                !this.member4405
+                !this.cacheResult
             );
-            const location = (locations[af] = new Location(
+            const location = (locations[index] = new Location(
                 node,
-                this.member4403,
+                this.container,
                 world,
-                m,
-                ad,
-                u,
-                t,
-                D,
-                s,
-                P,
-                N,
-                P - this.squareX * MapConstants.TILES_PER_SQUARE - this.member4403.member4410(),
-                N - this.squareZ * MapConstants.TILES_PER_SQUARE - this.member4403.member4411(),
-                F,
-                world.member4417(o),
-                j,
-                h,
-                ae
+                level,
+                typeId,
+                shape,
+                angle,
+                mirror,
+                underwater,
+                tileX,
+                tileZ,
+                tileX - this.squareX * MapConstants.TILES_PER_SQUARE - this.container.getMinTileX(),
+                tileZ - this.squareZ * MapConstants.TILES_PER_SQUARE - this.container.getMinTileZ(),
+                roofRemovalLevel,
+                world.resolveLights(lightIds),
+                wallWidth,
+                offsetDiagonal,
+                model
             ));
-            location.member4061(LODLevel.MAX);
-            location.member4362(V);
+            location.setLOD(LODLevel.MAX);
+            location.setLocationLOD(locationLod);
             node.setEntity(location);
         }
-        return ac;
+        return { combinedLocations, singleLocations: locations };
     }
 }

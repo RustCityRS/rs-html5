@@ -1,4 +1,6 @@
 // 858 f.efw, g.eud, bootstrap.bgt (module 57)
+import type { ShaderInput } from '../../../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../../../effects/EffectList';
 import { EffectType } from '../../../../effects/EffectType';
 import { LightScatteringEffectShader } from '../../effects/lightscattering/LightScatteringEffectShader';
 import { PointLightConstants } from '../../../../lighting/PointLightConstants';
@@ -9,11 +11,13 @@ import { TextureAtlasLookupMode } from '../../shared/TextureAtlasLookupMode';
 import { ShadowMapFiltering } from '../../shared/ShadowMapFiltering';
 import { DistanceFog } from '../../shared/DistanceFog';
 import { ShaderElement } from '../../ShaderElement';
+
 export class TerrainFS {
     static member283() {
         return '';
     }
-    static getSource(d) {
+
+    static getSource(d: EffectList) {
         let g = '';
         g += 'precision mediump float;\n';
         if (d.isEnabled(EffectType.member96)) {
@@ -181,8 +185,9 @@ export class TerrainFS {
         }
         return g;
     }
-    static getShaderConstants(d) {
-        const e = new Array(0);
+
+    static getShaderConstants(d: EffectList): ShaderInput[] {
+        const e = new Array<ShaderInput>(0);
         if (d.isEnabled(EffectType.member102)) {
             e.push(ShaderElement.member217);
         }
@@ -222,8 +227,9 @@ export class TerrainFS {
         return e;
     }
 }
-var c = '';
-var a = function (e) {
+let c = '';
+
+function a(e: number) {
     c += 'vec3 _kw;\n';
     c += 'float _kx;\n';
     for (let d = 0; d < e; ++d) {
@@ -233,4 +239,4 @@ var a = function (e) {
         c += '_kx*=clamp(uPointLightCount-' + d + '.0, 0.0, 1.0);\n';
         c += '_pm=_pm+ColourUnpack(float(uPointLightColours[' + d + ']))*_kx;\n';
     }
-};
+}

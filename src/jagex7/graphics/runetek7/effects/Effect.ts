@@ -1,96 +1,141 @@
 // 858 f.dfv, g.enl, bootstrap.byj (module 74)
-export function Effect(d) {
-    const e = {} as {
-        enableInner?: () => void;
-        disableInner?: () => void;
-        member517?: () => boolean;
-        member519?: (context: unknown) => void;
-        member521?: (context: unknown) => void;
-        clearInner?: () => void;
-        saveStateInner?: (state: unknown) => void;
-        loadStateInner?: (state: unknown) => void;
-        enable: () => void;
-        disable: () => void;
-        isEnabled: () => boolean;
-        member516: () => any;
-        member518: (h?: any) => void;
-        member520: (h?: any) => void;
-        member522: () => boolean;
-        reset: () => void;
-        saveState: (i?: any) => void;
-        loadState: (i?: any) => void;
-    };
-    let g;
-    let enabled = false;
-    e.enable = function () {
-        if (!enabled) {
-            enabled = true;
-            if (e.enableInner !== undefined) {
-                e.enableInner();
+import type { GLProgram } from '../../../hal/render/shaders/GLProgram';
+import type { RT7Core } from '../RT7Core';
+import type { EffectId } from './EffectId';
+
+export interface EffectParameters {
+    rt7Core: typeof RT7Core;
+}
+export interface EffectTransition<T = number[]> {
+    current: T;
+    startTime: number;
+    start: T;
+    endTime: number;
+    target: T;
+}
+
+export interface EffectContext {
+    shadowMapViewMatrix?: Float32Array;
+    shadowMapProjMatrix?: Float32Array;
+    projectionMatrix?: Float32Array;
+    inverseProjection?: Float32Array;
+}
+interface EffectSnapshot {
+    enabled: boolean;
+}
+
+export interface EffectInstance {
+    enable(): void;
+    disable(): void;
+    isEnabled(): boolean;
+    isNeutral(): boolean;
+    beginEffect(context?: EffectContext): void;
+    endEffect(context?: EffectContext): void;
+    member522(): boolean;
+    reset(): void;
+    saveState(state: Partial<Record<EffectId, EffectSnapshot>>): void;
+    loadState(state: Partial<Record<EffectId, EffectSnapshot>>): void;
+    enableInner?(): void;
+    disableInner?(): void;
+    isNeutralInner?(): boolean;
+    beginInner?(context?: EffectContext): void;
+    endInner?(context?: EffectContext): void;
+    clearInner?(): void;
+    saveStateInner?(state: EffectSnapshot): void;
+    loadStateInner?(state: EffectSnapshot): void;
+    member583?(): void;
+    bind?(program: GLProgram): void;
+    mainLogic?(tick: number): void;
+}
+
+export class Effect implements EffectInstance {
+    private enabled = false;
+    private active = false;
+
+    private readonly id: EffectId;
+
+    enableInner?(): void;
+    disableInner?(): void;
+    isNeutralInner?(): boolean;
+    beginInner?(context?: EffectContext): void;
+    endInner?(context?: EffectContext): void;
+    clearInner?(): void;
+    saveStateInner?(state: EffectSnapshot): void;
+    loadStateInner?(state: EffectSnapshot): void;
+
+    constructor({ member526: id }: { member526: EffectId }) {
+        this.id = id;
+    }
+
+    enable() {
+        if (!this.enabled) {
+            this.enabled = true;
+            if (this.enableInner !== undefined) {
+                this.enableInner();
             }
         }
-    };
-    e.disable = function () {
-        if (enabled) {
-            enabled = false;
-            if (e.disableInner !== undefined) {
-                e.disableInner();
+    }
+
+    disable() {
+        if (this.enabled) {
+            this.enabled = false;
+            if (this.disableInner !== undefined) {
+                this.disableInner();
             }
         }
-    };
-    e.isEnabled = function () {
-        return enabled;
-    };
-    e.member516 = function () {
-        if (e.member517 !== undefined) {
-            return e.member517();
+    }
+
+    isEnabled() {
+        return this.enabled;
+    }
+
+    isNeutral() {
+        if (this.isNeutralInner !== undefined) {
+            return this.isNeutralInner();
         } else {
             return false;
         }
-    };
-    let b = false;
-    e.member518 = function (h) {
-        b = true;
-        if (e.member519 !== undefined) {
-            e.member519(h);
-        }
-    };
-    e.member520 = function (h) {
-        b = false;
-        if (e.member521 !== undefined) {
-            e.member521(h);
-        }
-    };
-    e.member522 = function () {
-        return b;
-    };
-    e.reset = function () {
-        enabled = false;
-        b = false;
-        if (e.clearInner !== undefined) {
-            e.clearInner();
-        }
-    };
-    e.saveState = function (i) {
-        const h = {} as { member524: any };
-        h.member524 = enabled;
-        if (e.saveStateInner !== undefined) {
-            e.saveStateInner(h);
-        }
-        i[g] = h;
-    };
-    e.loadState = function (i) {
-        const h = i[g];
-        enabled = h.member524;
-        if (e.loadStateInner !== undefined) {
-            e.loadStateInner(h);
-        }
-    };
-    if (d.member526 !== undefined) {
-        g = d.member526;
-    } else {
-        throw new Error('1353 ');
     }
-    d = undefined;
-    return e;
+
+    beginEffect(h?: EffectContext) {
+        this.active = true;
+        if (this.beginInner !== undefined) {
+            this.beginInner(h);
+        }
+    }
+
+    endEffect(h?: EffectContext) {
+        this.active = false;
+        if (this.endInner !== undefined) {
+            this.endInner(h);
+        }
+    }
+
+    member522() {
+        return this.active;
+    }
+
+    reset() {
+        this.enabled = false;
+        this.active = false;
+        if (this.clearInner !== undefined) {
+            this.clearInner();
+        }
+    }
+
+    saveState(i: Partial<Record<EffectId, EffectSnapshot>>) {
+        const h = { enabled: this.enabled };
+        if (this.saveStateInner !== undefined) {
+            this.saveStateInner(h);
+        }
+        i[this.id] = h;
+    }
+
+    loadState(i: Partial<Record<EffectId, EffectSnapshot>>) {
+        const h = i[this.id];
+        this.enabled = h.enabled;
+        if (this.loadStateInner !== undefined) {
+            this.loadStateInner(h);
+        }
+    }
 }

@@ -8,7 +8,9 @@ export class LocalStoragePath {
 
     static resolve(category?: string): string {
         const prefix = LocalStoragePath.prefix;
-        if (prefix === undefined) throw new Error('1692 ');
+        if (prefix === undefined) {
+            throw new Error('1692 ');
+        }
         return category === undefined ? prefix : prefix + category + '.';
     }
 }

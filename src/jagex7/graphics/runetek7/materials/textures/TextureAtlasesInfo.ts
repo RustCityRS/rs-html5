@@ -1,20 +1,48 @@
 // 858 f.eep, g.epn, bootstrap.ck (module 151)
+import type { AssetTransferBuffer } from '../../../../game/runetek5/assetbuilder/AssetTransferBuffer';
+import type { Packet } from '../../../../bytepacking/Packet';
 import { TextureAtlasManager } from './TextureAtlasManager';
-import { TextureAtlas } from './TextureAtlas';
+import { TextureAtlas, type SerializedAtlas } from './TextureAtlas';
 import { TextureInfo } from './TextureInfo';
+
+export interface SerializedTextureAtlases {
+    primaryTextureAtlasID?: number;
+    secondaryTextureAtlasID?: number;
+    member1522?: SerializedAtlas;
+    member1523?: SerializedAtlas;
+    primaryTextureInfos: TextureInfo[];
+    secondaryTextureInfos: TextureInfo[];
+}
+
+export interface TextureAtlasesOptions {
+    primaryTextureAtlas?: TextureAtlas;
+    secondaryTextureAtlas?: TextureAtlas;
+    primaryTextureInfos?: TextureInfo[];
+    secondaryTextureInfos?: TextureInfo[];
+    primaryTextureAtlasID?: number;
+    secondaryTextureAtlasID?: number;
+    member1522?: SerializedAtlas;
+    member1523?: SerializedAtlas;
+    serialisedPacket?: Packet | AssetTransferBuffer;
+    member1525?: boolean;
+    empty?: boolean;
+}
+
 export class TextureAtlasesInfo {
     primaryTextureAtlasID: number = -1;
     secondaryTextureAtlasID: number = -1;
-    primaryTextureAtlas: any = undefined;
-    secondaryTextureAtlas: any = undefined;
-    primaryTextureInfos: any[] = undefined;
-    secondaryTextureInfos: any[] = undefined;
-    primaryTextureInfoSlotIDs: any = undefined;
-    secondaryTextureInfoSlotIDs: any = undefined;
-    constructor(params) {
+    primaryTextureAtlas: TextureAtlas | undefined;
+    secondaryTextureAtlas: TextureAtlas | undefined;
+    primaryTextureInfos: TextureInfo[] | undefined;
+    secondaryTextureInfos: TextureInfo[] | undefined;
+    primaryTextureInfoSlotIDs: Record<number, number> | undefined;
+    secondaryTextureInfoSlotIDs: Record<number, number> | undefined;
+
+    constructor(params: TextureAtlasesOptions) {
         this.init(params);
     }
-    init(params) {
+
+    init(params: TextureAtlasesOptions) {
         if (
             (params.primaryTextureAtlas !== undefined || params.secondaryTextureAtlas !== undefined) &&
             (params.primaryTextureInfos !== undefined || params.secondaryTextureInfos !== undefined)
@@ -47,13 +75,13 @@ export class TextureAtlasesInfo {
             (params.primaryTextureInfos !== undefined || params.secondaryTextureInfos !== undefined)
         ) {
             if (params.member1522 !== undefined) {
-                this.primaryTextureAtlas = TextureAtlas({
+                this.primaryTextureAtlas = new TextureAtlas({
                     member1348: params.member1522
                 });
                 this.primaryTextureAtlasID = this.primaryTextureAtlas.getID();
             }
             if (params.member1523 !== undefined) {
-                this.secondaryTextureAtlas = TextureAtlas({
+                this.secondaryTextureAtlas = new TextureAtlas({
                     member1348: params.member1523
                 });
                 this.secondaryTextureAtlasID = this.secondaryTextureAtlas.getID();
@@ -65,13 +93,13 @@ export class TextureAtlasesInfo {
             const c = params.serialisedPacket.g1() === 0;
             if (c) {
                 if (params.serialisedPacket.g1() === 1) {
-                    this.primaryTextureAtlas = TextureAtlas({
+                    this.primaryTextureAtlas = new TextureAtlas({
                         serialisedAtlas: params.serialisedPacket
                     });
                     this.primaryTextureAtlasID = this.primaryTextureAtlas.getID();
                 }
                 if (params.serialisedPacket.g1() === 1) {
-                    this.secondaryTextureAtlas = TextureAtlas({
+                    this.secondaryTextureAtlas = new TextureAtlas({
                         serialisedAtlas: params.serialisedPacket
                     });
                     this.secondaryTextureAtlasID = this.secondaryTextureAtlas.getID();
@@ -87,11 +115,11 @@ export class TextureAtlasesInfo {
                 }
             }
             this.primaryTextureInfos = new Array(params.serialisedPacket.g2());
-            for (var i = 0; i < this.primaryTextureInfos.length; i++) {
+            for (let i = 0; i < this.primaryTextureInfos.length; i++) {
                 this.primaryTextureInfos[i] = new TextureInfo(undefined, undefined, undefined, undefined, params.serialisedPacket);
             }
             this.secondaryTextureInfos = new Array(params.serialisedPacket.g2());
-            for (var i = 0; i < this.secondaryTextureInfos.length; i++) {
+            for (let i = 0; i < this.secondaryTextureInfos.length; i++) {
                 this.secondaryTextureInfos[i] = new TextureInfo(undefined, undefined, undefined, undefined, params.serialisedPacket);
             }
             if (params.member1525) {
@@ -106,27 +134,35 @@ export class TextureAtlasesInfo {
             throw new Error('1582 ');
         }
     }
+
     getPrimaryTextureAtlasID() {
         return this.primaryTextureAtlasID;
     }
+
     getSecondaryTextureAtlasID() {
         return this.secondaryTextureAtlasID;
     }
+
     getPrimaryTextureAtlas() {
         return this.primaryTextureAtlas;
     }
+
     getSecondaryTextureAtlas() {
         return this.secondaryTextureAtlas;
     }
+
     getPrimaryTextureInfos() {
         return this.primaryTextureInfos;
     }
+
     getSecondaryTextureInfos() {
         return this.secondaryTextureInfos;
     }
+
     hasSecondaryTextureInfos() {
         return this.secondaryTextureInfos !== undefined && this.secondaryTextureInfos.length > 0;
     }
+
     useTextures() {
         if (this.primaryTextureAtlas !== undefined) {
             this.primaryTextureAtlas.useTextures(this.primaryTextureInfos);
@@ -135,6 +171,7 @@ export class TextureAtlasesInfo {
             this.secondaryTextureAtlas.useTextures(this.secondaryTextureInfos);
         }
     }
+
     destroy() {
         if (this.primaryTextureAtlas !== undefined) {
             this.primaryTextureAtlas.unuseTextures(this.primaryTextureInfos);
@@ -143,7 +180,8 @@ export class TextureAtlasesInfo {
             this.secondaryTextureAtlas.unuseTextures(this.secondaryTextureInfos);
         }
     }
-    serialize(b?: any, c?: any) {
+
+    serialize(b?: boolean, c?: boolean): SerializedTextureAtlases {
         if (b) {
             return {
                 member1522:
@@ -166,7 +204,8 @@ export class TextureAtlasesInfo {
             };
         }
     }
-    serializeToPacket(packet, d, e) {
+
+    serializeToPacket(packet: Packet | AssetTransferBuffer, d: boolean, e: boolean) {
         if (d) {
             packet.p1(0);
             if (this.primaryTextureAtlas === undefined) {
@@ -187,15 +226,16 @@ export class TextureAtlasesInfo {
             packet.p2(this.secondaryTextureAtlasID);
         }
         packet.p2(this.primaryTextureInfos.length);
-        for (var b = 0; b < this.primaryTextureInfos.length; b++) {
+        for (let b = 0; b < this.primaryTextureInfos.length; b++) {
             this.primaryTextureInfos[b].serializeToPacket(packet);
         }
         packet.p2(this.secondaryTextureInfos.length);
-        for (var b = 0; b < this.secondaryTextureInfos.length; b++) {
+        for (let b = 0; b < this.secondaryTextureInfos.length; b++) {
             this.secondaryTextureInfos[b].serializeToPacket(packet);
         }
     }
-    member1532(h) {
+
+    member1532(h: TextureAtlasesInfo) {
         const primaryTextureAtlasID = h.getPrimaryTextureAtlasID();
         const secondaryTextureAtlasID = h.getSecondaryTextureAtlasID();
         if (this.primaryTextureAtlasID === -1) {
@@ -214,8 +254,8 @@ export class TextureAtlasesInfo {
         }
         if (primaryTextureAtlasID !== -1) {
             const primaryTextureInfos = h.getPrimaryTextureInfos();
-            member1533: for (var b = 0; b < primaryTextureInfos.length; b++) {
-                for (var c = 0; c < this.primaryTextureInfos.length; c++) {
+            member1533: for (let b = 0; b < primaryTextureInfos.length; b++) {
+                for (let c = 0; c < this.primaryTextureInfos.length; c++) {
                     if (this.primaryTextureInfos[c].textureId === primaryTextureInfos[b].textureId) {
                         continue member1533;
                     }
@@ -225,8 +265,8 @@ export class TextureAtlasesInfo {
         }
         if (secondaryTextureAtlasID !== -1) {
             const secondaryTextureInfos = h.getSecondaryTextureInfos();
-            member1534: for (var b = 0; b < secondaryTextureInfos.length; b++) {
-                for (var c = 0; c < this.secondaryTextureInfos.length; c++) {
+            member1534: for (let b = 0; b < secondaryTextureInfos.length; b++) {
+                for (let c = 0; c < this.secondaryTextureInfos.length; c++) {
                     if (this.secondaryTextureInfos[c].textureId === secondaryTextureInfos[b].textureId) {
                         continue member1534;
                     }
@@ -235,6 +275,7 @@ export class TextureAtlasesInfo {
             }
         }
     }
+
     texturesReady() {
         let ready = true;
         if (this.primaryTextureAtlas !== undefined) {
@@ -245,6 +286,7 @@ export class TextureAtlasesInfo {
         }
         return ready;
     }
+
     processAtlasBuild() {
         if (this.primaryTextureInfos.length > 0) {
             this.primaryTextureAtlas = TextureAtlasManager.createTextureAtlas(this.primaryTextureInfos, false);
@@ -266,6 +308,7 @@ export class TextureAtlasesInfo {
         }
         this.useTextures();
     }
+
     resetTextureSlotIDs() {
         this.primaryTextureInfoSlotIDs = undefined;
         this.secondaryTextureInfoSlotIDs = undefined;

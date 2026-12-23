@@ -17,15 +17,15 @@ test('Shrine preloads both HTML5 routes without changing the font or object load
 
 test('preload waits for the master, tracks completed groups through the last archive and pauses in game', async () => {
     const { api } = await loadClient('src', 'boot.ts');
-    const archives = api.Js5ArchiveSet();
-    const first = archives.add(api.Js5ArchiveSettings(1, 0));
-    const last = archives.add(api.Js5ArchiveSettings(2, 1));
+    const archives = new api.Js5ArchiveSet();
+    const first = archives.add(new api.Js5ArchiveSettings(1, 0));
+    const last = archives.add(new api.Js5ArchiveSettings(2, 1));
     first.setMinDiskSize(100);
     last.setMinDiskSize(300);
     let master = null;
     const ready = new Set([10]);
     const calls = [];
-    const loader = api.Js5Preloader(
+    const loader = new api.Js5Preloader(
         {
             getMasterIndex: () => master,
             getIndex: (archive) => ({ getGroupIds: () => (archive === first ? [10] : [21, 22, 23]) }),
@@ -117,7 +117,7 @@ test('unsigned master index fields, signed checksums, unsigned sizes and truncat
         api: { Packet, Js5MasterIndex }
     } = await loadClient('src', 'jagex7/js5/index/Js5MasterIndex.ts', { worker: true });
     const packet = new Packet(undefined, data);
-    const master = Js5MasterIndex({ exponent: null, modulus: null, packet });
+    const master = new Js5MasterIndex({ exponent: null, modulus: null, packet });
     assert.equal(master.getArchiveCount(), 2);
     assert.equal(master.getArchive(2), undefined);
     const metadata = (id) => {
@@ -126,10 +126,10 @@ test('unsigned master index fields, signed checksums, unsigned sizes and truncat
     };
     assert.deepEqual(metadata(0), [-2, 7, 8, 0x80000001, Array(64).fill(12)]);
     assert.deepEqual(metadata(1), [3, 5, 2, 6, Array(64).fill(30)]);
-    assert.throws(() => Js5MasterIndex({ exponent: [], modulus: [], packet }));
+    assert.throws(() => new Js5MasterIndex({ exponent: [], modulus: [], packet }));
     for (const size of [0, 5, 165]) {
         const short = new Packet(undefined, data.slice(0, size));
-        assert.throws(() => Js5MasterIndex({ exponent: null, modulus: null, packet: short }), /Truncated/);
+        assert.throws(() => new Js5MasterIndex({ exponent: null, modulus: null, packet: short }), /Truncated/);
     }
 });
 
@@ -299,7 +299,7 @@ test('socket write wraparound, partial reads, unread frames on close and byte to
     const { api, events } = client;
     for (const bufferWrites of [true, false]) {
         events.length = 0;
-        const stream = api.ClientSocket({ url: 'ws://test/', protocol: 'jagex', inBufferSize: 10, outBufferSize: 8, bufferWrites });
+        const stream = new api.ClientSocket({ url: 'ws://test/', protocol: 'jagex', inBufferSize: 10, outBufferSize: 8, bufferWrites });
         function read(length) {
             const packet = new api.Packet(8);
             const count = stream.read(packet, length);
@@ -316,8 +316,11 @@ test('socket write wraparound, partial reads, unread frames on close and byte to
         stream.write(bytes(1, 2, 3, 4, 5));
         stream.flush();
         const partial = () => stream.writeBytes(bytes(6, 7, 8, 9, 10), 4);
-        if (bufferWrites) partial();
-        else assert.throws(partial, /1779/);
+        if (bufferWrites) {
+            partial();
+        } else {
+            assert.throws(partial, /1779/);
+        }
         stream.flush();
         stream.write(bytes(11, 12));
         stream.flush();
@@ -445,8 +448,9 @@ test('Whirlpool authenticates an archive index and its HTTP and socket groups be
         for (const lastByte of [46, 45]) {
             send(30, { ...request, isUrgent: true, member2760: useHttp, member2761: index.getCRC(3), expectedDigest });
             const data = [0, 0, 0, 0, 3, 43, 44, lastByte];
-            if (useHttp) client.http.reply(200, bytes(...data));
-            else {
+            if (useHttp) {
+                client.http.reply(200, bytes(...data));
+            } else {
                 tick();
                 socket.receive(1, 0, 0, 0, 3, ...data);
                 tick();
@@ -541,8 +545,8 @@ test('JS5 provider retries, validates indices, and exposes urgent transfers thro
     };
 
     const provider = api.Js5ResourceProvider;
-    const archives = api.Js5ArchiveSet();
-    const archive = archives.add(api.Js5ArchiveSettings(0, 0, false, 1, true));
+    const archives = new api.Js5ArchiveSet();
+    const archive = archives.add(new api.Js5ArchiveSettings(0, 0, false, 1, true));
     provider.init('cache', 'ws://test/', 'http://test', { id: 2 }, bytes(11, 12, 13), 1, archives, { code: 'en' }, null);
     events.push(provider.getCacheName());
     provider.service();
@@ -614,17 +618,23 @@ test('JS5 drops groups with a stale checksum before caching and allows a fresh r
         member3228: (_archive, group, data, crc) => writes.push({ group, data, crc })
     };
     const modulePath = 'jagex7/js5/caching/Js5DiskCache.ts';
-    const factory = Object.assign(() => disk, { member3967: 0xffffffff });
+    class TestDiskCache {
+        static member3967 = 0xffffffff;
+
+        constructor() {
+            return disk;
+        }
+    }
     const { api, context } = await loadClient('src', 'boot.ts', {
-        overrides: { [modulePath]: { Js5DiskCache: factory } }
+        overrides: { [modulePath]: { Js5DiskCache: TestDiskCache } }
     });
     api.Js5WorkerFactory.member3900 = () => worker;
     api.WebGLSupportQuery.isFileSystemSupported = () => false;
     api.WebGLSupportQuery.isIndexedDBSupported = () => true;
     context.indexedDB = { open: () => ({}) };
     const { Js5ResourceProvider: provider, Js5WorkerMessageType: message } = api;
-    const archives = api.Js5ArchiveSet();
-    const archive = archives.add(api.Js5ArchiveSettings(0, 0, false, 1, false));
+    const archives = new api.Js5ArchiveSet();
+    const archive = archives.add(new api.Js5ArchiveSettings(0, 0, false, 1, false));
     const deliver = (messageType, fields) => {
         worker.onmessage({ data: { messageType, ...fields } });
         provider.service();

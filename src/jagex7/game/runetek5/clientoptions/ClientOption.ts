@@ -3,6 +3,7 @@ import type { ClientPreferences } from './ClientOptions';
 
 export abstract class ClientOption {
     readonly options: ClientPreferences;
+
     value: number;
 
     constructor(options: ClientPreferences, stored?: number) {

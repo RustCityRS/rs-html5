@@ -4,33 +4,53 @@ import { EntityBase } from './EntityBase';
 import { MapConstants } from '../../../constants/MapConstants';
 import { SoundSystem } from '../audio/SoundSystem';
 import { SoundInstanceState } from '../../../audio/SoundInstanceState';
-const a = new Float32Array(3);
-export class Entity extends EntityBase {
-    declare node: any;
-    declare parent: any;
-    declare entityType: number;
-    declare member4039: number;
-    declare member4040: any;
-    declare level: number;
-    declare world: any;
-    declare member4042: any;
-    declare member2493: any;
-    declare member4043: boolean;
-    declare member4044: any;
-    declare member4045: boolean;
-    declare member4046: number;
-    declare member4048: boolean;
-    declare member4049: boolean;
-    declare member4050: boolean;
-    declare member2511: any;
-    declare member4047: any;
-    constructor(node?: any, parent?: any, world?: any, entityType?: any, level?: any) {
+import type { SoundInstance } from '../../../audio/SoundInstance';
+import type { GraphNode } from '../../../graphics/runetek7/scenegraph/GraphNode';
+import type { NumericArray } from '../../../glMatrix/NumericArray';
+import type { AABB } from '../../../math/primitives/AABB';
+import type { Capsule } from '../../../math/primitives/Capsule';
+import type { World } from './World';
+
+type EntityWorld = World;
+type EntitySound = SoundInstance;
+type EntityParent = GraphNode | EntityBase;
+interface SoundSlot {
+    member4095?: EntitySound;
+    member4098?: number;
+}
+
+const samplePosition = new Float32Array(3);
+
+export class Entity<Parent extends EntityParent = EntityParent> extends EntityBase {
+    node: GraphNode | null;
+    parent: Parent | null;
+    entityType: number;
+    member4039: number;
+    member4040?: SoundSlot[];
+    level: number;
+    world: EntityWorld | null | undefined;
+
+    private builtLOD: number;
+    private requestedLOD: number;
+
+    member4043: boolean;
+    member4044?: Capsule;
+    member4045: boolean;
+    member4046: number;
+    member4048: boolean;
+    member4049: boolean;
+    member4050: boolean;
+    roofRemovalLevel?: number;
+    member4047?: number;
+
+    constructor(node?: GraphNode, parent?: Parent | null, world?: EntityWorld | null, entityType?: number, level?: number) {
         super();
         if (arguments.length) {
             this.initEntity(node, parent, world, entityType, level);
         }
     }
-    protected initEntity(node, parent, world, entityType, level) {
+
+    protected initEntity(node: GraphNode, parent: Parent | null, world: EntityWorld | null, entityType: number, level: number): void {
         this.node = null;
         this.parent = null;
         this.entityType = -1;
@@ -38,8 +58,8 @@ export class Entity extends EntityBase {
         this.member4040 = undefined;
         this.level = -1;
         this.world = null;
-        this.member4042 = LODLevel.NONE;
-        this.member2493 = LODLevel.NONE;
+        this.builtLOD = LODLevel.NONE;
+        this.requestedLOD = LODLevel.NONE;
         this.member4043 = false;
         this.member4044 = undefined;
         this.member4045 = false;
@@ -47,7 +67,7 @@ export class Entity extends EntityBase {
         this.member4048 = false;
         this.member4049 = false;
         this.member4050 = true;
-        if (node !== undefined && parent !== undefined && world !== undefined && entityType !== undefined) {
+        if (parent !== undefined) {
             this.node = node;
             this.parent = parent;
             this.world = world;
@@ -57,124 +77,166 @@ export class Entity extends EntityBase {
             throw new Error('1052 ');
         }
     }
+
     getNode() {
         return this.node;
     }
+
     getParent() {
         return this.parent;
     }
-    setParent(parent) {
+
+    setParent(parent: Parent | null) {
         this.parent = parent;
     }
+
     getEntityType() {
         return this.entityType;
     }
+
     getLevel() {
         return this.level;
     }
-    setLevel(level) {
+
+    setLevel(level: number) {
         this.level = level;
     }
-    member4054() {
-        return this.member2511;
+
+    getRoofRemovalLevel() {
+        return this.roofRemovalLevel;
     }
-    member4055(c) {
-        this.member2511 = c;
+
+    setRoofRemovalLevel(roofLevel: number | undefined) {
+        this.roofRemovalLevel = roofLevel;
     }
+
     getWorld() {
         return this.world;
     }
-    setWorld(world) {
+
+    setWorld(world: EntityWorld | null) {
         this.world = world;
     }
-    member4058() {
-        return this.member4042;
+
+    getBuiltLOD(): number {
+        return this.builtLOD;
     }
-    member4059(c) {
-        this.member4042 = c;
+
+    setBuiltLOD(lod: number): void {
+        this.builtLOD = lod;
     }
-    getLOD() {
-        return this.member2493;
+
+    getLOD(): number {
+        return this.requestedLOD;
     }
-    member4061(c) {
-        this.member2493 = c;
+
+    setLOD(lod: number): void {
+        this.requestedLOD = lod;
     }
-    member4062() {
-        return this.member2493 === this.member4042;
+
+    isLODCurrent(): boolean {
+        return this.requestedLOD === this.builtLOD;
     }
-    member4063(c) {
-        this.member4042 += c;
-        if (this.member4042 > LODLevel.NONE) {
-            this.member4042 = LODLevel.NONE;
+
+    // A changed location also invalidates its container and map square.
+    invalidateLOD(delta: number): void {
+        this.builtLOD = Math.min(this.builtLOD + delta, LODLevel.NONE);
+        if (this.parent instanceof Entity) {
+            this.parent.invalidateLOD(delta);
         }
-        if (this.parent !== null && this.parent.member4063 !== undefined) {
-            this.parent.member4063(c);
-        }
     }
+
     getAABB() {
         return this.node.getAABB();
     }
-    setAABB(c) {
-        this.node.setAABB(c);
+
+    setAABB(bounds: AABB) {
+        this.node.setAABB(bounds);
     }
+
     member3630() {
         return this.member4043;
     }
-    member4065(c) {
-        this.member4043 = c;
+
+    member4065(enabled: boolean) {
+        this.member4043 = enabled;
     }
+
     member4066() {
         return this.member4044;
     }
-    member4067(c) {
-        this.member4044 = c;
+
+    member4067(capsule: Capsule) {
+        this.member4044 = capsule;
     }
+
     member4068() {
         return this.member4045;
     }
-    member4069(c) {
-        this.member4045 = c;
+
+    member4069(enabled: boolean) {
+        this.member4045 = enabled;
     }
-    getPosition(out) {
+
+    getPosition(out: NumericArray) {
         this.node.getTranslation(out);
     }
+
     getWorldPosition() {
         return this.node.getWorldTranslation();
     }
+
     getDrawSortMode() {
         return this.member4046;
     }
-    member4072(c) {
-        this.member4046 = c;
+
+    member4072(mode: number) {
+        this.member4046 = mode;
     }
+
     member4073() {}
-    member3408(c, e, g, h, d) {}
-    member4074(c) {
-        if (this.member4047 === c) {
+
+    member3408(
+        _cycle: number,
+        _worldTransform: Float32Array,
+        _viewMatrix: Float32Array,
+        _projectionMatrix: Float32Array,
+        _gameCycle: number
+    ): void {}
+
+    member4074(cycle: number) {
+        if (this.member4047 === cycle) {
             return false;
         }
-        this.member4047 = c;
+        this.member4047 = cycle;
         return true;
     }
+
     member4075() {
         return this.member4048;
     }
-    member4076(c) {
-        this.member4048 = c;
+
+    member4076(enabled: boolean) {
+        this.member4048 = enabled;
     }
+
     member4077() {
         return this.member4049;
     }
-    member4078(c) {
-        this.member4049 = c;
+
+    member4078(enabled: boolean) {
+        this.member4049 = enabled;
     }
+
     member4079() {
         return this.member4050;
     }
-    member4080(c) {
-        this.member4050 = c;
+
+    member4080(enabled: boolean) {
+        this.member4050 = enabled;
     }
-    member4081(x?: any, z?: any) {
+
+    member4081(x?: number, z?: number): number {
         if (x === undefined && z === undefined) {
             const worldTranslation = this.node.getWorldTranslation();
             x = worldTranslation[0];
@@ -183,62 +245,69 @@ export class Entity extends EntityBase {
         let level = this.level;
         if (
             this.world !== null &&
-            this.world.member4082().isLinkBelow(Math.floor(x / MapConstants.FINE_PER_TILE), Math.floor(z / MapConstants.FINE_PER_TILE))
+            this.world.getLinkMap().isLinkBelow(Math.floor(x / MapConstants.FINE_PER_TILE), Math.floor(z / MapConstants.FINE_PER_TILE))
         ) {
             level++;
         }
         return level;
     }
-    member4084(e, c) {
-        const d = this.member4081(e[0], e[2]);
+
+    member4084(position: ArrayLike<number>, includeOffsets?: boolean) {
+        const d = this.member4081(position[0], position[2]);
         if (this.world === null) {
             return -1;
         } else {
-            return this.world.getHeightMap().member4086(d, e[0], e[2], true, c);
+            return this.world.getHeightMap().member4086(d, position[0], position[2], true, includeOffsets);
         }
     }
-    member4087(e, d, c) {
+
+    member4087(dx: number, dz: number, includeOffsets?: boolean) {
         const worldTranslation = this.node.getWorldTranslation();
-        a[0] = worldTranslation[0] + e;
-        a[1] = worldTranslation[1];
-        a[2] = worldTranslation[2] + d;
-        return this.member4084(a, c) - a[1];
+        samplePosition[0] = worldTranslation[0] + dx;
+        samplePosition[1] = worldTranslation[1];
+        samplePosition[2] = worldTranslation[2] + dz;
+        return this.member4084(samplePosition, includeOffsets) - samplePosition[1];
     }
-    member4088(e, d, c) {
+
+    member4088(dx: number, dz: number, includeOffsets?: boolean) {
         const worldTranslation = this.node.getWorldTranslation();
-        a[0] = worldTranslation[0] + e;
-        a[2] = worldTranslation[2] + d;
-        return this.member4084(a, c);
+        samplePosition[0] = worldTranslation[0] + dx;
+        samplePosition[2] = worldTranslation[2] + dz;
+        return this.member4084(samplePosition, includeOffsets);
     }
-    member4089(d) {
-        const c = this.member4081(d[0], d[2]);
+
+    member4089(position: ArrayLike<number>) {
+        const c = this.member4081(position[0], position[2]);
         if (c + 1 < MapConstants.LEVELS) {
             if (this.world === null) {
                 return -1;
             } else {
-                return this.world.getHeightMap().member4086(c, d[0], d[2], true);
+                return this.world.getHeightMap().member4086(c, position[0], position[2], true);
             }
         } else {
             return -1;
         }
     }
-    member4090(e, d) {
+
+    member4090(dx: number, dz: number) {
         const worldTranslation = this.node.getWorldTranslation();
-        a[0] = worldTranslation[0] + e;
-        a[1] = worldTranslation[1];
-        a[2] = worldTranslation[2] + d;
-        let c = this.member4089(a);
+        samplePosition[0] = worldTranslation[0] + dx;
+        samplePosition[1] = worldTranslation[1];
+        samplePosition[2] = worldTranslation[2] + dz;
+        let c = this.member4089(samplePosition);
         if (c !== -1) {
-            c -= a[1];
+            c -= samplePosition[1];
         }
         return c;
     }
-    member4091(d, c) {
+
+    member4091(dx: number, dz: number) {
         const worldTranslation = this.node.getWorldTranslation();
-        a[0] = worldTranslation[0] + d;
-        a[2] = worldTranslation[2] + c;
-        return this.member4089(a);
+        samplePosition[0] = worldTranslation[0] + dx;
+        samplePosition[2] = worldTranslation[2] + dz;
+        return this.member4089(samplePosition);
     }
+
     getOverlayHeight() {
         const aabb = this.getAABB();
         if (aabb !== undefined) {
@@ -247,9 +316,11 @@ export class Entity extends EntityBase {
             return 0;
         }
     }
-    member4093() {
+
+    member4093(): void {
         return undefined;
     }
+
     member4094() {
         if (this.member4039 === 0) {
             return;
@@ -257,13 +328,14 @@ export class Entity extends EntityBase {
         for (let c = 0; c < this.member4040.length; c++) {
             const d = this.member4040[c];
             if (d.member4095 !== undefined) {
-                d.member4095.member3299();
+                d.member4095.stop();
                 SoundSystem.member4037(d.member4095);
             }
         }
         this.member4040 = undefined;
         this.member4039 = 0;
     }
+
     member4096() {
         if (this.member4039 === 0) {
             return;
@@ -274,11 +346,11 @@ export class Entity extends EntityBase {
             if (e.member4095 !== undefined) {
                 g = false;
                 e.member4095.updateData();
-                const d = e.member4095.member3636();
-                if (d === SoundInstanceState.member3283) {
+                const d = e.member4095.getState();
+                if (d === SoundInstanceState.FINISHED) {
                     g = true;
                     SoundSystem.member4037(e.member4095);
-                } else if (d === SoundInstanceState.member3280) {
+                } else if (d === SoundInstanceState.READY) {
                     SoundSystem.member4013(e.member4095);
                 }
                 if (g) {
@@ -288,7 +360,8 @@ export class Entity extends EntityBase {
             }
         }
     }
-    member4097(d) {
+
+    member4097(d: number) {
         if (this.member4039 === 0) {
             return false;
         }
@@ -299,7 +372,8 @@ export class Entity extends EntityBase {
         }
         return false;
     }
-    member4099(e, g?: any) {
+
+    member4099(e: EntitySound, g?: number) {
         if (this.member4040 === undefined) {
             this.member4040 = [
                 {

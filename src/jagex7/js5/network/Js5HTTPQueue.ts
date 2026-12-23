@@ -15,31 +15,38 @@ interface HttpRequest {
     remaining: number;
 }
 
-export function Js5HTTPQueue(config: { url: string; modeGame: { id: number } }) {
-    if (config.url === undefined || config.modeGame === undefined) throw new Error('1160 ');
-    let baseUrl = config.url;
-    const modeGame = config.modeGame;
-    const active: HttpRequest[] = [];
-    const pending: HttpRequest[] = [];
-    let requestCount = 0;
+export class Js5HTTPQueue {
+    private baseUrl: string;
 
-    function setBaseUrl(url: string): void {
-        baseUrl = url;
+    private readonly modeGame: { id: number };
+    private readonly active: HttpRequest[] = [];
+    private readonly pending: HttpRequest[] = [];
+
+    private requestCount = 0;
+
+    constructor(config: { url: string; modeGame: { id: number } }) {
+        this.baseUrl = config.url;
+        this.modeGame = config.modeGame;
+        setInterval(() => this.expireRequests(), TICK_INTERVAL);
+    }
+
+    setBaseUrl(url: string): void {
+        this.baseUrl = url;
     }
 
     // Failed requests stay in the duplicate filter until the retry delay expires.
-    function expireRequests(): void {
-        for (let i = 0; i < pending.length; i++) {
-            const request = pending[i];
+    expireRequests(): void {
+        for (let i = 0; i < this.pending.length; i++) {
+            const request = this.pending[i];
             request.remaining -= TICK_INTERVAL;
             if (request.remaining <= 0) {
-                pending.splice(i--, 1);
-                requestCount--;
+                this.pending.splice(i--, 1);
+                this.requestCount--;
             }
         }
     }
 
-    function requestGroup(
+    requestGroup(
         archiveId: number,
         groupId: number,
         _footerLength: number,
@@ -49,36 +56,43 @@ export function Js5HTTPQueue(config: { url: string; modeGame: { id: number } }) 
         crc?: number,
         version?: number
     ): boolean | undefined {
-        if (requestCount >= MAX_REQUESTS) return false;
-        if (pending.some((request) => request.archiveId === archiveId && request.groupId === groupId)) return;
+        if (this.requestCount >= MAX_REQUESTS) {
+            return false;
+        }
+        if (this.pending.some((request) => request.archiveId === archiveId && request.groupId === groupId)) {
+            return;
+        }
 
         const xhr = new XMLHttpRequest();
         const request: HttpRequest = { archiveId, groupId, callback, options, isUrgent, remaining: RETRY_DELAY };
-        active.push(request);
-        pending.push(request);
+        this.active.push(request);
+        this.pending.push(request);
         xhr.onreadystatechange = () => {
-            if (xhr.readyState !== 4) return;
+            if (xhr.readyState !== 4) {
+                return;
+            }
             const buffer: ArrayBuffer | null = xhr.status === 200 ? xhr.response : null;
             const data = buffer == null ? null : new Packet(undefined, buffer);
             request.callback(archiveId, groupId, data, isUrgent, options);
             if (data !== null) {
-                const index = pending.indexOf(request);
-                if (index !== -1) pending.splice(index, 1);
+                const index = this.pending.indexOf(request);
+                if (index !== -1) {
+                    this.pending.splice(index, 1);
+                }
             }
-            const index = active.indexOf(request);
-            if (index === -1) throw new Error('1161 ');
-            active.splice(index, 1);
-            requestCount--;
+            const index = this.active.indexOf(request);
+            if (index === -1) {
+                throw new Error('1161 ');
+            }
+            this.active.splice(index, 1);
+            this.requestCount--;
         };
         const query = crc !== undefined && version !== undefined ? '&c=' + crc + '&v=' + version : '&cb=' + Date.now();
-        xhr.open('GET', baseUrl + '/ms?m=' + modeGame.id + '&a=' + archiveId + '&g=' + groupId + query, true);
+        xhr.open('GET', this.baseUrl + '/ms?m=' + this.modeGame.id + '&a=' + archiveId + '&g=' + groupId + query, true);
         xhr.overrideMimeType('text/plain;charset=x-user-defined');
         xhr.responseType = 'arraybuffer';
         xhr.send(null);
-        requestCount++;
+        this.requestCount++;
         return true;
     }
-
-    setInterval(expireRequests, TICK_INTERVAL);
-    return { expireRequests, setBaseUrl, requestGroup };
 }

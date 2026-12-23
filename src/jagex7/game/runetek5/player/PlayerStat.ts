@@ -1,85 +1,80 @@
 // 858 bootstrap.cbx (module 244)
+import type { PlayerSkill } from '../config/defaults/PlayerSkill';
 import { SkillMembership } from './SkillMembership';
+
 const a = 2000000000;
-export const PlayerStat = function (q) {
-    const c = {} as {
-        member2974: typeof s;
-        member2975: typeof r;
-        member2976: typeof n;
-        member2977: typeof j;
-        member2978: typeof i;
-        member2979: typeof h;
-        member2980: typeof g;
-    };
-    let o;
-    let d = 0;
-    let k;
-    let e = 1;
-    let b = 1;
-    if (q.member2972 !== undefined && q.member2973 !== undefined) {
-        o = q.member2972;
-        k = q.member2973;
-    } else {
-        throw new Error('1357 ');
+
+export class PlayerStat {
+    private readonly skill: PlayerSkill;
+
+    private xp: number = 0;
+
+    private readonly fineXP: boolean;
+
+    private xpLevel: number = 1;
+    private level: number = 1;
+
+    constructor(options: { member2972: PlayerSkill; member2973: boolean }) {
+        this.skill = options.member2972;
+        this.fineXP = options.member2973;
     }
-    const s = function () {
-        return d;
-    };
-    c.member2974 = s;
-    const r = function (u) {
-        if (u === SkillMembership.member2970 && o.member2955() && o.member2967()) {
-            let t = o.member2965();
-            if (!k) {
+
+    member2974() {
+        return this.xp;
+    }
+
+    member2975(u: SkillMembership) {
+        if (u === SkillMembership.member2970 && this.skill.members && this.skill.isCapped()) {
+            let t = this.skill.cappedXP;
+            if (!this.fineXP) {
                 t /= 10;
             }
-            if (d > t) {
+            if (this.xp > t) {
                 return t;
             }
         }
-        return d;
-    };
-    c.member2975 = r;
-    const n = function (t) {
-        d = t;
-        if (d < 0) {
-            d = 0;
-        } else if (k && d > a) {
-            d = a;
-        } else if (!k && d > a / 10) {
-            d = a / 10;
+        return this.xp;
+    }
+
+    member2976(t: number) {
+        this.xp = t;
+        if (this.xp < 0) {
+            this.xp = 0;
+        } else if (this.fineXP && this.xp > a) {
+            this.xp = a;
+        } else if (!this.fineXP && this.xp > a / 10) {
+            this.xp = a / 10;
         }
-        m();
-    };
-    c.member2976 = n;
-    const j = function (t) {
-        if (t === SkillMembership.member2970 && o.member2955() && o.member2967()) {
-            const u = o.member2966();
-            if (e > u) {
+        this.updateXPLevel();
+    }
+
+    member2977(t: SkillMembership) {
+        if (t === SkillMembership.member2970 && this.skill.members && this.skill.isCapped()) {
+            const u = this.skill.cappedLevel;
+            if (this.xpLevel > u) {
                 return u;
             }
         }
-        return e;
-    };
-    c.member2977 = j;
-    const i = function () {
-        return b;
-    };
-    c.member2978 = i;
-    const h = function (t) {
-        b = t;
-    };
-    c.member2979 = h;
-    const g = function () {
-        return e;
-    };
-    c.member2980 = g;
-    var m = function () {
-        if (k) {
-            e = o.member2964(d);
+        return this.xpLevel;
+    }
+
+    member2978() {
+        return this.level;
+    }
+
+    member2979(t: number) {
+        this.level = t;
+    }
+
+    member2980() {
+        return this.xpLevel;
+    }
+
+    private updateXPLevel() {
+        if (this.fineXP) {
+            this.xpLevel = this.skill.getLevelFromFineXP(this.xp);
         } else {
-            e = o.member2963(d);
+            this.xpLevel = this.skill.getLevelFromXP(this.xp);
         }
-    };
-    q = undefined;
-    return c;
-};
+    }
+}

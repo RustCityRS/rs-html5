@@ -12,19 +12,22 @@ type FineSource = number | FinePosition | { level: number; x: number; y?: number
 /** A position in fine units. X and Z lie on the ground plane. */
 export class CoordFine {
     level = -1;
+
     readonly position = new Float32Array(3);
 
     // The 858 packet decoder writes three scalar fields independently of position.
-    declare x?: number;
-    declare y?: number;
-    declare z?: number;
+    x?: number;
+    y?: number;
+    z?: number;
 
     constructor(source?: FineSource, x?: number | Float32Array, yOrZ?: number, z?: number) {
         this.init(source, x, yOrZ, z);
     }
 
     init(source?: FineSource, x?: number | Float32Array, yOrZ?: number, z?: number): void {
-        if (source === undefined) return;
+        if (source === undefined) {
+            return;
+        }
         if (typeof source === 'number') {
             this.level = source;
             if (typeof x === 'number' && typeof yOrZ === 'number') {
@@ -39,7 +42,9 @@ export class CoordFine {
         } else if ('x' in source && source.level !== undefined && source.x !== undefined && source.z !== undefined) {
             this.level = source.level;
             this.position[0] = source.x;
-            if (source.y !== undefined) this.position[1] = source.y;
+            if (source.y !== undefined) {
+                this.position[1] = source.y;
+            }
             this.position[2] = source.z;
         } else if ('fine' in source && source.fine !== undefined) {
             this.set(source.fine);
@@ -80,7 +85,9 @@ export class CoordFine {
 
     toString(mapSquare = false): string {
         const [x, y, z] = this.position;
-        if (!mapSquare) return `(${this.level},${x},${y},${z})`;
+        if (!mapSquare) {
+            return `(${this.level},${x},${y},${z})`;
+        }
 
         const { FINE_PER_SQUARE, FINE_PER_TILE } = MapConstants;
         // The original formatter uses Y for the second square and Z for the local tile.

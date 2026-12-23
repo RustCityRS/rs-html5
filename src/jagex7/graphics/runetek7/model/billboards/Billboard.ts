@@ -1,91 +1,108 @@
 // 858 f.dvk, g.fvh, bootstrap.oy (module 187)
+import type { BillboardType } from './BillboardType';
 import { vec3 } from '../../../../glMatrix/vec3';
 import { BillboardManager } from './BillboardManager';
-export function Billboard(r) {
-    const e = {} as {
-        member1719: () => any;
-        member1720: () => any;
-        member1722: () => any;
-        member1723: () => any;
-        member1724: () => any;
-        member1721: () => number;
-        getRGBA: () => number;
-        serialize: () => any;
-    };
-    let d = null;
-    e.member1719 = function () {
-        return d;
-    };
-    let g = null;
-    e.member1720 = function () {
-        return g;
-    };
-    let c = undefined;
-    e.member1722 = function () {
-        return c;
-    };
-    let b = 4294967295;
-    let s = undefined;
-    e.member1723 = function () {
-        return s;
-    };
-    let q = undefined;
-    e.member1724 = function () {
-        return q;
-    };
-    let n = 0;
-    e.member1721 = function () {
-        return n;
-    };
-    let j = 4294967295;
-    e.getRGBA = function () {
-        return j;
-    };
-    const o = 1,
-        m = 1;
-    const k = 0,
-        i = 0;
-    const h = 0;
-    if (
-        r.member2070 !== undefined &&
-        r.vertexA !== undefined &&
-        r.vertexB !== undefined &&
-        r.vertexC !== undefined &&
-        r.member1924 !== undefined &&
-        r.member2071 !== undefined
-    ) {
-        d = r.member2070;
-        g = new Float32Array(3);
-        vec3.add(r.vertexA, r.vertexB, g);
-        vec3.add(g, r.vertexC, g);
-        vec3.scale(g, 1 / 3);
-        c = r.member2011;
-        b = r.member1924;
-        s = r.member2072;
-        q = r.member2073;
-        n = r.member2071;
-        j = b;
-    } else if (r.member680 !== undefined) {
-        d = BillboardManager.member1719(r.member680.member2074);
-        g = r.member680.member2075;
-        c = r.member680.member2011 === -1 ? undefined : r.member680.member2011;
-        b = r.member680.member1924;
-        s = r.member680.member2072;
-        q = r.member680.member2073;
-        j = b;
-    } else {
-        throw new Error('881 ');
+
+interface BillboardSnapshot {
+    member2074: number;
+    member2075: Float32Array;
+    member2011: number;
+    member1924: number;
+    member2072?: number;
+    member2073?: number;
+}
+interface BillboardOptions {
+    member2070?: BillboardType;
+    vertexA?: ArrayLike<number>;
+    vertexB?: ArrayLike<number>;
+    vertexC?: ArrayLike<number>;
+    member1924?: number;
+    member2071?: number;
+    member2011?: number;
+    member2072?: number;
+    member2073?: number;
+    member680?: BillboardSnapshot;
+}
+
+export class Billboard {
+    private readonly d: BillboardType | null;
+    private readonly g: Float32Array | null;
+    private readonly c: number | undefined;
+    private readonly b: number;
+    private readonly s: number | undefined;
+    private readonly q: number | undefined;
+    private readonly n: number = 0;
+    private readonly j: number;
+
+    constructor(options: BillboardOptions) {
+        if (
+            options.member2070 !== undefined &&
+            options.vertexA !== undefined &&
+            options.vertexB !== undefined &&
+            options.vertexC !== undefined &&
+            options.member1924 !== undefined &&
+            options.member2071 !== undefined
+        ) {
+            this.d = options.member2070;
+            this.g = new Float32Array(3);
+            vec3.add(options.vertexA, options.vertexB, this.g);
+            vec3.add(this.g, options.vertexC, this.g);
+            vec3.scale(this.g, 1 / 3);
+            this.c = options.member2011;
+            this.b = options.member1924;
+            this.s = options.member2072;
+            this.q = options.member2073;
+            this.n = options.member2071;
+            this.j = this.b;
+        } else if (options.member680 !== undefined) {
+            this.d = BillboardManager.member1719(options.member680.member2074);
+            this.g = options.member680.member2075;
+            this.c = options.member680.member2011 === -1 ? undefined : options.member680.member2011;
+            this.b = options.member680.member1924;
+            this.s = options.member680.member2072;
+            this.q = options.member680.member2073;
+            this.j = this.b;
+        } else {
+            throw new Error('881 ');
+        }
     }
-    e.serialize = function () {
+
+    member1719() {
+        return this.d;
+    }
+
+    member1720() {
+        return this.g;
+    }
+
+    member1722() {
+        return this.c;
+    }
+
+    member1723() {
+        return this.s;
+    }
+
+    member1724() {
+        return this.q;
+    }
+
+    member1721() {
+        return this.n;
+    }
+
+    getRGBA() {
+        return this.j;
+    }
+
+    serialize() {
         return {
-            member2074: d.member682(),
-            member2075: g,
-            member2011: c === undefined ? -1 : c,
-            member1924: b,
-            member2072: s,
-            member2073: q
+            member2074: this.d.getID(),
+            member2075: this.g,
+            member2011: this.c === undefined ? -1 : this.c,
+            member1924: this.b,
+            member2072: this.s,
+            member2073: this.q
         };
-    };
-    r = undefined;
-    return e;
+    }
 }

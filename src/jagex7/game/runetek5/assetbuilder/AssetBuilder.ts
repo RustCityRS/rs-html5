@@ -1,7 +1,17 @@
 // 858 bootstrap.pw (module 787)
+import type { Js5ResourceProvider } from '../../../js5/Js5ResourceProvider';
+import type { ConfigProvider } from '../../../client/config/ConfigProvider';
+import type { AssetJob } from './AssetJob';
 import { PriorityList } from '../../../datastructure/PriorityList';
 import { IndexedList } from '../../../datastructure/IndexedList';
-import { AssetWorkerMessage } from './AssetWorkerMessage';
+import {
+    AssetWorkerMessage,
+    type AtlasReply,
+    type ConfigRequest,
+    type TerrainMaterial,
+    type AssetResult,
+    type AssetWorkerReply
+} from './AssetWorkerMessage';
 import { TextureAtlasManager } from '../../../graphics/runetek7/materials/textures/TextureAtlasManager';
 import { AssetJobStatus } from './AssetJobStatus';
 import { WebGLSupportQuery } from '../../../hal/render/WebGLSupportQuery';
@@ -12,8 +22,26 @@ import { TextureManager } from '../../../graphics/runetek7/materials/textures/Te
 import { BillboardManager } from '../../../graphics/runetek7/model/billboards/BillboardManager';
 import { ParticleManager } from '../../../graphics/runetek7/particles/ParticleManager';
 import { TextureAtlasSettings } from '../../../graphics/runetek7/materials/textures/TextureAtlasSettings';
+
+interface PreparedJob {
+    member2865: object;
+    member2866?: ArrayBuffer[];
+}
+interface QueuedJob extends AssetJob {
+    member10398?: PreparedJob;
+    runFirst(provider: typeof Js5ResourceProvider, configs: typeof ConfigProvider): PreparedJob | null | undefined;
+    member2867(result: AssetResult): void;
+}
+interface BuilderWorker extends Worker {
+    webkitPostMessage?: typeof Worker.prototype.postMessage;
+    activity?: number;
+    member2385?: number;
+    member10396?: (QueuedJob | undefined)[];
+    member10397?: number;
+}
+
 export class AssetBuilder {
-    static init(S, R, Q?: any, P?: any) {
+    static init(S: typeof Js5ResourceProvider, R: typeof ConfigProvider, Q?: number, P?: number) {
         L = S;
         B = R;
         if (Q !== undefined) {
@@ -24,13 +52,14 @@ export class AssetBuilder {
         }
         J();
     }
+
     static service() {
         if (i !== undefined) {
             throw new Error(i);
         }
         if (!t && MaterialManager.hasMaterials()) {
             const U = MaterialManager.serialize();
-            for (var X = 0; X < v; X++) {
+            for (let X = 0; X < v; X++) {
                 r[AssetWorkerMessage.member2316]++;
                 O[X].postMessage([
                     {
@@ -44,7 +73,7 @@ export class AssetBuilder {
         }
         if (!d && BillboardManager.member1900()) {
             const S = BillboardManager.serialize();
-            for (var X = 0; X < v; X++) {
+            for (let X = 0; X < v; X++) {
                 r[AssetWorkerMessage.member2319]++;
                 O[X].postMessage([
                     {
@@ -57,7 +86,7 @@ export class AssetBuilder {
         }
         if (!q && ParticleManager.member2055()) {
             const R = ParticleManager.serialize();
-            for (var X = 0; X < v; X++) {
+            for (let X = 0; X < v; X++) {
                 r[AssetWorkerMessage.member2322]++;
                 O[X].postMessage([
                     {
@@ -70,7 +99,7 @@ export class AssetBuilder {
         }
         if (!C && TextureAtlasSettings.isConfigured()) {
             const P = TextureAtlasSettings.serialize();
-            for (var X = 0; X < v; X++) {
+            for (let X = 0; X < v; X++) {
                 r[AssetWorkerMessage.member2323]++;
                 O[X].postMessage([
                     {
@@ -84,9 +113,9 @@ export class AssetBuilder {
         if (!t || !d || !q || !C) {
             return;
         }
-        while (!z && I.getSize() < g && e.getLength() > 0) {
-            const V = e.getFirst();
-            V.unlink2();
+        while (!z && I.getSize() < g && pendingJobs.getLength() > 0) {
+            const V = pendingJobs.getFirst()!;
+            V.unlink2!();
             if (V.getStatus() === AssetJobStatus.CANCELLED) {
                 V.member2851(AssetJobStatus.FINISHED);
                 continue;
@@ -95,7 +124,7 @@ export class AssetBuilder {
             V.member2851(AssetJobStatus.member2835);
         }
         for (let Q = I.getFirst(); Q !== undefined; Q = I.getNext()) {
-            if (G(Q, true)) {
+            if (G(Q)) {
                 I.remove();
             }
         }
@@ -106,14 +135,14 @@ export class AssetBuilder {
             }
         }
         if (x % 10 === 0 && elementById !== null) {
-            elementById.textContent = 'Queue: ' + e.getLength() + '/' + I.getSize();
-            for (var X = 0; X < v; X++) {
+            elementById.textContent = 'Queue: ' + pendingJobs.getLength() + '/' + I.getSize();
+            for (let X = 0; X < v; X++) {
                 let W = 'Idle';
                 if (O[X].member10397 !== 0) {
                     W = 'In progress: ' + O[X].member10397;
                 }
                 if (c[X].member2385 !== null) {
-                    c[X].member2385.textContent = O[X].member2385;
+                    c[X].member2385.textContent = String(O[X].member2385);
                     c[X].active.textContent = O[X].activity + '%';
                     c[X].activity.textContent = W;
                 }
@@ -124,22 +153,26 @@ export class AssetBuilder {
         }
         x++;
     }
-    static member2913(P) {
+
+    static member2913(P: QueuedJob) {
         if (z) {
-            return e.add(P, P.getPriority());
+            return pendingJobs.add(P, P.getPriority());
         }
         P.member2851(AssetJobStatus.member2835);
-        if (!G(P, false)) {
+        if (!G(P)) {
             I.member2038(P);
         }
         return true;
     }
+
     static member9666() {
-        return e.getLength() + I.getSize();
+        return pendingJobs.getLength() + I.getSize();
     }
+
     static member10399() {
         z = true;
     }
+
     static member3980() {
         for (let P = 0; P < v; P++) {
             r[AssetWorkerMessage.member2318]++;
@@ -150,6 +183,7 @@ export class AssetBuilder {
             ]);
         }
     }
+
     static member3981() {
         for (let P = 0; P < v; P++) {
             r[AssetWorkerMessage.member2320]++;
@@ -160,6 +194,7 @@ export class AssetBuilder {
             ]);
         }
     }
+
     static member9() {
         for (let P = 0; P < v; P++) {
             r[AssetWorkerMessage.member2321]++;
@@ -171,51 +206,46 @@ export class AssetBuilder {
         }
     }
 }
-const y = false;
-const A = false;
-let L;
-let B;
-var v = 0;
-v = 2;
+
+let L: typeof Js5ResourceProvider;
+let B: typeof ConfigProvider;
+let v = 2;
 let k = 50;
-var O = new Array(v);
-var t = false;
-var d = false;
-var q = false;
-var C = false;
-var x = 0;
-var z = false;
+const O = new Array<BuilderWorker>(v);
+let t = false;
+let d = false;
+let q = false;
+let C = false;
+let x = 0;
+let z = false;
 const o = console;
 const E = v * 10000;
-var e = PriorityList({
-    member2733: 2,
-    member2734: E
-});
-var g = v * 10000;
-var I = new IndexedList(1000);
-var u = new IndexedList(50);
+const pendingJobs = new PriorityList<QueuedJob>({ link: 2, capacity: E });
+const g = v * 10000;
+const I = new IndexedList<QueuedJob>(1000);
+const u = new IndexedList<ConfigRequest>(50);
 const F = new Uint32Array(200);
-var r = new Uint32Array(200);
-const D = new Array(v);
-const h = new Array(v);
+const r = new Uint32Array(200);
+const D = new Array<{ messageType: number; workerId: number; request: object }[]>(v);
+const h = new Array<ArrayBuffer[]>(v);
 for (let N = 0; N < v; N++) {
     D[N] = [];
     h[N] = [];
 }
-var i;
-const n = {
+let i: string | undefined;
+const n: AtlasReply = {
     messageType: AssetWorkerMessage.member2317,
     textureAtlasesInfo: null,
     member2383: null,
     workerId: null
 };
 const b = [n];
-const onmessage = function (P) {
-    const W = Date.now();
+
+function onmessage(P: MessageEvent<AssetWorkerReply>) {
     const V = P.data;
-    const T = Date.now() - W;
+
     const X = V.messageType;
-    const Q = Date.now();
+
     if (X === AssetWorkerMessage.LOG) {
         o.log('%c' + V.logMessage, 'color:#bada55');
     } else if (X === AssetWorkerMessage.ERROR) {
@@ -250,14 +280,14 @@ const onmessage = function (P) {
         throw new Error('1089 ' + X);
     }
     F[X]++;
-};
-const onerror = function () {
+}
+function onerror() {
     throw new Error(String(arguments));
-};
-var a = function (Q) {
+}
+function a(Q: ConfigRequest) {
     const R = Q.group;
     const configIds = Q.configIds;
-    const resultConfigs = new Array(configIds.length);
+    const resultConfigs = new Array<TerrainMaterial>(configIds.length);
     let V = true;
     for (let P = 0; P < configIds.length; P++) {
         const configType = B.getConfigType(R, configIds[P]);
@@ -279,9 +309,9 @@ var a = function (Q) {
         ]);
     }
     return V;
-};
-const M = AssetBuilder.init;
-var J = function () {
+}
+
+function J() {
     if (!WebGLSupportQuery.isWebWorkersSupported()) {
         throw new Error('1092 ');
     }
@@ -307,10 +337,10 @@ var J = function () {
     }
     t = false;
     z = false;
-};
-var elementById;
-var c;
-DebugMonitor.member3444(function (P) {
+}
+let elementById: HTMLElement | null;
+let c: { member2385: HTMLElement | null; active: HTMLElement | null; activity: HTMLElement | null }[];
+DebugMonitor.member3444((P) => {
     elementById = P.getElementById('builderactivity');
     c = new Array(v);
     for (let Q = 0; Q < v; Q++) {
@@ -321,7 +351,7 @@ DebugMonitor.member3444(function (P) {
         };
     }
 });
-var G = function (R, U) {
+function G(R: QueuedJob) {
     let status = R.getStatus();
     if (status === AssetJobStatus.CANCELLED) {
         R.member2851(AssetJobStatus.FINISHED);
@@ -337,7 +367,7 @@ var G = function (R, U) {
             if (S === undefined) {
                 R.member2851(AssetJobStatus.FINISHED);
             } else {
-                var Q;
+                let Q: number;
                 let P = -1;
                 for (let W = 0; W < v; W++) {
                     const V = O[W];
@@ -381,8 +411,8 @@ var G = function (R, U) {
         throw new Error('1094 ' + status);
     }
     return false;
-};
-var j = function () {
+}
+function j() {
     for (let P = 0; P < v; P++) {
         if (D[P].length > 0) {
             try {
@@ -391,7 +421,7 @@ var j = function () {
                 let S = 'Wwe, jq:\n';
                 for (let R = 0; R < D[P].length; R++) {
                     S += 'Mt: ' + D[P][R].messageType + '\n';
-                    const Q = T.member3463 === undefined ? T : T.member3463;
+                    const Q: unknown = T.member3463 === undefined ? T : T.member3463;
                     if (Q !== undefined) {
                         S += 'Message: ' + Q + '\n';
                     }
@@ -402,4 +432,4 @@ var j = function () {
             h[P] = [];
         }
     }
-};
+}

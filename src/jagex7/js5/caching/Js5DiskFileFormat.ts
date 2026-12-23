@@ -1,7 +1,8 @@
 // 858 bootstrap.bpk (module 307)
 import { Packet } from '../../bytepacking/Packet';
+
 const a = 1;
-const h = {
+const h: { id: number | undefined; crc: number | undefined; version: number | undefined; bytes: number | undefined } = {
     id: undefined,
     crc: undefined,
     version: undefined,
@@ -17,197 +18,205 @@ const e = c + 4;
 const k = e + 4;
 const d = k;
 const g = 2;
-export function Js5DiskFileFormat(F, E?: any) {
-    const x = {} as {
-        member3712: (M?: any) => any;
-        member3713: (O?: any, P?: any, J?: any, I?: any) => void;
-        member3714: (N?: any) => void;
-        serialize: () => any;
-        getGroupCount: () => number;
-        getSize: () => any;
-        getFirst: () => any;
-        getNext: () => any;
-    };
-    let y;
-    let C;
-    let H;
-    var v: any;
-    let s;
-    let z = d;
-    const D = function (I, K, J) {
+
+export class Js5DiskFileFormat {
+    private readonly packet: Packet;
+    private readonly version: number;
+
+    private size: number;
+    private tail: number;
+    private cursor = d;
+
+    constructor(buffer: ArrayBuffer | undefined, capacity?: number) {
+        if (buffer === undefined) {
+            if (capacity === undefined) {
+                throw new Error('1804 ');
+            }
+            this.packet = new Packet((capacity + g) * k);
+            this.packet.p1(a);
+            this.packet.p4(0);
+            this.writeInt(d, c, d);
+            this.writeInt(d, e, d);
+            this.tail = d;
+        } else if (capacity === undefined) {
+            this.packet = new Packet(undefined, buffer);
+        } else {
+            if (capacity < buffer.byteLength / k - g) {
+                throw new Error('1805 ');
+            }
+            this.packet = new Packet((capacity + g) * k);
+            this.packet.pArrayBuffer(buffer, 0, buffer.byteLength);
+        }
+        this.packet.setPos(0);
+        this.version = this.packet.g1();
+        if (this.version > a) {
+            throw new Error('1806 ' + this.version);
+        }
+        if (this.packet.getSize() % k !== 0) {
+            throw new Error('1807 ');
+        }
+        this.size = this.packet.g4();
+        this.tail = this.readInt(d, c);
+        this.packet.g4();
+    }
+
+    member3712(M: number) {
+        const L = (M + g) * k;
+        if (L > this.packet.getSize() || L < 0) {
+            throw new Error('1808 ' + M);
+        }
+        const K = this.readInt(L, c);
+        const J = this.packet.g4();
+        if (K === j || J === j) {
+            return undefined;
+        }
+        const I = this.readRecord(L);
+        this.touch(L);
+        return I;
+    }
+
+    member3713(O: number, P: number, J: number, I: number) {
+        const M = (O + g) * k;
+        if (M > this.packet.getSize() || M < 0) {
+            throw new Error('1809 ' + O);
+        }
+        this.writeInt(M, b, P);
+        this.packet.p4(J);
+        const N = this.packet.g4();
+        this.packet.setPos(this.packet.getPos() - 4);
+        this.packet.p4(I);
+        const L = this.packet.g4();
+        const K = this.packet.g4();
+        if (L !== j && K !== j) {
+            this.setSize(this.size + (I - N));
+        } else {
+            this.setSize(this.size + I);
+        }
+        this.touch(M);
+    }
+
+    member3714(N: number) {
+        const M = (N + g) * k;
+        if (M > this.packet.getSize() || M < 0) {
+            throw new Error('1810 ' + N);
+        }
+        const L = this.readInt(M, c);
+        const K = this.packet.g4();
+        if (L === j || K === j) {
+            return;
+        }
+        const I = this.readInt(M, m);
+        const J = this.size - I;
+        if (J < 0) {
+            throw new Error('1811 ' + I + '1811 ' + this.size + '1811 ' + J + '1811 ' + N);
+        }
+        this.setSize(J);
+        this.unlink(M);
+    }
+
+    serialize() {
+        return this.packet.getData();
+    }
+
+    getGroupCount() {
+        return this.packet.getSize() / k - g;
+    }
+
+    getSize() {
+        return this.size;
+    }
+
+    getFirst() {
+        if (this.readInt(d, e) === d) {
+            return undefined;
+        } else {
+            const I = this.readInt(d, e);
+            this.cursor = this.readInt(I, e);
+            return this.readRecord(I);
+        }
+    }
+
+    getNext() {
+        if (this.cursor === d) {
+            return undefined;
+        } else {
+            const I = this.cursor;
+            this.cursor = this.readInt(this.cursor, e);
+            return this.readRecord(I);
+        }
+    }
+
+    private writeInt(I: number, K: number, J: number) {
         if (I === d) {
             if (K === c) {
-                v = J;
+                this.tail = J;
             } else if (K === e) {
-                s = J;
             } else {
                 throw new Error('1799 ');
             }
         }
-        y.setPos(I + K);
-        y.p4(J);
-    };
-    const u = function (I, J) {
+        this.packet.setPos(I + K);
+        this.packet.p4(J);
+    }
+
+    private readSigned(I: number, J: number) {
         if (I === d && J !== e && J !== c) {
             throw new Error('1800 ');
         }
-        y.setPos(I + J);
-        return y.g4s();
-    };
-    const t = function (I, J) {
+        this.packet.setPos(I + J);
+        return this.packet.g4s();
+    }
+
+    private readInt(I: number, J: number) {
         if (I === d && J !== e && J !== c) {
             throw new Error('1801 ');
         }
-        y.setPos(I + J);
-        return y.g4();
-    };
-    const q = function (K) {
+        this.packet.setPos(I + J);
+        return this.packet.g4();
+    }
+
+    private unlink(K: number) {
         if (K === d) {
             throw new Error('1802 ');
         }
-        const J = t(K, c);
-        const I = y.g4();
+        const J = this.readInt(K, c);
+        const I = this.packet.g4();
         if (J === j || I === j) {
             return;
         }
-        D(K, c, j);
-        y.p4(j);
-        D(J, e, I);
-        D(I, c, J);
-    };
-    const B = function (K, J) {
-        const I = t(J, e);
-        D(K, c, J);
-        y.p4(I);
-        D(I, c, K);
-        D(J, e, K);
-    };
-    const A = function (I) {
+        this.writeInt(K, c, j);
+        this.packet.p4(j);
+        this.writeInt(J, e, I);
+        this.writeInt(I, c, J);
+    }
+
+    private insertAfter(K: number, J: number) {
+        const I = this.readInt(J, e);
+        this.writeInt(K, c, J);
+        this.packet.p4(I);
+        this.writeInt(I, c, K);
+        this.writeInt(J, e, K);
+    }
+
+    private setSize(I: number) {
         if (I < 0 || I > 4294967295) {
             throw new Error('1803 ');
         }
-        H = I;
-        y.setPos(n);
-        y.p4(H);
-    };
-    if (F === undefined) {
-        if (E === undefined) {
-            throw new Error('1804 ');
-        }
-        y = new Packet((E + g) * k);
-        y.p1(a);
-        y.p4(0);
-        D(d, c, d);
-        D(d, e, d);
-        var v: any = d;
-    } else if (E === undefined) {
-        y = new Packet(undefined, F);
-    } else {
-        if (E < F.byteLength / k - g) {
-            throw new Error('1805 ');
-        }
-        y = new Packet((E + g) * k);
-        y.pArrayBuffer(F, 0, F.byteLength);
+        this.size = I;
+        this.packet.setPos(n);
+        this.packet.p4(this.size);
     }
-    y.setPos(0);
-    C = y.g1();
-    if (C > a) {
-        throw new Error('1806 ' + C);
+
+    private touch(I: number) {
+        this.unlink(I);
+        this.insertAfter(I, this.tail);
     }
-    if (y.getSize() % k !== 0) {
-        throw new Error('1807 ');
-    }
-    H = y.g4();
-    v = t(d, c);
-    s = y.g4();
-    const G = function (I) {
-        q(I);
-        B(I, v);
-    };
-    const r = function (I) {
+
+    private readRecord(I: number) {
         h.id = I / k - g;
-        h.crc = u(I, b);
-        h.version = y.g4s();
-        h.bytes = y.g4();
+        h.crc = this.readSigned(I, b);
+        h.version = this.packet.g4s();
+        h.bytes = this.packet.g4();
         return h;
-    };
-    x.member3712 = function (M) {
-        const L = (M + g) * k;
-        if (L > y.getSize() || L < 0) {
-            throw new Error('1808 ' + M);
-        }
-        const K = t(L, c);
-        const J = y.g4();
-        if (K === j || J === j) {
-            return undefined;
-        }
-        const I = r(L);
-        G(L);
-        return I;
-    };
-    x.member3713 = function (O, P, J, I) {
-        const M = (O + g) * k;
-        if (M > y.getSize() || M < 0) {
-            throw new Error('1809 ' + O);
-        }
-        D(M, b, P);
-        y.p4(J);
-        const N = y.g4();
-        y.setPos(y.getPos() - 4);
-        y.p4(I);
-        const L = y.g4();
-        const K = y.g4();
-        if (L !== j && K !== j) {
-            A(H + (I - N));
-        } else {
-            A(H + I);
-        }
-        G(M);
-    };
-    x.member3714 = function (N) {
-        const M = (N + g) * k;
-        if (M > y.getSize() || M < 0) {
-            throw new Error('1810 ' + N);
-        }
-        const L = t(M, c);
-        const K = y.g4();
-        if (L === j || K === j) {
-            return;
-        }
-        const I = t(M, m);
-        const J = H - I;
-        if (J < 0) {
-            throw new Error('1811 ' + I + '1811 ' + H + '1811 ' + J + '1811 ' + N);
-        }
-        A(J);
-        q(M);
-    };
-    x.serialize = function () {
-        return y.getData();
-    };
-    x.getGroupCount = function () {
-        return y.getSize() / k - g;
-    };
-    x.getSize = function () {
-        return H;
-    };
-    x.getFirst = function () {
-        if (t(d, e) === d) {
-            return undefined;
-        } else {
-            const I = t(d, e);
-            z = t(I, e);
-            return r(I);
-        }
-    };
-    x.getNext = function () {
-        if (z === d) {
-            return undefined;
-        } else {
-            const I = z;
-            z = t(z, e);
-            return r(I);
-        }
-    };
-    return x;
+    }
 }

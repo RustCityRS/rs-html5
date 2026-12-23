@@ -1,12 +1,16 @@
 // 858 f.dok, g.enh, bootstrap.bbs (module 61)
+import type { ShaderInput } from '../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../runetek7/effects/EffectList';
 import { EffectType } from '../../runetek7/effects/EffectType';
 import { ShaderElement } from '../../runetek7/materials/shaders/ShaderElement';
+
 export class FXAAFS {
     static member283() {
         return '';
     }
-    static getSource(d) {
-        let fxaaQuality;
+
+    static getSource(d: EffectList) {
+        let fxaaQuality: number;
         if (d.isEnabled(EffectType.member119) && d.isEnabled(EffectType.member120)) {
             fxaaQuality = 39;
         } else if (d.isEnabled(EffectType.member120)) {
@@ -36,8 +40,9 @@ void main(void) {
 }`;
         return e;
     }
-    static getShaderConstants(c) {
-        const d = new Array(0);
+
+    static getShaderConstants(c: EffectList): ShaderInput[] {
+        const d = new Array<ShaderInput>(0);
         d.push(ShaderElement.uColorTexture);
         d.push(ShaderElement.member171);
         d.push(ShaderElement.member172);
@@ -46,7 +51,7 @@ void main(void) {
         return d;
     }
 }
-var a = `#ifndef FXAA_GREEN_AS_LUMA
+const a = `#ifndef FXAA_GREEN_AS_LUMA
     #define FXAA_GREEN_AS_LUMA 1
 #endif
 #ifndef FXAA_EARLY_EXIT

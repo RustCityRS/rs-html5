@@ -1,80 +1,123 @@
 // 858 bootstrap.ws (module 478)
-export function PlayerModelCache() {
-    const g = {} as {
-        member7783: (s?: any, o?: any, q?: any) => void;
-        member7784: (o?: any) => any;
-        member7791: () => void;
-        destroy: () => void;
-    };
-    const i = 4;
-    const b = new Array(i);
-    g.member7783 = function (s, o, q) {
+import type { ObjTypeCustomisation } from '../config/objtype/ObjTypeCustomisation';
+import type { ModelRT7 } from '../../../graphics/runetek7/model/ModelRT7';
+import type { Model } from '../../../graphics/runetek5/model/Model';
+
+export interface PlayerEquipment {
+    member7353?: number;
+    member7790?: number;
+}
+
+export interface PlayerModelSettings {
+    gender: number;
+    equipment: (PlayerEquipment | undefined)[];
+    customisations: (ObjTypeCustomisation | undefined)[];
+    colours: number[];
+    textures: number[];
+}
+
+interface PlayerModelCacheEntry {
+    member2375: ModelRT7;
+    member2603: Model;
+    settings: PlayerModelSettings;
+}
+
+export class PlayerModelCache {
+    private readonly capacity: number = 4;
+    private readonly entries: (PlayerModelCacheEntry | undefined)[];
+
+    constructor() {
+        this.entries = new Array(this.capacity);
+    }
+
+    member7783(s: ModelRT7 | null, o: Model | null, q: PlayerModelSettings) {
         if (s === null || o === null) {
             return;
         }
-        for (let n = 0; n < b.length; n++) {
-            if (b[n] !== undefined && j(b[n].settings, q)) {
-                k(n);
+        for (let n = 0; n < this.entries.length; n++) {
+            if (this.entries[n] !== undefined && this.matches(this.entries[n].settings, q)) {
+                this.moveToFront(n);
                 return;
             }
         }
-        let r = b.length;
-        if (r < i) {
+        let r = this.entries.length;
+        if (r < this.capacity) {
             r++;
-        } else if (b[r - 1] !== undefined) {
-            b[r - 1].member2375.decRefCount();
+        } else if (this.entries[r - 1] !== undefined) {
+            this.entries[r - 1].member2375.decRefCount();
         }
-        m(r - 1);
+        this.shiftEntries(r - 1);
         s.incRefCount();
-        b[0] = {
+        this.entries[0] = {
             member2375: s,
             member2603: o,
             settings: q
         };
-    };
-    g.member7784 = function (o) {
-        for (let n = 0; n < b.length; n++) {
-            if (b[n] !== undefined) {
-                if (j(b[n].settings, o)) {
-                    k(n);
-                    return b[0];
+    }
+
+    member7784(o: PlayerModelSettings): PlayerModelCacheEntry | null {
+        for (let n = 0; n < this.entries.length; n++) {
+            if (this.entries[n] !== undefined) {
+                if (this.matches(this.entries[n].settings, o)) {
+                    this.moveToFront(n);
+                    return this.entries[0];
                 }
             }
         }
         return null;
-    };
-    var j = function (o, n) {
-        if (o.member7785 !== n.member7785) {
+    }
+
+    member7791() {
+        for (let n = 0; n < this.entries.length; n++) {
+            if (this.entries[n] !== undefined) {
+                this.entries[n].member2375.decRefCount();
+            }
+        }
+        this.entries.length = 0;
+    }
+
+    destroy() {
+        this.member7791();
+    }
+
+    private matches(o: PlayerModelSettings, n: PlayerModelSettings) {
+        if (o.gender !== n.gender) {
             return false;
         }
-        if (!c(o.member7786, n.member7786)) {
+        if (!this.sameEquipment(o.equipment, n.equipment)) {
             return false;
         }
-        if (!d(o.member7787, n.member7787)) {
+        if (!this.sameCustomisations(o.customisations, n.customisations)) {
             return false;
         }
-        if (!h(o.member7788, n.member7788)) {
+        if (!this.sameValues(o.colours, n.colours)) {
             return false;
         }
-        if (!h(o.member7789, n.member7789)) {
+        if (!this.sameValues(o.textures, n.textures)) {
             return false;
         }
         return true;
-    };
-    var k = function (o) {
+    }
+
+    private moveToFront(o: number) {
         if (o === 0) {
             return;
         }
-        const n = b[o];
-        m(o);
-        b[0] = n;
-    };
-    var m = function (o) {
+        const n = this.entries[o];
+        this.shiftEntries(o);
+        this.entries[0] = n;
+    }
+
+    private shiftEntries(o: number) {
         for (let n = o; n > 0; n--) {
-            b[n] = b[n - 1];
+            this.entries[n] = this.entries[n - 1];
         }
-    };
-    var d = function (q, o) {
+    }
+
+    private sameCustomisations(
+        q: (ObjTypeCustomisation | undefined)[] | null | undefined,
+        o: (ObjTypeCustomisation | undefined)[] | null | undefined
+    ) {
         if (q === undefined) {
             return o === undefined;
         }
@@ -100,8 +143,9 @@ export function PlayerModelCache() {
             }
         }
         return true;
-    };
-    var h = function (q, o) {
+    }
+
+    private sameValues(q: number[] | null | undefined, o: number[] | null | undefined) {
         if (q === undefined) {
             return o === undefined;
         }
@@ -123,8 +167,9 @@ export function PlayerModelCache() {
             }
         }
         return true;
-    };
-    var c = function (q, o) {
+    }
+
+    private sameEquipment(q: (PlayerEquipment | undefined)[] | null | undefined, o: (PlayerEquipment | undefined)[] | null | undefined) {
         if (q === undefined) {
             return o === undefined;
         }
@@ -159,18 +204,5 @@ export function PlayerModelCache() {
             }
         }
         return true;
-    };
-    g.member7791 = function () {
-        for (let n = 0; n < b.length; n++) {
-            if (b[n] !== undefined) {
-                b[n].member2375.decRefCount();
-            }
-        }
-        b.length = 0;
-    };
-    const e = g.member7791;
-    g.destroy = function () {
-        e();
-    };
-    return g;
+    }
 }

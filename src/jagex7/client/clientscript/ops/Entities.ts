@@ -1,35 +1,32 @@
 // 858 bootstrap.sg (module 604)
+import type { Entity } from '../../../game/runetek5/scene/Entity';
+import { client } from '../ScriptContext';
+import type { ClientScriptState } from '../ClientScriptState';
 import { vec3 } from '../../../glMatrix/vec3';
 import { CoordGrid } from '../../../game/shared/movement/CoordGrid';
 import { CoordFine } from '../../../game/shared/movement/CoordFine';
-import { InterfaceCore } from './InterfaceCore';
 import { ScreenSpace } from '../../../game/runetek5/scene/ScreenSpace';
 import { ClientScriptOpCode } from '../../../game/runetek5/script/ClientScriptOpCode';
 import { quat4 } from '../../../glMatrix/quat4';
 import { MapConstants } from '../../../constants/MapConstants';
 import { MoveSpeed } from '../../../game/runetek5/movement/MoveSpeed';
 import { ClientProt } from '../../../game/runetek5/network/protocol/ClientProt';
-export class Entities {
-    static init(n) {
-        client = n;
-    }
-}
-let client;
+
 const j = new Float32Array(3);
 const i = new Float32Array(4);
 const c = vec3.create();
 const coordGrid = new CoordGrid();
 const coordFine = new CoordFine();
-const d = InterfaceCore.member7332;
-const h = function (state, o, n) {
+
+function h(state: ClientScriptState, o: Entity, n: Float32Array) {
     n[1] += state.intStack[--state.intStackPointer];
     ScreenSpace.member8220(n, o.getWorld(), true);
     const r = client.interfaceManager.member9097();
     state.intStack[state.intStackPointer++] = r.x + Math.floor(((n[0] + 1) * r.w) / 2);
     state.intStack[state.intStackPointer++] = r.y + Math.floor(((n[1] + 1) * r.h) / 2);
     state.intStack[state.intStackPointer++] = Math.floor(n[2]);
-};
-const m = function (state, n) {
+}
+function m(state: ClientScriptState, n: Entity) {
     const o = n.member4066();
     let r = false;
     i[0] = i[1] = i[2] = i[3] = 0;
@@ -44,40 +41,40 @@ const m = function (state, n) {
     state.intStack[state.intStackPointer++] = i[1];
     state.intStack[state.intStackPointer++] = i[2];
     state.intStack[state.intStackPointer++] = i[3];
-};
-ClientScriptOpCode._get_entity_screen_position.execute = function (state) {
+}
+ClientScriptOpCode._get_entity_screen_position.execute = (state) => {
     quat4.set(state.activeEntity.getNode().getWorldTranslation(), j);
     h(state, state.activeEntity, j);
 };
-ClientScriptOpCode._get_loc_screen_position.execute = function (state) {
+ClientScriptOpCode._get_loc_screen_position.execute = (state) => {
     quat4.set(state.activeLocation.getNode().getWorldTranslation(), j);
     h(state, state.activeLocation, j);
 };
-ClientScriptOpCode._get_obj_screen_position.execute = function (state) {
+ClientScriptOpCode._get_obj_screen_position.execute = (state) => {
     quat4.set(state.activeObjStack.getNode().getWorldTranslation(), j);
     j[0] += MapConstants.FINE_PER_TILE / 2;
     j[2] += MapConstants.FINE_PER_TILE / 2;
     h(state, state.activeObjStack, j);
 };
-ClientScriptOpCode._get_entity_overlay_height.execute = function (state) {
+ClientScriptOpCode._get_entity_overlay_height.execute = (state) => {
     state.intStack[state.intStackPointer++] = state.activeEntity.getOverlayHeight();
 };
-ClientScriptOpCode._get_loc_overlay_height.execute = function (state) {
+ClientScriptOpCode._get_loc_overlay_height.execute = (state) => {
     state.intStack[state.intStackPointer++] = state.activeLocation.getOverlayHeight();
 };
-ClientScriptOpCode._get_obj_overlay_height.execute = function (state) {
+ClientScriptOpCode._get_obj_overlay_height.execute = (state) => {
     state.intStack[state.intStackPointer++] = state.activeObjStack.getOverlayHeight();
 };
-ClientScriptOpCode._get_entity_bounding_box.execute = function (state) {
+ClientScriptOpCode._get_entity_bounding_box.execute = (state) => {
     m(state, state.activeEntity);
 };
-ClientScriptOpCode._get_loc_bounding_box.execute = function (state) {
+ClientScriptOpCode._get_loc_bounding_box.execute = (state) => {
     m(state, state.activeLocation);
 };
-ClientScriptOpCode._get_obj_bounding_box.execute = function (state) {
+ClientScriptOpCode._get_obj_bounding_box.execute = (state) => {
     m(state, state.activeObjStack);
 };
-ClientScriptOpCode._is_targeted_entity.execute = function (state) {
+ClientScriptOpCode._is_targeted_entity.execute = (state) => {
     let q = 0;
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
@@ -85,18 +82,18 @@ ClientScriptOpCode._is_targeted_entity.execute = function (state) {
     }
     state.intStack[state.intStackPointer++] = q;
 };
-ClientScriptOpCode._get_entity_say.execute = function (state) {
-    const o = state.activeEntity.member7692();
+ClientScriptOpCode._get_entity_say.execute = (state) => {
+    const o = state.activeEntity.getChatLine();
     if (o === undefined) {
         state.objectStack[state.objectStackPointer++] = '';
     } else {
-        state.objectStack[state.objectStackPointer++] = o.member3608();
+        state.objectStack[state.objectStackPointer++] = o.getText();
     }
 };
-ClientScriptOpCode._get_displayname_withextras.execute = function (state) {
+ClientScriptOpCode._get_displayname_withextras.execute = (state) => {
     state.objectStack[state.objectStackPointer++] = state.activeEntity.member7674(true);
 };
-ClientScriptOpCode._movescripted.execute = function (state) {
+ClientScriptOpCode._movescripted.execute = (state) => {
     state.intStackPointer -= 2;
     const s = state.intStack[state.intStackPointer];
     if (state.intStack[state.intStackPointer + 1] === -1) {
@@ -114,12 +111,12 @@ ClientScriptOpCode._movescripted.execute = function (state) {
     connection.sendClientMessage(message);
 };
 const e = 0.35;
-ClientScriptOpCode._getgridcoordrelativetocamera.execute = function (state) {
+ClientScriptOpCode._getgridcoordrelativetocamera.execute = (state) => {
     let q = state.intStack[--state.intStackPointer];
     const u = q > 0;
     q = Math.abs(q);
-    const y = client.mainLogicManager.member8954();
-    if (y.member8880() === undefined) {
+    const y = client.mainLogicManager.getActiveCamera();
+    if (y.getPositionController() === undefined) {
         state.intStack[state.intStackPointer++] = -1;
         return;
     }

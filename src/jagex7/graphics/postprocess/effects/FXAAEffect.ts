@@ -1,6 +1,10 @@
 // 858 f.djp, g.eps, bootstrap.bla (module 111)
-import { BufferHeap } from '../../../core/memory/BufferHeap';
-import { Effect } from '../../runetek7/effects/Effect';
+import type { Framebuffer } from '../../../hal/render/rendertargets/Framebuffer';
+import type { NumericArray } from '../../../glMatrix/NumericArray';
+import type { GLProgram } from '../../../hal/render/shaders/GLProgram';
+import type { Texture2D } from '../../../hal/render/textures/Texture2D';
+import type { RT7Core } from '../../runetek7/RT7Core';
+import { Effect, type EffectTransition, type EffectParameters } from '../../runetek7/effects/Effect';
 import { EffectId } from '../../runetek7/effects/EffectId';
 import { EffectList } from '../../runetek7/effects/EffectList';
 import { FXAAQuality } from './FXAAQuality';
@@ -11,152 +15,184 @@ import { ShaderType } from '../../runetek7/materials/shaders/ShaderType';
 import { TextureUnits } from '../../runetek7/materials/textures/TextureUnits';
 import { ShaderElement } from '../../runetek7/materials/shaders/ShaderElement';
 import { ScreenQuad } from '../../runetek7/renderer/ScreenQuad';
-export function FXAAEffect(e) {
-    let n = null;
-    let renderer;
-    let k = 0;
-    if (e.rt7Core !== undefined) {
-        n = Effect({
+
+export class FXAAEffect extends Effect {
+    private readonly renderer: typeof RT7Core;
+
+    private currentTime = 0;
+
+    private readonly defaultSettings = [1];
+    private readonly transition: EffectTransition = {
+        current: this.defaultSettings,
+        startTime: -1,
+        start: this.defaultSettings,
+        endTime: -1,
+        target: this.defaultSettings
+    };
+
+    private width = -1;
+    private height = -1;
+
+    private readonly texelSize = new Float32Array(2);
+
+    private projectionMatrix: Float32Array<ArrayBuffer> | null = null;
+
+    private readonly canvasProjection: null = null;
+
+    private screenQuad: ScreenQuad | undefined;
+
+    private readonly shaderFeatures = new EffectList();
+
+    private quality = FXAAQuality.LOW;
+
+    constructor(options: EffectParameters) {
+        super({
             member526: EffectId.FXAA
         });
-        renderer = e.rt7Core;
-    } else {
-        throw new Error('1718 ');
+        this.renderer = options.rt7Core;
     }
-    const g = [1];
-    const t = {
-        member466: g,
-        member873: -1,
-        member874: g,
-        member875: -1,
-        member876: g
-    };
-    let o = -1,
-        i = -1;
-    const d = new Float32Array(2);
-    let b = null;
-    const j = null;
-    let screenQuad = undefined;
-    const h = new EffectList();
-    let u = FXAAQuality.LOW;
-    n.member927 = function (x) {
-        u = x;
-        h.reset();
-        switch (u) {
-            default:
-            case FXAAQuality.LOW:
-                break;
-            case FXAAQuality.MEDIUM:
-                h.enable(EffectType.member119);
-                break;
-            case FXAAQuality.HIGH:
-                h.enable(EffectType.member120);
-                break;
-            case FXAAQuality.ULTRA$0:
-                h.enable(EffectType.member119);
-                h.enable(EffectType.member120);
-                break;
+
+    setQuality(quality: number) {
+        this.quality = quality;
+        this.shaderFeatures.reset();
+        const qualityValue = this.quality;
+        if (qualityValue === FXAAQuality.MEDIUM) {
+            this.shaderFeatures.enable(EffectType.member119);
+        } else if (qualityValue === FXAAQuality.HIGH) {
+            this.shaderFeatures.enable(EffectType.member120);
+        } else if (qualityValue === FXAAQuality.ULTRA$0) {
+            this.shaderFeatures.enable(EffectType.member119);
+            this.shaderFeatures.enable(EffectType.member120);
         }
-    };
-    n.member928 = function (y, x) {
-        r(t, y.slice(0), x);
-    };
-    var r = function (y, z, x) {
-        if (x < 1) {
-            y.member466 = z;
+    }
+
+    setFxaaParameters(values: number[], duration: number) {
+        this.setTransition(this.transition, values.slice(0), duration);
+    }
+
+    mainLogic(time: number) {
+        this.currentTime = time;
+        this.updateTransition(this.transition, this.currentTime);
+    }
+
+    enableInner() {}
+
+    disableInner() {
+        this.width = this.height = -1;
+        if (this.screenQuad !== undefined) {
+            this.screenQuad.member497();
+            this.screenQuad = undefined;
+        }
+    }
+
+    clearInner() {}
+
+    member583() {}
+
+    perform(sourceTexture: Texture2D, destination: Framebuffer | null, sourceRect?: NumericArray, destinationRect?: NumericArray) {
+        const width = sourceTexture.getWidth();
+        const height = sourceTexture.getHeight();
+        this.resize(width, height);
+        this.renderer.enableDepth();
+        const program = ShaderManager.getShader(ShaderType.FXAA.id, this.shaderFeatures);
+        ShaderManager.bindShader(program, true);
+        const D = this.renderer.bindTexture(TextureUnits.member539, sourceTexture.getTextureId(), this.renderer.gl.TEXTURE_2D);
+        this.renderer.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), D);
+        this.renderer.gl.uniform2f(program.getUniformLocation(ShaderElement.member171.id), this.texelSize[0], this.texelSize[1]);
+        this.renderer.gl.uniform1f(program.getUniformLocation(ShaderElement.member172.id), 0.75);
+        this.renderer.gl.uniform1f(program.getUniformLocation(ShaderElement.member173.id), 0.166);
+        this.renderer.gl.uniform1f(program.getUniformLocation(ShaderElement.member174.id), 0);
+        this.drawQuad(program, destination, this.projectionMatrix, sourceRect, destinationRect);
+        this.renderer.member587();
+        this.renderer.disableDepth();
+    }
+
+    private setTransition(state: EffectTransition, target: number[], duration: number) {
+        if (duration < 1) {
+            state.current = target;
         } else {
-            y.member874 = y.member466.slice(0);
-            y.member873 = k;
-            y.member876 = z;
-            y.member875 = k + x;
+            state.start = state.current.slice(0);
+            state.startTime = this.currentTime;
+            state.target = target;
+            state.endTime = this.currentTime + duration;
         }
-    };
-    n.mainLogic = function (x) {
-        k = x;
-        c(t, k);
-    };
-    var c = function (z, A) {
-        if (z.member875 >= A) {
-            const y = (A - z.member873) / (z.member875 - z.member873);
-            for (let x = 0; x < z.member874.length; x++) {
-                z.member466[x] = z.member874[x] + y * (z.member876[x] - z.member874[x]);
+    }
+
+    private updateTransition(state: EffectTransition, time: number) {
+        if (state.endTime >= time) {
+            const y = (time - state.startTime) / (state.endTime - state.startTime);
+            for (let x = 0; x < state.start.length; x++) {
+                state.current[x] = state.start[x] + y * (state.target[x] - state.start[x]);
             }
             return true;
         } else {
             return false;
         }
-    };
-    n.enableInner = function () {};
-    n.disableInner = function () {
-        o = i = -1;
-        if (screenQuad !== undefined) {
-            screenQuad.member497();
-            screenQuad = undefined;
+    }
+
+    private resize(targetWidth: number, targetHeight: number) {
+        const y = targetWidth;
+        const x = targetHeight;
+        if (this.width !== y || this.height !== x) {
+            this.width = y;
+            this.height = x;
+            this.texelSize[0] = 1 / this.width;
+            this.texelSize[1] = 1 / this.height;
+            this.projectionMatrix = mat4.ortho(0, this.width, 0, this.height, 0.1, 5000, this.projectionMatrix);
         }
-    };
-    n.clearInner = function () {};
-    n.member583 = function () {};
-    const s = function (A, z) {
-        const y = A;
-        const x = z;
-        if (o !== y || i !== x) {
-            o = y;
-            i = x;
-            d[0] = 1 / o;
-            d[1] = 1 / i;
-            b = mat4.ortho(0, o, 0, i, 0.1, 5000, b);
+    }
+
+    private drawQuad(
+        program: GLProgram,
+        destination: Framebuffer,
+        projection: Float32Array<ArrayBuffer>,
+        sourceRect?: NumericArray,
+        destinationRect?: NumericArray
+    ) {
+        this.renderer.bindOnscreenFramebuffer(destination);
+        const canvasWidth = this.renderer.getCanvasWidth();
+        const canvasHeight = this.renderer.getCanvasHeight();
+        this.renderer.setViewport(0, 0, canvasWidth, canvasHeight);
+        if (this.screenQuad === undefined) {
+            this.screenQuad = new ScreenQuad(this.renderer);
         }
-    };
-    n.perform = function (A, B, z, E) {
-        const width = A.getWidth();
-        const height = A.getHeight();
-        s(width, height);
-        renderer.enableDepth();
-        const program = ShaderManager.getShader(ShaderType.FXAA.id, h);
-        ShaderManager.bindShader(program, true);
-        const D = renderer.bindTexture(TextureUnits.member539, A.getTextureId(), renderer.gl.TEXTURE_2D);
-        renderer.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), D);
-        renderer.gl.uniform2f(program.getUniformLocation(ShaderElement.member171.id), d[0], d[1]);
-        renderer.gl.uniform1f(program.getUniformLocation(ShaderElement.member172.id), 0.75);
-        renderer.gl.uniform1f(program.getUniformLocation(ShaderElement.member173.id), 0.166);
-        renderer.gl.uniform1f(program.getUniformLocation(ShaderElement.member174.id), 0);
-        v(program, B, b, z, E);
-        renderer.member587();
-        renderer.disableDepth();
-    };
-    var v = function (program, A, B, F, y) {
-        renderer.bindOnscreenFramebuffer(A);
-        const canvasWidth = renderer.getCanvasWidth();
-        const canvasHeight = renderer.getCanvasHeight();
-        renderer.setViewport(0, 0, canvasWidth, canvasHeight);
-        if (screenQuad === undefined) {
-            screenQuad = new ScreenQuad(renderer);
-        }
-        if (y !== undefined) {
-            const D = o;
-            const x = i;
-            y[1] = canvasHeight - (y[1] + y[3]);
-            if (F !== undefined && (F[0] !== 0 || F[1] !== 0 || F[2] !== D || F[3] !== x)) {
-                F[1] = x - (F[1] + F[3]);
-                const I = F[0] / D;
-                const H = F[1] / x;
-                const G = (F[0] + F[2]) / D;
-                const E = (F[1] + F[3]) / x;
-                screenQuad.set(y[0], y[1], y[2], y[3], I, H, G, E);
+        if (destinationRect !== undefined) {
+            const D = this.width;
+            const x = this.height;
+            destinationRect[1] = canvasHeight - (destinationRect[1] + destinationRect[3]);
+            if (sourceRect !== undefined && (sourceRect[0] !== 0 || sourceRect[1] !== 0 || sourceRect[2] !== D || sourceRect[3] !== x)) {
+                sourceRect[1] = x - (sourceRect[1] + sourceRect[3]);
+                const I = sourceRect[0] / D;
+                const H = sourceRect[1] / x;
+                const G = (sourceRect[0] + sourceRect[2]) / D;
+                const E = (sourceRect[1] + sourceRect[3]) / x;
+                this.screenQuad.set(destinationRect[0], destinationRect[1], destinationRect[2], destinationRect[3], I, H, G, E);
             } else {
-                screenQuad.set(y[0], y[1], y[2], y[3]);
+                this.screenQuad.set(destinationRect[0], destinationRect[1], destinationRect[2], destinationRect[3]);
             }
-            B = mat4.ortho(0, canvasWidth, 0, canvasHeight, 0.1, 5000, j);
+            projection = mat4.ortho(0, canvasWidth, 0, canvasHeight, 0.1, 5000, this.canvasProjection);
         } else {
-            screenQuad.set(0, 0, o, i);
+            this.screenQuad.set(0, 0, this.width, this.height);
         }
-        renderer.setBlendState(false);
-        screenQuad.bind();
-        renderer.gl.uniformMatrix4fv(program.getUniformLocation(ShaderElement.uProjectionMatrix.id), false, B);
-        renderer.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.aVertexPosition.id), 2, renderer.gl.FLOAT, false, 16, 0);
-        renderer.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.uTextureAtlas.id), 2, renderer.gl.FLOAT, false, 16, 8);
-        renderer.gl.drawElements(renderer.gl.TRIANGLES, 6, renderer.gl.UNSIGNED_SHORT, 0);
-    };
-    e = undefined;
-    return n;
+        this.renderer.setBlendState(false);
+        this.screenQuad.bind();
+        this.renderer.gl.uniformMatrix4fv(program.getUniformLocation(ShaderElement.uProjectionMatrix.id), false, projection);
+        this.renderer.gl.vertexAttribPointer(
+            program.getAttributeLocation(ShaderElement.aVertexPosition.id),
+            2,
+            this.renderer.gl.FLOAT,
+            false,
+            16,
+            0
+        );
+        this.renderer.gl.vertexAttribPointer(
+            program.getAttributeLocation(ShaderElement.uTextureAtlas.id),
+            2,
+            this.renderer.gl.FLOAT,
+            false,
+            16,
+            8
+        );
+        this.renderer.gl.drawElements(this.renderer.gl.TRIANGLES, 6, this.renderer.gl.UNSIGNED_SHORT, 0);
+    }
 }

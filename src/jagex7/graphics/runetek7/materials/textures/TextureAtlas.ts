@@ -1,52 +1,39 @@
 // 858 f.dkv, g.fcg, bootstrap.bnm (module 138)
+import type { AssetTransferBuffer } from '../../../../game/runetek5/assetbuilder/AssetTransferBuffer';
+import type { Packet } from '../../../../bytepacking/Packet';
+import type { Framebuffer } from '../../../../hal/render/rendertargets/Framebuffer';
+import type { TextureInfo } from './TextureInfo';
+import type { TextureManager, TextureRenderer } from './TextureManager';
 import { ClientPlatform } from '../../../../constants/ClientPlatform';
 import { TextureAtlasSettings } from './TextureAtlasSettings';
 import { AlphaMode } from '../../constants/AlphaMode';
 import { Texture2D } from '../../../../hal/render/textures/Texture2D';
+
 const SLOT_METADATA_COUNT = 3;
 const SLOT_METADATA_OWNER = 0;
 const SLOT_METADATA_SIZE = 1;
 const SLOT_METADATA_OCCUPIED = 2;
 const SLOT_OWNER_WHITE = -1;
 const SLOT_OWNER_FREE = -2;
-const s = new Array(5);
-const d = new Array(5);
-let integerFramebuffer;
-let floatFramebuffer;
-let useFramebuffer = undefined;
-const isUseFramebuffer = function () {
+let integerFramebuffer: Framebuffer | undefined;
+let floatFramebuffer: Framebuffer | undefined;
+let useFramebuffer: boolean | undefined;
+
+function isUseFramebuffer() {
     if (useFramebuffer === undefined) {
         useFramebuffer = ClientPlatform.isMacOS();
     }
     return useFramebuffer;
-};
-const j = new Array(5);
-const o = new Array(5);
-const e = function (v, u) {
-    const y = v / TextureAtlasSettings.atlasCellSize;
-    if (!u) {
-        if (j[y] !== undefined) {
-            return j[y];
-        } else {
-            var x: any = new Uint8Array(v * v * 4);
-            j[y] = x;
-            return x;
-        }
-    } else if (o[y] !== undefined) {
-        return o[y];
-    } else {
-        var x: any = new Float32Array(v * v * 4);
-        o[y] = x;
-        return x;
-    }
-};
+}
+
 class TextureAtlasReference {
-    declare x: any;
-    declare y: any;
-    declare size: any;
-    declare referencers: number;
-    declare provisional: boolean;
-    constructor(x, y, size, packet?: any) {
+    readonly x: number;
+    readonly y: number;
+    readonly size: number;
+    readonly referencers: number;
+    readonly provisional: boolean;
+
+    constructor(x: number, y: number, size: number, packet?: Packet | AssetTransferBuffer) {
         if (packet !== undefined) {
             this.x = packet.g2();
             this.y = packet.g2();
@@ -61,12 +48,14 @@ class TextureAtlasReference {
             this.provisional = true;
         }
     }
-    serializeToPacket(packet) {
+
+    serializeToPacket(packet: Packet | AssetTransferBuffer) {
         packet.p2(this.x);
         packet.p2(this.y);
         packet.p2(this.size);
         packet.p1(this.provisional ? 1 : 0);
     }
+
     clone() {
         return {
             x: this.x,
@@ -77,111 +66,223 @@ class TextureAtlasReference {
         };
     }
 }
-export function TextureAtlas(params) {
-    const TextureAtlas = {} as {
-        getSlotCount: () => any;
-        getAtlasTextureSize: () => any;
-        getID: () => any;
-        isFloatTexture: () => boolean;
-        createSubTextureAtlas: (textureReferences?: any) => any;
-        serializeTextureReferences: (packet?: any, targetReferences?: any) => void;
-        updateTextureInfoSlotIDs: (textureInfos?: any, returnSlotIDs?: any) => any;
-        getTextureSlotID: typeof getTextureSlotID;
-        getTextureSize: typeof getTextureSize;
-        useTextures: (textureInfos?: any) => void;
-        unuseTextures: (textureInfos?: any) => void;
-        isTexturesReady: typeof isTexturesReady;
-        texturesReady: (textureInfos?: any) => boolean;
-        isTextureAtlasUsed: () => boolean;
-        addReferences: typeof addReferences;
-        service: () => void;
-        printEntries: typeof printEntries;
-        applyAnisotropicFilter: typeof applyAnisotropicFilter;
-        getTextureId: typeof getTextureId;
-        destroy: typeof destroy;
-    };
-    let rt7Core;
-    let textureManager;
-    let slotCount;
-    TextureAtlas.getSlotCount = function () {
-        return slotCount;
-    };
-    let totalSlotCount;
-    let textureSize;
-    TextureAtlas.getAtlasTextureSize = function () {
-        return textureSize;
-    };
-    let id;
-    TextureAtlas.getID = function () {
-        return id;
-    };
-    let floatTexels = false;
-    TextureAtlas.isFloatTexture = function () {
-        return floatTexels;
-    };
-    let slotMetaDatas;
-    let texturesReferences = {} as Record<string, any>;
-    const deferredTextureAdditions = {} as Record<string, any>;
-    let hasDeferredTextureUpdates = false;
-    let texture;
-    let primaryTexture;
-    const deferredTextureDeletions = [];
-    let framebufferBound = false;
-    let textureUpdatesCount = 0;
-    TextureAtlas.createSubTextureAtlas = function (textureReferences) {
-        const textureAtlas: {
-            id: number;
-            floatTexels: boolean;
-            slotMetaDatas?: Int32Array;
-            texturesReferences?: typeof texturesReferences;
-        } = { id, floatTexels };
-        if (textureReferences === undefined) {
-            textureAtlas.slotMetaDatas = slotMetaDatas;
-            textureAtlas.texturesReferences = texturesReferences;
+interface AtlasEntry {
+    x: number;
+    y: number;
+    size: number;
+    referencers: number;
+    provisional: boolean;
+    clone?(): AtlasEntry;
+    serializeToPacket?(packet: Packet | AssetTransferBuffer): void;
+}
+
+export interface SerializedAtlas {
+    id: number;
+    floatTexels: boolean;
+    slotMetaDatas?: Int32Array;
+    texturesReferences?: Record<number, AtlasEntry>;
+}
+interface AtlasOptions {
+    rt7Core?: TextureRenderer;
+    textureManager?: typeof TextureManager;
+    id?: number;
+    floatTexels?: boolean;
+    member1348?: SerializedAtlas;
+    serialisedAtlas?: Packet | AssetTransferBuffer;
+}
+interface AtlasArea {
+    x: number;
+    y: number;
+}
+type TexturePixels = Uint8Array | Float32Array;
+
+export class TextureAtlas {
+    private readonly rt7Core: TextureRenderer | undefined;
+    private readonly textureManager: typeof TextureManager | undefined;
+
+    private slotCount: number;
+    private totalSlotCount: number;
+    private textureSize: number;
+
+    private readonly id: number;
+    private readonly floatTexels: boolean;
+
+    private slotMetaDatas: Int32Array;
+
+    private readonly texturesReferences: Record<number, AtlasEntry> = {};
+    private readonly deferredTextureAdditions: Record<number, boolean> = {};
+
+    private hasDeferredTextureUpdates = false;
+
+    private readonly texture: Texture2D | undefined;
+    private readonly primaryTexture: Texture2D | undefined;
+    private readonly deferredTextureDeletions: number[] = [];
+
+    private framebufferBound = false;
+    private textureUpdatesCount = 0;
+
+    constructor(params: AtlasOptions) {
+        if (params.rt7Core !== undefined && params.textureManager !== undefined && params.id !== undefined) {
+            this.rt7Core = params.rt7Core;
+            this.textureManager = params.textureManager;
+            this.id = params.id;
+            this.floatTexels = params.floatTexels ?? false;
+            if (this.floatTexels && !this.rt7Core.isTextureFloatSupported()) {
+                throw new Error('1192 ');
+            }
+            this.initAtlas();
+            let texels: Float32Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
+            if (this.floatTexels) {
+                texels = new Float32Array(this.textureSize * this.textureSize * 4);
+            } else {
+                texels = new Uint32Array(this.textureSize * this.textureSize);
+            }
+            const texelCount = this.textureSize * this.textureSize;
+            if (this.floatTexels) {
+                for (let i = 0; i < texelCount; i++) {
+                    texels[i * 4 + 0] = 1;
+                    texels[i * 4 + 1] = 1;
+                    texels[i * 4 + 2] = 1;
+                    texels[i * 4 + 3] = 1;
+                }
+            } else {
+                for (let i = 0; i < texelCount; i++) {
+                    texels[i] = 4294967295;
+                }
+            }
+            this.texture = new Texture2D(
+                this.rt7Core,
+                this.textureSize,
+                this.textureSize,
+                texels.buffer,
+                true,
+                true,
+                false,
+                this.floatTexels
+            );
+            this.texture.incRefCount();
+            this.texture.uploadState();
+            if (isUseFramebuffer()) {
+                this.primaryTexture = new Texture2D(
+                    this.rt7Core,
+                    this.textureSize,
+                    this.textureSize,
+                    texels.buffer,
+                    false,
+                    true,
+                    false,
+                    this.floatTexels
+                );
+                this.primaryTexture.incRefCount();
+                this.primaryTexture.uploadState();
+            } else {
+                this.primaryTexture = this.texture;
+                this.primaryTexture.incRefCount();
+            }
+        } else if (params.member1348 !== undefined) {
+            this.id = params.member1348.id;
+            this.floatTexels = params.member1348.floatTexels;
+            if (params.member1348.slotMetaDatas !== undefined) {
+                this.slotMetaDatas = params.member1348.slotMetaDatas;
+            }
+            this.texturesReferences = params.member1348.texturesReferences;
+            this.initAtlas();
+        } else if (params.serialisedAtlas !== undefined) {
+            this.id = params.serialisedAtlas.g2();
+            this.floatTexels = params.serialisedAtlas.g1() === 1;
+            this.initAtlas();
+            const slots = params.serialisedAtlas.g4();
+            const references = params.serialisedAtlas.g4();
+            for (let index = 0; index < slots; index++) {
+                const offset = params.serialisedAtlas.g4() * SLOT_METADATA_COUNT;
+                this.slotMetaDatas[offset + SLOT_METADATA_OWNER] = params.serialisedAtlas.g4s();
+                this.slotMetaDatas[offset + SLOT_METADATA_SIZE] = params.serialisedAtlas.g2();
+                this.slotMetaDatas[offset + SLOT_METADATA_OCCUPIED] = params.serialisedAtlas.g1();
+            }
+            for (let index = 0; index < references; index++) {
+                const textureId = params.serialisedAtlas.g4s();
+                this.texturesReferences[textureId] = new TextureAtlasReference(undefined, undefined, undefined, params.serialisedAtlas);
+            }
         } else {
-            const subTextureReferences = {} as Record<string, any>;
+            throw new Error('1193 ');
+        }
+    }
+
+    getTextureSlotID(textureId: number) {
+        const reference = this.texturesReferences[textureId];
+        if (reference === undefined) {
+            return 0;
+        } else {
+            return (reference.y + 1) * this.slotCount + reference.x + 1;
+        }
+    }
+
+    getSlotCount() {
+        return this.slotCount;
+    }
+
+    getAtlasTextureSize() {
+        return this.textureSize;
+    }
+
+    getID() {
+        return this.id;
+    }
+
+    isFloatTexture() {
+        return this.floatTexels;
+    }
+
+    createSubTextureAtlas(textureReferences?: TextureInfo[]): SerializedAtlas {
+        const textureAtlas: SerializedAtlas = { id: this.id, floatTexels: this.floatTexels };
+        if (textureReferences === undefined) {
+            textureAtlas.slotMetaDatas = this.slotMetaDatas;
+            textureAtlas.texturesReferences = this.texturesReferences;
+        } else {
+            const subTextureReferences: Record<number, AtlasEntry> = {};
             for (let i = 0; i < textureReferences.length; i++) {
-                const reference = texturesReferences[textureReferences[i].textureId];
+                const reference = this.texturesReferences[textureReferences[i].textureId];
                 subTextureReferences[textureReferences[i].textureId] = reference.clone();
             }
-            if (texturesReferences[-1] !== undefined) {
-                subTextureReferences[-1] = texturesReferences[-1].clone();
+            if (this.texturesReferences[-1] !== undefined) {
+                subTextureReferences[-1] = this.texturesReferences[-1].clone();
             }
             textureAtlas.texturesReferences = subTextureReferences;
         }
         return textureAtlas;
-    };
-    TextureAtlas.serializeTextureReferences = function (packet, targetReferences) {
-        packet.p2(id);
-        packet.p1(floatTexels ? 1 : 0);
+    }
+
+    serializeTextureReferences(packet: Packet | AssetTransferBuffer, targetReferences?: TextureInfo[]) {
+        packet.p2(this.id);
+        packet.p1(this.floatTexels ? 1 : 0);
         const headerPos = packet.getPos();
         packet.setPos(headerPos + 8);
         let slotMetaDatasCount = 0,
             textureReferencesCount = 0;
         if (targetReferences === undefined) {
-            for (let aA = 0; aA < totalSlotCount; aA++) {
+            for (let aA = 0; aA < this.totalSlotCount; aA++) {
                 const au = aA * SLOT_METADATA_COUNT;
-                if (slotMetaDatas[au + SLOT_METADATA_OWNER] !== SLOT_OWNER_FREE) {
+                if (this.slotMetaDatas[au + SLOT_METADATA_OWNER] !== SLOT_OWNER_FREE) {
                     packet.p4(aA);
-                    packet.p4(slotMetaDatas[au + SLOT_METADATA_OWNER]);
-                    packet.p2(slotMetaDatas[au + SLOT_METADATA_SIZE]);
-                    packet.p1(slotMetaDatas[au + SLOT_METADATA_OCCUPIED]);
+                    packet.p4(this.slotMetaDatas[au + SLOT_METADATA_OWNER]);
+                    packet.p2(this.slotMetaDatas[au + SLOT_METADATA_SIZE]);
+                    packet.p1(this.slotMetaDatas[au + SLOT_METADATA_OCCUPIED]);
                     slotMetaDatasCount++;
                 }
             }
-            for (let aC in texturesReferences) {
-                packet.p4(aC);
-                texturesReferences[aC].serializeToPacket(packet);
+            for (const aC in this.texturesReferences) {
+                packet.p4(Number(aC));
+                this.texturesReferences[aC].serializeToPacket(packet);
                 textureReferencesCount++;
             }
         } else {
             for (let aw = 0; aw < targetReferences.length; aw++) {
                 packet.p4(targetReferences[aw].textureId);
-                texturesReferences[targetReferences[aw].textureId].serializeToPacket(packet);
+                this.texturesReferences[targetReferences[aw].textureId].serializeToPacket(packet);
                 textureReferencesCount++;
             }
             packet.p4(-1);
-            texturesReferences[-1].serializeToPacket(packet);
+            this.texturesReferences[-1].serializeToPacket(packet);
             textureReferencesCount++;
         }
         const endPos = packet.getPos();
@@ -189,146 +290,226 @@ export function TextureAtlas(params) {
         packet.p4(slotMetaDatasCount);
         packet.p4(textureReferencesCount);
         packet.setPos(endPos);
-    };
-    TextureAtlas.updateTextureInfoSlotIDs = function (textureInfos, returnSlotIDs) {
+    }
+
+    updateTextureInfoSlotIDs(textureInfos: TextureInfo[], returnSlotIDs?: boolean) {
         if (returnSlotIDs) {
-            const slotIDs = {} as Record<string, any>;
-            for (var i = 0; i < textureInfos.length; i++) {
-                const slotID = getTextureSlotID(textureInfos[i].textureId);
+            const slotIDs: Record<number, number> = {};
+            for (let i = 0; i < textureInfos.length; i++) {
+                const slotID = this.getTextureSlotID(textureInfos[i].textureId);
                 slotIDs[textureInfos[i].atlasSlotID] = slotID;
                 textureInfos[i].setAtlasSlotID(slotID);
             }
             return slotIDs;
         } else {
-            for (var i = 0; i < textureInfos.length; i++) {
-                textureInfos[i].setAtlasSlotID(getTextureSlotID(textureInfos[i].textureId));
+            for (let i = 0; i < textureInfos.length; i++) {
+                textureInfos[i].setAtlasSlotID(this.getTextureSlotID(textureInfos[i].textureId));
             }
         }
-    };
-    var getTextureSlotID = function (textureId) {
-        const reference = texturesReferences[textureId];
-        if (reference === undefined) {
-            return 0;
-        } else {
-            return (reference.y + 1) * slotCount + reference.x + 1;
-        }
-    };
-    TextureAtlas.getTextureSlotID = getTextureSlotID;
-    const getTextureSize = function (textureId) {
-        const reference = texturesReferences[textureId];
+    }
+
+    getTextureSize(textureId: number) {
+        const reference = this.texturesReferences[textureId];
         if (reference === undefined) {
             return 64;
         } else {
             return reference.size * TextureAtlasSettings.atlasTextureScale;
         }
-    };
-    TextureAtlas.getTextureSize = getTextureSize;
-    TextureAtlas.useTextures = function (textureInfos) {
+    }
+
+    useTextures(textureInfos: TextureInfo[]) {
         for (let i = 0; i < textureInfos.length; i++) {
             const textureId = textureInfos[i].textureId;
             if (textureId !== -1) {
-                if (texturesReferences[textureId] === undefined) {
+                if (this.texturesReferences[textureId] === undefined) {
                 }
-                texturesReferences[textureId].referencers++;
+                this.texturesReferences[textureId].referencers++;
             }
         }
-    };
-    TextureAtlas.unuseTextures = function (textureInfos) {
+    }
+
+    unuseTextures(textureInfos: TextureInfo[]) {
         for (let i = 0; i < textureInfos.length; i++) {
             const textureId = textureInfos[i].textureId;
             if (textureId !== -1) {
-                const reference = texturesReferences[textureId];
+                const reference = this.texturesReferences[textureId];
                 reference.referencers--;
                 if (reference.referencers < 1) {
-                    deferredTextureDeletions.push(textureId);
+                    this.deferredTextureDeletions.push(textureId);
                 }
             }
         }
-    };
-    const isTexturesReady = function (textureInfos) {
+    }
+
+    isTexturesReady(textureInfos: TextureInfo[]) {
         for (let i = 0; i < textureInfos.length; i++) {
-            if (texturesReferences[textureInfos[i].textureId] === undefined) {
+            if (this.texturesReferences[textureInfos[i].textureId] === undefined) {
                 return false;
             }
         }
         return true;
-    };
-    TextureAtlas.isTexturesReady = isTexturesReady;
-    TextureAtlas.texturesReady = function (textureInfos) {
+    }
+
+    texturesReady(textureInfos: TextureInfo[]) {
         for (let i = 0; i < textureInfos.length; i++) {
-            if (texturesReferences[textureInfos[i].textureId] === undefined) {
+            if (this.texturesReferences[textureInfos[i].textureId] === undefined) {
                 return false;
             }
-            if (deferredTextureAdditions[textureInfos[i].textureId] === true) {
+            if (this.deferredTextureAdditions[textureInfos[i].textureId] === true) {
                 return false;
             }
         }
         return true;
-    };
-    TextureAtlas.isTextureAtlasUsed = function () {
-        for (let slotID = 0; slotID < totalSlotCount; slotID++) {
-            const textureId = slotMetaDatas[slotID * SLOT_METADATA_COUNT + SLOT_METADATA_OWNER];
-            if (textureId !== SLOT_OWNER_FREE && texturesReferences[textureId].referencers > 0) {
+    }
+
+    isTextureAtlasUsed() {
+        for (let slotID = 0; slotID < this.totalSlotCount; slotID++) {
+            const textureId = this.slotMetaDatas[slotID * SLOT_METADATA_COUNT + SLOT_METADATA_OWNER];
+            if (textureId !== SLOT_OWNER_FREE && this.texturesReferences[textureId].referencers > 0) {
                 return true;
             }
         }
         return false;
-    };
-    const addReferences = function (references) {
-        const emptyAreas = new Array(references.length);
-        for (var i = 0; i < references.length; i++) {
-            var textureId: any = references[i].textureId;
+    }
+
+    addReferences(references: TextureInfo[]) {
+        const emptyAreas = new Array<AtlasArea | null>(references.length);
+        for (let i = 0; i < references.length; i++) {
+            const textureId = references[i].textureId;
             const size = references[i].size;
-            if (texturesReferences[textureId] === undefined) {
-                emptyAreas[i] = findEmptyArea(textureId, size);
+            if (this.texturesReferences[textureId] === undefined) {
+                emptyAreas[i] = this.findEmptyArea(textureId, size);
                 if (emptyAreas[i] === null) {
-                    for (let aA = 0; aA < slotCount; aA++) {
-                        for (let av = 0; av < slotCount; av++) {
-                            const at = (aA * slotCount + av) * SLOT_METADATA_COUNT;
+                    for (let aA = 0; aA < this.slotCount; aA++) {
+                        for (let av = 0; av < this.slotCount; av++) {
+                            const at = (aA * this.slotCount + av) * SLOT_METADATA_COUNT;
                             if (
-                                slotMetaDatas[at + SLOT_METADATA_OWNER] !== SLOT_OWNER_FREE &&
-                                slotMetaDatas[at + SLOT_METADATA_OCCUPIED] === 1
+                                this.slotMetaDatas[at + SLOT_METADATA_OWNER] !== SLOT_OWNER_FREE &&
+                                this.slotMetaDatas[at + SLOT_METADATA_OCCUPIED] === 1
                             ) {
-                                slotMetaDatas[at + SLOT_METADATA_OWNER] = SLOT_OWNER_FREE;
-                                slotMetaDatas[at + SLOT_METADATA_OCCUPIED] = 0;
+                                this.slotMetaDatas[at + SLOT_METADATA_OWNER] = SLOT_OWNER_FREE;
+                                this.slotMetaDatas[at + SLOT_METADATA_OCCUPIED] = 0;
                             }
                         }
                     }
-                    for (const textureId in texturesReferences) {
-                        if (texturesReferences[textureId].provisional) {
-                            delete texturesReferences[textureId];
+                    for (const textureId in this.texturesReferences) {
+                        if (this.texturesReferences[textureId].provisional) {
+                            delete this.texturesReferences[textureId];
                         }
                     }
                     return false;
                 } else {
-                    makeAreaOccupied(textureId, size, emptyAreas[i]);
+                    this.makeAreaOccupied(textureId, size, emptyAreas[i]);
                 }
             }
         }
-        for (var i = 0; i < references.length; i++) {
-            var textureId: any = references[i].textureId;
-            if (texturesReferences[textureId].provisional) {
-                addTexture(textureId, references[i].size, references[i].member1337, references[i].alphaMode, emptyAreas[i]);
+        for (let i = 0; i < references.length; i++) {
+            const textureId = references[i].textureId;
+            if (this.texturesReferences[textureId].provisional) {
+                this.addTexture(textureId, references[i].size, references[i].member1337, references[i].alphaMode, emptyAreas[i]);
             }
         }
         return true;
-    };
-    TextureAtlas.addReferences = addReferences;
-    var findEmptyArea = function (textureId, size) {
+    }
+
+    service() {
+        if (this.hasDeferredTextureUpdates) {
+            let complete = true;
+            for (const textureIdRaw in this.deferredTextureAdditions) {
+                const textureId = parseInt(textureIdRaw);
+                const textureData = this.textureManager.getTexture(textureId, this.texturesReferences[textureId].size, this.floatTexels);
+                if (textureData === null) {
+                    complete = false;
+                } else if (textureData !== undefined) {
+                    const reference = this.texturesReferences[textureId];
+                    const baseSize = reference.size * TextureAtlasSettings.atlasTextureScale;
+                    const repeatedSize = baseSize + TextureAtlasSettings.atlasCellSize * 2;
+                    let texels = this.scaleTextureData(textureData.getData(), reference.size, reference.size, this.floatTexels);
+                    texels = this.repeatTextureData(texels, baseSize, baseSize, this.floatTexels);
+                    this.addTextureData(
+                        reference.x * TextureAtlasSettings.atlasCellSize,
+                        reference.y * TextureAtlasSettings.atlasCellSize,
+                        repeatedSize,
+                        repeatedSize,
+                        false,
+                        texels
+                    );
+                    delete this.deferredTextureAdditions[textureId];
+                }
+            }
+            if (complete) {
+                this.hasDeferredTextureUpdates = false;
+            }
+        }
+        if (this.deferredTextureDeletions.length > 0) {
+            for (let i = 0; i < this.deferredTextureDeletions.length; i++) {
+                const textureId = this.deferredTextureDeletions[i];
+                if (this.texturesReferences[textureId] === undefined || this.texturesReferences[textureId].referencers > 0) {
+                    continue;
+                }
+                this.bindFramebuffer();
+                this.deleteTextureReference(textureId);
+            }
+            this.unbindFramebuffer();
+            this.deferredTextureDeletions.length = 0;
+        }
+        this.updateFramebuffer();
+    }
+
+    printEntries(atlasName: string) {
+        console.log('Texture atlas entries for atlas ' + atlasName + ':');
+        for (const textureId in this.texturesReferences) {
+            const reference = this.texturesReferences[textureId];
+            console.log(
+                textureId +
+                    ' === x ' +
+                    reference.x +
+                    ', y ' +
+                    reference.y +
+                    ', size ' +
+                    reference.size * TextureAtlasSettings.atlasTextureScale +
+                    ' (source ' +
+                    reference.size +
+                    '), referencers ' +
+                    reference.referencers +
+                    ', provisional ' +
+                    reference.provisional
+            );
+        }
+    }
+
+    applyAnisotropicFilter() {
+        this.primaryTexture.setFilterAnistropic(true);
+    }
+
+    getTextureId() {
+        // Batch atlas writes, but never draw a newly populated cell with stale mip levels.
+        if (this.texture.isMipmapsDirty()) {
+            this.texture.generateMipmaps();
+        }
+        return this.texture.getTextureId();
+    }
+
+    destroy() {
+        this.texture.decRefCount();
+    }
+
+    private findEmptyArea(textureId: number, size: number): AtlasArea | null {
         const neededArea = (size * TextureAtlasSettings.atlasTextureScale) / TextureAtlasSettings.atlasCellSize + 2;
-        for (let baseY = 0; baseY < slotCount; baseY++) {
-            slotFind: for (let baseX = 0; baseX < slotCount; baseX++) {
-                if (slotMetaDatas[(baseY * slotCount + baseX) * SLOT_METADATA_COUNT + SLOT_METADATA_OWNER] === SLOT_OWNER_FREE) {
-                    if (baseX + neededArea > slotCount) {
+        for (let baseY = 0; baseY < this.slotCount; baseY++) {
+            slotFind: for (let baseX = 0; baseX < this.slotCount; baseX++) {
+                if (this.slotMetaDatas[(baseY * this.slotCount + baseX) * SLOT_METADATA_COUNT + SLOT_METADATA_OWNER] === SLOT_OWNER_FREE) {
+                    if (baseX + neededArea > this.slotCount) {
                         continue slotFind;
                     }
-                    if (baseY + neededArea > slotCount) {
+                    if (baseY + neededArea > this.slotCount) {
                         continue slotFind;
                     }
                     for (let slotY = baseY; slotY < baseY + neededArea; slotY++) {
                         for (let slotX = baseX; slotX < baseX + neededArea; slotX++) {
                             if (
-                                slotMetaDatas[(slotY * slotCount + slotX) * SLOT_METADATA_COUNT + SLOT_METADATA_OWNER] !== SLOT_OWNER_FREE
+                                this.slotMetaDatas[(slotY * this.slotCount + slotX) * SLOT_METADATA_COUNT + SLOT_METADATA_OWNER] !==
+                                SLOT_OWNER_FREE
                             ) {
                                 continue slotFind;
                             }
@@ -342,104 +523,114 @@ export function TextureAtlas(params) {
             }
         }
         return null;
-    };
-    var makeAreaOccupied = function (textureId, size, area) {
+    }
+
+    private makeAreaOccupied(textureId: number, size: number, area: AtlasArea) {
         const areaSize = (size * TextureAtlasSettings.atlasTextureScale) / TextureAtlasSettings.atlasCellSize + 2;
         for (let areaY = area.y; areaY < area.y + areaSize; areaY++) {
             for (let areaX = area.x; areaX < area.x + areaSize; areaX++) {
-                const slotMetaDataIndex = (areaY * slotCount + areaX) * SLOT_METADATA_COUNT;
-                slotMetaDatas[slotMetaDataIndex + SLOT_METADATA_OWNER] = textureId;
-                slotMetaDatas[slotMetaDataIndex + SLOT_METADATA_SIZE] = size;
-                slotMetaDatas[slotMetaDataIndex + SLOT_METADATA_OCCUPIED] = 1;
+                const slotMetaDataIndex = (areaY * this.slotCount + areaX) * SLOT_METADATA_COUNT;
+                this.slotMetaDatas[slotMetaDataIndex + SLOT_METADATA_OWNER] = textureId;
+                this.slotMetaDatas[slotMetaDataIndex + SLOT_METADATA_SIZE] = size;
+                this.slotMetaDatas[slotMetaDataIndex + SLOT_METADATA_OCCUPIED] = 1;
             }
         }
-        texturesReferences[textureId] = new TextureAtlasReference(area.x, area.y, size);
-    };
-    const getFramebuffer = function () {
-        let framebuffer;
-        if (floatTexels) {
+        this.texturesReferences[textureId] = new TextureAtlasReference(area.x, area.y, size);
+    }
+
+    private getFramebuffer() {
+        let framebuffer: Framebuffer;
+        if (this.floatTexels) {
             if (floatFramebuffer === undefined) {
-                floatFramebuffer = rt7Core.createTexture(textureSize, textureSize, false, false, true, true);
+                floatFramebuffer = this.rt7Core.createTexture(this.textureSize, this.textureSize, false, false, true, true);
             }
             framebuffer = floatFramebuffer;
         } else {
             if (integerFramebuffer === undefined) {
-                integerFramebuffer = rt7Core.createTexture(textureSize, textureSize, false, false, false, true);
+                integerFramebuffer = this.rt7Core.createTexture(this.textureSize, this.textureSize, false, false, false, true);
             }
             framebuffer = integerFramebuffer;
         }
         return framebuffer;
-    };
-    const updateFramebuffer = function () {
-        if (!isUseFramebuffer() || textureUpdatesCount === 0) {
+    }
+
+    private updateFramebuffer() {
+        if (!isUseFramebuffer() || this.textureUpdatesCount === 0) {
             return;
         }
-        const framebuffer = getFramebuffer();
-        if (!framebufferBound) {
-            rt7Core.bindOnscreenFramebuffer(framebuffer);
+        const framebuffer = this.getFramebuffer();
+        if (!this.framebufferBound) {
+            this.rt7Core.bindOnscreenFramebuffer(framebuffer);
         }
-        framebuffer.setColorRenderbufferTexture(texture);
-        if (!framebufferBound) {
-            rt7Core.bindOnscreenFramebuffer(null);
+        framebuffer.setColorRenderbufferTexture(this.texture);
+        if (!this.framebufferBound) {
+            this.rt7Core.bindOnscreenFramebuffer(null);
         }
-        rt7Core.blitTextureToFramebuffer(primaryTexture, framebuffer, false, 1, undefined, undefined);
-        rt7Core.bindOnscreenFramebuffer(null);
-        texture.mipmapsDirty = true;
-        textureUpdatesCount = 0;
-    };
-    const bindFramebuffer = function () {
-        if (!framebufferBound) {
-            const framebuffer = getFramebuffer();
-            rt7Core.bindOnscreenFramebuffer(framebuffer);
-            framebuffer.setColorRenderbufferTexture(primaryTexture);
-            rt7Core.pushClipping();
-            framebufferBound = true;
+        this.rt7Core.blitTextureToFramebuffer(this.primaryTexture, framebuffer, false, 1, undefined, undefined);
+        this.rt7Core.bindOnscreenFramebuffer(null);
+        this.texture.mipmapsDirty = true;
+        this.textureUpdatesCount = 0;
+    }
+
+    private bindFramebuffer() {
+        if (!this.framebufferBound) {
+            const framebuffer = this.getFramebuffer();
+            this.rt7Core.bindOnscreenFramebuffer(framebuffer);
+            framebuffer.setColorRenderbufferTexture(this.primaryTexture);
+            this.rt7Core.pushClipping();
+            this.framebufferBound = true;
         }
-    };
-    const unbindFramebuffer = function () {
-        if (framebufferBound) {
-            rt7Core.bindOnscreenFramebuffer(null);
-            rt7Core.popClipping();
-            framebufferBound = false;
+    }
+
+    private unbindFramebuffer() {
+        if (this.framebufferBound) {
+            this.rt7Core.bindOnscreenFramebuffer(null);
+            this.rt7Core.popClipping();
+            this.framebufferBound = false;
         }
-    };
-    const clearSlotRegion = function (slotX, slotY, size, red, green, blue, alpha) {
-        rt7Core.setClipping(
+    }
+
+    private clearSlotRegion(slotX: number, slotY: number, size: number, red: number, green: number, blue: number, alpha: number) {
+        this.rt7Core.setClipping(
             slotX * TextureAtlasSettings.atlasCellSize,
-            textureSize - slotY * TextureAtlasSettings.atlasCellSize - size,
+            this.textureSize - slotY * TextureAtlasSettings.atlasCellSize - size,
             size,
             size
         );
-        rt7Core.enableScissorTest();
-        rt7Core.gl.clearColor(red, green, blue, alpha);
-        rt7Core.gl.clear(rt7Core.gl.COLOR_BUFFER_BIT);
-        rt7Core.disableScissorTest();
-        if (isUseFramebuffer()) textureUpdatesCount++;
-        else texture.mipmapsDirty = true;
-    };
-    var addTexture = function (textureId, size, clear, alphaMode, emptyArea) {
+        this.rt7Core.enableScissorTest();
+        this.rt7Core.gl.clearColor(red, green, blue, alpha);
+        this.rt7Core.gl.clear(this.rt7Core.gl.COLOR_BUFFER_BIT);
+        this.rt7Core.disableScissorTest();
+        if (isUseFramebuffer()) {
+            this.textureUpdatesCount++;
+        } else {
+            this.texture.mipmapsDirty = true;
+        }
+    }
+
+    private addTexture(textureId: number, size: number, clear: boolean, alphaMode: number, emptyArea: AtlasArea) {
         const scaledSize = size * TextureAtlasSettings.atlasTextureScale;
         const emptyAreaSize = scaledSize / TextureAtlasSettings.atlasCellSize + 2;
         const clearSize = scaledSize + TextureAtlasSettings.atlasCellSize * 2;
         for (let emptyAreaY = emptyArea.y; emptyAreaY < emptyArea.y + emptyAreaSize; emptyAreaY++) {
             for (let emptyAreaX = emptyArea.x; emptyAreaX < emptyArea.x + emptyAreaSize; emptyAreaX++) {
-                slotMetaDatas[(emptyAreaY * slotCount + emptyAreaX) * SLOT_METADATA_COUNT + SLOT_METADATA_OCCUPIED] = 0;
+                this.slotMetaDatas[(emptyAreaY * this.slotCount + emptyAreaX) * SLOT_METADATA_COUNT + SLOT_METADATA_OCCUPIED] = 0;
             }
         }
-        texturesReferences[textureId].provisional = false;
-        const texture = textureManager.getTexture(textureId, size, floatTexels);
+        this.texturesReferences[textureId].provisional = false;
+        const texture = this.textureManager.getTexture(textureId, size, this.floatTexels);
         if (texture === null) {
             if (clear && alphaMode !== AlphaMode.OPAQUE) {
-                bindFramebuffer();
-                clearSlotRegion(emptyArea.x, emptyArea.y, clearSize, 1, 1, 1, 0);
-                unbindFramebuffer();
+                this.bindFramebuffer();
+                this.clearSlotRegion(emptyArea.x, emptyArea.y, clearSize, 1, 1, 1, 0);
+                this.unbindFramebuffer();
             }
-            deferredTextureAdditions[textureId] = true;
-            hasDeferredTextureUpdates = true;
+            this.deferredTextureAdditions[textureId] = true;
+            this.hasDeferredTextureUpdates = true;
         } else if (texture !== undefined) {
-            let texels = scaleTextureData(texture.getData(), size, size, floatTexels);
-            texels = repeatTextureData(texels, scaledSize, scaledSize, floatTexels);
-            addTextureData(
+            let texels = this.scaleTextureData(texture.getData(), size, size, this.floatTexels);
+            texels = this.repeatTextureData(texels, scaledSize, scaledSize, this.floatTexels);
+            this.addTextureData(
                 emptyArea.x * TextureAtlasSettings.atlasCellSize,
                 emptyArea.y * TextureAtlasSettings.atlasCellSize,
                 clearSize,
@@ -448,33 +639,36 @@ export function TextureAtlas(params) {
                 texels
             );
         }
-    };
-    const deleteTextureReference = function (textureId) {
-        const reference = texturesReferences[textureId];
+    }
+
+    private deleteTextureReference(textureId: number) {
+        const reference = this.texturesReferences[textureId];
         const areaSize = reference.size * TextureAtlasSettings.atlasTextureScale + TextureAtlasSettings.atlasCellSize * 2;
-        clearSlotRegion(reference.x, reference.y, areaSize, 1, 1, 1, 1);
-        delete texturesReferences[textureId];
+        this.clearSlotRegion(reference.x, reference.y, areaSize, 1, 1, 1, 1);
+        delete this.texturesReferences[textureId];
         const ax = (reference.size * TextureAtlasSettings.atlasTextureScale) / TextureAtlasSettings.atlasCellSize + 2;
         for (let slotY = reference.y; slotY < reference.y + ax; slotY++) {
             for (let slotX = reference.x; slotX < reference.x + ax; slotX++) {
-                const at = (slotY * slotCount + slotX) * SLOT_METADATA_COUNT;
-                slotMetaDatas[at + SLOT_METADATA_OWNER] = SLOT_OWNER_FREE;
-                slotMetaDatas[at + SLOT_METADATA_OCCUPIED] = 0;
+                const at = (slotY * this.slotCount + slotX) * SLOT_METADATA_COUNT;
+                this.slotMetaDatas[at + SLOT_METADATA_OWNER] = SLOT_OWNER_FREE;
+                this.slotMetaDatas[at + SLOT_METADATA_OCCUPIED] = 0;
             }
         }
-        delete deferredTextureAdditions[textureId];
-    };
-    var addTextureData = function (x, y, width, height, av, data) {
-        textureUpdatesCount++;
-        primaryTexture.updateRegion(x, y, width, height, av, data);
-    };
-    var scaleTextureData = function (data, width, height, floatTexels) {
+        delete this.deferredTextureAdditions[textureId];
+    }
+
+    private addTextureData(x: number, y: number, width: number, height: number, av: boolean, data: TexturePixels) {
+        this.textureUpdatesCount++;
+        this.primaryTexture.updateRegion(x, y, width, height, av, data);
+    }
+
+    private scaleTextureData(data: ArrayBuffer | TexturePixels, width: number, height: number, floatTexels: boolean) {
         if (TextureAtlasSettings.atlasTextureScale === 1) {
             return data;
         }
         const scaledWidth = width * TextureAtlasSettings.atlasTextureScale;
         const scaledHeight = height * TextureAtlasSettings.atlasTextureScale;
-        let scaled, source;
+        let scaled: TexturePixels, source: TexturePixels;
         if (floatTexels) {
             source = new Float32Array(data);
             scaled = new Float32Array(scaledWidth * scaledHeight * 4);
@@ -494,25 +688,26 @@ export function TextureAtlas(params) {
             }
         }
         return scaled;
-    };
-    var repeatTextureData = function (data, width, height, floatTexels) {
+    }
+
+    private repeatTextureData(data: ArrayBuffer | TexturePixels, width: number, height: number, floatTexels: boolean) {
         const cellSize = TextureAtlasSettings.atlasCellSize;
         const repeatedWidth = width + cellSize * 2;
         const repeatedHeight = height + cellSize * 2;
-        let sourceTexels, repaetedTexels;
+        let sourceTexels: TexturePixels, repeatedTexels: TexturePixels;
         if (floatTexels) {
             sourceTexels = new Float32Array(data);
-            repaetedTexels = new Float32Array(repeatedWidth * repeatedHeight * 4);
+            repeatedTexels = new Float32Array(repeatedWidth * repeatedHeight * 4);
         } else {
             sourceTexels = new Uint8Array(data);
-            repaetedTexels = new Uint8Array(repeatedWidth * repeatedHeight * 4);
+            repeatedTexels = new Uint8Array(repeatedWidth * repeatedHeight * 4);
         }
         for (let x = 0; x < height; x++) {
             for (let y = 0; y < width; y++) {
                 const sourceOffset = x * width + y;
                 const destOffset = (x + cellSize) * repeatedWidth + (y + cellSize);
-                for (var index = 0; index < 4; index++) {
-                    repaetedTexels[destOffset * 4 + index] = sourceTexels[sourceOffset * 4 + index];
+                for (let index = 0; index < 4; index++) {
+                    repeatedTexels[destOffset * 4 + index] = sourceTexels[sourceOffset * 4 + index];
                 }
             }
         }
@@ -521,28 +716,28 @@ export function TextureAtlas(params) {
         const av = aw;
         const aT = aw + width - 1;
         for (let aY = 0; aY < cellSize; aY++) {
-            for (var aS = 0; aS < width; aS++) {
+            for (let aS = 0; aS < width; aS++) {
                 const aB = aw - (aY + 1) * repeatedWidth + aS;
                 const ay = aO - aY * repeatedWidth + aS;
-                for (var index = 0; index < 4; index++) {
-                    repaetedTexels[aB * 4 + index] = repaetedTexels[ay * 4 + index];
+                for (let index = 0; index < 4; index++) {
+                    repeatedTexels[aB * 4 + index] = repeatedTexels[ay * 4 + index];
                 }
                 const aM = aO + (aY + 1) * repeatedWidth + aS;
                 const az = aw + aY * repeatedWidth + aS;
-                for (var index = 0; index < 4; index++) {
-                    repaetedTexels[aM * 4 + index] = repaetedTexels[az * 4 + index];
+                for (let index = 0; index < 4; index++) {
+                    repeatedTexels[aM * 4 + index] = repeatedTexels[az * 4 + index];
                 }
             }
-            for (var aS = 0; aS < height; aS++) {
+            for (let aS = 0; aS < height; aS++) {
                 const ax = av - (aY + 1) + aS * repeatedWidth;
                 const aV = aT - aY + aS * repeatedWidth;
-                for (var index = 0; index < 4; index++) {
-                    repaetedTexels[ax * 4 + index] = repaetedTexels[aV * 4 + index];
+                for (let index = 0; index < 4; index++) {
+                    repeatedTexels[ax * 4 + index] = repeatedTexels[aV * 4 + index];
                 }
                 const aF = aT + (aY + 1) + aS * repeatedWidth;
                 const aC = av + aY + aS * repeatedWidth;
-                for (var index = 0; index < 4; index++) {
-                    repaetedTexels[aF * 4 + index] = repaetedTexels[aC * 4 + index];
+                for (let index = 0; index < 4; index++) {
+                    repeatedTexels[aF * 4 + index] = repeatedTexels[aC * 4 + index];
                 }
             }
         }
@@ -552,194 +747,45 @@ export function TextureAtlas(params) {
         const aD = aJ + height - (cellSize + 1);
         for (let aE = 0; aE < cellSize; aE++) {
             for (let aG = 0; aG < cellSize; aG++) {
-                for (var index = 0; index < 4; index++) {
-                    repaetedTexels[(aE * repeatedWidth + aG) * 4 + index] = repaetedTexels[(aD + aE * repeatedWidth + aG) * 4 + index];
-                    repaetedTexels[((aE + 1) * repeatedWidth - cellSize + aG) * 4 + index] =
-                        repaetedTexels[(aJ + aE * repeatedWidth + aG) * 4 + index];
-                    repaetedTexels[(repeatedWidth * (repeatedHeight - cellSize + aE) + aG) * 4 + index] =
-                        repaetedTexels[(aK + aE * repeatedWidth + aG) * 4 + index];
-                    repaetedTexels[(repeatedWidth * (repeatedHeight - cellSize + aE + 1) - cellSize + aG) * 4 + index] =
-                        repaetedTexels[(aP + aE * repeatedWidth + aG) * 4 + index];
+                for (let index = 0; index < 4; index++) {
+                    repeatedTexels[(aE * repeatedWidth + aG) * 4 + index] = repeatedTexels[(aD + aE * repeatedWidth + aG) * 4 + index];
+                    repeatedTexels[((aE + 1) * repeatedWidth - cellSize + aG) * 4 + index] =
+                        repeatedTexels[(aJ + aE * repeatedWidth + aG) * 4 + index];
+                    repeatedTexels[(repeatedWidth * (repeatedHeight - cellSize + aE) + aG) * 4 + index] =
+                        repeatedTexels[(aK + aE * repeatedWidth + aG) * 4 + index];
+                    repeatedTexels[(repeatedWidth * (repeatedHeight - cellSize + aE + 1) - cellSize + aG) * 4 + index] =
+                        repeatedTexels[(aP + aE * repeatedWidth + aG) * 4 + index];
                 }
             }
         }
-        return repaetedTexels;
-    };
-    TextureAtlas.service = function () {
-        if (hasDeferredTextureUpdates) {
-            let complete = true;
-            for (let textureIdRaw in deferredTextureAdditions) {
-                var textureId: any = parseInt(textureIdRaw);
-                const textureData = textureManager.getTexture(textureId, texturesReferences[textureId].size, floatTexels);
-                if (textureData === null) {
-                    complete = false;
-                } else if (textureData !== undefined) {
-                    const reference = texturesReferences[textureId];
-                    const baseSize = reference.size * TextureAtlasSettings.atlasTextureScale;
-                    const repeatedSize = baseSize + TextureAtlasSettings.atlasCellSize * 2;
-                    let texels = scaleTextureData(textureData.getData(), reference.size, reference.size, floatTexels);
-                    texels = repeatTextureData(texels, baseSize, baseSize, floatTexels);
-                    addTextureData(
-                        reference.x * TextureAtlasSettings.atlasCellSize,
-                        reference.y * TextureAtlasSettings.atlasCellSize,
-                        repeatedSize,
-                        repeatedSize,
-                        false,
-                        texels
-                    );
-                    delete deferredTextureAdditions[textureId];
-                }
-            }
-            if (complete) {
-                hasDeferredTextureUpdates = false;
-            }
-        }
-        if (deferredTextureDeletions.length > 0) {
-            for (let i = 0; i < deferredTextureDeletions.length; i++) {
-                var textureId: any = deferredTextureDeletions[i];
-                if (texturesReferences[textureId] === undefined || texturesReferences[textureId].referencers > 0) {
-                    continue;
-                }
-                bindFramebuffer();
-                deleteTextureReference(textureId);
-            }
-            unbindFramebuffer();
-            deferredTextureDeletions.length = 0;
-        }
-        updateFramebuffer();
-    };
-    const J = function () {};
-    const printEntries = function (atlasName) {
-        console.log('Texture atlas entries for atlas ' + atlasName + ':');
-        for (let textureId in texturesReferences) {
-            const reference = texturesReferences[textureId];
-            console.log(
-                textureId +
-                    ' === x ' +
-                    reference.x +
-                    ', y ' +
-                    reference.y +
-                    ', size ' +
-                    reference.size * TextureAtlasSettings.atlasTextureScale +
-                    ' (source ' +
-                    reference.size +
-                    '), referencers ' +
-                    reference.referencers +
-                    ', provisional ' +
-                    reference.provisional
-            );
-        }
-    };
-    TextureAtlas.printEntries = printEntries;
-    const applyAnisotropicFilter = function () {
-        primaryTexture.setFilterAnistropic(true);
-    };
-    TextureAtlas.applyAnisotropicFilter = applyAnisotropicFilter;
-    const getTextureId = function () {
-        // Batch atlas writes, but never draw a newly populated cell with stale mip levels.
-        if (texture.isMipmapsDirty()) texture.generateMipmaps();
-        return texture.getTextureId();
-    };
-    TextureAtlas.getTextureId = getTextureId;
-    const destroy = function () {
-        texture.decRefCount();
-    };
-    TextureAtlas.destroy = destroy;
-    const initAtlas = function () {
-        if (floatTexels) {
-            slotCount = TextureAtlasSettings.atlasHeight;
+        return repeatedTexels;
+    }
+
+    private initAtlas() {
+        if (this.floatTexels) {
+            this.slotCount = TextureAtlasSettings.atlasHeight;
         } else {
-            slotCount = TextureAtlasSettings.atlasWidth;
+            this.slotCount = TextureAtlasSettings.atlasWidth;
         }
-        totalSlotCount = slotCount * slotCount;
-        textureSize = slotCount * TextureAtlasSettings.atlasCellSize;
-        const textureSizeBits = Math.ceil(Math.log(textureSize) / Math.log(2));
-        textureSize = Math.pow(2, textureSizeBits);
-        if (slotMetaDatas === undefined) {
-            slotMetaDatas = new Int32Array(totalSlotCount * SLOT_METADATA_COUNT);
-            for (let cellId = 0; cellId < totalSlotCount; cellId++) {
-                slotMetaDatas[cellId * SLOT_METADATA_COUNT + SLOT_METADATA_OWNER] = SLOT_OWNER_FREE;
+        this.totalSlotCount = this.slotCount * this.slotCount;
+        this.textureSize = this.slotCount * TextureAtlasSettings.atlasCellSize;
+        const textureSizeBits = Math.ceil(Math.log(this.textureSize) / Math.log(2));
+        this.textureSize = Math.pow(2, textureSizeBits);
+        if (this.slotMetaDatas === undefined) {
+            this.slotMetaDatas = new Int32Array(this.totalSlotCount * SLOT_METADATA_COUNT);
+            for (let cellId = 0; cellId < this.totalSlotCount; cellId++) {
+                this.slotMetaDatas[cellId * SLOT_METADATA_COUNT + SLOT_METADATA_OWNER] = SLOT_OWNER_FREE;
             }
         }
         for (let ax = 0; ax < 3; ax++) {
             for (let au = 0; au < 3; au++) {
-                const at = (ax * slotCount + au) * SLOT_METADATA_COUNT;
-                slotMetaDatas[at + SLOT_METADATA_OWNER] = SLOT_OWNER_WHITE;
-                slotMetaDatas[at + SLOT_METADATA_SIZE] = TextureAtlasSettings.atlasCellSize;
-                slotMetaDatas[at + SLOT_METADATA_OCCUPIED] = 0;
+                const at = (ax * this.slotCount + au) * SLOT_METADATA_COUNT;
+                this.slotMetaDatas[at + SLOT_METADATA_OWNER] = SLOT_OWNER_WHITE;
+                this.slotMetaDatas[at + SLOT_METADATA_SIZE] = TextureAtlasSettings.atlasCellSize;
+                this.slotMetaDatas[at + SLOT_METADATA_OCCUPIED] = 0;
             }
         }
-        texturesReferences[SLOT_OWNER_WHITE] = new TextureAtlasReference(1, 1, TextureAtlasSettings.atlasCellSize);
-        texturesReferences[SLOT_OWNER_WHITE].provisional = false;
-    };
-    if (params.rt7Core !== undefined && params.textureManager !== undefined && params.id !== undefined) {
-        rt7Core = params.rt7Core;
-        textureManager = params.textureManager;
-        id = params.id;
-        if (params.floatTexels !== undefined) {
-            floatTexels = params.floatTexels;
-        }
-        if (floatTexels && !rt7Core.isTextureFloatSupported()) {
-            throw new Error('1192 ');
-        }
-        initAtlas();
-        var texels;
-        if (floatTexels) {
-            texels = new Float32Array(textureSize * textureSize * 4);
-        } else {
-            texels = new Uint32Array(textureSize * textureSize);
-        }
-        const texelCount = textureSize * textureSize;
-        if (floatTexels) {
-            for (var i = 0; i < texelCount; i++) {
-                texels[i * 4 + 0] = 1;
-                texels[i * 4 + 1] = 1;
-                texels[i * 4 + 2] = 1;
-                texels[i * 4 + 3] = 1;
-            }
-        } else {
-            for (var i = 0; i < texelCount; i++) {
-                texels[i] = 4294967295;
-            }
-        }
-        texture = new Texture2D(rt7Core, textureSize, textureSize, texels.buffer, true, true, false, floatTexels);
-        texture.incRefCount();
-        texture.uploadState();
-        if (isUseFramebuffer()) {
-            primaryTexture = new Texture2D(rt7Core, textureSize, textureSize, texels.buffer, false, true, false, floatTexels);
-            primaryTexture.incRefCount();
-            primaryTexture.uploadState();
-        } else {
-            primaryTexture = texture;
-            primaryTexture.incRefCount();
-        }
-    } else if (params.member1348 !== undefined) {
-        id = params.member1348.id;
-        floatTexels = params.member1348.floatTexels;
-        if (params.member1348.slotMetaDatas !== undefined) {
-            slotMetaDatas = params.member1348.slotMetaDatas;
-        }
-        texturesReferences = params.member1348.texturesReferences;
-        initAtlas();
-    } else if (params.serialisedAtlas !== undefined) {
-        id = params.serialisedAtlas.g2();
-        floatTexels = params.serialisedAtlas.g1() === 1;
-        initAtlas();
-        const slots = params.serialisedAtlas.g4();
-        const references = params.serialisedAtlas.g4();
-        for (let index = 0; index < slots; index++) {
-            const offset = params.serialisedAtlas.g4() * SLOT_METADATA_COUNT;
-            slotMetaDatas[offset + SLOT_METADATA_OWNER] = params.serialisedAtlas.g4s();
-            slotMetaDatas[offset + SLOT_METADATA_SIZE] = params.serialisedAtlas.g2();
-            slotMetaDatas[offset + SLOT_METADATA_OCCUPIED] = params.serialisedAtlas.g1();
-        }
-        for (let index = 0; index < references; index++) {
-            const textureId = params.serialisedAtlas.g4s();
-            texturesReferences[textureId] = new TextureAtlasReference(undefined, undefined, undefined, params.serialisedAtlas);
-        }
-    } else {
-        throw new Error('1193 ');
+        this.texturesReferences[SLOT_OWNER_WHITE] = new TextureAtlasReference(1, 1, TextureAtlasSettings.atlasCellSize);
+        this.texturesReferences[SLOT_OWNER_WHITE].provisional = false;
     }
-    params = undefined;
-    return TextureAtlas;
 }

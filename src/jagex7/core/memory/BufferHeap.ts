@@ -1,21 +1,51 @@
 // 858 d.ccj, f.efh, g.elo, h.gpr, bootstrap.bqk (module 1)
+export interface HeapBlock {
+    byteLength: number;
+    wordOffset: number;
+    poolSize: boolean;
+}
+
+interface BlockPool {
+    blockSize: number;
+    blocks: HeapBlock[];
+    used: number;
+}
+
+export interface PackedField {
+    type: typeof BufferHeap.member10 | typeof BufferHeap.member12 | typeof BufferHeap.member13;
+    member38: number;
+    member36?: number;
+    buffer?: Float32Array | Uint32Array | Int32Array;
+    wordOffset?: number;
+    member40?: number;
+    member41?: number;
+    member42?: number;
+}
+
+type ArrayLayout = Record<string, PackedField | number> & { member35?: number };
+
 export class BufferHeap {
-    declare static FLOAT32_MIN: any;
-    declare static FLOAT32_MAX: any;
-    declare static INT32_MAX: any;
-    declare static INT32_MIN: number;
-    declare static UINT32_MAX: any;
-    declare static UINT32_MIN: number;
+    static FLOAT32_MIN = -3.4 * Math.pow(10, 38);
+    static FLOAT32_MAX = 3.4 * Math.pow(10, 38);
+
+    static readonly INT32_MAX: number = 2147483648 - 1;
+    static readonly INT32_MIN: number = -2147483648;
+    static readonly UINT32_MAX: number = 4294967296 - 1;
+    static readonly UINT32_MIN: number = 0;
+
     static readonly BOOLEAN_FALSE = 0;
-    declare static BOOLEAN_TRUE: number;
-    declare static member10: any;
-    declare static member12: any;
-    declare static member13: any;
-    declare static buffer: ArrayBuffer;
-    declare static floats: Float32Array;
-    declare static ints: Int32Array;
-    declare static uints: Uint32Array;
-    static init(v) {
+
+    static readonly BOOLEAN_TRUE: number = 1;
+
+    static member10: { member11: typeof Float32Array };
+    static member12: { member11: typeof Int32Array };
+    static member13: { member11: typeof Uint32Array };
+    static buffer: ArrayBuffer | undefined;
+    static floats: Float32Array | undefined;
+    static ints: Int32Array | undefined;
+    static uints: Uint32Array | undefined;
+
+    static init(v: number) {
         q = v;
         r = BufferHeap.buffer = new ArrayBuffer(q);
         o = BufferHeap.floats = new Float32Array(r);
@@ -38,7 +68,8 @@ export class BufferHeap {
         BufferHeap.FLOAT32_MIN = u[0];
         BufferHeap.FLOAT32_MAX = u[1];
     }
-    static allocate(x) {
+
+    static allocate(x: number): HeapBlock {
         if (x > a) {
             throw new Error('924 ' + x);
         }
@@ -66,17 +97,19 @@ export class BufferHeap {
         k += v;
         return y;
     }
-    static destruct(t) {
+
+    static destruct(t: HeapBlock) {
         t.poolSize = false;
     }
-    static member34(x, u?: any) {
+
+    static member34(x: Record<string, PackedField>, u?: ArrayLayout) {
         let v = 0;
         if (u !== undefined) {
             v += 4;
             v += u.member35 * 8;
         }
         let z = v;
-        for (let t in x) {
+        for (const t in x) {
             const y = x[t];
             y.wordOffset = z / 4;
             if (y.member36 === undefined) {
@@ -94,8 +127,9 @@ export class BufferHeap {
         }
         return z;
     }
-    static member37(v, y) {
-        for (let u in v) {
+
+    static member37(v: Record<string, PackedField>, y: HeapBlock) {
+        for (const u in v) {
             const x = v[u];
             if (x.member36 === undefined) {
                 x.buffer[y.wordOffset + x.wordOffset] = x.member38;
@@ -106,10 +140,14 @@ export class BufferHeap {
             }
         }
     }
-    static member39(u) {
+
+    static member39(u: ArrayLayout) {
         let x = 0;
-        for (let t in u) {
+        for (const t in u) {
             const v = u[t];
+            if (typeof v === 'number') {
+                continue;
+            }
             v.member40 = x++;
             v.member41 = 1 + 2 * v.member40;
             v.member42 = 1 + 2 * v.member40 + 1;
@@ -123,11 +161,12 @@ export class BufferHeap {
         }
         u.member35 = x;
     }
-    static member43(u, y) {
+
+    static member43(u: number, y: ArrayLayout) {
         let x = u;
-        for (var v in y) {
-            var z = y[v];
-            if (z.member36 !== undefined) {
+        for (const v in y) {
+            const z = y[v];
+            if (typeof z !== 'number' && z.member36 !== undefined) {
                 z.wordOffset = x / 4;
                 x += z.member36 * 4;
             }
@@ -135,9 +174,9 @@ export class BufferHeap {
         const A = b(x);
         j[A.wordOffset] = y.member35;
         let t = 0;
-        for (var v in y) {
-            var z = y[v];
-            if (z.member36 !== undefined) {
+        for (const v in y) {
+            const z = y[v];
+            if (typeof z !== 'number' && z.member36 !== undefined) {
                 j[A.wordOffset + 1 + t * 2] = z.wordOffset;
                 j[A.wordOffset + 1 + t * 2 + 1] = z.member36;
                 t++;
@@ -145,10 +184,11 @@ export class BufferHeap {
         }
         return A;
     }
-    static member44(v, y) {
-        for (let u in v) {
+
+    static member44(v: ArrayLayout, y: HeapBlock) {
+        for (const u in v) {
             const x = v[u];
-            if (x.member36 !== undefined) {
+            if (typeof x !== 'number' && x.member36 !== undefined) {
                 for (let t = 0; t < x.member36; t++) {
                     x.buffer[y.wordOffset + x.wordOffset + t] = x.member38;
                 }
@@ -156,31 +196,24 @@ export class BufferHeap {
         }
     }
 }
-const s = false;
-var n = (BufferHeap.member10 = {
+
+const n = (BufferHeap.member10 = {
     member11: Float32Array
 });
-var h = (BufferHeap.member12 = {
+const h = (BufferHeap.member12 = {
     member11: Int32Array
 });
-var g = (BufferHeap.member13 = {
+const g = (BufferHeap.member13 = {
     member11: Uint32Array
 });
-BufferHeap.FLOAT32_MIN = -3.4 * Math.pow(10, 38);
-BufferHeap.FLOAT32_MAX = 3.4 * Math.pow(10, 38);
-BufferHeap.INT32_MAX = 2147483648 - 1;
-BufferHeap.INT32_MIN = -2147483648;
-BufferHeap.UINT32_MAX = 4294967296 - 1;
-BufferHeap.UINT32_MIN = 0;
-BufferHeap.BOOLEAN_TRUE = 1;
-var a = 16777216;
-var i = new Uint32Array([32, 64, 128, 256, 1024, 4096, 16384, 65536, 1048576, a]);
-var c = 524288;
-var q;
-var r = (BufferHeap.buffer = undefined);
-var k = 0;
-var o = (BufferHeap.floats = undefined);
-var m = (BufferHeap.ints = undefined);
-var j = (BufferHeap.uints = undefined);
-var e = new Array(i.length);
-var b = BufferHeap.allocate;
+const a = 16777216;
+const i = new Uint32Array([32, 64, 128, 256, 1024, 4096, 16384, 65536, 1048576, a]);
+const c = 524288;
+let q: number;
+let r: ArrayBuffer | undefined;
+let k = 0;
+let o: Float32Array | undefined;
+let m: Int32Array | undefined;
+let j: Uint32Array | undefined;
+const e = new Array<BlockPool>(i.length);
+const b = BufferHeap.allocate;

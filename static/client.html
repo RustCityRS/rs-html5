@@ -6,7 +6,7 @@
     <title>RuneScape 858 · HTML5</title>
     <style>
         html, body, #canvasContainer { height: 100%; margin: 0; }
-        body { background: #10171c; color: #e3e7e9; font: 16px system-ui, sans-serif; }
+        body { background: #000; color: #e3e7e9; font: 16px system-ui, sans-serif; }
         canvas { display: block; }
         #loadingImage { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
         #canvasContainer:has(> div) + #loadingImage { display: none; }
@@ -14,10 +14,7 @@
 </head>
 <body>
     <div id="canvasContainer"><canvas id="client" width="512" height="512"></canvas></div>
-    <div id="loadingImage" role="status">
-        <img src="img/game/splash6.gif" alt="RuneScape">
-        <p>Waiting for the revision 858 cache server…</p>
-    </div>
+    <div id="loadingImage" role="status">Waiting for the revision 858 cache server…</div>
     <script>
         // Local preview only. Shrine supplies these parameters from its own jav_config.ws.
         const port = location.port || (location.protocol === 'https:' ? '443' : '80');

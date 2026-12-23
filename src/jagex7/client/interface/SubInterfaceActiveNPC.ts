@@ -1,26 +1,33 @@
 // 858 bootstrap.hn (module 735)
-import { SubInterface } from './SubInterface';
+import type { ScriptRunner } from '../clientscript/ScriptRunner';
+import type { NPCList } from '../scene/NPCList';
+import { SubInterface, type SubInterfaceOptions } from './SubInterface';
 import { ClientTriggerType } from '../../game/runetek5/script/ClientTriggerType';
-export function SubInterfaceActiveNPC(b) {
-    const e = SubInterface(b);
-    let npc;
-    let d;
-    let c;
-    if (b.npc !== undefined && b.npcList !== undefined && b.scriptRunner !== undefined) {
-        npc = b.npc;
-        d = b.npcList;
-        c = b.scriptRunner;
-    } else {
-        throw new Error('866 ');
+
+interface ActiveNPCOptions extends SubInterfaceOptions {
+    npc: number;
+    npcList: typeof NPCList;
+    scriptRunner: typeof ScriptRunner;
+}
+
+export class SubInterfaceActiveNPC extends SubInterface {
+    private readonly npc: number;
+    private readonly npcList: typeof NPCList;
+    private readonly scriptRunner: typeof ScriptRunner;
+
+    constructor(options: ActiveNPCOptions) {
+        super(options);
+        this.npc = options.npc;
+        this.npcList = options.npcList;
+        this.scriptRunner = options.scriptRunner;
     }
-    e.member8685 = function () {
-        const h = d.getNPC(npc);
+
+    member8685() {
+        const h = this.npcList.getNPC(this.npc);
         if (h !== undefined) {
-            c.runTriggerPathingEntity(ClientTriggerType.IF_PROCESS_ACTIVE_NPC, e.getInterfaceID(), -1, h, npc);
+            this.scriptRunner.runTriggerPathingEntity(ClientTriggerType.IF_PROCESS_ACTIVE_NPC, this.getInterfaceID(), -1, h, this.npc);
             return true;
         }
         return false;
-    };
-    b = undefined;
-    return e;
+    }
 }

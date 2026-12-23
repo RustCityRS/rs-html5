@@ -2,39 +2,32 @@
 import { ClientScriptOpCode } from '../../../game/runetek5/script/ClientScriptOpCode';
 import { Keyboard } from '../../../game/shared/framework/input/Keyboard';
 import { Mouse } from '../../../game/shared/framework/input/Mouse';
-export const InputOps = {} as { init: typeof d };
-let a;
-let b;
-const d = function (e, g) {
-    a = e;
-    b = g;
-};
-InputOps.init = d;
-ClientScriptOpCode._applet_hasfocus.execute = function (state) {
+
+ClientScriptOpCode._applet_hasfocus.execute = (state) => {
     state.intStack[state.intStackPointer++] = document.hasFocus() ? 1 : 0;
 };
-ClientScriptOpCode._keyheld_alt.execute = function (state) {
+ClientScriptOpCode._keyheld_alt.execute = (state) => {
     if (Keyboard.member3105()) {
         state.intStack[state.intStackPointer++] = 1;
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._keyheld_ctrl.execute = function (state) {
+ClientScriptOpCode._keyheld_ctrl.execute = (state) => {
     if (Keyboard.isLeftControlDown()) {
         state.intStack[state.intStackPointer++] = 1;
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._keyheld_shift.execute = function (state) {
+ClientScriptOpCode._keyheld_shift.execute = (state) => {
     if (Keyboard.member3104()) {
         state.intStack[state.intStackPointer++] = 1;
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._get_mousebuttons.execute = function (state) {
+ClientScriptOpCode._get_mousebuttons.execute = (state) => {
     state.intStack[state.intStackPointer++] = Mouse.member3527(Mouse.member3522) ? 1 : 0;
     state.intStack[state.intStackPointer++] = Mouse.member3527(Mouse.member3523) ? 1 : 0;
     state.intStack[state.intStackPointer++] = Mouse.member3527(Mouse.member3524) ? 1 : 0;

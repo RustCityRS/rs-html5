@@ -1,15 +1,17 @@
 // 858 bootstrap.cam (module 457)
-import { Component } from '../Component';
+import type { Packet } from '../../../../../bytepacking/Packet';
+import { Component, type ComponentArgs } from '../Component';
+
 export class Line extends Component {
-    declare member7438: number;
-    declare member7439: boolean;
-    constructor(e, d, m, n, g, h, i, b, k, c, j) {
+    member7438: number = 1;
+    member7439: boolean = false;
+
+    constructor(...args: ComponentArgs) {
         super();
-        this.member7438 = 1;
-        this.member7439 = false;
-        this.initComponent(e, d, m, n, g, h, i, b, k, c, j);
+        this.initComponent(...args);
     }
-    decodeSpecific(packet, c, e, b) {
+
+    decodeSpecific(packet: Packet, c: number, e: number, b: number) {
         this.member7438 = packet.g1();
         const d = packet.g4();
         this.member7439 = packet.g1() === 1;
@@ -18,24 +20,26 @@ export class Line extends Component {
             alpha: 255
         };
     }
-    member6886(b, d, g, e, c) {
-        this.bindComponent(b, d, g, e, c);
-    }
+
     member6909() {
         this.member7438 = 1;
         this.member7439 = false;
         this.clearComponent();
     }
+
     member7440() {
         return this.member7438;
     }
-    member7441(b) {
+
+    member7441(b: number) {
         this.member7438 = b;
     }
+
     member7442() {
         return this.member7439;
     }
-    member7443(b) {
+
+    member7443(b: boolean) {
         this.member7439 = b;
     }
 }

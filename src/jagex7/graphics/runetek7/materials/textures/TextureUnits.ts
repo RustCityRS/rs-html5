@@ -1,5 +1,5 @@
 // 858 f.deq, g.fce, bootstrap.bkv (module 75)
-import { BufferHeap } from '../../../../core/memory/BufferHeap';
+
 export const TextureUnits = {
     MAX_TEXTURE_UNITS: 16,
     member528: 4,

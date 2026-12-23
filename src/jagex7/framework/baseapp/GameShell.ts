@@ -24,7 +24,7 @@ interface BrowserCapabilities {
 type InitialiseClient = (major: number, minor: number, containerId: string, canvasId: string) => boolean;
 type ReportError = (error: unknown, message?: string) => void;
 
-const settings = SystemInitParams();
+const settings = new SystemInitParams();
 let capabilities: BrowserCapabilities | null = null;
 let buildMajor: number;
 let buildMinor: number;
@@ -71,8 +71,8 @@ let frameTimeLabel: HTMLElement | null;
 
 /** Browser entry point, fixed-step simulation and frame statistics for revision 858. */
 export class GameShell {
-    static member3541 = 20; // Milliseconds per logic tick.
-    static member3542 = SECOND_MS / GameShell.member3541;
+    static readonly member3541: number = 20; // Milliseconds per logic tick.
+    static readonly member3542: number = SECOND_MS / GameShell.member3541;
 
     static init(
         major: number,
@@ -85,7 +85,7 @@ export class GameShell {
         container: string,
         canvasId: string,
         suppressBrowserShortcuts: boolean,
-        configure?: (params: ReturnType<typeof SystemInitParams>) => void
+        configure?: (params: SystemInitParams) => void
     ): void {
         buildMajor = major;
         buildMinor = minor;
@@ -96,7 +96,9 @@ export class GameShell {
         reportError = onError;
         window.focus();
         window.onpagehide = (event) => {
-            if (!event.persisted) shutdownClient();
+            if (!event.persisted) {
+                shutdownClient();
+            }
         };
         DebugMonitor.member3444((monitor: Document) => {
             logicLabel = monitor.getElementById('gamelps');
@@ -116,14 +118,18 @@ export class GameShell {
                         result.supportedBrowser = true;
                         whenLogged = HTTPRequest.get(logURL + encodeURIComponent(JSON.stringify(result)));
                     }
-                    if (!WebGLSupportQuery.isTypedArraysSupported()) throw new Error('1085 ');
+                    if (!WebGLSupportQuery.isTypedArraysSupported()) {
+                        throw new Error('1085 ');
+                    }
                     LocalStoragePath.init(settings.getModeGame(), settings.getStorageName());
                     if (settings.member3461()) {
                         GamepadInput.init();
                         Keyboard.init(undefined, true, suppressBrowserShortcuts);
                         Mouse.init(containerId);
                     }
-                    if (!initialise(major, minor, containerId, canvasId)) quitRequested = true;
+                    if (!initialise(major, minor, containerId, canvasId)) {
+                        quitRequested = true;
+                    }
                 } catch (error) {
                     handleError(error);
                 }
@@ -144,15 +150,19 @@ export class GameShell {
     static getBuildMajor() {
         return buildMajor;
     }
+
     static getBuildMinor() {
         return buildMinor;
     }
+
     static getCapabilities() {
         return capabilities;
     }
+
     static getSettings() {
         return settings;
     }
+
     static requestQuit() {
         quitRequested = true;
     }
@@ -161,45 +171,59 @@ export class GameShell {
     static isRunning() {
         return !crashed;
     }
+
     static member3540() {
         return containerId;
     }
+
     static member3543() {
         return ticksPerSecond;
     }
+
     static getFPS() {
         return fps;
     }
+
     static member3545() {
         filterFPS = !filterFPS;
     }
+
     static member3546() {
         return filterFPS;
     }
+
     static member3547() {
         return sampleCount;
     }
 
     // Loading screens reset the window. Shader warmup only excludes the current sample.
     static member3548(clearHistory: boolean) {
-        if (!filterFPS) return;
+        if (!filterFPS) {
+            return;
+        }
         skipNextSample = true;
-        if (clearHistory) sampleCount = 0;
+        if (clearHistory) {
+            sampleCount = 0;
+        }
         statistics = undefined;
     }
 
     static getMinFPS() {
         return getStatistics().min;
     }
+
     static getMaxFPS() {
         return getStatistics().max;
     }
+
     static getMeanFPS() {
         return getStatistics().mean;
     }
+
     static member3552() {
         return totalFrameTime;
     }
+
     static member3553() {
         return totalFrames;
     }
@@ -207,7 +231,9 @@ export class GameShell {
     // GraphicsAutoSetup can also request a measurement between regular samples.
     static member3556(now: number) {
         const elapsed = now - lastFrameSample;
-        if (!(elapsed > 0)) return;
+        if (!(elapsed > 0)) {
+            return;
+        }
         statistics = undefined;
         fps = (framesSinceSample / elapsed) * SECOND_MS;
         averageFrameMs = framesSinceSample > 0 ? Math.floor(frameTimeSinceSample / framesSinceSample) : 99999;
@@ -218,15 +244,21 @@ export class GameShell {
 }
 
 function getStatistics() {
-    if (statistics) return statistics;
-    if (sampleCount === 0) return (statistics = { min: 0, max: 0, mean: 0 });
+    if (statistics) {
+        return statistics;
+    }
+    if (sampleCount === 0) {
+        return (statistics = { min: 0, max: 0, mean: 0 });
+    }
 
     let min = Infinity;
     let max = 0;
     let total = 0;
     let index = nextSample;
     for (let i = 0; i < sampleCount; i++) {
-        if (index === 0) index = FPS_HISTORY_SIZE;
+        if (index === 0) {
+            index = FPS_HISTORY_SIZE;
+        }
         const sample = fpsHistory[--index];
         min = Math.min(min, sample);
         max = Math.max(max, sample);
@@ -269,7 +301,9 @@ function updateCounters(now: number, fallback: boolean): void {
         ticksPerSecond = ticksSinceSample;
         ticksSinceSample = 0;
         lastLogicSample = now;
-        if (logicLabel) logicLabel.textContent = String(ticksPerSecond);
+        if (logicLabel) {
+            logicLabel.textContent = String(ticksPerSecond);
+        }
     }
     if (lastFrameSample < cutoff && lastFallbackTime < cutoff) {
         GameShell.member3556(now);
@@ -279,8 +313,12 @@ function updateCounters(now: number, fallback: boolean): void {
             sampleCount = Math.min(sampleCount + 1, FPS_HISTORY_SIZE);
         }
         skipNextSample = false;
-        if (fpsLabel) fpsLabel.textContent = String(fps);
-        if (frameTimeLabel) frameTimeLabel.textContent = averageFrameMs + 'ms';
+        if (fpsLabel) {
+            fpsLabel.textContent = String(fps);
+        }
+        if (frameTimeLabel) {
+            frameTimeLabel.textContent = averageFrameMs + 'ms';
+        }
     }
 }
 
@@ -313,8 +351,11 @@ function runFrame(fallback: boolean): void {
     totalFrames++;
     frameTimeSinceSample += elapsed;
     totalFrameTime += elapsed;
-    if (quitRequested) shutdownClient();
-    else scheduleFrame();
+    if (quitRequested) {
+        shutdownClient();
+    } else {
+        scheduleFrame();
+    }
 }
 
 function handleError(error: unknown): void {
@@ -328,13 +369,19 @@ function showError(error: unknown): void {
     const failure = error as { stack?: string; message?: string; member3463?: string } | null;
     const message = failure?.member3463 ?? failure?.message;
     let detail = failure?.stack ?? message ?? String(error);
-    if (message && !detail.includes(message)) detail = message + '\n' + detail;
+    if (message && !detail.includes(message)) {
+        detail = message + '\n' + detail;
+    }
     const container = document.getElementById(containerId);
     const parent = container ?? document.body;
-    if (!parent) return;
+    if (!parent) {
+        return;
+    }
     parent.replaceChildren();
     parent.style.color = 'white';
-    if (container) parent.style.fontSize = '16px';
+    if (container) {
+        parent.style.fontSize = '16px';
+    }
 
     const heading = document.createElement('h3');
     heading.textContent = container ? "Wowsers, something didn't quite go to plan, sorry." : 'Oops, looks like we made a mistake';
@@ -354,7 +401,9 @@ function showError(error: unknown): void {
 }
 
 function shutdownClient(): void {
-    if (settings.member3461()) Mouse.resetPool();
+    if (settings.member3461()) {
+        Mouse.resetPool();
+    }
     window.onunload = null;
     onShutdown?.();
 }

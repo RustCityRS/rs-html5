@@ -1,18 +1,14 @@
 // 858 bootstrap.bcc (module 617)
+import { client } from '../ScriptContext';
 import { ClientScriptOpCode } from '../../../game/runetek5/script/ClientScriptOpCode';
 import { Js5ConfigGroup } from '../../../game/runetek5/config/Js5ConfigGroup';
 import { ScriptVarType } from '../../../game/runetek5/config/vartype/ScriptVarType';
-export const ConfigEnums = {} as { init: typeof c };
-let a;
-const c = function (d) {
-    a = d;
-};
-ConfigEnums.init = c;
-ClientScriptOpCode._enum_string.execute = function (state) {
+
+ClientScriptOpCode._enum_string.execute = (state) => {
     state.intStackPointer -= 2;
     const e = state.intStack[state.intStackPointer];
     const h = state.intStack[state.intStackPointer + 1];
-    const configType = a.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, e);
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, e);
     if (configType === null) {
         state.intStackPointer += 2;
         return true;
@@ -20,15 +16,15 @@ ClientScriptOpCode._enum_string.execute = function (state) {
     if (configType.getOutputType() !== ScriptVarType.STRING) {
         throw new Error('1028 ');
     }
-    state.objectStack[state.objectStackPointer++] = configType.member9333(h);
+    state.objectStack[state.objectStackPointer++] = configType.getOutputString(h);
 };
-ClientScriptOpCode._enum.execute = function (state) {
+ClientScriptOpCode._enum.execute = (state) => {
     state.intStackPointer -= 4;
     const d = state.intStack[state.intStackPointer];
     const j = state.intStack[state.intStackPointer + 1];
     const g = state.intStack[state.intStackPointer + 2];
     const i = state.intStack[state.intStackPointer + 3];
-    const configType = a.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, g);
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, g);
     if (configType === null) {
         state.intStackPointer += 4;
         return true;
@@ -37,12 +33,12 @@ ClientScriptOpCode._enum.execute = function (state) {
         throw new Error('1029 ' + g + '1029 ' + i);
     }
     if (j === ScriptVarType.STRING.serialID) {
-        state.objectStack[state.objectStackPointer++] = configType.member9333(i);
+        state.objectStack[state.objectStackPointer++] = configType.getOutputString(i);
     } else {
-        state.intStack[state.intStackPointer++] = configType.member9335(i);
+        state.intStack[state.intStackPointer++] = configType.getInt(i);
     }
 };
-ClientScriptOpCode._enum_hasoutput.execute = function (state) {
+ClientScriptOpCode._enum_hasoutput.execute = (state) => {
     state.intStackPointer -= 3;
     const i = state.intStack[state.intStackPointer];
     const e = state.intStack[state.intStackPointer + 1];
@@ -50,7 +46,7 @@ ClientScriptOpCode._enum_hasoutput.execute = function (state) {
     if (e === -1) {
         throw new Error('1030 ');
     }
-    const configType = a.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, e);
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, e);
     if (configType === null) {
         state.intStackPointer += 3;
         return true;
@@ -58,15 +54,15 @@ ClientScriptOpCode._enum_hasoutput.execute = function (state) {
     if (configType.getOutputType().serialID !== i) {
         throw new Error('1031 ');
     }
-    state.intStack[state.intStackPointer++] = configType.member9336(h) ? 1 : 0;
+    state.intStack[state.intStackPointer++] = configType.containsValue(h) ? 1 : 0;
 };
-ClientScriptOpCode._enum_hasoutput_string.execute = function (state) {
+ClientScriptOpCode._enum_hasoutput_string.execute = (state) => {
     const e = state.intStack[--state.intStackPointer];
-    const h = state.objectStack[--state.objectStackPointer];
+    const h = state.popString();
     if (e === -1) {
         throw new Error('1032 ');
     }
-    const configType = a.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, e);
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, e);
     if (configType === null) {
         state.intStackPointer++;
         state.objectStackPointer++;
@@ -75,18 +71,18 @@ ClientScriptOpCode._enum_hasoutput_string.execute = function (state) {
     if (configType.getOutputType() !== ScriptVarType.STRING) {
         throw new Error('1033 ');
     }
-    state.intStack[state.intStackPointer++] = configType.member9336(h) ? 1 : 0;
+    state.intStack[state.intStackPointer++] = configType.containsValue(h) ? 1 : 0;
 };
-ClientScriptOpCode._enum_getoutputcount.execute = function (state) {
+ClientScriptOpCode._enum_getoutputcount.execute = (state) => {
     const e = state.intStack[--state.intStackPointer];
-    const configType = a.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, e);
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, e);
     if (configType === null) {
         state.intStackPointer++;
         return true;
     }
     state.intStack[state.intStackPointer++] = configType.getOutputCount();
 };
-ClientScriptOpCode._enum_getreversecount.execute = function (state) {
+ClientScriptOpCode._enum_getreversecount.execute = (state) => {
     state.intStackPointer -= 3;
     const k = state.intStack[state.intStackPointer];
     const g = state.intStack[state.intStackPointer + 1];
@@ -94,7 +90,7 @@ ClientScriptOpCode._enum_getreversecount.execute = function (state) {
     if (g == -1) {
         throw new Error('1034 ');
     }
-    const configType = a.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, g);
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, g);
     if (configType === null) {
         state.intStackPointer += 3;
         return true;
@@ -102,20 +98,20 @@ ClientScriptOpCode._enum_getreversecount.execute = function (state) {
     if (configType.getOutputType().serialID !== k) {
         throw new Error('1035 ');
     }
-    const i = configType.member9338(j);
+    const i = configType.getKeys(j);
     let d = 0;
     if (i !== undefined) {
         d = i.length;
     }
     state.intStack[state.intStackPointer++] = d;
 };
-ClientScriptOpCode._enum_getreversecount_string.execute = function (state) {
+ClientScriptOpCode._enum_getreversecount_string.execute = (state) => {
     const g = state.intStack[--state.intStackPointer];
-    const j = state.objectStack[--state.objectStackPointer];
+    const j = state.popString();
     if (g == -1) {
         throw new Error('1036 ');
     }
-    const configType = a.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, g);
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, g);
     if (configType === null) {
         state.intStackPointer++;
         state.objectStackPointer++;
@@ -124,14 +120,14 @@ ClientScriptOpCode._enum_getreversecount_string.execute = function (state) {
     if (configType.getOutputType() !== ScriptVarType.STRING) {
         throw new Error('1037 ');
     }
-    const i = configType.member9338(j);
+    const i = configType.getKeys(j);
     let d = 0;
     if (i !== undefined) {
         d = i.length;
     }
     state.intStack[state.intStackPointer++] = d;
 };
-ClientScriptOpCode._enum_getreverseindex.execute = function (state) {
+ClientScriptOpCode._enum_getreverseindex.execute = (state) => {
     state.intStackPointer -= 5;
     const m = state.intStack[state.intStackPointer];
     const d = state.intStack[state.intStackPointer + 1];
@@ -141,7 +137,7 @@ ClientScriptOpCode._enum_getreverseindex.execute = function (state) {
     if (g == -1) {
         throw new Error('1038 ');
     }
-    const configType = a.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, g);
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, g);
     if (configType === null) {
         state.intStackPointer += 5;
         return true;
@@ -152,22 +148,22 @@ ClientScriptOpCode._enum_getreverseindex.execute = function (state) {
     if (configType.getOutputType().serialID !== m) {
         throw new Error('1040 ');
     }
-    const j = configType.member9338(k);
+    const j = configType.getKeys(k);
     if (i < 0 || j === undefined || j.length <= i) {
         throw new Error('1041 ' + i);
     }
-    state.intStack[state.intStackPointer++] = j[i];
+    state.intStack[state.intStackPointer++] = Number(j[i]);
 };
-ClientScriptOpCode._enum_getreverseindex_string.execute = function (state) {
+ClientScriptOpCode._enum_getreverseindex_string.execute = (state) => {
     state.intStackPointer -= 3;
     const d = state.intStack[state.intStackPointer];
     const g = state.intStack[state.intStackPointer + 1];
     const i = state.intStack[state.intStackPointer + 2];
-    const k = state.objectStack[--state.objectStackPointer];
+    const k = state.popString();
     if (g == -1) {
         throw new Error('1042 ');
     }
-    const configType = a.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, g);
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, g);
     if (configType === null) {
         state.intStackPointer += 3;
         state.objectStackPointer++;
@@ -179,9 +175,9 @@ ClientScriptOpCode._enum_getreverseindex_string.execute = function (state) {
     if (configType.getOutputType() !== ScriptVarType.STRING) {
         throw new Error('1044 ');
     }
-    const j = configType.member9338(k);
+    const j = configType.getKeys(k);
     if (i < 0 || j === undefined || j.length <= i) {
         throw new Error('1045 ' + i);
     }
-    state.intStack[state.intStackPointer++] = j[i];
+    state.intStack[state.intStackPointer++] = Number(j[i]);
 };

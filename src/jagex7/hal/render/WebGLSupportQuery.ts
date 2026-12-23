@@ -2,573 +2,551 @@
 import { BrowserRuntime } from '../../core/platform/BrowserRuntime';
 import { createClientWorker } from '../../../host/ClientWorker';
 import { CapabilityQueryType } from './CapabilityQueryType';
-const i = {
-    supported: true
-};
-const d = {
-    supported: false
-};
-const c = false;
+
+interface WebGLLimits extends Record<string, number> {
+    maxVertexUniformVectors: number;
+    maxFragmentUniformVectors: number;
+    maxTextureSize: number;
+    maxVertexTextureImageUnits: number;
+    maxVertexAttribs: number;
+    maxVaryingVectors: number;
+    anisotropyMax?: number;
+}
+
+export interface WebGLCapabilities {
+    extensions: Record<string, boolean>;
+    params: WebGLLimits;
+}
+
+interface ProbeResult {
+    supported: boolean;
+    error?: string;
+    data?: WebGLCapabilities;
+}
+
+type ProbeCallback = (result: ProbeResult) => void;
+type Feature = keyof typeof probes;
+type FeatureSet = Record<Feature, ProbeResult>;
+type FeatureSettings = { webGL?: WebGLContextAttributes; fileSystem?: number };
+type ProbeSettings = WebGLContextAttributes | number;
+
+const supported: ProbeResult = { supported: true };
+const unsupported: ProbeResult = { supported: false };
+const cache: Partial<Record<Feature, ProbeResult | null>> = {};
+const previousSettings: Partial<Record<Feature, ProbeSettings>> = {};
+let pendingProbes = 0;
+
 export class WebGLSupportQuery {
-    static isTypedArraysSupported(callback?: (result: any) => void): boolean | null {
+    static readonly MIN_TEXTURE_SIZE = 2048;
+    static readonly MIN_FRAGMENT_UNIFORM_VECTORS = 221;
+    static readonly MIN_VERTEX_UNIFORM_VECTORS = 251;
+
+    static isTypedArraysSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('typedArrays', callback);
     }
-    static testTypedArrays(settings?: any, callback?: (result: any) => void) {
+
+    static testTypedArrays(settings?: undefined, callback?: ProbeCallback) {
         return query('typedArrays', settings, callback);
     }
-    static isWebGLSupported(callback?: (result: any) => void): boolean | null {
+
+    static isWebGLSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('webGL', callback);
     }
-    static testWebGL(settings?: any, callback?: (result: any) => void) {
+
+    static testWebGL(settings?: WebGLContextAttributes, callback?: ProbeCallback) {
         return query('webGL', settings, callback);
     }
-    static isWebWorkersSupported(callback?: (result: any) => void): boolean | null {
+
+    static isWebWorkersSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('webWorkers', callback);
     }
-    static testWebWorkers(settings?: any, callback?: (result: any) => void) {
+
+    static testWebWorkers(settings?: undefined, callback?: ProbeCallback) {
         return query('webWorkers', settings, callback);
     }
-    static isBlobSupported(callback?: (result: any) => void): boolean | null {
+
+    static isBlobSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('blob', callback);
     }
-    static testBlob(settings?: any, callback?: (result: any) => void) {
+
+    static testBlob(settings?: undefined, callback?: ProbeCallback) {
         return query('blob', settings, callback);
     }
-    static isBlobBuilderSupported(callback?: (result: any) => void): boolean | null {
+
+    static isBlobBuilderSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('blobBuilder', callback);
     }
-    static testBlobBuilder(settings?: any, callback?: (result: any) => void) {
+
+    static testBlobBuilder(settings?: undefined, callback?: ProbeCallback) {
         return query('blobBuilder', settings, callback);
     }
-    static isWebSocketsSupported(callback?: (result: any) => void): boolean | null {
+
+    static isWebSocketsSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('webSockets', callback);
     }
-    static testWebSockets(settings?: any, callback?: (result: any) => void) {
+
+    static testWebSockets(settings?: undefined, callback?: ProbeCallback) {
         return query('webSockets', settings, callback);
     }
-    static isWebSocketsOnWebWorkersSupported(callback?: (result: any) => void): boolean | null {
+
+    static isWebSocketsOnWebWorkersSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('webSocketsOnWebWorkers', callback);
     }
-    static testWebSocketsOnWebWorkers(settings?: any, callback?: (result: any) => void) {
+
+    static testWebSocketsOnWebWorkers(settings?: undefined, callback?: ProbeCallback) {
         return query('webSocketsOnWebWorkers', settings, callback);
     }
-    static isFileSystemSupported(callback?: (result: any) => void): boolean | null {
+
+    static isFileSystemSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('fileSystem', callback);
     }
-    static testFileSystem(settings?: any, callback?: (result: any) => void) {
+
+    static testFileSystem(settings?: number, callback?: ProbeCallback) {
         return query('fileSystem', settings, callback);
     }
-    static isIndexedDBSupported(callback?: (result: any) => void): boolean | null {
+
+    static isIndexedDBSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('indexedDB', callback);
     }
-    static testIndexedDB(settings?: any, callback?: (result: any) => void) {
+
+    static testIndexedDB(settings?: undefined, callback?: ProbeCallback) {
         return query('indexedDB', settings, callback);
     }
-    static isWebSQLSupported(callback?: (result: any) => void): boolean | null {
+
+    static isWebSQLSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('webSQL', callback);
     }
-    static testWebSQL(settings?: any, callback?: (result: any) => void) {
+
+    static testWebSQL(settings?: undefined, callback?: ProbeCallback) {
         return query('webSQL', settings, callback);
     }
-    static isLocalStorageSupported(callback?: (result: any) => void): boolean | null {
+
+    static isLocalStorageSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('localStorage', callback);
     }
-    static testLocalStorage(settings?: any, callback?: (result: any) => void) {
+
+    static testLocalStorage(settings?: undefined, callback?: ProbeCallback) {
         return query('localStorage', settings, callback);
     }
-    static isSessionStorageSupported(callback?: (result: any) => void): boolean | null {
+
+    static isSessionStorageSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('sessionStorage', callback);
     }
-    static testSessionStorage(settings?: any, callback?: (result: any) => void) {
+
+    static testSessionStorage(settings?: undefined, callback?: ProbeCallback) {
         return query('sessionStorage', settings, callback);
     }
-    static isWebAudioSupported(callback?: (result: any) => void): boolean | null {
+
+    static isWebAudioSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('webAudio', callback);
     }
-    static testWebAudio(settings?: any, callback?: (result: any) => void) {
+
+    static testWebAudio(settings?: undefined, callback?: ProbeCallback) {
         return query('webAudio', settings, callback);
     }
-    static isOggVorbisSupported(callback?: (result: any) => void): boolean | null {
+
+    static isOggVorbisSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('oggVorbis', callback);
     }
-    static testOggVorbis(settings?: any, callback?: (result: any) => void) {
+
+    static testOggVorbis(settings?: undefined, callback?: ProbeCallback) {
         return query('oggVorbis', settings, callback);
     }
-    static isFullscreenSupported(callback?: (result: any) => void): boolean | null {
+
+    static isFullscreenSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('fullscreen', callback);
     }
-    static testFullscreen(settings?: any, callback?: (result: any) => void) {
+
+    static testFullscreen(settings?: undefined, callback?: ProbeCallback) {
         return query('fullscreen', settings, callback);
     }
-    static isRequestAnimationFrameSupported(callback?: (result: any) => void): boolean | null {
+
+    static isRequestAnimationFrameSupported(callback?: ProbeCallback): boolean | null {
         return checkSupport('requestAnimationFrame', callback);
     }
-    static testRequestAnimationFrame(settings?: any, callback?: (result: any) => void) {
+
+    static testRequestAnimationFrame(settings?: undefined, callback?: ProbeCallback) {
         return query('requestAnimationFrame', settings, callback);
     }
-    declare static MIN_TEXTURE_SIZE: number;
-    declare static MIN_FRAGMENT_UNIFORM_VECTORS: number;
-    declare static MIN_VERTEX_UNIFORM_VECTORS: number;
-    static testFeatureSet(D, E) {
-        if (n > 0) {
+
+    static testFeatureSet(settings: FeatureSettings | undefined, complete: (result: FeatureSet) => void): void {
+        if (pendingProbes > 0) {
             throw new Error('1558 ');
         }
-        const B = {} as Record<string, any>;
-        for (let C in probes) {
-            B[C] = query(C, D !== undefined ? D[C] : undefined, s(B, C, E));
-            if (B[C] === null) {
-                n++;
-            }
-        }
-        if (n === 0) {
-            E(B);
-        }
-    }
-}
-var probes = {} as {
-    typedArrays: () => any;
-    webGL: (Q?: any) => any;
-    webWorkers: () => any;
-    blob: () => any;
-    blobBuilder: () => any;
-    webSockets: () => any;
-    webSocketsOnWebWorkers: (F?: any, E?: any) => any;
-    fileSystem: (C?: any, E?: any) => any;
-    indexedDB: () => any;
-    webSQL: () => any;
-    localStorage: () => any;
-    sessionStorage: () => any;
-    webAudio: () => any;
-    oggVorbis: () => any;
-    fullscreen: () => any;
-    requestAnimationFrame: () => any;
-};
-var n = 0;
-window.setLocalStorageCallbacks = function (C, B) {
-    z(C, B);
-};
-function query(B: string, D: any, F?: (result: any) => void) {
-    const C = probes[B];
-    if (C === undefined) {
-        return undefined;
-    }
-    if (C.result === null) {
-        return null;
-    }
-    if (C.result === undefined || (D !== undefined && C.settings !== D)) {
-        C.settings = D;
-        try {
-            C.result = C(D, F);
-        } catch (E) {
-            C.result = {
-                supported: false,
-                error: E.member3463
-            };
-        }
-    }
-    return C.result;
-}
-var s = function (B, C, D) {
-    return function (E) {
-        probes[C].result = B[C] = E;
-        n--;
-        if (n === 0) {
-            D(B);
-        }
-    };
-};
 
-probes.typedArrays = function () {
-    if (!window.ArrayBuffer) {
-        return d;
-    } else {
-        return i;
-    }
-};
-WebGLSupportQuery.MIN_TEXTURE_SIZE = 2048;
-WebGLSupportQuery.MIN_FRAGMENT_UNIFORM_VECTORS = 221;
-WebGLSupportQuery.MIN_VERTEX_UNIFORM_VECTORS = 251;
-probes.webGL = function (Q) {
-    if (!window.WebGLRenderingContext) {
-        return d;
-    }
-    const C = document.createElement('canvas');
-    const gl = (C.getContext('webgl', Q) || C.getContext('experimental-webgl', Q)) as WebGLRenderingContext | null;
-    if (!gl) {
-        return d;
-    }
-    const P: Record<string, boolean> = {};
-    const supportedExtensions = gl.getSupportedExtensions();
-    for (let V = 0; V < supportedExtensions.length; V++) {
-        P[supportedExtensions[V]] = true;
-    }
-    if (P.OES_texture_float === true && P.WEBGL_color_buffer_float === undefined) {
-        gl.getExtension('OES_texture_float');
-        const S = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, S);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2, 2, 0, gl.RGBA, gl.FLOAT, null);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        const L = gl.createFramebuffer();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, L);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, S, 0);
-        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
-            P.WEBGL_color_buffer_float = true;
-        } else {
-            console.log('FD: FP FBO render target test failed!');
-        }
-        if (P.OES_texture_float_linear === undefined) {
-            try {
-                const M = gl.createProgram();
-                const F = gl.createShader(gl.VERTEX_SHADER);
-                gl.attachShader(M, F);
-                gl.shaderSource(F, 'attribute vec2 aPosition;\n void main() {\n gl_Position=vec4(aPosition,0.0,1.0);\n }');
-                gl.compileShader(F);
-                if (!gl.getShaderParameter(F, gl.COMPILE_STATUS)) {
-                    throw new Error('1559 ');
+        const results = {} as FeatureSet;
+        for (const feature of Object.keys(probes) as Feature[]) {
+            const options = feature === 'fileSystem' || feature === 'webGL' ? settings?.[feature] : undefined;
+            const result = query(feature, options, (value) => {
+                cache[feature] = results[feature] = value;
+                if (--pendingProbes === 0) {
+                    complete(results);
                 }
-                const B = gl.createShader(gl.FRAGMENT_SHADER);
-                gl.attachShader(M, B);
-                gl.shaderSource(B, 'uniform sampler2D uFPTex;\n void main() {\n gl_FragColor=texture2D(uFPTex,vec2(1.0,1.0));\n }');
-                gl.compileShader(B);
-                if (!gl.getShaderParameter(B, gl.COMPILE_STATUS)) {
-                    throw new Error('1560 ');
-                }
-                gl.linkProgram(M);
-                if (!gl.getProgramParameter(M, gl.LINK_STATUS)) {
-                    throw new Error('1561 ');
-                }
-                gl.useProgram(M);
-                if (Float32Array === undefined) {
-                    return d;
-                }
-                const D = new Float32Array([0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1]);
-                const J = gl.createTexture();
-                gl.bindTexture(gl.TEXTURE_2D, J);
-                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2, 2, 0, gl.RGBA, gl.FLOAT, D);
-                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-                const H = new Float32Array([1, 1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1]);
-                const U = gl.createBuffer();
-                gl.bindBuffer(gl.ARRAY_BUFFER, U);
-                gl.bufferData(gl.ARRAY_BUFFER, H, gl.STATIC_DRAW);
-                const attribLocation = gl.getAttribLocation(M, 'aPosition');
-                const uniformLocation = gl.getUniformLocation(M, 'uFPTex');
-                gl.enableVertexAttribArray(attribLocation);
-                gl.vertexAttribPointer(attribLocation, 2, gl.FLOAT, false, 0, 0);
-                gl.uniform1i(uniformLocation, 0);
-                gl.drawArrays(gl.TRIANGLES, 0, 6);
-                const R = new Uint8Array(4 * 4);
-                gl.readPixels(0, 0, 2, 2, gl.RGBA, gl.UNSIGNED_BYTE, R);
-                if (Math.abs(R[0] - 127) < 10) {
-                    P.OES_texture_float_linear = true;
-                }
-            } catch (G) {
-                console.log(G);
-                console.log(G.stack);
+            });
+            results[feature] = result;
+            if (result === null) {
+                pendingProbes++;
             }
         }
-        gl.deleteTexture(S);
-        gl.deleteFramebuffer(L);
-        gl.bindTexture(gl.TEXTURE_2D, null);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    }
-    const T = {} as {
-        maxVertexUniformVectors: any;
-        maxFragmentUniformVectors: any;
-        maxTextureSize: any;
-        maxVertexTextureImageUnits: any;
-        maxVertexAttribs: any;
-        maxVaryingVectors: any;
-        anisotropyMax: any;
-    };
-    T.maxVertexUniformVectors = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS);
-    T.maxFragmentUniformVectors = gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS);
-    T.maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    T.maxVertexTextureImageUnits = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS);
-    T.maxVertexAttribs = gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
-    T.maxVaryingVectors = gl.getParameter(gl.MAX_VARYING_VECTORS);
-    const I =
-        gl.getExtension('EXT_texture_filter_anisotropic') ||
-        gl.getExtension('MOZ_EXT_texture_filter_anisotropic') ||
-        gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
-    if (I !== null) {
-        T.anisotropyMax = gl.getParameter(I.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
-    }
-    return {
-        supported: true,
-        data: {
-            extensions: P,
-            params: T
+        if (pendingProbes === 0) {
+            complete(results);
         }
-    };
-};
-probes.webWorkers = function () {
-    if (!window.Worker) {
-        return d;
-    } else {
-        return i;
     }
-};
-probes.blob = function () {
-    if (!WebGLSupportQuery.isTypedArraysSupported()) {
-        return d;
-    }
-    const prefixedProperty = BrowserRuntime.getPrefixedProperty(window, 'Blob');
-    if (prefixedProperty === undefined) {
-        return d;
-    }
-    const D = new ArrayBuffer(1);
-    const E = new Uint8Array(D);
-    E[0] = 123;
-    const B = new prefixedProperty([E], {
-        type: 'application/octet-binary'
-    });
-    if (B === undefined) {
-        return d;
-    }
-    if (B.size !== 1) {
-        return d;
-    }
-    return i;
-};
-probes.blobBuilder = function () {
-    if (!WebGLSupportQuery.isTypedArraysSupported()) {
-        return d;
-    }
-    const prefixedProperty = BrowserRuntime.getPrefixedProperty(window, 'BlobBuilder');
-    if (prefixedProperty === undefined) {
-        return d;
-    }
-    const B = new ArrayBuffer(1);
-    const C = prefixedProperty();
-    C.append(B);
-    const blob = C.getBlob('application/octet-binary');
-    if (blob === undefined) {
-        return d;
-    }
-    if (blob.size !== 1) {
-        return d;
-    }
-    return i;
-};
-probes.webSockets = function () {
-    if (!window.WebSocket) {
-        return d;
-    }
-    if ('binaryType' in WebSocket.prototype) {
-        return i;
-    }
-    try {
-        if (!new WebSocket(('https:' == location.protocol ? 'wss' : 'ws') + '://.').binaryType) {
-            return d;
-        } else {
-            return i;
-        }
-    } catch (B) {
-        return d;
-    }
-};
-probes.webSocketsOnWebWorkers = function (_settings, E) {
-    if (!WebGLSupportQuery.isWebWorkersSupported()) {
-        return d;
-    }
-    if (!WebGLSupportQuery.isWebSocketsSupported()) {
-        return d;
-    }
-    const worker = createClientWorker('CapabilitiesWorker');
-    worker.postMessage = BrowserRuntime.getPrefixedProperty(worker, 'postMessage');
-    let B = false;
-    const D = window.setTimeout(function () {
-        B = true;
-        E(d);
-    }, 10000);
-    worker.onmessage = function (G) {
-        if (B) {
-            return;
-        }
-        clearTimeout(D);
-        worker.terminate();
-        if (G.data && G.data.messageType === CapabilityQueryType.member58) {
-            E({
-                supported: G.data.supported,
-                data: G.data.data,
-                error: G.data.error
-            });
-        } else {
-            E(d);
-        }
-    };
-    worker.postMessage(CapabilityQueryType.member58);
-    return null;
-};
-let o, A;
-const x = 0;
-const v = 1;
-const m = 2;
-const y = 3;
-let b = false;
-let k = undefined;
-var z = function (C, B) {
-    if (b) {
-        C();
-    }
-    o = C;
-    if (k !== undefined) {
-        B(k);
-    }
-    A = B;
-};
-const j = function (B) {
-    k = B;
-    if (A !== undefined) {
-        A(B);
-    }
-};
-probes.fileSystem = function (C, E) {
-    if (BrowserRuntime.getPrefixedProperty(window, 'requestFileSystem') === undefined) {
-        return d;
-    }
-    if (!WebGLSupportQuery.isBlobSupported() && !WebGLSupportQuery.isBlobBuilderSupported()) {
-        return d;
-    }
-    if (C < 0) {
-        return i;
-    }
-    const D = function (I, G) {
-        const F = function (J) {
-            if (J < C) {
-                E(d);
-                j(y);
-            } else {
-                E(i);
-                j(x);
-            }
-        };
-        const H = function (J) {
-            E({
-                supported: false,
-                error: '1 ' + J.member3463
-            });
-            j(v);
-        };
-        if (BrowserRuntime.getPrefixedProperty(navigator, 'persistentStorage') !== undefined) {
-            BrowserRuntime.getPrefixedProperty(navigator, 'persistentStorage').requestQuota(C, F, H);
-        } else {
-            BrowserRuntime.getPrefixedProperty(window, 'storageInfo').requestQuota(
-                BrowserRuntime.getPrefixedProperty(window, 'storageInfo').PERSISTENT,
-                C,
-                F,
-                H
-            );
-        }
-    };
-    const B = function (F) {
-        E({
-            supported: false,
-            error: '2 ' + F.member3463
-        });
-        j(m);
-    };
-    if (BrowserRuntime.getPrefixedProperty(navigator, 'persistentStorage') !== undefined) {
-        BrowserRuntime.getPrefixedProperty(navigator, 'persistentStorage').queryUsageAndQuota(D, B);
-    } else if (BrowserRuntime.getPrefixedProperty(window, 'storageInfo') !== undefined) {
-        BrowserRuntime.getPrefixedProperty(window, 'storageInfo').queryUsageAndQuota(
-            BrowserRuntime.getPrefixedProperty(window, 'storageInfo').PERSISTENT,
-            D,
-            B
-        );
-    } else {
-        setTimeout(function () {
-            E(d);
-            j(m);
-        }, 0);
-    }
-    b = true;
-    if (o !== undefined) {
-        o();
-    }
-    return null;
-};
-probes.indexedDB = function () {
-    if (BrowserRuntime.getPrefixedProperty(window, 'indexedDB') !== undefined) {
-        const C = 'jagex-checkModernIdb';
-        const B = BrowserRuntime.getPrefixedProperty(window, 'indexedDB').open(C, 1).onupgradeneeded === null;
-        if (BrowserRuntime.getPrefixedProperty(window, 'indexedDB').deleteDatabase) {
-            BrowserRuntime.getPrefixedProperty(window, 'indexedDB').deleteDatabase(C);
-        }
-        return B ? i : d;
-    } else {
-        return d;
-    }
-};
-probes.webSQL = function () {
-    if (BrowserRuntime.getPrefixedProperty(window, 'openDatabase') !== undefined) {
-        return i;
-    } else {
-        return d;
-    }
-};
-probes.localStorage = function () {
-    const prefixedProperty = BrowserRuntime.getPrefixedProperty(window, 'localStorage');
-    if (prefixedProperty === undefined) {
-        return d;
-    }
-    try {
-        prefixedProperty.setItem('foo', 'bar');
-        prefixedProperty.removeItem('foo');
-        return i;
-    } catch (C) {
-        return d;
-    }
-};
-probes.sessionStorage = function () {
-    const prefixedProperty = BrowserRuntime.getPrefixedProperty(window, 'sessionStorage');
-    if (prefixedProperty === undefined) {
-        return d;
-    }
-    try {
-        prefixedProperty.setItem('foo', 'bar');
-        prefixedProperty.removeItem('foo');
-        return i;
-    } catch (C) {
-        return d;
-    }
-};
-probes.webAudio = function () {
-    if (BrowserRuntime.getPrefixedProperty(window, 'audioContext') !== undefined) {
-        return i;
-    } else {
-        return d;
-    }
-};
-probes.oggVorbis = function () {
-    const B = document.createElement('audio');
-    if (B.canPlayType && B.canPlayType('audio/ogg; codecs="vorbis"') != '') {
-        return i;
-    } else {
-        return d;
-    }
-};
-probes.fullscreen = function () {
-    if (
-        BrowserRuntime.getPrefixedProperty(document, 'exitFullscreen') !== undefined ||
-        BrowserRuntime.getPrefixedProperty(document, 'cancelFullscreen') !== undefined ||
-        BrowserRuntime.getPrefixedProperty(document, 'cancelFullScreen') !== undefined
-    ) {
-        return i;
-    } else {
-        return d;
-    }
-};
-probes.requestAnimationFrame = function () {
-    if (BrowserRuntime.getPrefixedProperty(window, 'requestAnimationFrame') !== undefined) {
-        return i;
-    } else {
-        return d;
-    }
-};
-function checkSupport(name: string, callback?: (result: any) => void): boolean | null {
+}
+
+function checkSupport(name: Feature, callback?: ProbeCallback): boolean | null {
     const result = query(name, undefined, callback);
     return result === null ? null : result.supported;
+}
+
+// A null result marks a worker or quota probe that will complete asynchronously.
+function query(name: Feature, settings?: ProbeSettings, callback?: ProbeCallback): ProbeResult | null {
+    const cached = cache[name];
+    if (cached === null) {
+        return null;
+    }
+    if (cached !== undefined && (settings === undefined || previousSettings[name] === settings)) {
+        return cached;
+    }
+
+    previousSettings[name] = settings;
+    try {
+        if (name === 'webGL') {
+            return (cache[name] = probes.webGL(settings as WebGLContextAttributes));
+        }
+        if (name === 'fileSystem') {
+            return (cache[name] = probes.fileSystem(settings as number, callback));
+        }
+        if (name === 'webSocketsOnWebWorkers') {
+            return (cache[name] = probes.webSocketsOnWebWorkers(callback));
+        }
+        return (cache[name] = probes[name]());
+    } catch (error) {
+        return (cache[name] = { supported: false, error: (error as QuotaError).member3463 });
+    }
+}
+
+const probes = {
+    typedArrays: () => (window.ArrayBuffer ? supported : unsupported),
+    webGL(options?: WebGLContextAttributes): ProbeResult {
+        if (!window.WebGLRenderingContext) {
+            return unsupported;
+        }
+        const canvas = document.createElement('canvas');
+        const gl = (canvas.getContext('webgl', options) ||
+            canvas.getContext('experimental-webgl', options)) as WebGLRenderingContext | null;
+        if (!gl) {
+            return unsupported;
+        }
+        const extensions: Record<string, boolean> = {};
+        const supportedExtensions = gl.getSupportedExtensions();
+        for (let index = 0; index < supportedExtensions.length; index++) {
+            extensions[supportedExtensions[index]] = true;
+        }
+        if (extensions.OES_texture_float === true && extensions.WEBGL_color_buffer_float === undefined) {
+            gl.getExtension('OES_texture_float');
+            const targetTexture = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, targetTexture);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2, 2, 0, gl.RGBA, gl.FLOAT, null);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            const framebuffer = gl.createFramebuffer();
+            gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, targetTexture, 0);
+            if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+                extensions.WEBGL_color_buffer_float = true;
+            } else {
+                console.log('FD: FP FBO render target test failed!');
+            }
+            if (extensions.OES_texture_float_linear === undefined) {
+                try {
+                    const program = gl.createProgram();
+                    const vertexShader = gl.createShader(gl.VERTEX_SHADER);
+                    gl.attachShader(program, vertexShader);
+                    gl.shaderSource(vertexShader, 'attribute vec2 aPosition;\n void main() {\n gl_Position=vec4(aPosition,0.0,1.0);\n }');
+                    gl.compileShader(vertexShader);
+                    if (!gl.getShaderParameter(vertexShader, gl.COMPILE_STATUS)) {
+                        throw new Error('1559 ');
+                    }
+                    const fragmentShader = gl.createShader(gl.FRAGMENT_SHADER);
+                    gl.attachShader(program, fragmentShader);
+                    gl.shaderSource(
+                        fragmentShader,
+                        'uniform sampler2D uFPTex;\n void main() {\n gl_FragColor=texture2D(uFPTex,vec2(1.0,1.0));\n }'
+                    );
+                    gl.compileShader(fragmentShader);
+                    if (!gl.getShaderParameter(fragmentShader, gl.COMPILE_STATUS)) {
+                        throw new Error('1560 ');
+                    }
+                    gl.linkProgram(program);
+                    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                        throw new Error('1561 ');
+                    }
+                    gl.useProgram(program);
+                    if (Float32Array === undefined) {
+                        return unsupported;
+                    }
+                    const pixels = new Float32Array([0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1]);
+                    const texture = gl.createTexture();
+                    gl.bindTexture(gl.TEXTURE_2D, texture);
+                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 2, 2, 0, gl.RGBA, gl.FLOAT, pixels);
+                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                    const vertices = new Float32Array([1, 1, -1, 1, -1, -1, 1, 1, -1, -1, 1, -1]);
+                    const vertexBuffer = gl.createBuffer();
+                    gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+                    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+                    const attribLocation = gl.getAttribLocation(program, 'aPosition');
+                    const uniformLocation = gl.getUniformLocation(program, 'uFPTex');
+                    gl.enableVertexAttribArray(attribLocation);
+                    gl.vertexAttribPointer(attribLocation, 2, gl.FLOAT, false, 0, 0);
+                    gl.uniform1i(uniformLocation, 0);
+                    gl.drawArrays(gl.TRIANGLES, 0, 6);
+                    const readback = new Uint8Array(4 * 4);
+                    gl.readPixels(0, 0, 2, 2, gl.RGBA, gl.UNSIGNED_BYTE, readback);
+                    if (Math.abs(readback[0] - 127) < 10) {
+                        extensions.OES_texture_float_linear = true;
+                    }
+                } catch (error) {
+                    console.log(error);
+                    if (error instanceof Error) {
+                        console.log(error.stack);
+                    }
+                }
+            }
+            gl.deleteTexture(targetTexture);
+            gl.deleteFramebuffer(framebuffer);
+            gl.bindTexture(gl.TEXTURE_2D, null);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        }
+        const params: WebGLLimits = {
+            maxVertexUniformVectors: gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS),
+            maxFragmentUniformVectors: gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS),
+            maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+            maxVertexTextureImageUnits: gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS),
+            maxVertexAttribs: gl.getParameter(gl.MAX_VERTEX_ATTRIBS),
+            maxVaryingVectors: gl.getParameter(gl.MAX_VARYING_VECTORS)
+        };
+        const anisotropic: EXT_texture_filter_anisotropic | null =
+            gl.getExtension('EXT_texture_filter_anisotropic') ||
+            gl.getExtension('MOZ_EXT_texture_filter_anisotropic') ||
+            gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+        if (anisotropic !== null) {
+            params.anisotropyMax = gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+        }
+        return { supported: true, data: { extensions, params } };
+    },
+    webWorkers: () => (window.Worker ? supported : unsupported),
+    blob(): ProbeResult {
+        if (!WebGLSupportQuery.isTypedArraysSupported()) {
+            return unsupported;
+        }
+        const BlobConstructor: typeof Blob | undefined = BrowserRuntime.getPrefixedProperty(window, 'Blob');
+        if (BlobConstructor === undefined) {
+            return unsupported;
+        }
+        const blob = new BlobConstructor([new Uint8Array([123])], { type: 'application/octet-binary' });
+        return blob?.size === 1 ? supported : unsupported;
+    },
+    blobBuilder(): ProbeResult {
+        if (!WebGLSupportQuery.isTypedArraysSupported()) {
+            return unsupported;
+        }
+        const createBuilder: (() => BlobBuilder) | undefined = BrowserRuntime.getPrefixedProperty(window, 'BlobBuilder');
+        if (createBuilder === undefined) {
+            return unsupported;
+        }
+        const builder = createBuilder();
+        builder.append(new ArrayBuffer(1));
+        return builder.getBlob('application/octet-binary')?.size === 1 ? supported : unsupported;
+    },
+    webSockets(): ProbeResult {
+        if (!window.WebSocket) {
+            return unsupported;
+        }
+        if ('binaryType' in WebSocket.prototype) {
+            return supported;
+        }
+        try {
+            const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+            return new WebSocket(protocol + '://.').binaryType ? supported : unsupported;
+        } catch {
+            return unsupported;
+        }
+    },
+    webSocketsOnWebWorkers(complete: ProbeCallback): ProbeResult | null {
+        if (!WebGLSupportQuery.isWebWorkersSupported() || !WebGLSupportQuery.isWebSocketsSupported()) {
+            return unsupported;
+        }
+        const worker = createClientWorker('CapabilitiesWorker');
+        worker.postMessage = BrowserRuntime.getPrefixedProperty(worker, 'postMessage');
+        let timedOut = false;
+        const timer = window.setTimeout(() => {
+            timedOut = true;
+            complete(unsupported);
+        }, 10000);
+        worker.onmessage = ({ data }: MessageEvent<ProbeResult & { messageType: number }>) => {
+            if (timedOut) {
+                return;
+            }
+            clearTimeout(timer);
+            worker.terminate();
+            if (data && data.messageType === CapabilityQueryType.member58) {
+                complete({ supported: data.supported, data: data.data, error: data.error });
+            } else {
+                complete(unsupported);
+            }
+        };
+        worker.postMessage(CapabilityQueryType.member58);
+        return null;
+    },
+    fileSystem(size: number, complete: ProbeCallback): ProbeResult | null {
+        if (BrowserRuntime.getPrefixedProperty(window, 'requestFileSystem') === undefined) {
+            return unsupported;
+        }
+        if (!WebGLSupportQuery.isBlobSupported() && !WebGLSupportQuery.isBlobBuilderSupported()) {
+            return unsupported;
+        }
+        if (size < 0) {
+            return supported;
+        }
+
+        const storage: PersistentStorage | undefined = BrowserRuntime.getPrefixedProperty(navigator, 'persistentStorage');
+        const info: StorageInfo | undefined = storage === undefined ? BrowserRuntime.getPrefixedProperty(window, 'storageInfo') : undefined;
+
+        function onGranted(granted: number): void {
+            if (granted < size) {
+                complete(unsupported);
+                reportQuotaStatus(QUOTA_TOO_SMALL);
+            } else {
+                complete(supported);
+                reportQuotaStatus(QUOTA_GRANTED);
+            }
+        }
+
+        function onRequestFailed(error: QuotaError): void {
+            complete({ supported: false, error: '1 ' + error.member3463 });
+            reportQuotaStatus(QUOTA_REQUEST_FAILED);
+        }
+
+        function requestQuota(): void {
+            if (storage !== undefined) {
+                storage.requestQuota(size, onGranted, onRequestFailed);
+            } else {
+                info.requestQuota(info.PERSISTENT, size, onGranted, onRequestFailed);
+            }
+        }
+
+        function onQueryFailed(error: QuotaError): void {
+            complete({ supported: false, error: '2 ' + error.member3463 });
+            reportQuotaStatus(QUOTA_QUERY_FAILED);
+        }
+
+        if (storage !== undefined) {
+            storage.queryUsageAndQuota(requestQuota, onQueryFailed);
+        } else if (info !== undefined) {
+            info.queryUsageAndQuota(info.PERSISTENT, requestQuota, onQueryFailed);
+        } else {
+            setTimeout(() => {
+                complete(unsupported);
+                reportQuotaStatus(QUOTA_QUERY_FAILED);
+            }, 0);
+        }
+        quotaRequested = true;
+        onQuotaRequest?.();
+        return null;
+    },
+    indexedDB(): ProbeResult {
+        const indexedDB: IDBFactory | undefined = BrowserRuntime.getPrefixedProperty(window, 'indexedDB');
+        if (indexedDB === undefined) {
+            return unsupported;
+        }
+        const name = 'jagex-checkModernIdb';
+        const modern = indexedDB.open(name, 1).onupgradeneeded === null;
+        if (indexedDB.deleteDatabase) {
+            indexedDB.deleteDatabase(name);
+        }
+        return modern ? supported : unsupported;
+    },
+    webSQL: () => (BrowserRuntime.getPrefixedProperty(window, 'openDatabase') !== undefined ? supported : unsupported),
+    localStorage: () => testStorage('localStorage'),
+    sessionStorage: () => testStorage('sessionStorage'),
+    webAudio: () => (BrowserRuntime.getPrefixedProperty(window, 'audioContext') !== undefined ? supported : unsupported),
+    oggVorbis(): ProbeResult {
+        const audio = document.createElement('audio');
+        return audio.canPlayType && audio.canPlayType('audio/ogg; codecs="vorbis"') !== '' ? supported : unsupported;
+    },
+    fullscreen(): ProbeResult {
+        for (const name of ['exitFullscreen', 'cancelFullscreen', 'cancelFullScreen']) {
+            if (BrowserRuntime.getPrefixedProperty(document, name) !== undefined) {
+                return supported;
+            }
+        }
+        return unsupported;
+    },
+    requestAnimationFrame: () =>
+        BrowserRuntime.getPrefixedProperty(window, 'requestAnimationFrame') !== undefined ? supported : unsupported
+};
+
+interface BlobBuilder {
+    append(buffer: ArrayBuffer): void;
+    getBlob(type: string): Blob;
+}
+
+// The launcher can attach storage callbacks before or after the asynchronous quota check.
+const QUOTA_GRANTED = 0;
+const QUOTA_REQUEST_FAILED = 1;
+const QUOTA_QUERY_FAILED = 2;
+const QUOTA_TOO_SMALL = 3;
+type QuotaStatus = 0 | 1 | 2 | 3;
+type OnQuotaStatus = (status: QuotaStatus) => void;
+type QuotaError = { member3463?: string };
+type OnQuotaError = (error: QuotaError) => void;
+type OnQuotaGranted = (size: number) => void;
+
+interface PersistentStorage {
+    queryUsageAndQuota(success: () => void, failure: OnQuotaError): void;
+    requestQuota(size: number, success: OnQuotaGranted, failure: OnQuotaError): void;
+}
+
+interface StorageInfo {
+    PERSISTENT: number;
+    queryUsageAndQuota(type: number, success: () => void, failure: OnQuotaError): void;
+    requestQuota(type: number, size: number, success: OnQuotaGranted, failure: OnQuotaError): void;
+}
+
+let quotaRequested = false;
+let quotaStatus: QuotaStatus | undefined;
+let onQuotaRequest: (() => void) | undefined;
+let onQuotaStatus: OnQuotaStatus | undefined;
+
+function setLocalStorageCallbacks(onRequest: () => void, onStatus: OnQuotaStatus): void {
+    if (quotaRequested) {
+        onRequest();
+    }
+    onQuotaRequest = onRequest;
+    if (quotaStatus !== undefined) {
+        onStatus(quotaStatus);
+    }
+    onQuotaStatus = onStatus;
+}
+window.setLocalStorageCallbacks = setLocalStorageCallbacks;
+
+function reportQuotaStatus(status: QuotaStatus): void {
+    quotaStatus = status;
+    onQuotaStatus?.(status);
+}
+
+function testStorage(key: 'localStorage' | 'sessionStorage'): ProbeResult {
+    const storage: Storage | undefined = BrowserRuntime.getPrefixedProperty(window, key);
+    if (storage === undefined) {
+        return unsupported;
+    }
+    try {
+        storage.setItem('foo', 'bar');
+        storage.removeItem('foo');
+        return supported;
+    } catch {
+        return unsupported;
+    }
 }

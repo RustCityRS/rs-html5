@@ -1,964 +1,879 @@
 // 858 bootstrap.lt (module 775)
-import { HillChange } from '../../../../graphics/runetek7/model/HillChange';
-import { LocIndoorsOverride } from './LocIndoorsOverride';
-import { LocFindability } from './LocFindability';
-import { LocShape } from './LocShape';
-import { vec3 } from '../../../../glMatrix/vec3';
-import { AABB } from '../../../../math/primitives/AABB';
+import type { Packet } from '../../../../bytepacking/Packet';
 import { MapConstants } from '../../../../constants/MapConstants';
-import { VarDomainType } from '../vartype/constants/VarDomainType';
-import { BuildModelMain } from '../../assetbuilder/jobs/buildmodel/BuildModelMain';
+import { vec3 } from '../../../../glMatrix/vec3';
+import { HillChange } from '../../../../graphics/runetek7/model/HillChange';
+import { AABB } from '../../../../math/primitives/AABB';
+import type { AssetBuilder2 } from '../../assetbuilder/AssetBuilder2';
 import { AssetJobResult } from '../../assetbuilder/AssetJobResult';
-const a = 6;
-const b = 'null';
+import { BuildModelMain, type BuiltModel } from '../../assetbuilder/jobs/buildmodel/BuildModelMain';
+import type { HeightMap } from '../../scene/HeightMap';
+import type { LinkMap } from '../../scene/LinkMap';
+import { getConfigParam, readIndices, readParams, type ConfigParams } from '../ConfigDecode';
+import { VarDomainType } from '../vartype/constants/VarDomainType';
+import { LocFindability } from './LocFindability';
+import { LocIndoorsOverride } from './LocIndoorsOverride';
+import { LocShape } from './LocShape';
+import type { LocTypeCustomisation } from './LocTypeCustomisation';
+import type { LocTypeList } from './LocTypeList';
+
+const OP_COUNT = 6;
+const ANIMATION_WEIGHT_TOTAL = 65535;
+
+export type LocModel = BuiltModel;
+
+export interface ContourHeights {
+    floorHeights?: Int32Array[];
+    ceilingHeights?: Int32Array[];
+}
+
 export class LocType {
-    op: any = null;
-    declare myID: any;
-    declare myList: any;
-    declare name: any;
-    declare member8259: boolean;
-    declare member10362: boolean;
-    declare cursor: Int32Array;
-    declare quest: Int32Array;
-    declare params: any;
-    declare model_shape: Int32Array;
-    declare model$0: any[];
-    declare resize: Int32Array;
-    declare offset: Int32Array;
-    declare member10364: any;
-    declare mirror: boolean;
-    declare recol_s: Uint32Array;
-    declare recol_d: Uint32Array;
-    declare member8500: Int32Array;
-    declare recolindex: Int32Array;
-    declare retex_s: Int32Array;
-    declare retex_d: Int32Array;
-    declare retexindex: Int32Array;
-    declare tint_strength: number;
-    declare antimacro: boolean;
-    declare hillchange_mode: any;
-    declare hillchange_value: number;
-    declare ambient: number;
-    declare contrast: number;
-    declare member10365: boolean;
-    declare hardshadow: boolean;
-    declare shadowed: boolean;
-    declare minimumLODLevelOverride: number;
-    declare indoorsOverride: any;
-    declare clickbox: any;
-    declare anim: Int32Array;
-    declare anim_weight: Int32Array;
-    declare randomanimframe: boolean;
-    declare member4368: boolean;
-    declare width: number;
-    declare length: number;
-    declare blockwalk: number;
-    declare blockrange: boolean;
-    declare active: number;
-    declare wallwidth: number;
-    declare breakroutefinding: boolean;
-    declare raiseobject: number;
-    declare member10377: number;
-    declare findable: boolean;
-    declare findability: any;
-    declare mapelement: number;
-    declare msi: number;
-    declare msirotate: boolean;
-    declare msiangle: number;
-    declare msimirror: boolean;
-    declare multiloc: Int32Array;
-    declare multivar: number;
-    declare multivarbit: number;
-    declare bgsound: number;
-    declare bgsound_range: number;
-    declare bgsound_size: number;
-    declare bgsound_volume: number;
-    declare member10385: boolean;
-    declare bgsound_minrate: number;
-    declare bgsound_maxrate: number;
-    declare member2525: number;
-    declare member2529: boolean;
-    declare member2530: number;
-    declare member2531: number;
-    declare member2532: number;
-    declare bgsound_mindelay: number;
-    declare bgsound_maxdelay: number;
-    declare bgsound_random: Int32Array;
-    declare member2536: number;
-    declare member2537: boolean;
-    declare member2538: number;
-    declare member2539: number;
-    declare member2540: number;
-    declare member10374: any;
-    declare tint_hue: any;
-    declare tint_saturation: any;
-    declare tint_lightness: any;
-    constructor(myID, myList, op) {
-        if (myID !== undefined && myList !== undefined && op !== undefined) {
-            this.myID = myID;
-            this.myList = myList;
-            this.op = op;
-        } else {
-            throw new Error('1812 ');
-        }
-        this.name = b;
-        this.member8259 = false;
-        this.member10362 = false;
-        this.cursor = null;
-        this.quest = null;
-        this.params = null;
-        this.model_shape = null;
-        this.model$0 = null;
-        this.resize = null;
-        this.offset = null;
-        this.member10364 = null;
-        this.mirror = false;
-        this.recol_s = null;
-        this.recol_d = null;
-        this.member8500 = null;
-        this.recolindex = null;
-        this.retex_s = null;
-        this.retex_d = null;
-        this.retexindex = null;
-        (this.tint_hue, this.tint_saturation, this.tint_lightness);
-        this.tint_strength = 0;
-        this.antimacro = false;
-        this.hillchange_mode = HillChange.member1852;
-        this.hillchange_value = -1;
-        this.ambient = 64;
-        this.contrast = 0;
-        this.member10365 = false;
-        this.hardshadow = true;
-        this.shadowed = true;
-        this.minimumLODLevelOverride = -1;
-        this.indoorsOverride = LocIndoorsOverride.NONE;
-        this.clickbox = null;
-        this.anim = null;
-        this.anim_weight = null;
-        this.randomanimframe = true;
-        this.member4368 = false;
-        this.width = 1;
-        this.length = 1;
-        this.blockwalk = 2;
-        this.blockrange = true;
-        this.active = -1;
-        this.wallwidth = 64;
-        this.breakroutefinding = false;
-        this.raiseobject = -1;
-        this.member10377 = 0;
-        this.findable = false;
-        this.findability = LocFindability.member9780;
-        this.mapelement = -1;
-        this.msi = -1;
-        this.msirotate = false;
-        this.msiangle = 0;
-        this.msimirror = false;
-        this.multiloc = null;
-        ((this.multivar = -1), (this.multivarbit = -1));
-        this.bgsound = -1;
-        this.bgsound_range = 0;
-        this.bgsound_size = 0;
-        this.bgsound_volume = 255;
-        this.member10385 = false;
-        this.bgsound_minrate = 256;
-        this.bgsound_maxrate = 256;
-        this.member2525 = 0;
-        this.member2529 = false;
-        this.member2530 = 3000;
-        this.member2531 = 0;
-        this.member2532 = 1;
-        this.bgsound_mindelay = 0;
-        this.bgsound_maxdelay = 0;
-        this.bgsound_random = undefined;
-        this.member2536 = 0;
-        this.member2537 = false;
-        this.member2538 = 3000;
-        this.member2539 = 0;
-        this.member2540 = 1;
+    name = 'null';
+    members = false;
+    hidden = false;
+    opCursors: Int32Array | null = null;
+    quests: Int32Array | null = null;
+    params: ConfigParams | null = null;
+
+    modelShapes: Int32Array | null = null;
+    models: Int32Array[] | null = null;
+    resize: Int32Array | null = null;
+    offset: Int32Array | null = null;
+    postOffset: Float32Array | null = null;
+    mirror = false;
+    recolourSource: Uint32Array | null = null;
+    recolourDest: Uint32Array | null = null;
+    recolourPalette: Int32Array | null = null;
+    recolourIndexMap: Int32Array | null = null;
+    retextureSource: Int32Array | null = null;
+    retextureDest: Int32Array | null = null;
+    retextureIndexMap: Int32Array | null = null;
+    tintHue?: number;
+    tintSaturation?: number;
+    tintLuminance?: number;
+    tintWeight = 0;
+    antimacro = false;
+    hillChangeMode = HillChange.member1852;
+    hillChangeValue = -1;
+    ambient = 64;
+    contrast = 0;
+    isTexture = false;
+    hardShadow = true;
+    shadowed = true;
+    minimumLODLevelOverride = -1;
+    indoorsOverride = LocIndoorsOverride.NONE;
+    clickbox: AABB | null = null;
+
+    randomAnimationIds: Int32Array | null = null;
+    animationWeights: Int32Array | null = null;
+    randomAnimFrame = true;
+    highDetailAnimation = false;
+
+    width = 1;
+    length = 1;
+    blockwalk = 2;
+    blockrange = true;
+    active = -1;
+    wallWidth = 64;
+    blockedSides?: number;
+    breakRoutefinding = false;
+    raiseObject = -1;
+    groundDecorHeight = 0;
+    findable = false;
+    findability = LocFindability.DEFAULT;
+    mapElement = -1;
+    mapScene = -1;
+    msiRotate = false;
+    msiAngle = 0;
+    flipMapScene = false;
+    multi: Int32Array | null = null;
+    multiVarp = -1;
+    multiVarbit = -1;
+
+    ambientSound = -1;
+    ambientDistance = 0;
+    soundDropoffRange = 0;
+    ambientVolume = 255;
+    soundFlag179 = false;
+    soundMinRate = 256;
+    soundMaxRate = 256;
+    ambientSoundShape = 0;
+    // 858 stores the high-pass filter switches as raw bytes when supplied.
+    ambientFilterEnabled: number | false = false;
+    ambientFilterFarFrequency = 3000;
+    ambientFilterNearFrequency = 0;
+    ambientFilterQ = 1;
+    minDelay = 0;
+    maxDelay = 0;
+    randomSounds: Int32Array | undefined;
+    randomSoundShape = 0;
+    randomFilterEnabled: number | false = false;
+    randomFilterFarFrequency = 3000;
+    randomFilterNearFrequency = 0;
+    randomFilterQ = 1;
+
+    readonly id: number;
+    readonly locTypeList: LocTypeList;
+    readonly ops: Array<string | null>;
+
+    constructor(id: number, list: LocTypeList, ops: Array<string | null>) {
+        this.id = id;
+        this.locTypeList = list;
+        this.ops = ops;
     }
-    member682() {
-        return this.myID;
+
+    getID() {
+        return this.id;
     }
+
     getOps() {
-        if (!this.myList.getAllowMembers() && this.member8259) {
-            return null;
-        }
-        return this.op;
+        return !this.locTypeList.getAllowMembers() && this.members ? null : this.ops;
     }
+
     getName() {
         return this.name;
     }
-    member4384() {
-        return this.member10362;
+
+    isHidden() {
+        return this.hidden;
     }
-    getCursor(d) {
-        if (this.cursor === null) {
-            return -1;
-        } else {
-            return this.cursor[d];
-        }
+
+    getCursor(index: number) {
+        return this.opCursors === null ? -1 : this.opCursors[index];
     }
+
     getQuests() {
-        return this.quest;
+        return this.quests;
     }
+
     getModelShapes() {
-        return this.model_shape;
+        return this.modelShapes;
     }
-    getModels$0() {
-        return this.model$0;
+
+    getModels() {
+        return this.models;
     }
+
     getResize() {
         return this.resize;
     }
+
     getOffset() {
         return this.offset;
     }
+
     getMirror() {
         return this.mirror;
     }
+
     getRecolS() {
-        return this.recol_s;
+        return this.recolourSource;
     }
+
     getRecolD() {
-        return this.recol_d;
+        return this.recolourDest;
     }
+
     getRetexS() {
-        return this.retex_s;
+        return this.retextureSource;
     }
+
     getRetexD() {
-        return this.retex_d;
+        return this.retextureDest;
     }
+
     getHillChangeMode() {
-        return this.hillchange_mode;
+        return this.hillChangeMode;
     }
+
     getHillChangeValue() {
-        return this.hillchange_value;
+        return this.hillChangeValue;
     }
+
     getAmbient() {
         return this.ambient;
     }
+
     getMinimumLODLevelOverride() {
         return this.minimumLODLevelOverride;
     }
+
     getIndoorsOverride() {
         return this.indoorsOverride;
     }
-    member4383(d) {
-        if (!this.shadowed) {
-            return false;
-        }
-        if (d === LocShape.GROUNDDECOR && !this.hardshadow) {
-            return false;
-        }
-        return true;
+
+    castsShadow(shape: number): boolean {
+        return this.shadowed && (shape !== LocShape.GROUNDDECOR || this.hardShadow);
     }
+
     getClickbox() {
         return this.clickbox;
     }
+
     getAnim() {
-        return this.anim;
+        return this.randomAnimationIds;
     }
-    member10386() {
-        return this.member4368;
+
+    requiresHighDetailAnimation() {
+        return this.highDetailAnimation;
     }
-    getLocWidth(d) {
-        if (d === 0 || d === 2) {
-            return this.width;
-        } else {
-            return this.length;
-        }
+
+    getLocWidth(angle?: number) {
+        return angle === 0 || angle === 2 ? this.width : this.length;
     }
-    getLocLength(d) {
-        if (d === 0 || d === 2) {
-            return this.length;
-        } else {
-            return this.width;
-        }
+
+    getLocLength(angle?: number) {
+        return angle === 0 || angle === 2 ? this.length : this.width;
     }
+
     getActive() {
         return this.active === 1;
     }
+
     getWallWidth() {
-        return this.wallwidth;
+        return this.wallWidth;
     }
-    member4385(d) {
-        return d === LocShape.GROUNDDECOR ? this.member10377 : 0;
+
+    getGroundDecorHeight(shape: number) {
+        return shape === LocShape.GROUNDDECOR ? this.groundDecorHeight : 0;
     }
-    member4132(shape, e) {
-        if (e) {
+
+    raisesObjects(shape: number, underwater: boolean): boolean {
+        if (underwater) {
             return false;
         }
-        return (LocShape.isCentrepiece(shape) && this.raiseobject === 1) || (shape === LocShape.GROUNDDECOR && this.member10377 !== 0);
+        return (
+            (LocShape.isCentrepiece(shape) && this.raiseObject === 1) || (shape === LocShape.GROUNDDECOR && this.groundDecorHeight !== 0)
+        );
     }
+
     isFindable() {
         return this.findable;
     }
+
     getFindability() {
         return this.findability;
     }
+
     getMapElement() {
-        return this.mapelement;
+        return this.mapElement;
     }
+
     getMSI() {
-        return this.msi;
+        return this.mapScene;
     }
+
     getMSIRotate() {
-        return this.msirotate;
+        return this.msiRotate;
     }
+
     getMSIAngle() {
-        return this.msiangle;
+        return this.msiAngle;
     }
+
     getMSIMirror() {
-        return this.msimirror;
+        return this.flipMapScene;
     }
+
     getBackgroundSound() {
-        return this.bgsound;
+        return this.ambientSound;
     }
+
     getBackgroundSoundRange() {
-        return this.bgsound_range;
+        return this.ambientDistance;
     }
+
     getBackgroundSoundSize() {
-        return this.bgsound_size;
+        return this.soundDropoffRange;
     }
+
     getBackgroundSoundVolume() {
-        return this.bgsound_volume;
+        return this.ambientVolume;
     }
-    member8560() {
+
+    getBackgroundSoundFlag() {
         return true;
     }
-    member10388() {
-        return this.member10385;
+
+    getSoundFlag179() {
+        return this.soundFlag179;
     }
+
     getBackgroundSoundMinRate() {
-        return this.bgsound_minrate;
+        return this.soundMinRate;
     }
+
     getBackgroundSoundMaxRate() {
-        return this.bgsound_maxrate;
+        return this.soundMaxRate;
     }
-    member4387() {
-        return this.member2525;
+
+    getBackgroundSoundShape() {
+        return this.ambientSoundShape;
     }
-    member4391() {
-        return this.member2529;
+
+    getBackgroundSoundFilterEnabled() {
+        return this.ambientFilterEnabled;
     }
-    member4392() {
-        return this.member2530;
+
+    getBackgroundSoundFilterFarFrequency() {
+        return this.ambientFilterFarFrequency;
     }
-    member4393() {
-        return this.member2531;
+
+    getBackgroundSoundFilterNearFrequency() {
+        return this.ambientFilterNearFrequency;
     }
-    member4394() {
-        return this.member2532;
+
+    getBackgroundSoundFilterQ() {
+        return this.ambientFilterQ;
     }
+
     getBackgroundSoundMinDelay() {
-        return this.bgsound_mindelay;
+        return this.minDelay;
     }
+
     getBackgroundSoundMaxDelay() {
-        return this.bgsound_maxdelay;
+        return this.maxDelay;
     }
+
     getBackgroundSoundRandom() {
-        return this.bgsound_random;
+        return this.randomSounds;
     }
-    member4396() {
-        return this.member2536;
+
+    getRandomSoundShape() {
+        return this.randomSoundShape;
     }
-    member4397() {
-        return this.member2537;
+
+    getRandomSoundFilterEnabled() {
+        return this.randomFilterEnabled;
     }
-    member4398() {
-        return this.member2538;
+
+    getRandomSoundFilterFarFrequency() {
+        return this.randomFilterFarFrequency;
     }
-    member4399() {
-        return this.member2539;
+
+    getRandomSoundFilterNearFrequency() {
+        return this.randomFilterNearFrequency;
     }
-    member4400() {
-        return this.member2540;
+
+    getRandomSoundFilterQ() {
+        return this.randomFilterQ;
     }
-    decode(packet) {
-        let e = -1;
+
+    decode(packet: Packet): void {
+        let previousOpcode = -1;
         while (true) {
-            const d = packet.g1();
-            if (d === undefined) {
-                throw new Error('1813 ' + e);
-                break;
+            const opcode = packet.g1();
+            if (opcode === undefined) {
+                throw new Error('1813 ' + previousOpcode);
             }
-            if (d === 0) {
-                break;
+            if (opcode === 0) {
+                return;
             }
-            this.decodeNext(packet, d, e);
-            e = d;
+            this.decodeNext(packet, opcode);
+            previousOpcode = opcode;
         }
     }
-    decodeNext(packet, i, I) {
-        if (i === 1) {
-            const h = packet.g1();
-            this.model_shape = new Int32Array(h);
-            this.model$0 = new Array(h);
-            for (let t = 0; t < h; t++) {
-                this.model_shape[t] = packet.g1s();
-                const x = packet.g1();
-                this.model$0[t] = new Int32Array(x);
-                for (let G = 0; G < x; G++) {
-                    this.model$0[t][G] = packet.gSmart2or4null();
+
+    decodeNext(packet: Packet, opcode: number): void {
+        if (opcode === 1) {
+            const shapeCount = packet.g1();
+            this.modelShapes = new Int32Array(shapeCount);
+            this.models = new Array(shapeCount);
+            for (let shape = 0; shape < shapeCount; shape++) {
+                this.modelShapes[shape] = packet.g1s();
+                const modelCount = packet.g1();
+                const models = new Int32Array(modelCount);
+                for (let i = 0; i < modelCount; i++) {
+                    models[i] = packet.gSmart2or4null();
                 }
+                this.models[shape] = models;
             }
-        } else if (i === 2) {
+        } else if (opcode === 2) {
             this.name = packet.gjstr();
-        } else if (i === 14) {
+        } else if (opcode === 14) {
             this.width = packet.g1();
-        } else if (i === 15) {
+        } else if (opcode === 15) {
             this.length = packet.g1();
-        } else if (i === 17) {
+        } else if (opcode === 17) {
             this.blockwalk = 0;
             this.blockrange = false;
-        } else if (i === 18) {
+        } else if (opcode === 18) {
             this.blockrange = false;
-        } else if (i === 19) {
+        } else if (opcode === 19) {
             this.active = packet.g1();
-        } else if (i === 21) {
-            this.hillchange_mode = HillChange.FLOOR_SKEW;
-        } else if (i === 22) {
-        } else if (i === 23) {
-        } else if (i === 24) {
-            var D: any = packet.gSmart2or4null();
-            if (D !== -1) {
-                this.anim = Int32Array.of(D);
+        } else if (opcode === 21) {
+            this.hillChangeMode = HillChange.FLOOR_SKEW;
+        } else if (opcode === 24) {
+            const animation = packet.gSmart2or4null();
+            if (animation !== -1) {
+                this.randomAnimationIds = Int32Array.of(animation);
             }
-        } else if (i === 27) {
+        } else if (opcode === 27) {
             this.blockwalk = 1;
-        } else if (i === 28) {
-            this.wallwidth = packet.g1() << 2;
-        } else if (i === 29) {
+        } else if (opcode === 28) {
+            this.wallWidth = packet.g1() << 2;
+        } else if (opcode === 29) {
             this.ambient = packet.g1s() + 64;
-        } else if (i >= 30 && i < 35) {
-            this.op[i - 30] = packet.gjstr();
-        } else if (i === 39) {
+        } else if (opcode >= 30 && opcode < 35) {
+            this.ops[opcode - 30] = packet.gjstr();
+        } else if (opcode === 39) {
             this.contrast = packet.g1s() * 5;
-        } else if (i === 40) {
-            const y = packet.g1();
-            this.recol_s = new Uint32Array(y);
-            this.recol_d = new Uint32Array(y);
-            for (let r = 0; r < y; r++) {
-                this.recol_s[r] = packet.g2();
-                this.recol_d[r] = packet.g2();
+        } else if (opcode === 40) {
+            const count = packet.g1();
+            this.recolourSource = new Uint32Array(count);
+            this.recolourDest = new Uint32Array(count);
+            for (let i = 0; i < count; i++) {
+                this.recolourSource[i] = packet.g2();
+                this.recolourDest[i] = packet.g2();
             }
-        } else if (i === 41) {
-            const O = packet.g1();
-            this.retex_s = new Int32Array(O);
-            this.retex_d = new Int32Array(O);
-            for (let q = 0; q < O; q++) {
-                this.retex_s[q] = packet.g2s();
-                this.retex_d[q] = packet.g2s();
+        } else if (opcode === 41) {
+            const count = packet.g1();
+            this.retextureSource = new Int32Array(count);
+            this.retextureDest = new Int32Array(count);
+            for (let i = 0; i < count; i++) {
+                this.retextureSource[i] = packet.g2s();
+                this.retextureDest[i] = packet.g2s();
             }
-        } else if (i === 42) {
-            const d = packet.g1();
-            this.member8500 = new Int32Array(d);
-            for (let m = 0; m < d; m++) {
-                this.member8500[m] = packet.g1s();
+        } else if (opcode === 42) {
+            const count = packet.g1();
+            this.recolourPalette = new Int32Array(count);
+            for (let i = 0; i < count; i++) {
+                this.recolourPalette[i] = packet.g1s();
             }
-        } else if (i === 44) {
-            const M = packet.g2();
-            let g = 0;
-            for (var C: any = M; C > 0; C = C >> 1) {
-                g++;
-            }
-            this.recolindex = new Int32Array(g);
-            var s = 0;
-            for (var C: any = 0; C < g; C++) {
-                if ((M & (1 << C)) > 0) {
-                    this.recolindex[C] = s++;
-                } else {
-                    this.recolindex[C] = -1;
-                }
-            }
-        } else if (i === 45) {
-            const K = packet.g2();
-            let L = 0;
-            for (var C: any = K; C > 0; C = C >> 1) {
-                L++;
-            }
-            this.retexindex = new Int32Array(L);
-            var s = 0;
-            for (var C: any = 0; C < L; C++) {
-                if ((K & (1 << C)) > 0) {
-                    this.retexindex[C] = s++;
-                } else {
-                    this.retexindex[C] = -1;
-                }
-            }
-        } else if (i === 62) {
+        } else if (opcode === 44) {
+            this.recolourIndexMap = Int32Array.from(readIndices(packet.g2()));
+        } else if (opcode === 45) {
+            this.retextureIndexMap = Int32Array.from(readIndices(packet.g2()));
+        } else if (opcode === 62) {
             this.mirror = true;
-        } else if (i === 64) {
-        } else if (i === 65 || i === 66 || i === 67) {
-            if (this.resize === null) {
-                this.resize = new Int32Array(3);
-                this.resize[0] = this.resize[1] = this.resize[2] = 128;
+        } else if (opcode >= 65 && opcode <= 67) {
+            this.resize ??= Int32Array.of(128, 128, 128);
+            this.resize[opcode - 65] = packet.g2();
+        } else if (opcode === 69) {
+            this.blockedSides = packet.g1();
+        } else if (opcode >= 70 && opcode <= 72) {
+            this.offset ??= new Int32Array(3);
+            const offset = packet.g2s() << 2;
+            this.offset[opcode - 70] = opcode === 71 ? -offset : offset;
+        } else if (opcode === 74) {
+            this.breakRoutefinding = true;
+        } else if (opcode === 75) {
+            this.raiseObject = packet.g1();
+        } else if (opcode === 77 || opcode === 92) {
+            this.multiVarbit = packet.g2();
+            if (this.multiVarbit === 65535) {
+                this.multiVarbit = -1;
             }
-            this.resize[i - 65] = packet.g2();
-        } else if (i === 69) {
-            this.member10374 = packet.g1();
-        } else if (i === 70 || i === 71 || i === 72) {
-            if (this.offset === null) {
-                this.offset = new Int32Array(3);
+            this.multiVarp = packet.g2();
+            if (this.multiVarp === 65535) {
+                this.multiVarp = -1;
             }
-            if (i === 71) {
-                this.offset[i - 70] = -(packet.g2s() << 2);
-            } else {
-                this.offset[i - 70] = packet.g2s() << 2;
+            const fallback = opcode === 92 ? packet.gSmart2or4null() : -1;
+            const lastIndex = packet.g1();
+            this.multi = new Int32Array(lastIndex + 2);
+            for (let i = 0; i <= lastIndex; i++) {
+                this.multi[i] = packet.gSmart2or4null();
             }
-        } else if (i === 73) {
-        } else if (i === 74) {
-            this.breakroutefinding = true;
-        } else if (i === 75) {
-            this.raiseobject = packet.g1();
-        } else if (i === 77 || i === 92) {
-            this.multivarbit = packet.g2();
-            if (this.multivarbit == 65535) {
-                this.multivarbit = -1;
+            this.multi[lastIndex + 1] = fallback;
+        } else if (opcode === 78) {
+            this.ambientSound = packet.g2();
+            this.ambientDistance = packet.g1();
+        } else if (opcode === 79) {
+            this.minDelay = packet.g2() * 10;
+            this.maxDelay = packet.g2() * 10;
+            this.ambientDistance = packet.g1();
+            const count = packet.g1();
+            this.randomSounds = new Int32Array(count);
+            for (let i = 0; i < count; i++) {
+                this.randomSounds[i] = packet.g2();
             }
-            this.multivar = packet.g2();
-            if (this.multivar === 65535) {
-                this.multivar = -1;
+        } else if (opcode === 81) {
+            this.hillChangeMode = HillChange.TREE_SKEW;
+            this.hillChangeValue = packet.g1() * 256;
+        } else if (opcode === 82) {
+            this.isTexture = true;
+        } else if (opcode === 88) {
+            this.hardShadow = false;
+        } else if (opcode === 89) {
+            this.randomAnimFrame = false;
+        } else if (opcode === 91) {
+            this.members = true;
+        } else if (opcode === 93) {
+            this.hillChangeMode = HillChange.ROTATE$1;
+            this.hillChangeValue = packet.g2();
+        } else if (opcode === 94) {
+            this.hillChangeMode = HillChange.CEILING_SKEW;
+        } else if (opcode === 95) {
+            this.hillChangeMode = HillChange.SKEW_TO_FIT;
+            this.hillChangeValue = packet.g2s();
+        } else if (opcode === 97) {
+            this.msiRotate = true;
+        } else if (opcode === 101) {
+            this.msiAngle = packet.g1();
+        } else if (opcode === 102) {
+            this.mapScene = packet.g2();
+        } else if (opcode === 104) {
+            this.ambientVolume = packet.g1();
+        } else if (opcode === 105) {
+            this.flipMapScene = true;
+        } else if (opcode === 106) {
+            const count = packet.g1();
+            this.randomAnimationIds = new Int32Array(count);
+            this.animationWeights = new Int32Array(count);
+            let total = 0;
+            for (let i = 0; i < count; i++) {
+                this.randomAnimationIds[i] = packet.gSmart2or4null();
+                this.animationWeights[i] = packet.g1();
+                total += this.animationWeights[i];
             }
-            let B = -1;
-            if (i === 92) {
-                B = packet.gSmart2or4null();
+            for (let i = 0; i < count; i++) {
+                this.animationWeights[i] = (this.animationWeights[i] * ANIMATION_WEIGHT_TOTAL) / total;
             }
-            const k = packet.g1();
-            this.multiloc = new Int32Array(k + 2);
-            for (let j = 0; j <= k; j++) {
-                this.multiloc[j] = packet.gSmart2or4null();
+        } else if (opcode === 107) {
+            this.mapElement = packet.g2();
+        } else if (opcode >= 150 && opcode < 155) {
+            this.ops[opcode - 150] = packet.gjstr();
+        } else if (opcode === 160) {
+            const count = packet.g1();
+            this.quests = new Int32Array(count);
+            for (let i = 0; i < count; i++) {
+                this.quests[i] = packet.g2();
             }
-            this.multiloc[k + 1] = B;
-        } else if (i === 78) {
-            this.bgsound = packet.g2();
-            this.bgsound_range = packet.g1();
-        } else if (i === 79) {
-            this.bgsound_mindelay = packet.g2() * 10;
-            this.bgsound_maxdelay = packet.g2() * 10;
-            this.bgsound_range = packet.g1();
-            const A = packet.g1();
-            this.bgsound_random = new Int32Array(A);
-            for (let z = 0; z < A; z++) {
-                this.bgsound_random[z] = packet.g2();
-            }
-        } else if (i === 81) {
-            this.hillchange_mode = HillChange.TREE_SKEW;
-            this.hillchange_value = packet.g1() * 256;
-        } else if (i === 82) {
-            this.member10365 = true;
-        } else if (i === 88) {
-            this.hardshadow = false;
-        } else if (i === 89) {
-            this.randomanimframe = false;
-        } else if (i === 91) {
-            this.member8259 = true;
-        } else if (i === 93) {
-            this.hillchange_mode = HillChange.ROTATE$1;
-            this.hillchange_value = packet.g2();
-        } else if (i === 94) {
-            this.hillchange_mode = HillChange.CEILING_SKEW;
-        } else if (i === 95) {
-            this.hillchange_mode = HillChange.SKEW_TO_FIT;
-            this.hillchange_value = packet.g2s();
-        } else if (i === 97) {
-            this.msirotate = true;
-        } else if (i === 98) {
-        } else if (i === 101) {
-            this.msiangle = packet.g1();
-        } else if (i === 102) {
-            this.msi = packet.g2();
-        } else if (i === 103) {
-        } else if (i === 104) {
-            this.bgsound_volume = packet.g1();
-        } else if (i === 105) {
-            this.msimirror = true;
-        } else if (i === 106) {
-            const H = packet.g1();
-            let F = 0;
-            this.anim = new Int32Array(H);
-            this.anim_weight = new Int32Array(H);
-            for (D = 0; D < H; D++) {
-                this.anim[D] = packet.gSmart2or4null();
-                F += this.anim_weight[D] = packet.g1();
-            }
-            for (var D: any = 0; D < H; D++) {
-                this.anim_weight[D] = (this.anim_weight[D] * 65535) / F;
-            }
-        } else if (i === 107) {
-            this.mapelement = packet.g2();
-        } else if (i >= 150 && i < 155) {
-            this.op[i - 150] = packet.gjstr();
-        } else if (i === 160) {
-            const J = packet.g1();
-            this.quest = new Int32Array(J);
-            for (let E = 0; E < J; E++) {
-                this.quest[E] = packet.g2();
-            }
-        } else if (i === 162) {
-            this.hillchange_mode = HillChange.ROTATE$1;
-            this.hillchange_value = packet.g4s();
-        } else if (i === 163) {
-            this.tint_hue = packet.g1s();
-            this.tint_saturation = packet.g1s();
-            this.tint_lightness = packet.g1s();
-            this.tint_strength = packet.g1s();
-        } else if (i === 164 || i === 165 || i === 166) {
-            if (this.member10364 === null) {
-                this.member10364 = vec3.create();
-            }
-            this.member10364[i - 164] = packet.g2s();
-        } else if (i === 167) {
-            this.member10377 = packet.g2();
-        } else if (i === 168) {
-        } else if (i === 169) {
-        } else if (i === 170) {
+        } else if (opcode === 162) {
+            this.hillChangeMode = HillChange.ROTATE$1;
+            this.hillChangeValue = packet.g4s();
+        } else if (opcode === 163) {
+            this.tintHue = packet.g1s();
+            this.tintSaturation = packet.g1s();
+            this.tintLuminance = packet.g1s();
+            this.tintWeight = packet.g1s();
+        } else if (opcode >= 164 && opcode <= 166) {
+            this.postOffset ??= vec3.create();
+            this.postOffset[opcode - 164] = packet.g2s();
+        } else if (opcode === 167) {
+            this.groundDecorHeight = packet.g2();
+        } else if (opcode === 170 || opcode === 171) {
+            // Consume the contour settings even though the 858 renderer ignores them.
             packet.gSmart1or2s();
-        } else if (i === 171) {
-            packet.gSmart1or2s();
-        } else if (i === 173) {
-            this.bgsound_minrate = packet.g2();
-            this.bgsound_maxrate = packet.g2();
-        } else if (i === 177) {
-        } else if (i === 178) {
-            this.bgsound_size = packet.g1();
-        } else if (i === 179) {
-            this.member10385 = true;
-        } else if (i === 186) {
+        } else if (opcode === 173) {
+            this.soundMinRate = packet.g2();
+            this.soundMaxRate = packet.g2();
+        } else if (opcode === 178) {
+            this.soundDropoffRange = packet.g1();
+        } else if (opcode === 179) {
+            this.soundFlag179 = true;
+        } else if (opcode === 186) {
             this.findability = packet.g1();
-        } else if (i === 188) {
+        } else if (opcode === 188) {
             this.findable = true;
-        } else if (i === 189) {
+        } else if (opcode === 189) {
             this.antimacro = true;
-        } else if (i >= 190 && i < 196) {
-            if (this.cursor === null) {
-                this.cursor = new Int32Array(a);
-                for (let P = 0; P < a; P++) {
-                    this.cursor[P] = -1;
-                }
-            }
-            this.cursor[i - 190] = packet.g2();
-        } else if (i === 196) {
+        } else if (opcode >= 190 && opcode < 196) {
+            this.opCursors ??= new Int32Array(OP_COUNT).fill(-1);
+            this.opCursors[opcode - 190] = packet.g2();
+        } else if (opcode === 196) {
             this.minimumLODLevelOverride = packet.g1();
-        } else if (i === 197) {
+        } else if (opcode === 197) {
             this.indoorsOverride = packet.g1();
-        } else if (i === 198) {
-            this.member10362 = true;
-        } else if (i === 199) {
+        } else if (opcode === 198) {
+            this.hidden = true;
+        } else if (opcode === 199) {
             this.shadowed = false;
-        } else if (i === 200) {
-            this.member4368 = true;
-        } else if (i === 201) {
-            this.clickbox = AABB({
-                clickboxPacket: packet
-            });
-        } else if (i === 249) {
-            const e = packet.g1();
-            if (this.params === null) {
-                this.params = {};
-            }
-            for (let o = 0; o < e; o++) {
-                const v = packet.g1() === 1;
-                const u = packet.g3();
-                if (v) {
-                    this.params[u] = packet.gjstr();
-                } else {
-                    this.params[u] = packet.g4s();
-                }
-            }
-        } else if (i === 250) {
-            this.member2525 = packet.g1();
-        } else if (i === 251) {
-            this.member2529 = packet.g1();
-        } else if (i === 252) {
-            this.member2530 = packet.g2();
-            this.member2531 = packet.g2();
-            this.member2532 = packet.g2() / 1000;
-        } else if (i === 253) {
-            this.member2536 = packet.g1();
-        } else if (i === 254) {
-            this.member2537 = packet.g1();
-        } else if (i === 255) {
-            this.member2538 = packet.g2();
-            this.member2539 = packet.g2();
-            this.member2540 = packet.g2() / 1000;
+        } else if (opcode === 200) {
+            this.highDetailAnimation = true;
+        } else if (opcode === 201) {
+            this.clickbox = AABB.acquire({ clickboxPacket: packet });
+        } else if (opcode === 249) {
+            this.params = readParams(packet, this.params);
+        } else if (opcode === 250) {
+            this.ambientSoundShape = packet.g1();
+        } else if (opcode === 251) {
+            this.ambientFilterEnabled = packet.g1();
+        } else if (opcode === 252) {
+            this.ambientFilterFarFrequency = packet.g2();
+            this.ambientFilterNearFrequency = packet.g2();
+            this.ambientFilterQ = packet.g2() / 1000;
+        } else if (opcode === 253) {
+            this.randomSoundShape = packet.g1();
+        } else if (opcode === 254) {
+            this.randomFilterEnabled = packet.g1();
+        } else if (opcode === 255) {
+            this.randomFilterFarFrequency = packet.g2();
+            this.randomFilterNearFrequency = packet.g2();
+            this.randomFilterQ = packet.g2() / 1000;
         }
     }
-    postDecode() {
+
+    postDecode(): void {
         if (this.active === -1) {
-            this.active = 0;
-            if (this.model_shape !== null && this.model_shape.length === 1 && this.model_shape[0] === LocShape.CENTREPIECE_STRAIGHT) {
-                this.active = 1;
-            }
-            for (let d = 0; d < 5; d++) {
-                if (this.op[d] !== null) {
+            this.active = this.modelShapes?.length === 1 && this.modelShapes[0] === LocShape.CENTREPIECE_STRAIGHT ? 1 : 0;
+            // Examine occupies the last slot and does not make a location interactive.
+            for (let i = 0; i < OP_COUNT - 1; i++) {
+                if (this.ops[i] !== null) {
                     this.active = 1;
                     break;
                 }
             }
         }
-        if (this.active > 0 || this.findability === LocFindability.member9779) {
+        if (this.active > 0 || this.findability === LocFindability.ALWAYS) {
             this.findable = true;
         }
-        if (this.raiseobject === -1) {
-            this.raiseobject = this.blockwalk !== 0 ? 1 : 0;
+        if (this.raiseObject === -1) {
+            this.raiseObject = this.blockwalk !== 0 ? 1 : 0;
         }
     }
-    member4377(s, u, g, e, r, o, m, d) {
-        const q = r;
-        const i = r + s.getLocWidth(m);
-        const j = o;
-        const n = o + s.getLocLength(m);
-        const v = g.member4646(e, q, j, d);
-        if (v === -1 || u !== v) {
+
+    hasFlatFootprint(
+        footprint: LocType,
+        height: number,
+        heightMap: HeightMap,
+        level: number,
+        x: number,
+        z: number,
+        angle: number,
+        surface: boolean
+    ): boolean {
+        const endX = x + footprint.getLocWidth(angle);
+        const endZ = z + footprint.getLocLength(angle);
+        const first = heightMap.member4646(level, x, z, surface);
+        if (first === -1 || height !== first) {
             return false;
         }
-        const k = g.member4646(e, i, j, d);
-        if (k === -1 || u !== k) {
-            return false;
-        }
-        const h = g.member4646(e, i, n, d);
-        if (h === -1 || u !== h) {
-            return false;
-        }
-        const t = g.member4646(e, q, n, d);
-        if (t === -1 || u !== t) {
-            return false;
-        }
-        return true;
+        return (
+            height === heightMap.member4646(level, endX, z, surface) &&
+            height === heightMap.member4646(level, endX, endZ, surface) &&
+            height === heightMap.member4646(level, x, endZ, surface)
+        );
     }
-    member4372(s, g, e, q, o, m, d) {
-        let r = q + s.getLocWidth(m) / 2;
-        const i = Math.ceil(r);
-        r = Math.floor(r);
-        let j = o + s.getLocLength(m) / 2;
-        const n = Math.ceil(j);
-        j = Math.floor(j);
-        const u = g.member4646(e, r, j, d);
-        if (u === -1) {
+
+    getCentreHeight(
+        footprint: LocType,
+        heightMap: HeightMap,
+        level: number,
+        x: number,
+        z: number,
+        angle: number,
+        surface: boolean
+    ): number {
+        const centreX = x + footprint.getLocWidth(angle) / 2;
+        const centreZ = z + footprint.getLocLength(angle) / 2;
+        const minX = Math.floor(centreX),
+            maxX = Math.ceil(centreX);
+        const minZ = Math.floor(centreZ),
+            maxZ = Math.ceil(centreZ);
+        const southWest = heightMap.member4646(level, minX, minZ, surface);
+        if (southWest === -1) {
             return -1;
         }
-        const k = g.member4646(e, i, j, d);
-        if (k === -1) {
+        const southEast = heightMap.member4646(level, maxX, minZ, surface);
+        if (southEast === -1) {
             return -1;
         }
-        const h = g.member4646(e, i, n, d);
-        if (h === -1) {
+        const northEast = heightMap.member4646(level, maxX, maxZ, surface);
+        if (northEast === -1) {
             return -1;
         }
-        const t = g.member4646(e, r, n, d);
-        if (t === -1) {
+        const northWest = heightMap.member4646(level, minX, maxZ, surface);
+        if (northWest === -1) {
             return -1;
         }
-        return (u + k + h + t) / 4;
+        return (southWest + southEast + northEast + northWest) / 4;
     }
-    member4378(r, g, e, n, m, k, d) {
-        const o = {} as { member2372: any[]; member2373: any[] };
-        const locWidth = r.getLocWidth(k);
-        const locLength = r.getLocLength(k);
+
+    getContourHeights(
+        footprint: LocType,
+        heightMap: HeightMap,
+        level: number,
+        x: number,
+        z: number,
+        angle: number,
+        surface: boolean
+    ): ContourHeights | undefined {
+        const width = footprint.getLocWidth(angle);
+        const length = footprint.getLocLength(angle);
+        const heights: ContourHeights = {};
+        const mode = this.hillChangeMode;
         if (
-            this.hillchange_mode === HillChange.ROTATE$1 ||
-            this.hillchange_mode === HillChange.FLOOR_SKEW ||
-            this.hillchange_mode === HillChange.TREE_SKEW ||
-            this.hillchange_mode === HillChange.SKEW_TO_FIT
+            mode === HillChange.ROTATE$1 ||
+            mode === HillChange.FLOOR_SKEW ||
+            mode === HillChange.TREE_SKEW ||
+            mode === HillChange.SKEW_TO_FIT
         ) {
-            o.member2372 = new Array(locWidth + 1);
-            for (var q = 0; q < locWidth + 1; q++) {
-                o.member2372[q] = new Int32Array(locLength + 1);
-                for (var h = 0; h < locLength + 1; h++) {
-                    o.member2372[q][h] = g.member4646(e, n + q, m + h, d);
-                    if (o.member2372[q][h] === -1) {
-                        return undefined;
-                    }
-                }
+            heights.floorHeights = sampleHeights(heightMap, level, x, z, width, length, surface);
+            if (heights.floorHeights === undefined) {
+                return undefined;
             }
         }
-        if (
-            e < MapConstants.LEVELS - 1 &&
-            (this.hillchange_mode === HillChange.CEILING_SKEW || this.hillchange_mode === HillChange.SKEW_TO_FIT)
-        ) {
-            o.member2373 = new Array(locWidth + 1);
-            for (var q = 0; q < locWidth + 1; q++) {
-                o.member2373[q] = new Int32Array(locLength + 1);
-                for (var h = 0; h < locLength + 1; h++) {
-                    if (d) {
-                        o.member2373[q][h] = g.member4646(e + 1, n + q, m + h, d);
-                    } else {
-                        o.member2373[q][h] = g.member4646(e, n + q, m + h, true);
-                    }
-                    if (o.member2373[q][h] === -1) {
-                        return undefined;
-                    }
-                }
+        if (level < MapConstants.LEVELS - 1 && (mode === HillChange.CEILING_SKEW || mode === HillChange.SKEW_TO_FIT)) {
+            // Underwater locations use the surface at their own level as the ceiling.
+            heights.ceilingHeights = sampleHeights(heightMap, surface ? level + 1 : level, x, z, width, length, true);
+            if (heights.ceilingHeights === undefined) {
+                return undefined;
             }
         }
-        return o;
+        return heights;
     }
-    member4373(o, d, m, k, i) {
-        for (let j = d - 1; j >= 0; j--) {
-            const locWidth = this.getLocWidth(i);
-            const locLength = this.getLocLength(i);
-            for (let n = m - 1; n < m + locWidth + 1; n++) {
-                for (let e = k - 1; e < k + locLength + 1; e++) {
-                    if (o.isRemoveRoofs(j, n, e)) {
-                        if (o.isLinkBelow(n, e)) {
-                            return j + 1;
-                        } else {
-                            return j;
-                        }
+
+    getRoofRemovalLevel(linkMap: LinkMap, level: number, x: number, z: number, angle: number): number | undefined {
+        for (let below = level - 1; below >= 0; below--) {
+            const width = this.getLocWidth(angle);
+            const length = this.getLocLength(angle);
+            for (let tileX = x - 1; tileX <= x + width; tileX++) {
+                for (let tileZ = z - 1; tileZ <= z + length; tileZ++) {
+                    if (linkMap.isRemoveRoofs(below, tileX, tileZ)) {
+                        return linkMap.isLinkBelow(tileX, tileZ) ? below + 1 : below;
                     }
                 }
             }
         }
         return undefined;
     }
-    member4370() {
-        return this.multiloc !== null;
+
+    hasMultiLoc(): boolean {
+        return this.multi !== null;
     }
-    member4371() {
-        if (this.multiloc === null || this.myList.getVarValueProvider() === null) {
+
+    getMultiLoc(): LocType | null | undefined {
+        if (this.multi === null) {
             return this;
         }
-        let h = -1;
-        if (this.multivarbit !== -1) {
-            const varBitType = this.myList.getVarTypeProvider().getVarBitType(this.multivarbit);
-            if (varBitType !== null) {
-                h = this.myList.getVarValueProvider().getVarBitValue(varBitType);
+        const values = this.locTypeList.getVarValueProvider();
+        if (values === null) {
+            return this;
+        }
+        let index = -1;
+        if (this.multiVarbit !== -1) {
+            const varbit = this.locTypeList.getVarTypeProvider().getVarBitType(this.multiVarbit);
+            if (varbit !== null) {
+                index = values.getVarBitValue(varbit);
             }
-        } else if (this.multivar !== -1) {
-            const varType = this.myList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.multivar);
-            if (varType !== null) {
-                h = this.myList.getVarValueProvider().getVarValue(varType);
+        } else if (this.multiVarp !== -1) {
+            const varp = this.locTypeList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.multiVarp);
+            if (varp !== null) {
+                index = Number(values.getVarValue(varp));
             }
         }
-        if (h < 0 || h >= this.multiloc.length - 1) {
-            const e = this.multiloc[this.multiloc.length - 1];
-            if (e !== -1) {
-                return this.myList.list(e);
-            } else {
-                return undefined;
-            }
-        }
-        if (this.multiloc[h] === -1) {
+        const fallback = this.multi.length - 1;
+        const id = this.multi[index < 0 || index >= fallback ? fallback : index];
+        return id === -1 ? undefined : this.locTypeList.list(id);
+    }
+
+    /** A pending build returns null. A missing model returns undefined. */
+    getModel(
+        builder: AssetBuilder2,
+        priority: number,
+        shape: number,
+        angle: number,
+        mirror: boolean,
+        customisation: LocTypeCustomisation | undefined,
+        keepSourceModel: boolean
+    ): LocModel | null | undefined {
+        if (this.modelShapes === null) {
             return undefined;
         }
-        return this.myList.list(this.multiloc[h]);
-    }
-    member4376(j, o, k, h, r, n, d) {
-        if (this.model_shape === null) {
-            return undefined;
+        shape = LocShape.getModelShape(shape);
+        // Addition preserves the high bits of the customisation key beyond 32 bits.
+        let key = this.id + (mirror ? 2 ** 20 : 0) + shape * 2 ** 21 + angle * 2 ** 26;
+        if (customisation !== undefined) {
+            key += customisation.getCustomisationKey() * 2 ** 29;
         }
-        if (k === LocShape.CENTREPIECE_DIAGONAL) {
-            k = LocShape.CENTREPIECE_STRAIGHT;
+
+        const modelCache = this.locTypeList.getModelCache();
+        const cached: LocModel | null = modelCache.find(key);
+        if (cached !== null && (!keepSourceModel || cached.member2603 !== undefined)) {
+            return cached;
         }
-        if (LocShape.isWallDecor(k)) {
-            k = LocShape.WALLDECOR_STRAIGHT_NOOFFSET;
-        }
-        let g = this.myID + (r ? 1 : 0) * Math.pow(2, 20) + k * Math.pow(2, 21) + h * Math.pow(2, 26);
-        if (n !== undefined) {
-            g += n.member6608() * Math.pow(2, 29);
-        }
-        let e = this.myList.member10389().find(g);
-        if (e === null || (d && e.member2603 === undefined)) {
-            const m = g + (d ? 1 : 0) * Math.pow(2, 28);
-            var i: any = this.myList.member10390().find(m);
-            if (i === null) {
-                if (j.member4477(o) && this.myList.member10390().getRemaining() > 0) {
-                    var i: any = new BuildModelMain(o, this, k, h, r, n, d);
-                    j.member4478(i);
-                    if (!i.member1999()) {
-                        this.myList.member10390().put(i, 1, m);
-                    }
-                    return null;
-                } else {
-                    return null;
+
+        const pending = this.locTypeList.getPendingModels();
+        const jobKey = key + (keepSourceModel ? 2 ** 28 : 0);
+        const job: BuildModelMain | null = pending.find(jobKey);
+        if (job === null) {
+            if (builder.canAddJob(priority) && pending.getRemaining() > 0) {
+                const request = new BuildModelMain(priority, this, shape, angle, mirror, customisation, keepSourceModel);
+                builder.addJob(request);
+                if (!request.member1999()) {
+                    pending.put(request, 1, jobKey);
                 }
-            } else {
-                if (!i.member1999()) {
-                    return null;
-                }
-                if (!i.member4213()) {
-                    this.myList.member10390().remove(m);
-                    const q = i.member2868();
-                    if (q === AssetJobResult.member4203) {
-                        return undefined;
-                    } else {
-                        return null;
-                    }
-                }
-                e = i.member4212();
-                this.myList.member10389().put(e, 1, g);
-                this.myList.member10390().remove(m);
-                i.member2860();
-                return e;
             }
-        } else {
-            return e;
+            return null;
         }
+        if (!job.member1999()) {
+            return null;
+        }
+        if (!job.member4213()) {
+            pending.remove(jobKey);
+            return job.member2868() === AssetJobResult.member4203 ? undefined : null;
+        }
+        const model: LocModel = job.member4212();
+        modelCache.put(model, 1, key);
+        pending.remove(jobKey);
+        job.member2860();
+        return model;
     }
-    member10391(e) {
-        if (e === LocShape.CENTREPIECE_DIAGONAL) {
-            e = LocShape.CENTREPIECE_STRAIGHT;
-        }
-        if (LocShape.isWallDecor(e)) {
-            e = LocShape.WALLDECOR_STRAIGHT_NOOFFSET;
-        }
-        let j = -1;
-        for (let d = 0; d < this.model_shape.length; d++) {
-            if (this.model_shape[d] === e) {
-                j = d;
-                break;
-            }
-        }
-        if (j === -1) {
+
+    getModelKey(shape: number): number {
+        const index = this.modelShapes.indexOf(LocShape.getModelShape(shape));
+        if (index === -1) {
             return -1;
         }
-        const g = this.model$0[j];
-        let i = 0;
-        for (let h = 0; h < g.length; h++) {
-            i += g[h] * Math.pow(2, h * 20);
+        const models = this.models[index];
+        let key = 0;
+        for (let i = 0; i < models.length; i++) {
+            key += models[i] * 2 ** (i * 20);
         }
-        return i;
+        return key;
     }
-    member2142() {
-        if (this.anim !== null) {
-            if (this.anim.length > 1) {
-                let e = Math.floor(Math.random() * 65535);
-                for (let d = 0; d < this.anim.length; d++) {
-                    if (e <= this.anim_weight[d]) {
-                        return this.anim[d];
-                    }
-                    e -= this.anim_weight[d];
-                }
-            } else {
-                return this.anim[0];
+
+    randomAnimId(): number {
+        const ids = this.randomAnimationIds;
+        if (ids === null) {
+            return -1;
+        }
+        if (ids.length <= 1) {
+            return ids[0];
+        }
+        let roll = Math.floor(Math.random() * ANIMATION_WEIGHT_TOTAL);
+        for (let i = 0; i < ids.length; i++) {
+            if (roll <= this.animationWeights[i]) {
+                return ids[i];
             }
+            roll -= this.animationWeights[i];
         }
         return -1;
     }
-    member4314() {
-        return this.anim !== null && this.anim.length === 1 ? this.anim[0] : -1;
+
+    getSingleAnimId(): number {
+        return this.randomAnimationIds?.length === 1 ? this.randomAnimationIds[0] : -1;
     }
-    getParam(g, e) {
-        if (this.params === null) {
-            return e;
-        }
-        const d = this.params[g];
-        if (d === undefined) {
-            return e;
-        } else {
-            return d;
-        }
+
+    getParam(id: number, fallback: number): number {
+        return getConfigParam(this.params, id, fallback);
     }
-    member2915(g, e) {
-        if (this.params === null) {
-            return e;
-        }
-        const d = this.params[g];
-        if (d === undefined) {
-            return e;
-        } else {
-            return d;
-        }
+
+    getStringParam(id: number, fallback: string): string {
+        return getConfigParam(this.params, id, fallback);
     }
+}
+
+function sampleHeights(
+    heightMap: HeightMap,
+    level: number,
+    x: number,
+    z: number,
+    width: number,
+    length: number,
+    surface: boolean
+): Int32Array[] | undefined {
+    const heights = new Array<Int32Array>(width + 1);
+    for (let dx = 0; dx <= width; dx++) {
+        const row = new Int32Array(length + 1);
+        for (let dz = 0; dz <= length; dz++) {
+            row[dz] = heightMap.member4646(level, x + dx, z + dz, surface);
+            if (row[dz] === -1) {
+                return undefined;
+            }
+        }
+        heights[dx] = row;
+    }
+    return heights;
 }

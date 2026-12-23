@@ -1,10 +1,19 @@
 // 858 bootstrap.blw (module 799)
+import type { EntityIcon } from '../../game/runetek5/scene/entities/EntityIcon';
+import type { NPCEntity } from '../scene/entities/NPCEntity';
+import type { PathingEntity } from '../scene/entities/PathingEntity';
+import type { NPCList } from '../scene/NPCList';
+import type { PlayerList } from '../scene/PlayerList';
+import type { Client } from '../../../Client';
+import type { GameStateManager } from '../GameStateManager';
+import type { ConfigProvider } from '../config/ConfigProvider';
+import type { RT7Core } from '../../graphics/runetek7/RT7Core';
 import type { HitmarkType } from '../../game/runetek5/config/hitmarktype/HitmarkType';
 import type { Texture2D } from '../../hal/render/textures/Texture2D';
 import type { BitmapFont } from '../../graphics/runetek7/fonts/BitmapFont';
 import { CoordGrid } from '../../game/shared/movement/CoordGrid';
 import { ScreenSpace } from '../../game/runetek5/scene/ScreenSpace';
-import { HardCodedSprites } from './HardCodedSprites';
+import { HardCodedSprites, type HeadIconSprite } from './HardCodedSprites';
 import { Js5ConfigGroup } from '../../game/runetek5/config/Js5ConfigGroup';
 import { FontProvider } from './FontProvider';
 import { FontRenderer } from '../../graphics/runetek7/fonts/FontRenderer';
@@ -13,42 +22,52 @@ import { TextAlignment } from '../../graphics/runetek7/fonts/TextAlignment';
 import { PlayerGroupMembershipStatus } from '../../game/runetek5/group/PlayerGroupMembershipStatus';
 import { HeadbarConstants } from '../../game/runetek5/config/headbartype/HeadbarConstants';
 import { Rect } from '../../math/primitives/Rect';
+
+interface OverlayBounds {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
+
 export class EntityOverlay {
-    static init(J) {
-        F = J;
-        x = F.gameStateManager;
-        configProvider = F.configProvider;
-        rt7Core = F.rt7Core;
+    static init(gameClient: typeof Client) {
+        client = gameClient;
+        gameStateManager = client.gameStateManager;
+        configProvider = client.configProvider;
+        rt7Core = client.rt7Core;
     }
-    static mainLogic(J) {
+
+    static mainLogic(J: typeof NPCList) {
         if (z.length > 0) {
             z = [];
         }
         a = 0;
-        F.npcList.iterateNPCs(G);
+        client.npcList.iterateNPCs(G);
     }
-    static mainDraw(J, K, L) {
+
+    static mainDraw(J: typeof PlayerList, K: typeof NPCList, L: OverlayBounds) {
         h.x = L.x;
         h.y = L.y;
         h.w = L.w;
         h.h = L.h;
-        F.npcList.iterateNPCs(o);
+        client.npcList.iterateNPCs(o);
         k();
-        F.playerList.iteratePlayers(B);
+        client.playerList.iteratePlayers(B);
         y = [];
     }
 }
-var F;
-let x;
-let configProvider;
-let rt7Core;
+let client: typeof Client;
+let gameStateManager: typeof GameStateManager;
+let configProvider: typeof ConfigProvider;
+let rt7Core: typeof RT7Core;
 let D = false;
 const n = {
     x: 0,
     y: 0
 };
 const c = new Float32Array(3);
-var h = {
+const h = {
     x: 0,
     y: 0,
     w: 0,
@@ -56,22 +75,21 @@ var h = {
 };
 const coordGrid = new CoordGrid();
 const hitmarkPosition = new Float32Array(3);
-let E = undefined;
-let y: ReturnType<typeof Rect>[] = [];
-var z = [];
+let E: number | undefined = undefined;
+let y: Rect[] = [];
+let z: number[] = [];
 const u = 256;
 let a = 0;
-const q = new Array(u);
-const C = EntityOverlay.init;
-const I = EntityOverlay.mainDraw;
-var o = function (K) {
+const q = new Array<{ icon: EntityIcon; tileKey: number; isHidden: boolean }>(u);
+
+function o(K: NPCEntity) {
     const J = K.member9510();
     if (J === null || J === undefined) {
         return;
     }
     B(K);
-};
-const b = function (J) {
+}
+function b(J: PathingEntity) {
     if (D) {
         if (n.y <= 0) {
             return false;
@@ -89,25 +107,25 @@ const b = function (J) {
     n.y = h.y + ((c[1] + 1) * h.h) / 2;
     D = true;
     return true;
-};
-var B = function (M) {
+}
+function B(M: PathingEntity) {
     if (E === undefined) {
         const groupId = HardCodedSprites.member5998.member5990.groupId;
         if (groupId !== -1) {
-            const J = F.fontProvider.member3610(groupId);
+            const J = client.fontProvider.member3610(groupId);
             if (J !== null) {
                 E = J.member3569().member3570() + J.member3569().member3574();
             }
         }
     }
     D = false;
-    const gameCycle = x.getGameCycle();
+    const gameCycle = gameStateManager.getGameCycle();
     H(M, gameCycle);
     if (!s(M, gameCycle) || !g(M, gameCycle) || !j(M)) {
         return;
     }
-};
-var j = function (L) {
+}
+function j(L: PathingEntity) {
     if (L.member7714 !== undefined && L.member7714() === true) {
         return true;
     }
@@ -124,8 +142,8 @@ var j = function (L) {
         }
     }
     return true;
-};
-var m = function (L, J, N) {
+}
+function m(L: HeadIconSprite, J: number, N: number) {
     const K = L.member3577.member1539();
     const M = K.member1285(L.member3577.member1494());
     rt7Core.member3611.member3594(
@@ -142,22 +160,24 @@ var m = function (L, J, N) {
         false
     );
     return M.member1293;
-};
-var H = function (Q, R) {
-    const K = Q.member7690().member7599();
+}
+function H(Q: PathingEntity, R: number) {
+    let M: number;
+
+    const K = Q.getHitmarksAndHeadbars().hitmarks;
     for (let O = 0; O < K.length; O++) {
         const S = K[O];
         if (S === undefined) {
             continue;
         }
-        let primary: ReturnType<typeof HitmarkType> = null;
-        let secondary: ReturnType<typeof HitmarkType> = null;
+        let primary: HitmarkType | null = null;
+        let secondary: HitmarkType | null = null;
         let duration = 0;
-        if (S.getID() >= 0) {
-            if (S.member7568() <= R) {
+        if (S.id >= 0) {
+            if (S.expiryCycle <= R) {
                 continue;
             }
-            primary = configProvider.getConfigType(Js5ConfigGroup.HITMARKTYPE.groupId, S.getID());
+            primary = configProvider.getConfigType(Js5ConfigGroup.HITMARKTYPE.groupId, S.id);
             if (primary == null) {
                 continue;
             }
@@ -167,10 +187,10 @@ var H = function (Q, R) {
                     continue;
                 }
             }
-            duration = primary.getStickTime$0();
+            duration = primary.duration;
         }
-        if (S.member7569() >= 0) {
-            secondary = configProvider.getConfigType(Js5ConfigGroup.HITMARKTYPE.groupId, S.member7569());
+        if (S.secondaryId >= 0) {
+            secondary = configProvider.getConfigType(Js5ConfigGroup.HITMARKTYPE.groupId, S.secondaryId);
             if (secondary == null) {
                 continue;
             }
@@ -181,7 +201,7 @@ var H = function (Q, R) {
                 }
             }
         }
-        if (primary == null || S.member7568() - duration > R) {
+        if (primary == null || S.expiryCycle - duration > R) {
             continue;
         }
         const overlayHeight = Q.getOverlayHeight();
@@ -193,67 +213,67 @@ var H = function (Q, R) {
         }
         let hitX = h.x + ((hitmarkPosition[0] + 1) * h.w) / 2;
         let hitY = h.y + ((hitmarkPosition[1] + 1) * h.h) / 2;
-        hitX += x.getGraphicsDefaults().member8650(O);
-        hitY += x.getGraphicsDefaults().member8651(O);
-        const icon: Texture2D = primary.member10317(rt7Core);
+        hitX += gameStateManager.getGraphicsDefaults().getHitmarkOffsetX(O);
+        hitY += gameStateManager.getGraphicsDefaults().getHitmarkOffsetY(O);
+        const icon: Texture2D = primary.getClassGraphicSprite(rt7Core);
         if (icon !== null) {
             icon.incRefCount();
         }
-        const background: Texture2D = primary.member10318(rt7Core);
+        const background: Texture2D = primary.getMiddleGraphicSprite(rt7Core);
         if (background !== null) {
             background.incRefCount();
         }
-        const leftCap: Texture2D = primary.member10319(rt7Core);
+        const leftCap: Texture2D = primary.getLeftGraphicSprite(rt7Core);
         if (leftCap !== null) {
             leftCap.incRefCount();
         }
-        const rightCap: Texture2D = primary.member10320(rt7Core);
+        const rightCap: Texture2D = primary.getRightGraphicSprite(rt7Core);
         if (rightCap !== null) {
             rightCap.incRefCount();
         }
-        let fontId = primary.getDamageFont();
+        let fontId = primary.damageFont;
         if (fontId === -1) {
             fontId = HardCodedSprites.member5998.member5988.groupId;
         }
-        const font: ReturnType<typeof BitmapFont> = FontProvider.member3610(fontId);
-        let secondIcon: Texture2D = null;
-        let secondBackground: Texture2D = null;
-        let secondLeftCap: Texture2D = null;
-        let secondRightCap: Texture2D = null;
-        let secondFont: ReturnType<typeof BitmapFont> = null;
+        const font: BitmapFont = FontProvider.member3610(fontId);
+        let secondIcon: Texture2D | null = null;
+        let secondBackground: Texture2D | null = null;
+        let secondLeftCap: Texture2D | null = null;
+        let secondRightCap: Texture2D | null = null;
+        let secondFont: BitmapFont | null = null;
         if (secondary !== null) {
-            secondIcon = secondary.member10317(rt7Core);
+            secondIcon = secondary.getClassGraphicSprite(rt7Core);
             if (secondIcon !== null) {
                 secondIcon.incRefCount();
             }
-            secondBackground = secondary.member10318(rt7Core);
+            secondBackground = secondary.getMiddleGraphicSprite(rt7Core);
             if (secondBackground !== null) {
                 secondBackground.incRefCount();
             }
-            secondLeftCap = secondary.member10319(rt7Core);
+            secondLeftCap = secondary.getLeftGraphicSprite(rt7Core);
             if (secondLeftCap !== null) {
                 secondLeftCap.incRefCount();
             }
-            secondRightCap = secondary.member10320(rt7Core);
+            secondRightCap = secondary.getRightGraphicSprite(rt7Core);
             if (secondRightCap !== null) {
                 secondRightCap.incRefCount();
             }
-            let secondFontId = secondary.getDamageFont();
+            let secondFontId = secondary.damageFont;
             if (secondFontId === -1) {
                 secondFontId = HardCodedSprites.member5998.member5988.groupId;
             }
             secondFont = FontProvider.member3610(secondFontId);
         }
-        let damage: string = null;
+        let damage: string | null = null;
         let textWidth = 0;
-        let secondDamage: string = null;
+        let secondDamage: string | null = null;
         let secondTextWidth = 0;
         if (font != null) {
-            damage = primary.member3608(S.getParam());
+            damage = primary.getText(S.value);
             textWidth = FontRenderer.member3580(damage, font);
         }
         if (secondFont != null) {
-            secondDamage = secondary.member3608(S.member7570());
+            secondDamage = secondary.getText(S.secondaryValue);
             secondTextWidth = FontRenderer.member3580(secondDamage, secondFont);
         }
         let tiles = 0;
@@ -269,7 +289,7 @@ var H = function (Q, R) {
         if (icon !== null) {
             width += icon.getWidth();
         }
-        width += HitmarkConstants.member7590;
+        width += HitmarkConstants.SPACING;
         let leftX = width;
         if (leftCap !== null) {
             width += leftCap.getWidth();
@@ -287,11 +307,11 @@ var H = function (Q, R) {
         if (rightCap !== null) {
             width += rightCap.getWidth();
         }
-        const graphicOffsetX = primary.getGraphicOffsetX();
+        const graphicOffsetX = primary.graphicOffsetX;
         leftX += graphicOffsetX;
         backgroundX += graphicOffsetX;
         rightX += graphicOffsetX;
-        const graphicY = primary.getGraphicOffsetY();
+        const graphicY = primary.graphicOffsetY;
         let secondIconX = 0;
         let secondLeftX = 0;
         let secondBackgroundX = 0;
@@ -299,12 +319,12 @@ var H = function (Q, R) {
         let secondGraphicY = 0;
         let secondTextX = 0;
         if (secondary !== null) {
-            width += HitmarkConstants.member7590;
+            width += HitmarkConstants.SPACING;
             secondIconX = width;
             if (secondIcon !== null) {
                 width += secondIcon.getWidth();
             }
-            width += HitmarkConstants.member7590;
+            width += HitmarkConstants.SPACING;
             secondLeftX = width;
             if (secondLeftCap !== null) {
                 width += secondLeftCap.getWidth();
@@ -322,25 +342,25 @@ var H = function (Q, R) {
             if (secondRightCap !== null) {
                 width += secondRightCap.getWidth();
             }
-            const J = secondary.getGraphicOffsetX();
+            const J = secondary.graphicOffsetX;
             secondLeftX += J;
             secondBackgroundX += J;
             secondRightX += J;
-            secondGraphicY = secondary.getGraphicOffsetY();
+            secondGraphicY = secondary.graphicOffsetY;
         }
-        const remaining = S.member7568() - R;
-        const scrollX = primary.getScrollToOffsetX() - (primary.getScrollToOffsetX() * remaining) / primary.getStickTime$0();
-        const scrollY = primary.getScrollToOffsetY() + (primary.getScrollToOffsetY() * remaining) / primary.getStickTime$0();
+        const remaining = S.expiryCycle - R;
+        const scrollX = primary.scrollToOffsetX - (primary.scrollToOffsetX * remaining) / primary.duration;
+        const scrollY = primary.scrollToOffsetY + (primary.scrollToOffsetY * remaining) / primary.duration;
         const originX = hitX - (width >> 1) + scrollX;
-        const originY = hitY + HitmarkConstants.member7591 + scrollY;
-        const textY = originY + HitmarkConstants.member7592 + primary.getDamageOffsetY();
+        const originY = hitY + HitmarkConstants.OFFSET_Y + scrollY;
+        const textY = originY + HitmarkConstants.TEXT_OFFSET_Y + primary.damageOffsetY;
         let secondTextY = 0;
         if (secondary !== null) {
-            secondTextY = originY + HitmarkConstants.member7592 + secondary.getDamageOffsetY();
+            secondTextY = originY + HitmarkConstants.TEXT_OFFSET_Y + secondary.damageOffsetY;
         }
         let alpha = 255;
-        if (primary.getFadeOut() >= 0) {
-            alpha = (remaining * 255) / (duration - primary.getFadeOut());
+        if (primary.fadeOut >= 0) {
+            alpha = (remaining * 255) / (duration - primary.fadeOut);
             if (alpha > 255) {
                 alpha = 255;
             }
@@ -384,7 +404,7 @@ var H = function (Q, R) {
             leftCap.decRefCount();
         }
         if (background !== null) {
-            for (var N = 0; N < tiles; N++) {
+            for (let N = 0; N < tiles; N++) {
                 rt7Core.member3611.member3598(
                     originX + backgroundX + N * background.getWidth(),
                     P > 0 ? originY - (background.getHeight() / 2 - P / 2) : originY,
@@ -418,11 +438,19 @@ var H = function (Q, R) {
             rightCap.decRefCount();
         }
         if (font != null) {
-            var M = 0;
+            M = 0;
             if (icon !== null) {
                 M = originY - textY;
             }
-            FontRenderer.member3572(damage, originX + textX, textY + M, font, 0, TextAlignment.member3566, (primary.getRGB() << 8) | alpha);
+            FontRenderer.member3572(
+                damage,
+                originX + textX,
+                textY + M,
+                font,
+                0,
+                TextAlignment.member3566,
+                (primary.damageColour << 8) | alpha
+            );
         }
         if (secondary !== null) {
             let T = 0;
@@ -460,7 +488,7 @@ var H = function (Q, R) {
                 secondLeftCap.decRefCount();
             }
             if (secondBackground !== null) {
-                for (var N = 0; N < secondTiles; N++) {
+                for (let N = 0; N < secondTiles; N++) {
                     rt7Core.member3611.member3598(
                         originX + secondBackgroundX + N * secondBackground.getWidth(),
                         T > 0 ? originY - (secondBackground.getHeight() / 2 - T / 2) : originY,
@@ -494,7 +522,7 @@ var H = function (Q, R) {
                 secondRightCap.decRefCount();
             }
             if (secondFont != null) {
-                var M = 0;
+                M = 0;
                 if (secondIcon !== null) {
                     M = originY - secondTextY;
                 }
@@ -505,17 +533,19 @@ var H = function (Q, R) {
                     secondFont,
                     0,
                     TextAlignment.member3566,
-                    (secondary.getRGB() << 8) | alpha
+                    (secondary.damageColour << 8) | alpha
                 );
             }
         }
     }
-};
-var g = function (J, N) {
-    if (!J.member7690().member7602()) {
+}
+function g(J: PathingEntity, N: number) {
+    let T: number;
+
+    if (!J.getHitmarksAndHeadbars().hasHeadbars()) {
         return true;
     }
-    const aa = J.member7690().member7600();
+    const aa = J.getHitmarksAndHeadbars().getHeadbars();
     if (!aa[0]) {
         return true;
     }
@@ -523,37 +553,34 @@ var g = function (J, N) {
         return false;
     }
     for (let ac = 0; ac < aa.length; ac++) {
-        if (aa[ac] === undefined) {
-            return true;
-        }
         const W = aa[ac].getFirst();
-        const L = W.member2776();
+        if (W === null || W.startCycle > N) {
+            continue;
+        }
+        const L = W.type;
         let emptyGraphicID = -1;
         let fullGraphicID = -1;
-        switch (J.isPlayerGroupMember()) {
-            case PlayerGroupMembershipStatus.YES:
-                emptyGraphicID = L.getPlayerGroupMemberEmptyGraphicID();
-                fullGraphicID = L.getPlayerGroupMemberFullGraphicID();
-                break;
-            case PlayerGroupMembershipStatus.TEAM:
-                emptyGraphicID = L.getPlayerGroupTeamMemberEmptyGraphicID();
-                fullGraphicID = L.getPlayerGroupTeamMemberFullGraphicID();
-                break;
-            case PlayerGroupMembershipStatus.NO:
-                emptyGraphicID = L.getEmptyGraphicID();
-                fullGraphicID = L.getFullGraphicID();
-                break;
+        const membership = J.isPlayerGroupMember();
+        if (membership === PlayerGroupMembershipStatus.YES) {
+            emptyGraphicID = L.emptyPlayerGroup;
+            fullGraphicID = L.fullPlayerGroup;
+        } else if (membership === PlayerGroupMembershipStatus.TEAM) {
+            emptyGraphicID = L.emptyPlayerGroupTeam;
+            fullGraphicID = L.fullPlayerGroupTeam;
+        } else if (membership === PlayerGroupMembershipStatus.NO) {
+            emptyGraphicID = L.emptyGraphic;
+            fullGraphicID = L.fullGraphic;
         }
-        let Q = null;
-        let O = null;
+        let Q: Texture2D | null = null;
+        let O: Texture2D | null = null;
         if (emptyGraphicID !== -1) {
-            Q = L.member8635(rt7Core, emptyGraphicID);
+            Q = L.getTexture(rt7Core, emptyGraphicID);
             if (Q !== null && Q !== undefined) {
                 Q.incRefCount();
             }
         }
         if (fullGraphicID !== -1) {
-            O = L.member8635(rt7Core, fullGraphicID);
+            O = L.getTexture(rt7Core, fullGraphicID);
             if (O !== null && O !== undefined) {
                 O.incRefCount();
             }
@@ -563,18 +590,18 @@ var g = function (J, N) {
         }
         let M = 255;
         let X = 4294967295;
-        const V = N - W.member7562();
-        var T;
-        const R = (O.getWidth() * W.member7564()) / 255;
-        if (W.getStickTime$0() > V) {
-            const ab = L.getStepSize() === 0 ? 0 : Math.floor(V / L.getStepSize()) * L.getStepSize();
-            const U = (O.getWidth() * W.member7563()) / 255;
-            T = U + ((R - U) * ab) / W.getStickTime$0();
+        const V = N - W.startCycle;
+
+        const R = (O.getWidth() * W.endHealth) / 255;
+        if (W.duration > V) {
+            const ab = L.stepSize === 0 ? 0 : Math.floor(V / L.stepSize) * L.stepSize;
+            const U = (O.getWidth() * W.startHealth) / 255;
+            T = U + ((R - U) * ab) / W.duration;
         } else {
             T = R;
-            const P = W.getStickTime$0() + L.getStickTime$1() - V;
-            if (L.getFadeOut() >= 0) {
-                M = (P * 256) / (L.getStickTime$1() - L.getFadeOut());
+            const P = W.duration + L.stickTime - V;
+            if (L.fadeOut >= 0) {
+                M = (P * 256) / (L.stickTime - L.fadeOut);
                 if (M > 255) {
                     M = 255;
                 }
@@ -584,7 +611,7 @@ var g = function (J, N) {
                 X = M + 4294967040;
             }
         }
-        if (W.member7564() > 0 && T < 2) {
+        if (W.endHealth > 0 && T < 2) {
             T = 2;
         }
         const height = Q.getHeight();
@@ -594,15 +621,15 @@ var g = function (J, N) {
         Q.decRefCount();
         rt7Core.member3611.member3598(K, n.y, K + T, n.y + O.getHeight(), X, 0, 0, 1, 1, O, false);
         O.decRefCount();
-        n.y -= HeadbarConstants.member9869;
+        n.y -= HeadbarConstants.SPACING;
     }
     return true;
-};
-var s = function (P, O) {
+}
+function s(P: PathingEntity, O: number) {
     if (!b(P)) {
         return false;
     }
-    const N = P.member7692();
+    const N = P.getChatLine();
     if (E !== undefined) {
         n.y -= E + 2;
     }
@@ -613,14 +640,14 @@ var s = function (P, O) {
     if (groupId === -1) {
         return true;
     }
-    const L = F.fontProvider.member3610(groupId);
+    const L = client.fontProvider.member3610(groupId);
     if (L === null) {
         return true;
     }
     const chatX = n.x;
     let chatY = n.y + 4;
-    const halfWidth = FontRenderer.member3580(N.member3608(), L, null) / 2;
-    let chatRect = Rect({
+    const halfWidth = FontRenderer.member3580(N.getText(), L, null) / 2;
+    let chatRect = new Rect({
         minPoint: [chatX - halfWidth, chatY - L.member3569().member3574()],
         maxPoint: [chatX + halfWidth, chatY + L.member3569().member3570()]
     });
@@ -630,7 +657,7 @@ var s = function (P, O) {
         for (let J = 0; J < y.length; J++) {
             if (chatRect.member6987(y[J])) {
                 chatY = y[J].getMaxPoint()[1] + L.member3569().member3574() + 2;
-                chatRect = Rect({
+                chatRect = new Rect({
                     minPoint: [chatX - halfWidth, chatY - L.member3569().member3574()],
                     maxPoint: [chatX + halfWidth, chatY + L.member3569().member3570()]
                 });
@@ -644,8 +671,8 @@ var s = function (P, O) {
     y[y.length] = chatRect;
     N.mainDraw(chatX, chatY - L.member3569().member3574(), halfWidth, L, O);
     return true;
-};
-var G = function (M) {
+}
+function G(M: NPCEntity) {
     D = false;
     if (!b(M)) {
         return;
@@ -666,16 +693,16 @@ var G = function (M) {
     J.setPosition(L, K);
     q[a++] = {
         icon: J,
-        member10461: N,
+        tileKey: N,
         isHidden: M.member7698()
     };
     if (J.member10005()) {
-        F.miniMenu.member9730(M);
+        client.miniMenu.member9730(M);
     }
-};
-var k = function () {
+}
+function k() {
     for (let J = 0; J < a; J++) {
-        const N = q[J].member10461;
+        const N = q[J].tileKey;
         const M = q[J].icon;
         if (z[N] === undefined || z[N] <= 1) {
             continue;
@@ -706,4 +733,4 @@ var k = function () {
             false
         );
     }
-};
+}

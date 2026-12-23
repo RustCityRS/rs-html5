@@ -1,6 +1,10 @@
 // 858 bootstrap.ml (module 758)
+import type { DrawableQueueManager } from '../../../graphics/runetek7/renderer/DrawableQueueManager';
+import type { ViewTransforms } from '../../../graphics/view/ViewTransforms';
+import type { World } from '../../../game/runetek5/scene/World';
+import type { GraphNode } from '../../../graphics/runetek7/scenegraph/GraphNode';
+import type { Client } from '../../../../Client';
 import { mat3 } from '../../../glMatrix/mat3';
-import { vec3 } from '../../../glMatrix/vec3';
 import { Entity } from '../../../game/runetek5/scene/Entity';
 import { EntityType } from '../../../game/runetek5/scene/EntityType';
 import { Js5Archive } from '../../../game/runetek5/config/Js5Archive';
@@ -14,52 +18,53 @@ import { ReflectionManager } from '../../../graphics/runetek7/reflection/Reflect
 import { mat4 } from '../../../glMatrix/mat4';
 import { DrawableSortFlags } from '../../../graphics/runetek7/renderer/DrawableSortFlags';
 import { CoordGrid } from '../../../game/shared/movement/CoordGrid';
+
 const a = mat3.create();
-const c = vec3.create();
+
 export class HintTrail extends Entity {
-    declare member10273: number;
-    declare member10276: any[];
-    declare member10277: any[];
-    declare member10278: any;
-    declare member2375: ModelRT7;
-    declare member10279: number;
-    declare member8460: boolean;
-    declare client: any;
-    declare model$1: any;
-    declare member7638: any;
-    declare member10274: any;
-    declare member10275: any;
-    constructor(client, node, parent, d, g) {
+    readonly member10273: number = 0;
+
+    member10276: number[];
+    member10277: number[];
+
+    readonly member10278: number[];
+
+    member2375: ModelRT7 | null = null;
+    member10279: number = 0;
+    member8460: boolean = false;
+
+    readonly client: typeof Client;
+
+    model$1: number;
+    member7638: number;
+    member10274: ArrayLike<number>;
+    member10275: ArrayLike<number>;
+
+    constructor(client: typeof Client, node: GraphNode, parent: GraphNode, world: World, level: number) {
         super();
-        this.member10273 = 0;
         this.member10276 = Array(64);
         this.member10277 = Array(64);
         this.member10278 = Array(64);
-        this.member2375 = null;
-        this.member10279 = 0;
-        this.member8460 = false;
-        if (node !== undefined && parent !== undefined && d !== undefined && g !== undefined) {
-            this.initEntity(node, parent, d, EntityType.HINTTRAIL, g);
-            this.client = client;
-        } else {
-            throw new Error('1048 ');
-        }
+        this.initEntity(node, parent, world, EntityType.HINTTRAIL, level);
+        this.client = client;
     }
-    build() {
+
+    build(): void {
         if (this.member2375 !== null) {
             return null;
         }
-        const file = this.client.js5ResourceProvider.getFile(Js5Archive.JS5_MODELS, this.model$1, 0, Js5FetchPriority.member841);
+        const file = this.client.js5ResourceProvider.getFile(Js5Archive.JS5_MODELS, this.model$1, 0, Js5FetchPriority.COPY);
         if (file === null) {
             return null;
         }
         const model = new Model(file);
-        if (model.member2197() < 13) {
-            model.member2226(MapConstants.TILE_BITS_SCALE);
+        if (model.getModelVersion() < 13) {
+            model.scaleByPowerOfTwo(MapConstants.TILE_BITS_SCALE);
         }
         this.member2375 = new ModelRT7(model, undefined, this.client.rt7Core);
         this.member2375.incRefCount();
     }
+
     destroy() {
         if (this.member2375 !== null) {
             this.member2375.decRefCount();
@@ -67,7 +72,8 @@ export class HintTrail extends Entity {
         }
         this.node.removeFromParent();
     }
-    member3408(e, j, k, m, i) {
+
+    member3408(e: number, j: Float32Array, k: Float32Array, m: Float32Array, i: number) {
         if (this.member4074(e)) {
             if (!this.member8460) {
                 for (let d = 0; d < this.member10279; d++) {
@@ -99,7 +105,8 @@ export class HintTrail extends Entity {
         }
         this.member4078(true);
     }
-    gatherDrawCommands(k, j, i, h, g) {
+
+    gatherDrawCommands(k: DrawableQueueManager, j: ViewTransforms, i: Float32Array, h: number, g: number) {
         for (let e = 0; e < this.member10279; e++) {
             i[12] = this.member10276[e];
             i[13] = this.member10278[e];
@@ -108,7 +115,8 @@ export class HintTrail extends Entity {
             this.member2375.gatherDrawCommands(k, h, j, d, a, undefined, false, g, undefined);
         }
     }
-    mainDraw(i, h, g, e) {
+
+    mainDraw(i: ViewTransforms, h: Float32Array, g: number, e: number) {
         for (let d = 0; d < this.member10279; d++) {
             h[12] = this.member10276[d];
             h[13] = this.member10278[d];
@@ -116,10 +124,12 @@ export class HintTrail extends Entity {
             this.member2375.member1630(g, i, h, a, undefined, false, e, undefined);
         }
     }
+
     member4073() {
         this.member4072(DrawableSortFlags.FLAG_OPAQUE);
     }
-    member10281(i, g, k, j) {
+
+    member10281(i: number, g: number, k: ArrayLike<number>, j: ArrayLike<number>) {
         this.member10276 = new Array();
         this.member10277 = new Array();
         if (this.model$1 !== i) {
@@ -153,9 +163,10 @@ export class HintTrail extends Entity {
             coordGrid = e;
         }
     }
-    member10280(g) {
+
+    member10280(g: number) {
         let level = this.getLevel();
-        const e = this.getWorld().member4082();
+        const e = this.getWorld().getLinkMap();
         if (e.isLinkBelow(this.member10276[g] >> MapConstants.TILE_BITS, this.member10277[g] >> MapConstants.TILE_BITS)) {
             level++;
         }

@@ -1,57 +1,53 @@
 // 858 bootstrap.bjk (module 519)
+import { client } from '../PacketContext';
 import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
 import { CreateEmailValidateReply } from '../../login/CreateEmailValidateReply';
 import { CreateAccountReply } from '../../login/CreateAccountReply';
 import { CreateNameValidateReply } from '../../login/CreateNameValidateReply';
 import { CreateSuggestNameStatus } from '../../login/CreateSuggestNameStatus';
-export const Lobby = {} as { init: typeof init };
-let a;
-const init = function (d) {
-    a = d;
-};
-Lobby.init = init;
-ServerProt.NO_TIMEOUT.handler = function (packet, size) {};
-ServerProt.CREATE_CHECK_EMAIL_REPLY.handler = function (packet, size) {
+
+ServerProt.NO_TIMEOUT.handler = (packet, size) => {};
+ServerProt.CREATE_CHECK_EMAIL_REPLY.handler = (packet, size) => {
     let d = packet.g1();
-    if (!CreateEmailValidateReply.member6023(d)) {
+    if (!CreateEmailValidateReply.isValid(d)) {
         d = CreateEmailValidateReply.SERVERERROR;
     }
-    a.accountCreationManager.setCheckEmailReply(d);
+    client.accountCreationManager.setCheckEmailReply(d);
 };
-ServerProt.CREATE_ACCOUNT_REPLY.handler = function (packet, size) {
+ServerProt.CREATE_ACCOUNT_REPLY.handler = (packet, size) => {
     let d = packet.g1();
-    if (!CreateAccountReply.member6023(d)) {
+    if (!CreateAccountReply.isValid(d)) {
         d = CreateAccountReply.SERVERERROR;
     }
-    a.accountCreationManager.setCreateAccountReply(d);
+    client.accountCreationManager.setCreateAccountReply(d);
 };
-ServerProt.CREATE_CHECK_NAME_REPLY.handler = function (packet, size) {
+ServerProt.CREATE_CHECK_NAME_REPLY.handler = (packet, size) => {
     let d = packet.g1();
-    if (!CreateNameValidateReply.member6023(d)) {
+    if (!CreateNameValidateReply.isValid(d)) {
         d = CreateNameValidateReply.SERVERERROR;
     }
-    a.accountCreationManager.setCheckNameReply(d);
+    client.accountCreationManager.setCheckNameReply(d);
 };
-ServerProt.CREATE_SUGGEST_NAME_ERROR.handler = function (packet, size) {
+ServerProt.CREATE_SUGGEST_NAME_ERROR.handler = (packet, size) => {
     let d = packet.g1();
-    if (!CreateSuggestNameStatus.member6023(d)) {
+    if (!CreateSuggestNameStatus.isValid(d)) {
         d = CreateSuggestNameStatus.SERVERERROR;
     }
-    a.accountCreationManager.setSuggestNameError(d);
+    client.accountCreationManager.setSuggestNameError(d);
 };
-ServerProt.CREATE_SUGGEST_NAME_REPLY.handler = function (packet, size) {
-    a.accountCreationManager.setSuggestNameReply(packet.gjstr());
+ServerProt.CREATE_SUGGEST_NAME_REPLY.handler = (packet, size) => {
+    client.accountCreationManager.setSuggestNameReply(packet.gjstr());
 };
-ServerProt.LOBBY_APPEARANCE.handler = function (packet, size) {
+ServerProt.LOBBY_APPEARANCE.handler = (packet, size) => {
     const d = packet.g1s();
-    if (!a.getUserDetails().getPlayer().member7910(packet, d)) {
+    if (!client.getUserDetails().getPlayer().member7910(packet, d)) {
         return true;
     }
 };
-ServerProt.CHANGE_LOBBY.handler = function (packet, size) {
+ServerProt.CHANGE_LOBBY.handler = (packet, size) => {
     const d = packet.gjstr();
     const e = packet.g2();
     const j = packet.g2();
     const h = packet.g2();
-    a.worldSwitcher.setLobby(d, e, j, h);
+    client.worldSwitcher.setLobby(d, e, j, h);
 };

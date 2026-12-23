@@ -1,4 +1,6 @@
 // 858 f.egg, g.fnl, bootstrap.byc (module 141)
+import type { Packet } from '../../bytepacking/Packet';
+
 const SIZE_CODE_64 = 0;
 const SIZE_CODE_128 = 1;
 const SIZE_CODE_256 = 2;
@@ -6,358 +8,334 @@ const SIZE_CODE_512 = 3;
 const SIZE_CODE_1024 = 4;
 const ALPHA_OPAQUE = 0;
 const ALPHA_TESTED = 1;
-const ALPHA_BLENDED = 2;
-const v = 0;
-const n = 1;
-const q = 2;
-const Z = 0;
-const I = 1;
-const d = 2;
-const j = 3;
-const aj = 4;
-const ab = 5;
-const ah = 0;
-const b = 1;
-const ac = 2;
-const af = 3;
-const A = 4;
-const ap = 5;
-const ae = 1;
-const aa = 2;
-const Q = 4;
-const s = 8;
+
+const DEFAULT_FACET_MODE = 0;
+
+const DEFAULT_BLEND_MODE = 1;
+
+const TYPE_FLAG_DIFFUSE = 1;
+const TYPE_FLAG_SPECULAR = 2;
+const TYPE_FLAG_4 = 4;
+const TYPE_FLAG_BLOOM = 8;
 const TYPE_FLAG_CUBEMAP = 16;
-const J = 1;
-const F = 2;
-const aq = 4;
-const ai = 8;
-const B = 16;
-const Y = 32;
-const k = 64;
-const x = 128;
-const N = 256;
-const o = 512;
+const FLAG_UNLIT = 1;
+const FLAG_ENVIRONMENT_MAPPED = 2;
+const FLAG_4 = 4;
+const FLAG_8 = 8;
+const FLAG_SPECULAR_PARAMS = 16;
+const FLAG_COLOUR_SLOT_0 = 32;
+const FLAG_COLOUR_SLOT_1 = 64;
+const FLAG_COLOUR_SLOT_2 = 128;
+const FLAG_COLOUR_SLOT_3 = 256;
+const FLAG_COLOUR_SLOT_4 = 512;
 const WRAP_NONE = 0;
-const WRAP_REPEAT = 1;
-const WRAP_CLAMP = 2;
-const WRAP_BORDER = 3;
+
 const FLAG_SPEED_U = 1;
 const FLAG_SPEED_V = 2;
-const V = 0;
-const c = 1;
-const m = 2;
-const ao = 3;
-const ad = 4;
-const W = 5;
-const z = 6;
-const ag = 7;
-const e = 8;
-const al = 9;
-const G = 10;
-const t = 11;
-const am = 12;
-const r = 13;
-const O = 14;
-const C = 15;
-const U = 16;
-const a = 0;
-const E = 1;
-const ak = 2;
+
 export class MaterialRaw {
-    declare materialID: any;
-    declare member1361: boolean;
-    declare member1362: boolean;
-    declare member1363: boolean;
-    declare member1364: boolean;
-    declare isCubemap: boolean;
-    declare size: number;
-    declare member1366: boolean;
-    declare member1367: boolean;
-    declare speedU: number;
-    declare speedV: number;
-    declare member1370: number;
-    declare member1371: number;
-    declare member1372: number;
-    declare member1373: number;
-    declare member1374: number;
-    declare member1375: number;
-    declare member1376: number;
-    declare member1377: number;
-    declare hdr: boolean;
-    declare facetMode: any;
-    declare blendMode: any;
-    declare alphaMode: any;
-    declare member1381: number;
-    declare repeatS: any;
-    declare repeatT: any;
-    declare member1384: boolean;
-    declare member1385: boolean;
-    declare isLegacyMaterial: boolean;
-    declare effect: number;
-    declare effectArg1: number;
-    declare effectArg2: number;
-    declare member1390: boolean;
-    declare mipmapping: number;
-    declare lowdetail: boolean;
-    declare highdetail: boolean;
-    declare legacyBrightness: number;
-    declare legacyWhiteness: number;
-    declare combineMode: number;
-    declare colour$0: number;
-    constructor(materialID, packet) {
+    readonly materialID: number;
+
+    diffuseMap: boolean = false;
+    specularMap: boolean = false;
+    textureFlag4: boolean = false;
+    bloomMap: boolean = false;
+    isCubemap: boolean = false;
+    size: number = 64;
+    unlit: boolean = false;
+    environmentMapped: boolean = false;
+    speedU: number = 0;
+    speedV: number = 0;
+    specularParam1: number = 0;
+    specularParam2: number = 0;
+    colourSlot0: number = 0;
+    colourSlot1: number = 0;
+    colourSlot2: number = 0;
+    colourSlot3: number = 0;
+    colourSlot4: number = 0;
+
+    readonly unusedId: number = -1;
+
+    hdr: boolean = false;
+    facetMode: number;
+    blendMode: number;
+    alphaMode: number;
+    alphaThreshold: number = 255;
+    repeatS: number;
+    repeatT: number;
+    materialFlag4: boolean = false;
+    materialFlag8: boolean = false;
+    isLegacyMaterial: boolean = false;
+    effect: number = 0;
+    effectArg1: number = 0;
+    effectArg2: number = 0;
+    legacyFlag: boolean = false;
+    mipmapping: number = 0;
+    lowDetail: boolean = false;
+    highDetail: boolean = false;
+    legacyBrightness: number = 0;
+    legacyWhiteness: number = 0;
+    combineMode: number = 0;
+    averageColour: number = 0;
+
+    constructor(materialID: number, packet: Packet | null) {
         this.materialID = materialID;
-        this.member1361 = false;
-        this.member1362 = false;
-        this.member1363 = false;
-        this.member1364 = false;
-        this.isCubemap = false;
-        this.size = 64;
-        this.member1366 = false;
-        this.member1367 = false;
-        this.speedU = 0;
-        this.speedV = 0;
-        this.member1370 = 0;
-        this.member1371 = 0;
-        this.member1372 = 0;
-        this.member1373 = 0;
-        this.member1374 = 0;
-        this.member1375 = 0;
-        this.member1376 = 0;
-        this.member1377 = -1;
-        this.hdr = false;
-        this.facetMode = v;
-        this.blendMode = I;
+        this.facetMode = DEFAULT_FACET_MODE;
+        this.blendMode = DEFAULT_BLEND_MODE;
         this.alphaMode = ALPHA_OPAQUE;
-        this.member1381 = 255;
         this.repeatS = WRAP_NONE;
         this.repeatT = WRAP_NONE;
-        this.member1384 = false;
-        this.member1385 = false;
-        this.isLegacyMaterial = false;
-        this.effect = 0;
-        this.effectArg1 = 0;
-        this.effectArg2 = 0;
-        this.member1390 = false;
-        this.mipmapping = 0;
-        this.lowdetail = false;
-        this.highdetail = false;
-        this.legacyBrightness = 0;
-        this.legacyWhiteness = 0;
-        this.combineMode = 0;
-        this.colour$0 = 0;
-        if (packet !== undefined) {
-            if (packet !== null) {
-                decode.call(this, packet);
-            }
-        } else {
-            throw new Error('933 ');
+
+        if (packet !== null) {
+            this.decode(packet);
         }
     }
-    getID() {
+
+    getID(): number {
         return this.materialID;
     }
-    getSize() {
+
+    getSize(): number {
         return this.size;
     }
-    member1398() {
-        return this.member1361;
+
+    hasDiffuseMap(): boolean {
+        return this.diffuseMap;
     }
-    member1399() {
-        return this.member1362;
+
+    hasSpecularMap(): boolean {
+        return this.specularMap;
     }
-    member1400() {
-        return this.member1363;
+
+    hasTextureFlag4(): boolean {
+        return this.textureFlag4;
     }
-    member1401() {
-        return this.member1364;
+
+    hasBloomMap(): boolean {
+        return this.bloomMap;
     }
-    member1402() {
+
+    hasCubemap(): boolean {
         return this.isCubemap;
     }
-    member1403() {
-        return this.member1377;
+
+    getUnusedId(): number {
+        return this.unusedId;
     }
-    member1404() {
+
+    getSpeedU(): number {
         return this.speedU;
     }
-    member1405() {
+
+    getSpeedV(): number {
         return this.speedV;
     }
-    member1406() {
-        return this.member1366;
+
+    isUnlit(): boolean {
+        return this.unlit;
     }
-    member1407() {
-        return this.member1367;
+
+    isEnvironmentMapped(): boolean {
+        return this.environmentMapped;
     }
-    member1408() {
-        return this.member1384;
+
+    hasMaterialFlag4(): boolean {
+        return this.materialFlag4;
     }
-    member1409() {
-        return this.member1385;
+
+    hasMaterialFlag8(): boolean {
+        return this.materialFlag8;
     }
-    isHDR() {
+
+    isHDR(): boolean {
         return this.hdr;
     }
-    member1411() {
-        return this.member1370;
+
+    getSpecularParam1(): number {
+        return this.specularParam1;
     }
-    member1412() {
-        return this.member1371;
+
+    getSpecularParam2(): number {
+        return this.specularParam2;
     }
-    member1413() {
-        return this.member1372;
+
+    getColourSlot0(): number {
+        return this.colourSlot0;
     }
-    member1014() {
-        return this.member1373;
+
+    getColourSlot1(): number {
+        return this.colourSlot1;
     }
-    member1015() {
-        return this.member1374;
+
+    getColourSlot2(): number {
+        return this.colourSlot2;
     }
-    member1013() {
-        return this.member1375;
+
+    getColourSlot3(): number {
+        return this.colourSlot3;
     }
-    member1414() {
-        return this.member1376;
+
+    getColourSlot4(): number {
+        return this.colourSlot4;
     }
-    getFacetMode() {
+
+    getFacetMode(): number {
         return this.facetMode;
     }
-    getBlendMode() {
+
+    getBlendMode(): number {
         return this.blendMode;
     }
-    getAlphaMode() {
+
+    getAlphaMode(): number {
         return this.alphaMode;
     }
-    member1418() {
-        return this.member1381;
+
+    getAlphaThreshold(): number {
+        return this.alphaThreshold;
     }
-    getRepeatS() {
+
+    getRepeatS(): number {
         return this.repeatS;
     }
-    getRepeatT() {
+
+    getRepeatT(): number {
         return this.repeatT;
     }
-    member1421() {
+
+    hasLegacyMaterial(): boolean {
         return this.isLegacyMaterial;
     }
-    member1422() {
+
+    getEffect(): number {
         return this.effect;
     }
-    member1423() {
+
+    getEffectArg1(): number {
         return this.effectArg1;
     }
-    member1424() {
+
+    getEffectArg2(): number {
         return this.effectArg2;
     }
-    member1425() {
-        return this.member1390;
+
+    hasLegacyFlag(): boolean {
+        return this.legacyFlag;
     }
-    member1426() {
+
+    getMipmapping(): number {
         return this.mipmapping;
     }
-    isLowDetail() {
-        return this.lowdetail;
+
+    isLowDetail(): boolean {
+        return this.lowDetail;
     }
-    isHighDetail() {
-        return this.highdetail;
+
+    isHighDetail(): boolean {
+        return this.highDetail;
     }
-    getLightness() {
+
+    getLightness(): number {
         return this.legacyBrightness;
     }
-    getSaturation() {
+
+    getSaturation(): number {
         return this.legacyWhiteness;
     }
-    getCombineMode() {
+
+    getCombineMode(): number {
         return this.combineMode;
     }
-    getAverageColour() {
-        return this.colour$0;
+
+    getAverageColour(): number {
+        return this.averageColour;
+    }
+
+    private decode(packet: Packet): void {
+        const sizeCode = packet.g1();
+        if (sizeCode === SIZE_CODE_64) {
+            this.size = 64;
+        } else if (sizeCode === SIZE_CODE_128) {
+            this.size = 128;
+        } else if (sizeCode === SIZE_CODE_256) {
+            this.size = 256;
+        } else if (sizeCode === SIZE_CODE_512) {
+            this.size = 512;
+        } else if (sizeCode === SIZE_CODE_1024) {
+            this.size = 1024;
+        } else {
+            throw new Error('934 ' + sizeCode);
+        }
+        const typeFlags = packet.g4();
+        if ((typeFlags & TYPE_FLAG_DIFFUSE) !== 0) {
+            this.diffuseMap = true;
+        }
+        if ((typeFlags & TYPE_FLAG_SPECULAR) !== 0) {
+            this.specularMap = true;
+        }
+        if ((typeFlags & TYPE_FLAG_4) !== 0) {
+            this.textureFlag4 = true;
+        }
+        if ((typeFlags & TYPE_FLAG_BLOOM) !== 0) {
+            this.bloomMap = true;
+        }
+        if ((typeFlags & TYPE_FLAG_CUBEMAP) !== 0) {
+            this.isCubemap = true;
+        }
+        const textureWrapMode = packet.g1();
+        this.repeatS = textureWrapMode & 7;
+        this.repeatT = (textureWrapMode >> 3) & 7;
+        const materialFlags = packet.g4();
+        this.unlit = (materialFlags & FLAG_UNLIT) !== 0;
+        this.environmentMapped = (materialFlags & FLAG_ENVIRONMENT_MAPPED) !== 0;
+        this.materialFlag4 = (materialFlags & FLAG_4) !== 0;
+        this.materialFlag8 = (materialFlags & FLAG_8) !== 0;
+        if ((materialFlags & FLAG_SPECULAR_PARAMS) !== 0) {
+            this.specularParam1 = packet.gFloat();
+            this.specularParam2 = packet.gFloat();
+        }
+        if ((materialFlags & FLAG_COLOUR_SLOT_0) !== 0) {
+            this.colourSlot0 = packet.g4();
+        }
+        if ((materialFlags & FLAG_COLOUR_SLOT_1) !== 0) {
+            this.colourSlot1 = packet.g4();
+        }
+        if ((materialFlags & FLAG_COLOUR_SLOT_2) !== 0) {
+            this.colourSlot2 = packet.g4();
+        }
+        if ((materialFlags & FLAG_COLOUR_SLOT_3) !== 0) {
+            this.colourSlot3 = packet.g4();
+        }
+        if ((materialFlags & FLAG_COLOUR_SLOT_4) !== 0) {
+            this.colourSlot4 = packet.g4();
+        }
+        this.hdr = packet.g1() === 1;
+        this.facetMode = packet.g1();
+        this.blendMode = packet.g1();
+        this.alphaMode = packet.g1();
+        if (this.alphaMode === ALPHA_TESTED) {
+            this.alphaThreshold = packet.g1();
+        }
+        const animationFlags = packet.g1();
+        if ((animationFlags & FLAG_SPEED_U) !== 0) {
+            this.speedU = packet.g1s();
+        }
+        if ((animationFlags & FLAG_SPEED_V) !== 0) {
+            this.speedV = packet.g1s();
+        }
+        if (packet.g1() === 1) {
+            this.isLegacyMaterial = true;
+            this.effect = packet.g1s();
+            this.effectArg1 = packet.g1s();
+            this.effectArg2 = packet.g4s();
+            this.combineMode = packet.g1();
+            this.legacyFlag = packet.g1() === 1;
+            this.mipmapping = packet.g1();
+            this.lowDetail = packet.g1() === 1;
+            this.highDetail = packet.g1() === 1;
+            this.legacyBrightness = packet.g1();
+            this.legacyWhiteness = packet.g1();
+            this.averageColour = packet.g2();
+        }
     }
 }
-const decode = function (packet) {
-    const sizeCode = packet.g1();
-    if (sizeCode === SIZE_CODE_64) {
-        this.size = 64;
-    } else if (sizeCode === SIZE_CODE_128) {
-        this.size = 128;
-    } else if (sizeCode === SIZE_CODE_256) {
-        this.size = 256;
-    } else if (sizeCode === SIZE_CODE_512) {
-        this.size = 512;
-    } else if (sizeCode === SIZE_CODE_1024) {
-        this.size = 1024;
-    } else {
-        throw new Error('934 ' + sizeCode);
-    }
-    const typeFlags = packet.g4();
-    if ((typeFlags & ae) !== 0) {
-        this.member1361 = true;
-    }
-    if ((typeFlags & aa) !== 0) {
-        this.member1362 = true;
-    }
-    if ((typeFlags & Q) !== 0) {
-        this.member1363 = true;
-    }
-    if ((typeFlags & s) !== 0) {
-        this.member1364 = true;
-    }
-    if ((typeFlags & TYPE_FLAG_CUBEMAP) !== 0) {
-        this.isCubemap = true;
-    }
-    const textureWrapMode = packet.g1();
-    this.repeatS = textureWrapMode & 7;
-    this.repeatT = (textureWrapMode >> 3) & 7;
-    const au = packet.g4();
-    this.member1366 = (au & J) !== 0;
-    this.member1367 = (au & F) !== 0;
-    this.member1384 = (au & aq) !== 0;
-    this.member1385 = (au & ai) !== 0;
-    if ((au & B) !== 0) {
-        this.member1370 = packet.gFloat();
-        this.member1371 = packet.gFloat();
-    }
-    if ((au & Y) !== 0) {
-        this.member1372 = packet.g4();
-    }
-    if ((au & k) !== 0) {
-        this.member1373 = packet.g4();
-    }
-    if ((au & x) !== 0) {
-        this.member1374 = packet.g4();
-    }
-    if ((au & N) !== 0) {
-        this.member1375 = packet.g4();
-    }
-    if ((au & o) !== 0) {
-        this.member1376 = packet.g4();
-    }
-    this.hdr = packet.g1() === 1;
-    this.facetMode = packet.g1();
-    this.blendMode = packet.g1();
-    this.alphaMode = packet.g1();
-    if (this.alphaMode === ALPHA_TESTED) {
-        this.member1381 = packet.g1();
-    }
-    const at = packet.g1();
-    if ((at & FLAG_SPEED_U) !== 0) {
-        this.speedU = packet.g1s();
-    }
-    if ((at & FLAG_SPEED_V) !== 0) {
-        this.speedV = packet.g1s();
-    }
-    if (packet.g1() === 1) {
-        this.isLegacyMaterial = true;
-        this.effect = packet.g1s();
-        this.effectArg1 = packet.g1s();
-        this.effectArg2 = packet.g4s();
-        this.combineMode = packet.g1();
-        this.member1390 = packet.g1() === 1;
-        this.mipmapping = packet.g1();
-        this.lowdetail = packet.g1() === 1;
-        this.highdetail = packet.g1() === 1;
-        this.legacyBrightness = packet.g1();
-        this.legacyWhiteness = packet.g1();
-        this.colour$0 = packet.g2();
-    }
-};

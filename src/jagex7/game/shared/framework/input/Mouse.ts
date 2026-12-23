@@ -1,55 +1,57 @@
 // 858 bootstrap.pi (module 283)
 export class Mouse {
-    declare static member3522: number;
-    declare static member3523: number;
-    declare static member3524: number;
-    static member3525(L) {
+    static readonly member3522 = 0;
+    static readonly member3523 = 1;
+    static readonly member3524 = 2;
+
+    static member3525(L: number) {
         I = L;
     }
-    static init(L) {
-        elementById = document;
-        if (L !== undefined) {
-            elementById = document.getElementById(L);
-        }
-        if (elementById === undefined) {
+
+    static init(L: string) {
+        elementById = L === undefined ? document.documentElement : document.getElementById(L);
+        if (!elementById) {
             throw new Error('1191 ' + L);
         }
         elementById.onmousedown = onmousedown;
         elementById.onmouseup = onmouseup;
         elementById.onmousemove = onmousemove;
         elementById.onmousewheel = onmousewheel;
-        elementById.member3526 = x;
+        window.addEventListener('blur', releaseButtons);
         elementById.oncontextmenu = oncontextmenu;
         if (elementById.addEventListener) {
-            elementById.addEventListener('touchstart', g, false);
-            elementById.addEventListener('touchend', b, false);
-            elementById.addEventListener('touchcancel', b, false);
-            elementById.addEventListener('touchleave', n, false);
-            elementById.addEventListener('touchmove', j, false);
+            elementById.addEventListener('touchstart', onTouchStart, false);
+            elementById.addEventListener('touchend', onTouchEnd, false);
+            elementById.addEventListener('touchcancel', onTouchEnd, false);
+
+            elementById.addEventListener('touchmove', onTouchMove, false);
         }
     }
+
     static resetPool() {
         elementById.onmousedown = null;
         elementById.onmouseup = null;
         elementById.onmousemove = null;
         elementById.onmousewheel = null;
-        elementById.member3526 = null;
+        window.removeEventListener('blur', releaseButtons);
         elementById.oncontextmenu = null;
         if (elementById.removeEventListener) {
-            elementById.removeEventListener('touchstart', null, false);
-            elementById.removeEventListener('touchend', null, false);
-            elementById.removeEventListener('touchcancel', null, false);
-            elementById.removeEventListener('touchleave', null, false);
-            elementById.removeEventListener('touchmove', null, false);
+            elementById.removeEventListener('touchstart', onTouchStart, false);
+            elementById.removeEventListener('touchend', onTouchEnd, false);
+            elementById.removeEventListener('touchcancel', onTouchEnd, false);
+
+            elementById.removeEventListener('touchmove', onTouchMove, false);
         }
     }
-    static member3527(L) {
+
+    static member3527(L: number) {
         if (J[L]) {
             return true;
         } else {
             return false;
         }
     }
+
     static member3528() {
         for (let L = 0; L < J.length; L++) {
             if (J[L]) {
@@ -58,18 +60,21 @@ export class Mouse {
         }
         return false;
     }
+
     static member3529() {
         return {
             x: s,
             y: r
         };
     }
+
     static member3530() {
         if (G === A) {
             return undefined;
         }
         return u[G];
     }
+
     static member3531() {
         if (G !== A) {
             G++;
@@ -78,6 +83,7 @@ export class Mouse {
             }
         }
     }
+
     static member3532() {
         const L = {
             x: s - F,
@@ -87,11 +93,13 @@ export class Mouse {
         E = r;
         return L;
     }
+
     static member3533() {
         const L = t;
         t = 0;
         return L;
     }
+
     static member3534() {
         if (m === q) {
             return undefined;
@@ -104,39 +112,30 @@ export class Mouse {
         return L;
     }
 }
-var elementById;
-Mouse.member3522 = 0;
-Mouse.member3523 = 1;
-Mouse.member3524 = 2;
-var s = -1,
+let elementById: HTMLElement & { onmousewheel?: ((event: WheelEvent & { wheelDelta: number }) => void) | null };
+let s = -1,
     r = -1;
-var J = [false, false, false];
-var F, E;
+const J = [false, false, false];
+let F: number, E: number;
 let I = Mouse.member3523;
-var t = 0;
-var u = new Array(10);
-var A = 0;
-var G = 0;
-var C = new Array(100);
-var q = 0;
-var m = 0;
-const k = Mouse.member3527;
-const h = Mouse.member3528;
-const e = Mouse.member3529;
-const d = Mouse.member3530;
-const c = Mouse.member3531;
-const a = Mouse.member3532;
-const K = Mouse.member3533;
-var onmousedown = function (L) {
+let t = 0;
+const u = new Array<{ position: { x: number; y: number }; button: number; timeStamp: number }>(10);
+let A = 0;
+let G = 0;
+const C = new Array<{ x: number; y: number; member3535: number }>(100);
+let q = 0;
+let m = 0;
+
+function onmousedown(L: MouseEvent) {
     z(L.clientX, L.clientY, L.button);
     L.preventDefault();
     window.focus();
-};
-var onmouseup = function (L) {
+}
+function onmouseup(L: MouseEvent) {
     J[L.button] = false;
     L.preventDefault();
-};
-var onmousemove = function (M) {
+}
+function onmousemove(M: MouseEvent) {
     const boundingClientRect = elementById.getBoundingClientRect();
     s = M.clientX - boundingClientRect.left;
     r = M.clientY - boundingClientRect.top;
@@ -156,38 +155,38 @@ var onmousemove = function (M) {
         }
     }
     M.preventDefault();
-};
-var onmousewheel = function (L) {
+}
+function onmousewheel(L: WheelEvent & { wheelDelta: number }) {
     t += L.wheelDelta;
     L.preventDefault();
-};
-var x = function (M) {
+}
+function releaseButtons() {
     for (let L = 0; L < J.length; L++) {
         J[L] = false;
     }
-};
-var oncontextmenu = function (L) {
+}
+function oncontextmenu() {
     return false;
-};
-var g = function (L) {
+}
+function onTouchStart(L: TouchEvent) {
     const M = L.targetTouches[0];
     z(M.pageX, M.pageY, I);
     s = M.pageX;
     r = M.pageY;
     L.preventDefault();
-};
-var b = function (L) {
+}
+function onTouchEnd(L: TouchEvent) {
     J[I] = false;
     L.preventDefault();
-};
-var n = function (L) {};
-var j = function (L) {
+}
+
+function onTouchMove(L: TouchEvent) {
     const M = L.targetTouches[0];
     s = M.pageX;
     r = M.pageY;
     L.preventDefault();
-};
-var z = function (L, O, M) {
+}
+function z(L: number, O: number, M: number) {
     const boundingClientRect = elementById.getBoundingClientRect();
     L -= boundingClientRect.left;
     O -= boundingClientRect.top;
@@ -212,4 +211,4 @@ var z = function (L, O, M) {
             G = 0;
         }
     }
-};
+}

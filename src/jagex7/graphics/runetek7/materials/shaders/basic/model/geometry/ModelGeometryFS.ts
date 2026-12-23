@@ -1,4 +1,6 @@
 // 858 f.ejr, g.fjc, bootstrap.bbg (module 33)
+import type { ShaderInput } from '../../../../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../../../../effects/EffectList';
 import { EffectType } from '../../../../../effects/EffectType';
 import { LightScatteringEffectShader } from '../../../effects/lightscattering/LightScatteringEffectShader';
 import { PointLightConstants } from '../../../../../lighting/PointLightConstants';
@@ -8,11 +10,13 @@ import { TextureAtlasLookup } from '../../../shared/TextureAtlasLookup';
 import { ShadowMapFiltering } from '../../../shared/ShadowMapFiltering';
 import { DistanceFog } from '../../../shared/DistanceFog';
 import { ShaderElement } from '../../../ShaderElement';
+
 export class ModelGeometryFS {
     static member283() {
         return '';
     }
-    static getSource(d) {
+
+    static getSource(d: EffectList) {
         let e = '';
         e += 'precision mediump float;\n';
         if (
@@ -287,8 +291,9 @@ export class ModelGeometryFS {
         e += '}\n';
         return e;
     }
-    static getShaderConstants(d) {
-        const e = new Array(0);
+
+    static getShaderConstants(d: EffectList): ShaderInput[] {
+        const e = new Array<ShaderInput>(0);
         if (
             !d.isEnabled(EffectType.member117) &&
             !d.isEnabled(EffectType.member110) &&
@@ -368,8 +373,9 @@ export class ModelGeometryFS {
         return e;
     }
 }
-var c = '';
-var a = function (maxPointlightCount) {
+let c = '';
+
+function a(maxPointlightCount: number) {
     c += 'vec3 _kw;\n';
     c += 'float _kx;\n';
     for (let pointLightIndex = 0; pointLightIndex < maxPointlightCount; ++pointLightIndex) {
@@ -379,4 +385,4 @@ var a = function (maxPointlightCount) {
         c += '_kx*=clamp(uPointLightCount-' + pointLightIndex + '.0, 0.0, 1.0);\n';
         c += '_ln=_ln+ColourUnpack(float(uPointLightColours[' + pointLightIndex + ']))*_kx;\n';
     }
-};
+}

@@ -1,13 +1,19 @@
 // 858 bootstrap.fq (module 609)
+interface PolygonVertex {
+    x: number;
+    y: number;
+    member8451: number;
+}
+
 export class Triangulate {
-    static member9186(m, j?: any) {
+    static member9186(m: ArrayLike<number>, j?: number[]): number[] {
         if (m.length < 6) {
             throw new Error();
         }
         if (m.length % 2 !== 0) {
             throw new Error();
         }
-        const i = new Array(0);
+        const i: PolygonVertex[] = [];
         for (let h = 0; h < m.length; h += 2) {
             i.push({
                 x: m[h],
@@ -20,9 +26,9 @@ export class Triangulate {
         }
         const k = b(i);
         if (j === undefined) {
-            j = new Array(0);
+            j = [];
         }
-        let g;
+        let g: boolean | undefined;
         while ((g = a(i, j, k)) === true) {}
         if (g === undefined) {
             throw new Error('1818 ');
@@ -30,7 +36,7 @@ export class Triangulate {
         return j;
     }
 }
-var a = function (i, s, m) {
+function a(i: PolygonVertex[], s: number[], m: boolean) {
     for (let n = 0; n < i.length; n++) {
         let r = n - 1;
         const q = n;
@@ -68,8 +74,8 @@ var a = function (i, s, m) {
         }
     }
     return undefined;
-};
-var b = function (n) {
+}
+function b(n: PolygonVertex[]) {
     let i = 0;
     let h = 0;
     for (let g = 0; g < n.length; g++) {
@@ -93,13 +99,13 @@ var b = function (n) {
     } else {
         false;
     }
-};
-var d = function (o, h, n, m, k) {
+}
+function d(o: PolygonVertex[], h: number, n: number, m: number, k: number) {
     const j = e(o, h, n, m) < 0;
     const i = e(o, h, m, k) < 0;
     const g = e(o, h, k, n) < 0;
     return j === i && j === g;
-};
-var e = function (j, i, h, g) {
+}
+function e(j: PolygonVertex[], i: number, h: number, g: number) {
     return (j[i].x - j[g].x) * (j[h].y - j[g].y) - (j[h].x - j[g].x) * (j[i].y - j[g].y);
-};
+}

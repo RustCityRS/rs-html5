@@ -1,23 +1,21 @@
 // 858 bootstrap.cbn (module 254)
+import type { Packet } from '../../../../../bytepacking/Packet';
 import { InputEventType } from './InputEventType';
 import { MouseInputEvent } from './MouseInputEvent';
 import { KeyPressInputEvent } from './KeyPressInputEvent';
 import { KeyHeldInputEvent } from './KeyHeldInputEvent';
-export const InputEventFactory = {} as { member3116: typeof b };
-const b = function (packet) {
-    const c = packet.g1();
-    if (c === InputEventType.MOUSE) {
-        return MouseInputEvent({
-            packet: packet
-        });
-    } else if (c === InputEventType.KEYPRESS) {
-        return KeyPressInputEvent({
-            packet: packet
-        });
-    } else if (c === InputEventType.KEYHELD) {
-        return KeyHeldInputEvent({
-            packet: packet
-        });
+
+export type InputEventBinding = MouseInputEvent | KeyHeldInputEvent | KeyPressInputEvent;
+
+export class InputEventFactory {
+    static member3116(packet: Packet): InputEventBinding | undefined {
+        const inputType = packet.g1();
+        if (inputType === InputEventType.MOUSE) {
+            return new MouseInputEvent({ packet });
+        } else if (inputType === InputEventType.KEYPRESS) {
+            return new KeyPressInputEvent({ packet });
+        } else if (inputType === InputEventType.KEYHELD) {
+            return new KeyHeldInputEvent({ packet });
+        }
     }
-};
-InputEventFactory.member3116 = b;
+}

@@ -1,99 +1,115 @@
 // 858 bootstrap.xo (module 553)
+import type { Client } from '../../../../../Client';
+import type { Entity } from '../../scene/Entity';
+import type { CoordFine } from '../../../shared/movement/CoordFine';
+import type { Vector, LookatTarget } from '../Camera';
+import type { Packet } from '../../../../bytepacking/Packet';
 import { quat4 } from '../../../../glMatrix/quat4';
 import { vec3 } from '../../../../glMatrix/vec3';
 import { CameraEntityType } from '../CameraEntityType';
-export function LookatEntity() {
-    const j = {} as {
-        member8739: (o?: any) => void;
-        member6091: (o?: any) => void;
-        member8740: () => any;
-        member8741: (o?: any) => void;
-        member6097: () => any;
-        member6098: (o?: any) => void;
-        member6099: (o?: any) => void;
-        member6100: (o?: any) => void;
-        member6101: () => number;
-        ready: () => boolean;
-        member6102: (r?: any, o?: any) => void;
-        member8747: (o?: any) => void;
-    };
-    const e = quat4.create();
-    let player;
-    let m = false;
-    const b = vec3.create();
-    j.member8739 = function (o) {
-        vec3.set(b, o);
-    };
-    let i = false;
-    const h = vec3.create();
-    j.member6091 = function (o) {
-        vec3.set(h, o);
-    };
-    const g = vec3.create();
-    let level = -1;
-    const c = vec3.create();
-    j.member8740 = function () {
-        return player;
-    };
-    j.member8741 = function (o) {
-        m = true;
-        player = o.entity;
-        vec3.set(o.member8742, b);
-        i = o.member8743;
-        level = player.member4081();
-    };
-    j.member6097 = function () {
-        if (!n()) {
+
+export class LookatEntity {
+    private readonly entityRotation: Float32Array<ArrayBuffer>;
+
+    private targetEntity: Entity | undefined;
+    private initialized: boolean = false;
+
+    private readonly offset: Float32Array<ArrayBuffer>;
+
+    private rotateOffset: boolean = false;
+
+    private readonly position: Float32Array<ArrayBuffer>;
+    private readonly targetPosition: Float32Array<ArrayBuffer>;
+
+    private level: number = -1;
+
+    private readonly velocity: Float32Array<ArrayBuffer>;
+
+    constructor() {
+        this.entityRotation = quat4.create();
+        this.offset = vec3.create();
+        this.position = vec3.create();
+        this.targetPosition = vec3.create();
+        this.velocity = vec3.create();
+    }
+
+    getLookatOffset(o: Vector) {
+        vec3.set(this.offset, o);
+    }
+
+    getLookatAnchor(o: Vector) {
+        vec3.set(this.position, o);
+    }
+
+    getLookatEntity() {
+        return this.targetEntity;
+    }
+
+    setLookatEntity(o: LookatTarget) {
+        this.initialized = true;
+        this.targetEntity = o.entity;
+        vec3.set(o.offset, this.offset);
+        this.rotateOffset = o.rotateWithEntity;
+        this.level = this.targetEntity.member4081();
+    }
+
+    getLookatMotion() {
+        if (!this.ready()) {
             return undefined;
         }
-        player.getPosition(g);
+        this.targetEntity.getPosition(this.targetPosition);
         return {
-            member8744: h,
-            member8745: g,
-            member8746: c
+            lookatPosition: this.position,
+            lookatTarget: this.targetPosition,
+            velocity: this.velocity
         };
-    };
-    j.member6098 = function (o) {
-        vec3.set(b, o);
-        if (i) {
-            player.getNode().getRotationQuat(e);
-            quat4.multiplyVec3(e, o);
+    }
+
+    getLookatPosition(o: Vector) {
+        vec3.set(this.offset, o);
+        if (this.rotateOffset) {
+            this.targetEntity.getNode().getRotationQuat(this.entityRotation);
+            quat4.multiplyVec3(this.entityRotation, o);
         }
-        vec3.add(o, h);
-    };
-    j.member6099 = function (o) {
-        vec3.set(b, o);
-        if (i) {
-            player.getNode().getRotationQuat(e);
-            quat4.multiplyVec3(e, o);
+        vec3.add(o, this.position);
+    }
+
+    getLookatTarget(o: Vector) {
+        vec3.set(this.offset, o);
+        if (this.rotateOffset) {
+            this.targetEntity.getNode().getRotationQuat(this.entityRotation);
+            quat4.multiplyVec3(this.entityRotation, o);
         }
-        vec3.add(o, g);
-    };
-    j.member6100 = function (o) {
-        o.level = level;
-        j.member6091(o.position);
-    };
-    j.member6101 = function () {
+        vec3.add(o, this.targetPosition);
+    }
+
+    getLookatCoord(o: CoordFine) {
+        o.level = this.level;
+        this.getLookatAnchor(o.position);
+    }
+
+    getRoll() {
         return 0;
-    };
-    j.ready = function () {
-        return m && player !== undefined;
-    };
-    var n = j.ready;
-    j.member6102 = function (packet, o) {
+    }
+
+    ready() {
+        return this.initialized && this.targetEntity !== undefined;
+    }
+
+    decode(packet: Packet, o: typeof Client) {
         const q = packet.g1();
         const s = packet.g2();
         if (q === CameraEntityType.PLAYER) {
-            player = o.playerList.getPlayer(s);
+            this.targetEntity = o.playerList.getPlayer(s);
         } else {
-            player = o.npcList.getNPC(s);
+            this.targetEntity = o.npcList.getNPC(s);
         }
-        packet.gFloatArray(b);
-        i = packet.g1() === 1;
-        m = true;
-    };
-    j.member8747 = function (client) {
-        player = client.playerList.getPlayer(client.getUserDetails().getSlotID());
-    };
-    return j;
+        packet.gFloatArray(this.offset);
+        this.rotateOffset = packet.g1() === 1;
+        this.initialized = true;
+    }
+
+    bindLocalPlayer(client: typeof Client) {
+        this.targetEntity = client.playerList.getPlayer(client.getUserDetails().getSlotID());
+    }
 }

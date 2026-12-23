@@ -2,303 +2,204 @@
 import { MapConstants } from '../../../constants/MapConstants';
 import { mat4 } from '../../../glMatrix/mat4';
 import { vec3 } from '../../../glMatrix/vec3';
-export function HeightMap(data) {
-    const HeightMap = {} as {
-        member4646: (z?: any, y?: any, x?: any, v?: any, u?: any) => any;
-        member4086: (A?: any, y?: any, x?: any, v?: any, u?: any) => any;
-        getFineWaterDepth: (y?: any, v?: any, u?: any) => any;
-        getHeightMap: (level?: any, tileX?: any, tileZ?: any) => any;
-        member8211: (A?: any, x?: any, z?: any, v?: any) => boolean;
-        member4133: (x?: any, u?: any, J?: any, y?: any, z?: any, D?: any) => void;
-        member4134: (x?: any, u?: any, J?: any, y?: any, z?: any, D?: any) => void;
-    };
-    let squares = null;
-    let squaresMinX, squaresMaxX;
-    let squaresMinZ, squaresMaxZ;
-    if (
-        data.squares !== undefined &&
-        data.squaresMinX !== undefined &&
-        data.squaresMaxX !== undefined &&
-        data.squaresMinZ !== undefined &&
-        data.squaresMaxZ !== undefined
-    ) {
-        squares = data.squares;
-        squaresMinX = data.squaresMinX;
-        squaresMaxX = data.squaresMaxX;
-        squaresMinZ = data.squaresMinZ;
-        squaresMaxZ = data.squaresMaxZ;
-    } else {
-        throw new Error('1335 ');
+import type { AABB } from '../../../math/primitives/AABB';
+import type { MapSquare } from './entities/MapSquare';
+
+export interface HeightMapData {
+    squares: (MapSquare | undefined)[][];
+    squaresMinX: number;
+    squaresMaxX: number;
+    squaresMinZ: number;
+    squaresMaxZ: number;
+}
+
+export class HeightMap {
+    private readonly squares: (MapSquare | undefined)[][];
+    private readonly squaresMinX: number;
+    private readonly squaresMaxX: number;
+    private readonly squaresMinZ: number;
+    private readonly squaresMaxZ: number;
+
+    private localFineX = 0;
+    private localFineZ = 0;
+
+    private readonly axisX = new Float32Array(3);
+    private readonly normal = new Float32Array(3);
+    private readonly axisZ = new Float32Array(3);
+
+    constructor(data: HeightMapData) {
+        this.squares = data.squares;
+        this.squaresMinX = data.squaresMinX;
+        this.squaresMaxX = data.squaresMaxX;
+        this.squaresMinZ = data.squaresMinZ;
+        this.squaresMaxZ = data.squaresMaxZ;
+        if (
+            this.squares === undefined ||
+            this.squaresMinX === undefined ||
+            this.squaresMaxX === undefined ||
+            this.squaresMinZ === undefined ||
+            this.squaresMaxZ === undefined
+        ) {
+            throw new Error('1335 ');
+        }
     }
-    HeightMap.member4646 = function (z, y, x, v, u) {
-        return e(z, y * MapConstants.FINE_PER_TILE, x * MapConstants.FINE_PER_TILE, v, u);
-    };
-    const h = HeightMap.member4646;
-    HeightMap.member4086 = function (A, y, x, v, u) {
-        if (
-            !adjustFineForMapBoundary(
-                Math.floor(y / MapConstants.FINE_PER_SQUARE),
-                Math.floor(x / MapConstants.FINE_PER_SQUARE),
-                y % MapConstants.FINE_PER_SQUARE,
-                x % MapConstants.FINE_PER_SQUARE
-            )
-        ) {
-            return -1;
-        }
-        let square = squares[d.squareX - squaresMinX];
-        if (square === undefined) {
-            return -1;
-        }
-        square = square[d.squareZ - squaresMinZ];
-        if (square === undefined) {
-            return -1;
-        }
-        return square.member4086(A, d.localFineX, d.localFineZ, v, u);
-    };
-    var e = HeightMap.member4086;
-    HeightMap.getFineWaterDepth = function (y, v, u) {
-        if (
-            !adjustFineForMapBoundary(
-                Math.floor(v / MapConstants.FINE_PER_SQUARE),
-                Math.floor(u / MapConstants.FINE_PER_SQUARE),
-                v % MapConstants.FINE_PER_SQUARE,
-                u % MapConstants.FINE_PER_SQUARE
-            )
-        ) {
-            return -1;
-        }
-        let x = squares[d.squareX - squaresMinX];
-        if (x === undefined) {
-            return -1;
-        }
-        x = x[d.squareZ - squaresMinZ];
-        if (x === undefined) {
-            return -1;
-        } else {
-            return x.getFineWaterDepth(y, d.localFineX, d.localFineZ);
-        }
-    };
-    HeightMap.getHeightMap = function (level, tileX, tileZ) {
+
+    member4646(level: number, tileX: number, tileZ: number, underwater: boolean, includeOffsets?: boolean) {
+        return this.member4086(level, tileX * MapConstants.FINE_PER_TILE, tileZ * MapConstants.FINE_PER_TILE, underwater, includeOffsets);
+    }
+
+    getFineWaterDepth(level: number, fineX: number, fineZ: number): number {
+        const square = this.findSquare(fineX, fineZ);
+        return square === undefined ? -1 : square.getFineWaterDepth(level, this.localFineX, this.localFineZ);
+    }
+
+    getHeightMap(level: number, tileX: number, tileZ: number) {
         const squareX = Math.floor((tileX * MapConstants.FINE_PER_TILE) / MapConstants.FINE_PER_SQUARE);
-        if (squareX < squaresMinX || squareX > squaresMaxX) {
-            return null;
-        }
         const squareZ = Math.floor((tileZ * MapConstants.FINE_PER_TILE) / MapConstants.FINE_PER_SQUARE);
-        if (squareZ < squaresMinZ || squareZ > squaresMaxZ) {
+        if (squareX < this.squaresMinX || squareX > this.squaresMaxX || squareZ < this.squaresMinZ || squareZ > this.squaresMaxZ) {
             return null;
         }
-        const square = squares[squareX - squaresMinX][squareZ - squaresMinZ];
-        if (square === undefined) {
-            return null;
-        } else {
-            return square.getHeightMap(level);
+        const square = this.squares[squareX - this.squaresMinX][squareZ - this.squaresMinZ];
+        return square === undefined ? null : square.getHeightMap(level);
+    }
+
+    member8211(level: number, bounds: AABB, transform: Float32Array, underwater: boolean, _unused?: boolean) {
+        const max = bounds.getMaxPoint();
+        const min = bounds.getMinPoint();
+        vec3.set(min, this.normal);
+        if (!this.samplePoint(this.normal, transform, level, underwater)) {
+            return false;
         }
-    };
-    const a = HeightMap.getHeightMap;
-    var d = {
-        squareX: 0,
-        squareZ: 0,
-        localFineX: 0,
-        localFineZ: 0
-    };
-    var adjustFineForMapBoundary = function (squareX, squareZ, localFineX, localFineZ) {
-        let inBounds = false;
-        if (squareX > squaresMaxX) {
-            inBounds = true;
+        this.axisZ[0] = min[0];
+        this.axisZ[1] = min[1];
+        this.axisZ[2] = max[2];
+        if (!this.samplePoint(this.axisZ, transform, level, underwater)) {
+            return false;
+        }
+        this.axisX[0] = max[0];
+        this.axisX[1] = min[1];
+        this.axisX[2] = min[2];
+        if (!this.samplePoint(this.axisX, transform, level, underwater)) {
+            return false;
+        }
+
+        vec3.subtract(this.axisX, this.normal, this.axisX);
+        vec3.subtract(this.axisZ, this.normal, this.axisZ);
+        vec3.cross(this.axisZ, this.axisX, this.normal);
+        vec3.normalize(this.axisX);
+        vec3.normalize(this.normal);
+        vec3.normalize(this.axisZ);
+        transform[0] = this.axisX[0];
+        transform[1] = this.axisX[1];
+        transform[2] = this.axisX[2];
+        transform[3] = 0;
+        transform[4] = this.normal[0];
+        transform[5] = this.normal[1];
+        transform[6] = this.normal[2];
+        transform[7] = 0;
+        transform[8] = this.axisZ[0];
+        transform[9] = this.axisZ[1];
+        transform[10] = this.axisZ[2];
+        transform[11] = 0;
+        return true;
+    }
+
+    member4133(level: number, x: number, z: number, width: number, length: number, height: number) {
+        this.updateOffsets('member4133', level, x, z, width, length, height);
+    }
+
+    member4134(level: number, x: number, z: number, width: number, length: number, height: number) {
+        this.updateOffsets('member4134', level, x, z, width, length, height);
+    }
+
+    member4086(level: number, fineX: number, fineZ: number, underwater: boolean, includeOffsets?: boolean): number {
+        const square = this.findSquare(fineX, fineZ);
+        return square === undefined ? -1 : square.member4086(level, this.localFineX, this.localFineZ, underwater, includeOffsets);
+    }
+
+    private findSquare(fineX: number, fineZ: number): MapSquare | undefined {
+        const size = MapConstants.FINE_PER_SQUARE;
+        let squareX = Math.floor(fineX / size);
+        let squareZ = Math.floor(fineZ / size);
+        this.localFineX = fineX % size;
+        this.localFineZ = fineZ % size;
+        let outside = false;
+        if (squareX > this.squaresMaxX) {
+            outside = true;
             squareX--;
-            localFineX = MapConstants.FINE_PER_SQUARE;
-        } else if (squareX < squaresMinX) {
-            inBounds = true;
+            this.localFineX = size;
+        } else if (squareX < this.squaresMinX) {
+            outside = true;
             squareX++;
-            localFineX = -1;
+            this.localFineX = -1;
         }
-        if (squareZ > squaresMaxZ) {
-            inBounds = true;
+        if (squareZ > this.squaresMaxZ) {
+            outside = true;
             squareZ--;
-            localFineZ = MapConstants.FINE_PER_SQUARE;
-        } else if (squareZ < squaresMinZ) {
-            inBounds = true;
+            this.localFineZ = size;
+        } else if (squareZ < this.squaresMinZ) {
+            outside = true;
             squareZ++;
-            localFineZ = -1;
+            this.localFineZ = -1;
         }
-        if (!inBounds) {
-            const outSquare = squares[squareX - squaresMinX][squareZ - squaresMinZ];
-            if (
-                outSquare === undefined ||
-                outSquare.getTerrain() === undefined ||
-                (outSquare.getTerrain() !== null && outSquare.getTerrain().member4650())
-            ) {
-                if (localFineX === 0) {
+        if (!outside) {
+            const terrain = this.squares[squareX - this.squaresMinX][squareZ - this.squaresMinZ]?.getTerrain();
+            if (terrain === undefined || (terrain !== null && terrain.member4650())) {
+                if (this.localFineX === 0) {
                     squareX--;
-                    localFineX = MapConstants.FINE_PER_SQUARE;
-                } else if (localFineX === MapConstants.FINE_PER_SQUARE - 1) {
+                    this.localFineX = size;
+                } else if (this.localFineX === size - 1) {
                     squareX++;
-                    localFineX = -1;
+                    this.localFineX = -1;
                 }
-                if (localFineZ === 0) {
+                if (this.localFineZ === 0) {
                     squareZ--;
-                    localFineZ = MapConstants.FINE_PER_SQUARE;
-                } else if (localFineZ === MapConstants.FINE_PER_SQUARE - 1) {
+                    this.localFineZ = size;
+                } else if (this.localFineZ === size - 1) {
                     squareZ++;
-                    localFineZ = -1;
+                    this.localFineZ = -1;
                 }
             }
         }
-        let square = squares[squareX - squaresMinX];
-        if (square === undefined) {
-            return false;
-        }
-        square = square[squareZ - squaresMinZ];
-        if (square === undefined) {
-            return false;
-        }
-        d.squareX = squareX;
-        d.squareZ = squareZ;
-        d.localFineX = localFineX;
-        d.localFineZ = localFineZ;
-        return true;
-    };
-    const q = new Float32Array(3);
-    const o = new Float32Array(3);
-    const s = new Float32Array(3);
-    const r = function (v, x, y, u) {
-        mat4.multiplyVec3(x, v);
-        v[1] = e(y, v[0], v[2], u);
-        if (v[1] === -1) {
-            return false;
-        }
-        return true;
-    };
-    HeightMap.member8211 = function (A, x, z, v) {
-        const maxPoint = x.getMaxPoint(),
-            minPoint = x.getMinPoint();
-        vec3.set(minPoint, o);
-        if (!r(o, z, A, v)) {
-            return false;
-        }
-        ((s[0] = minPoint[0]), (s[1] = minPoint[1]), (s[2] = maxPoint[2]));
-        if (!r(s, z, A, v)) {
-            return false;
-        }
-        ((q[0] = maxPoint[0]), (q[1] = minPoint[1]), (q[2] = minPoint[2]));
-        if (!r(q, z, A, v)) {
-            return false;
-        }
-        vec3.subtract(q, o, q);
-        vec3.subtract(s, o, s);
-        vec3.cross(s, q, o);
-        vec3.normalize(q);
-        vec3.normalize(o);
-        vec3.normalize(s);
-        ((z[0] = q[0]), (z[1] = q[1]), (z[2] = q[2]), (z[3] = 0));
-        ((z[4] = o[0]), (z[5] = o[1]), (z[6] = o[2]), (z[7] = 0));
-        ((z[8] = s[0]), (z[9] = s[1]), (z[10] = s[2]), (z[11] = 0));
-        return true;
-    };
-    HeightMap.member4133 = function (x, u, J, y, z, D) {
-        const E = Math.floor((u * MapConstants.FINE_PER_TILE) / MapConstants.FINE_PER_SQUARE);
-        if (E < squaresMinX || E > squaresMaxX) {
+        return this.squares[squareX - this.squaresMinX]?.[squareZ - this.squaresMinZ];
+    }
+
+    private samplePoint(point: Float32Array, transform: Float32Array, level: number, underwater: boolean): boolean {
+        mat4.multiplyVec3(transform, point);
+        point[1] = this.member4086(level, point[0], point[2], underwater);
+        return point[1] !== -1;
+    }
+
+    private updateOffsets(
+        method: 'member4133' | 'member4134',
+        level: number,
+        x: number,
+        z: number,
+        width: number,
+        length: number,
+        height: number
+    ): void {
+        const squareX = Math.floor((x * MapConstants.FINE_PER_TILE) / MapConstants.FINE_PER_SQUARE);
+        const squareZ = Math.floor((z * MapConstants.FINE_PER_TILE) / MapConstants.FINE_PER_SQUARE);
+        if (squareX < this.squaresMinX || squareX > this.squaresMaxX || squareZ < this.squaresMinZ || squareZ > this.squaresMaxZ) {
             return;
         }
-        const C = Math.floor((J * MapConstants.FINE_PER_TILE) / MapConstants.FINE_PER_SQUARE);
-        if (C < squaresMinZ || C > squaresMaxZ) {
-            return;
+
+        const size = MapConstants.TILES_PER_SQUARE;
+        const localX = x - squareX * size;
+        const localZ = z - squareZ * size;
+        const endX = x + width - squareX * size;
+        const endZ = z + length - squareZ * size;
+        const ix = squareX - this.squaresMinX;
+        const iz = squareZ - this.squaresMinZ;
+
+        this.squares[ix][iz]?.[method](level, localX, localZ, width, length, height);
+        const east = endX >= size && squareX + 1 <= this.squaresMaxX ? this.squares[ix + 1][iz] : undefined;
+        east?.[method](level, 0, z % size, endX - size, length, height);
+        const north = endZ >= size && squareZ + 1 <= this.squaresMaxZ ? this.squares[ix][iz + 1] : undefined;
+        north?.[method](level, x % size, 0, width, endZ - size, height);
+        if (east !== undefined && north !== undefined) {
+            this.squares[ix + 1][iz + 1]?.[method](level, 0, 0, endX - size, endZ - size, height);
         }
-        const I = u - E * MapConstants.TILES_PER_SQUARE,
-            G = u + y - E * MapConstants.TILES_PER_SQUARE;
-        const H = J - C * MapConstants.TILES_PER_SQUARE,
-            F = J + z - C * MapConstants.TILES_PER_SQUARE;
-        const B = squares[E - squaresMinX][C - squaresMinZ];
-        if (B !== undefined) {
-            B.member4133(x, I, H, y, z, D);
-        }
-        let A = false;
-        if (G >= MapConstants.TILES_PER_SQUARE && E + 1 <= squaresMaxX && squares[E - squaresMinX + 1][C - squaresMinZ] !== undefined) {
-            squares[E - squaresMinX + 1][C - squaresMinZ].member4133(
-                x,
-                0,
-                J % MapConstants.TILES_PER_SQUARE,
-                G - MapConstants.TILES_PER_SQUARE,
-                z,
-                D
-            );
-            A = true;
-        }
-        let v = false;
-        if (F >= MapConstants.TILES_PER_SQUARE && C + 1 <= squaresMaxZ && squares[E - squaresMinX][C - squaresMinZ + 1] !== undefined) {
-            squares[E - squaresMinX][C - squaresMinZ + 1].member4133(
-                x,
-                u % MapConstants.TILES_PER_SQUARE,
-                0,
-                y,
-                F - MapConstants.TILES_PER_SQUARE,
-                D
-            );
-            v = true;
-        }
-        if (A && v && squares[E - squaresMinX + 1][C - squaresMinZ + 1] !== undefined) {
-            squares[E - squaresMinX + 1][C - squaresMinZ + 1].member4133(
-                x,
-                0,
-                0,
-                G - MapConstants.TILES_PER_SQUARE,
-                F - MapConstants.TILES_PER_SQUARE,
-                D
-            );
-        }
-    };
-    HeightMap.member4134 = function (x, u, J, y, z, D) {
-        const E = Math.floor((u * MapConstants.FINE_PER_TILE) / MapConstants.FINE_PER_SQUARE);
-        if (E < squaresMinX || E > squaresMaxX) {
-            return;
-        }
-        const C = Math.floor((J * MapConstants.FINE_PER_TILE) / MapConstants.FINE_PER_SQUARE);
-        if (C < squaresMinZ || C > squaresMaxZ) {
-            return;
-        }
-        const I = u - E * MapConstants.TILES_PER_SQUARE,
-            G = u + y - E * MapConstants.TILES_PER_SQUARE;
-        const H = J - C * MapConstants.TILES_PER_SQUARE,
-            F = J + z - C * MapConstants.TILES_PER_SQUARE;
-        const B = squares[E - squaresMinX][C - squaresMinZ];
-        if (B !== undefined) {
-            B.member4134(x, I, H, y, z, D);
-        }
-        let A = false;
-        if (G >= MapConstants.TILES_PER_SQUARE && E + 1 <= squaresMaxX && squares[E - squaresMinX + 1][C - squaresMinZ] !== undefined) {
-            squares[E - squaresMinX + 1][C - squaresMinZ].member4134(
-                x,
-                0,
-                J % MapConstants.TILES_PER_SQUARE,
-                G - MapConstants.TILES_PER_SQUARE,
-                z,
-                D
-            );
-            A = true;
-        }
-        let v = false;
-        if (F >= MapConstants.TILES_PER_SQUARE && C + 1 <= squaresMaxZ && squares[E - squaresMinX][C - squaresMinZ + 1] !== undefined) {
-            squares[E - squaresMinX][C - squaresMinZ + 1].member4134(
-                x,
-                u % MapConstants.TILES_PER_SQUARE,
-                0,
-                y,
-                F - MapConstants.TILES_PER_SQUARE,
-                D
-            );
-            v = true;
-        }
-        if (A && v && squares[E - squaresMinX + 1][C - squaresMinZ + 1] !== undefined) {
-            squares[E - squaresMinX + 1][C - squaresMinZ + 1].member4134(
-                x,
-                0,
-                0,
-                G - MapConstants.TILES_PER_SQUARE,
-                F - MapConstants.TILES_PER_SQUARE,
-                D
-            );
-        }
-    };
-    data = undefined;
-    return HeightMap;
+    }
 }

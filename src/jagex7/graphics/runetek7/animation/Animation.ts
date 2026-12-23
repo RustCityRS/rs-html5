@@ -1,127 +1,163 @@
 // 858 f.dfk, bootstrap.zm (module 178)
-import { AnimationFrameRT7 } from './AnimationFrameRT7';
-const a = 1;
+import type { Model } from '../../runetek5/model/Model';
+import type { AnimFrame } from '../../runetek5/AnimFrame';
+import type { Skeleton } from './Skeleton';
+import type { SequenceRequest } from '../../../game/runetek5/animation/SequenceRequest';
+import type { SequencePlayback } from '../../../game/runetek5/animation/SequencePlayback';
+import type { AnimationBlender } from '../../../game/runetek5/animation/AnimationBlender';
+import type { AnimationManager } from './AnimationManager';
+import type { Packet } from '../../../bytepacking/Packet';
+import { AnimationFrameRT7, type StoredFrame } from './AnimationFrameRT7';
+
+const VERSION = 1;
+export interface SerializedAnimation {
+    member1997: StoredFrame[];
+    member1996: number;
+    modifiesAlpha: boolean;
+}
+
 export class Animation {
-    member1994: any = undefined;
-    member1995: any[] = undefined;
+    readonly member1994: typeof AnimationManager;
+
+    member1995: AnimationFrameRT7[];
     member1996: number = -1;
     modifiesAlpha: boolean = false;
-    constructor(h, n, i, j, m?: any, k?: any, o?: any, e?: any) {
-        if (h !== undefined && n !== undefined && i !== undefined && j !== undefined) {
-            this.member1994 = h;
-            d.call(this, n, i, j);
-        } else if (h !== undefined && m !== undefined && k !== undefined) {
-            this.member1994 = h;
-            b.call(this, m, k);
-        } else if (h !== undefined && o === true) {
-            this.member1994 = h;
+
+    constructor(
+        manager: typeof AnimationManager,
+        frames?: AnimFrame[],
+        durations?: ArrayLike<number>,
+        model?: Model,
+        packet?: Packet,
+        skeleton?: Skeleton,
+        empty?: boolean,
+        data?: SerializedAnimation
+    ) {
+        this.member1994 = manager;
+        if (frames !== undefined && durations !== undefined && model !== undefined) {
+            this.buildFrames(frames, durations, model);
+        } else if (packet !== undefined && skeleton !== undefined) {
+            this.decode(packet, skeleton);
+        } else if (empty === true) {
             this.member1995 = [];
-        } else if (h !== undefined && e !== undefined) {
-            this.member1994 = h;
-            this.member1995 = new Array(e.member1997.length);
-            for (let g = 0; g < this.member1995.length; g++) {
-                this.member1995[g] = new AnimationFrameRT7(undefined, undefined, undefined, undefined, undefined, e.member1997[g]);
+        } else if (data !== undefined) {
+            this.member1995 = new Array(data.member1997.length);
+            for (let index = 0; index < this.member1995.length; index++) {
+                this.member1995[index] = new AnimationFrameRT7(
+                    undefined,
+                    undefined,
+                    undefined,
+                    undefined,
+                    undefined,
+                    data.member1997[index]
+                );
             }
-            this.member1996 = e.member1996;
-            this.modifiesAlpha = e.modifiesAlpha;
+            this.member1996 = data.member1996;
+            this.modifiesAlpha = data.modifiesAlpha;
         } else {
             throw new Error('895 ');
         }
     }
+
     isModifiesAlpha() {
         return this.modifiesAlpha;
     }
-    member1998(g, e, h) {
+
+    member1998(playback: SequencePlayback, blender: AnimationBlender, request?: SequenceRequest) {
         if (this.member1995 === undefined || this.member1995.length === 0) {
-            e.member843(this.member1994, -1, -1, -1, null, null, false, h);
+            blender.member843(this.member1994, -1, -1, -1, null, null, false, request);
             return;
         }
-        if (g.member1999()) {
-            var i;
+        if (playback.member1999()) {
+            let frameStart: number;
             if (this.member1995.length === 1) {
-                i = 0;
+                frameStart = 0;
             } else {
-                i = this.member1995[this.member1995.length - 2].member1965();
+                frameStart = this.member1995[this.member1995.length - 2].member1965();
             }
-            e.member843(
+            blender.member843(
                 this.member1994,
-                i,
-                i,
+                frameStart,
+                frameStart,
                 this.member1996,
                 this.member1995[this.member1995.length - 1],
                 this.member1995[this.member1995.length - 1],
                 this.modifiesAlpha,
-                h
+                request
             );
             return;
         }
-        if (g.member2000()) {
-            e.member843(this.member1994, 0, 0, this.member1996, this.member1995[0], this.member1995[0], this.modifiesAlpha, h);
+        if (playback.member2000()) {
+            blender.member843(this.member1994, 0, 0, this.member1996, this.member1995[0], this.member1995[0], this.modifiesAlpha, request);
             return;
         }
-        var i;
-        if (g.member2001() === 0) {
-            i = 0;
+        let frameStart: number;
+        if (playback.member2001() === 0) {
+            frameStart = 0;
         } else {
-            i = this.member1995[g.member2001() - 1].member1965();
+            frameStart = this.member1995[playback.member2001() - 1].member1965();
         }
-        e.member843(
+        blender.member843(
             this.member1994,
-            i + g.member2002(),
-            i,
+            frameStart + playback.member2002(),
+            frameStart,
             this.member1996,
-            this.member1995[g.member2001()],
-            this.member1995[g.member2003()],
+            this.member1995[playback.member2001()],
+            this.member1995[playback.member2003()],
             this.modifiesAlpha,
-            h
+            request
         );
     }
+
     member2004() {
-        const h = new Array(this.member1995.length);
-        let g = 0;
-        for (let i = 0; i < this.member1995.length; i++) {
-            const e = this.member1995[i].member1965();
-            h[i] = e - g;
-            g = e;
+        const durations = new Array<number>(this.member1995.length);
+        let previous = 0;
+        for (let index = 0; index < this.member1995.length; index++) {
+            const end = this.member1995[index].member1965();
+            durations[index] = end - previous;
+            previous = end;
         }
-        return h;
+        return durations;
     }
-    serialize(h) {
-        const e = new Array(this.member1995.length);
-        for (let g = 0; g < this.member1995.length; g++) {
-            e[g] = this.member1995[g].serialize(h);
+
+    serialize(transfer: ArrayBuffer[]) {
+        const frames = new Array<StoredFrame>(this.member1995.length);
+        for (let index = 0; index < this.member1995.length; index++) {
+            frames[index] = this.member1995[index].serialize(transfer);
         }
         return {
-            member1997: e,
+            member1997: frames,
             member1996: this.member1996,
             modifiesAlpha: this.modifiesAlpha
         };
     }
+
+    private buildFrames(frames: AnimFrame[], durations: ArrayLike<number>, model: Model) {
+        this.member1995 = new Array(frames.length);
+        let end = 0;
+        for (let index = 0; index < frames.length; index++) {
+            end += durations[index];
+            this.member1995[index] = new AnimationFrameRT7(frames[index], end, model);
+            if (this.member1995[index] !== undefined && this.member1995[index].isModifiesAlpha()) {
+                this.modifiesAlpha = true;
+            }
+        }
+        this.member1996 = end;
+    }
+
+    private decode(packet: Packet, skeleton: Skeleton) {
+        const version = packet.g1();
+        if (version !== VERSION) {
+            throw new Error('896 ' + version);
+        }
+        const count = packet.gSmart1or2();
+        this.member1995 = new Array(count);
+        for (let index = 0; index < count; index++) {
+            this.member1995[index] = new AnimationFrameRT7(undefined, undefined, undefined, packet, skeleton);
+            if (this.member1995[index].isModifiesAlpha()) {
+                this.modifiesAlpha = true;
+            }
+        }
+        this.member1996 = this.member1995[count - 1].member1965();
+    }
 }
-var d = function (g, i, e) {
-    this.member1995 = new Array(g.length);
-    let h = 0;
-    for (let j = 0; j < g.length; j++) {
-        h += i[j];
-        this.member1995[j] = new AnimationFrameRT7(g[j], h, e);
-        if (this.member1995[j] !== undefined && this.member1995[j].isModifiesAlpha()) {
-            this.modifiesAlpha = true;
-        }
-    }
-    this.member1996 = h;
-};
-var b = function (packet, h) {
-    const e = packet.g1();
-    if (e !== a) {
-        throw new Error('896 ' + e);
-    }
-    const g = packet.gSmart1or2();
-    this.member1995 = new Array(g);
-    for (let j = 0; j < g; j++) {
-        this.member1995[j] = new AnimationFrameRT7(undefined, undefined, undefined, packet, h);
-        if (this.member1995[j].isModifiesAlpha()) {
-            this.modifiesAlpha = true;
-        }
-    }
-    this.member1996 = this.member1995[g - 1].member1965();
-};

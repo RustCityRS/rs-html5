@@ -24,6 +24,7 @@ import { AccountCreationManager } from './jagex7/client/login/AccountCreationMan
 import { LoginManager } from './jagex7/client/login/LoginManager';
 import { AccountAppealLogin } from './jagex7/client/login/AccountAppealLogin';
 import { ConnectionManager } from './jagex7/client/network/ConnectionManager';
+import { initPacketContext } from './jagex7/client/network/PacketContext';
 import { ChatHistory } from './jagex7/client/chat/ChatHistory';
 import { QuickChatManager } from './jagex7/client/chat/QuickChatManager';
 import { ClanManager } from './jagex7/client/network/packethandlers/ClanManager';
@@ -57,7 +58,7 @@ import { GameShell } from './jagex7/framework/baseapp/GameShell';
 import { WorldLobbyData } from './jagex7/client/login/WorldLobbyData';
 import { DiskCacheSizeOption } from './jagex7/game/runetek5/clientoptions/options/DiskCacheSizeOption';
 import { ModeWhere } from './jagex7/constants/ModeWhere';
-import { ClientOptions } from './jagex7/game/runetek5/clientoptions/ClientOptions';
+import { ClientOptions, type ClientPreferences } from './jagex7/game/runetek5/clientoptions/ClientOptions';
 import { HostPlatformStats } from './jagex7/game/shared/framework/logging/HostPlatformStats';
 import { Js5Archive } from './jagex7/game/runetek5/config/Js5Archive';
 import { Packet } from './jagex7/bytepacking/Packet';
@@ -82,103 +83,164 @@ import { ClientProt } from './jagex7/game/runetek5/network/protocol/ClientProt';
 import { WebGLSupportQuery } from './jagex7/hal/render/WebGLSupportQuery';
 import { WebGLCapability } from './jagex7/hal/render/WebGLCapability';
 import { WebPage } from './jagex7/client/network/packethandlers/WebPage';
+import type { UserDetails } from './jagex7/client/login/UserDetails';
+import type { ServerDetails } from './jagex7/game/runetek5/network/ServerDetails';
+
+// The order here determines the order in which services see each state change.
+const startupServices = {
+    clientParameters: ClientParameters,
+    worldSwitcher: WorldSwitcher,
+    scriptRunner: ScriptRunner,
+    clientScriptHelpers: ClientScriptHelpers,
+    accountCreationManager: AccountCreationManager,
+    loginManager: LoginManager,
+    accountAppealLogin: AccountAppealLogin,
+    connectionManager: ConnectionManager,
+    chatHistory: ChatHistory,
+    quickChatManager: QuickChatManager,
+    clanManager: ClanManager,
+    playerGroupManager: PlayerGroupManager,
+    friendChatManager: FriendChatManager,
+    relationshipManager: RelationshipManager,
+    stockmarketManager: StockmarketManager,
+    delayedStateChange: DelayedStateChange,
+    transmissionManager: TransmissionManager,
+    playerList: PlayerList,
+    miniMenu: MiniMenu,
+    npcList: NPCList,
+    projectileList: ProjectileList,
+    spotAnimationList: SpotAnimationList,
+    hintTrailList: HintTrailList,
+    hintArrowList: HintArrowList,
+    minimapOverlay: MinimapOverlay,
+    mainLogicManager: MainLogicManager,
+    clientWatch: ClientWatch,
+    console: RS2ClientConsole,
+    debugOverlay: ClientDebugOverlay,
+    debugTopBar: ClientDebugTopBar,
+    mapOverlayManager: MapOverlayManager,
+    interfaceManager: InterfaceManager,
+    gameActivityOverlay: GameActivityOverlay,
+    wordPack: WordPack,
+    gameStateManager: GameStateManager,
+    clientError: ClientError
+};
+
+type ClientServices = typeof startupServices & {
+    objStackManager?: ObjStackList;
+    changeLocationRequestManager?: LocationRequestPendingList;
+};
+
+const services: ClientServices = startupServices;
+
 export class Client {
-    declare static serverDetails: any;
-    declare static js5ResourceProvider: typeof Js5ResourceProvider;
-    declare static configProvider: typeof ConfigProvider;
-    declare static assetBuilder: typeof AssetBuilder;
-    declare static assetBuilder2: AssetBuilder2;
-    declare static fontProvider: typeof FontProvider;
-    declare static sceneManager: typeof SceneManager;
-    declare static entityOverlay: typeof EntityOverlay;
-    declare static inventoryManager: typeof InventoryManager;
-    declare static services: typeof services;
-    declare static clientParameters: typeof ClientParameters;
-    declare static worldSwitcher: typeof WorldSwitcher;
-    declare static scriptRunner: typeof ScriptRunner;
-    declare static clientScriptHelpers: typeof ClientScriptHelpers;
-    declare static accountCreationManager: typeof AccountCreationManager;
-    declare static loginManager: any;
-    declare static accountAppealLogin: typeof AccountAppealLogin;
-    declare static connectionManager: typeof ConnectionManager;
-    declare static chatHistory: typeof ChatHistory;
-    declare static quickChatManager: typeof QuickChatManager;
-    declare static clanManager: typeof ClanManager;
-    declare static playerGroupManager: typeof PlayerGroupManager;
-    declare static friendChatManager: typeof FriendChatManager;
-    declare static relationshipManager: typeof RelationshipManager;
-    declare static stockmarketManager: typeof StockmarketManager;
-    declare static delayedStateChange: typeof DelayedStateChange;
-    declare static transmissionManager: typeof TransmissionManager;
-    declare static playerList: typeof PlayerList;
-    declare static miniMenu: typeof MiniMenu;
-    declare static npcList: typeof NPCList;
-    declare static projectileList: typeof ProjectileList;
-    declare static spotAnimationList: typeof SpotAnimationList;
-    declare static hintTrailList: typeof HintTrailList;
-    declare static hintArrowList: typeof HintArrowList;
-    declare static minimapOverlay: typeof MinimapOverlay;
-    declare static mainLogicManager: typeof MainLogicManager;
-    declare static clientWatch: typeof ClientWatch;
-    declare static console: typeof RS2ClientConsole;
-    declare static debugOverlay: typeof ClientDebugOverlay;
-    declare static debugTopBar: typeof ClientDebugTopBar;
-    declare static mapOverlayManager: typeof MapOverlayManager;
-    declare static interfaceManager: typeof InterfaceManager;
-    declare static gameActivityOverlay: typeof GameActivityOverlay;
-    declare static wordPack: typeof WordPack;
-    declare static gameStateManager: typeof GameStateManager;
-    declare static clientError: typeof ClientError;
-    declare static js5Preloader: any;
-    declare static rt7Core: typeof RT7Core;
-    declare static objStackManager: any;
-    declare static changeLocationRequestManager: any;
+    static serverDetails: ServerDetails | undefined;
+
+    static readonly js5ResourceProvider = Js5ResourceProvider;
+    static readonly configProvider = ConfigProvider;
+    static readonly assetBuilder = AssetBuilder;
+
+    static assetBuilder2: AssetBuilder2;
+
+    static readonly fontProvider = FontProvider;
+    static readonly sceneManager = SceneManager;
+    static readonly entityOverlay = EntityOverlay;
+    static readonly inventoryManager = InventoryManager;
+    static readonly services = services;
+    static readonly clientParameters = services.clientParameters;
+    static readonly worldSwitcher = services.worldSwitcher;
+    static readonly scriptRunner = services.scriptRunner;
+    static readonly clientScriptHelpers = services.clientScriptHelpers;
+    static readonly accountCreationManager = services.accountCreationManager;
+    static readonly loginManager = services.loginManager;
+    static readonly accountAppealLogin = services.accountAppealLogin;
+    static readonly connectionManager = services.connectionManager;
+    static readonly chatHistory = services.chatHistory;
+    static readonly quickChatManager = services.quickChatManager;
+    static readonly clanManager = services.clanManager;
+    static readonly playerGroupManager = services.playerGroupManager;
+    static readonly friendChatManager = services.friendChatManager;
+    static readonly relationshipManager = services.relationshipManager;
+    static readonly stockmarketManager = services.stockmarketManager;
+    static readonly delayedStateChange = services.delayedStateChange;
+    static readonly transmissionManager = services.transmissionManager;
+    static readonly playerList = services.playerList;
+    static readonly miniMenu = services.miniMenu;
+    static readonly npcList = services.npcList;
+    static readonly projectileList = services.projectileList;
+    static readonly spotAnimationList = services.spotAnimationList;
+    static readonly hintTrailList = services.hintTrailList;
+    static readonly hintArrowList = services.hintArrowList;
+    static readonly minimapOverlay = services.minimapOverlay;
+    static readonly mainLogicManager = services.mainLogicManager;
+    static readonly clientWatch = services.clientWatch;
+    static readonly console = services.console;
+    static readonly debugOverlay = services.debugOverlay;
+    static readonly debugTopBar = services.debugTopBar;
+    static readonly mapOverlayManager = services.mapOverlayManager;
+    static readonly interfaceManager = services.interfaceManager;
+    static readonly gameActivityOverlay = services.gameActivityOverlay;
+    static readonly wordPack = services.wordPack;
+    static readonly gameStateManager = services.gameStateManager;
+    static readonly clientError = services.clientError;
+
+    static js5Preloader: Js5Preloader;
+    static rt7Core: typeof RT7Core;
+    static objStackManager: ObjStackList;
+    static changeLocationRequestManager: LocationRequestPendingList;
+
     static getBuildTimeEpoch() {
         return buildTimeEpoch;
     }
+
     static getBuildMajor() {
         return buildMajor;
     }
+
     static getBuildMinor() {
         return buildMinor;
     }
+
     static getUID() {
         return uid;
     }
-    static setClientType(_clientType) {
-        clientType = _clientType;
+
+    static setClientType(type: number): void {
+        clientType = type;
     }
+
     static getClientType() {
         return clientType;
     }
+
     static getMainState() {
         return mainState;
     }
-    static setMainState(_mainState) {
-        if (_mainState === undefined) {
-            throw new Error('906 ');
-        }
-        if (_mainState === mainState) {
+
+    static setMainState(nextState: number): void {
+        if (nextState === mainState) {
             return;
         }
-        for (var name in services) {
-            var service = services[name];
-            if (service.changeMainState !== undefined) {
-                service.changeMainState(mainState, _mainState);
+        for (const service of Object.values(services)) {
+            if ('changeMainState' in service && service.changeMainState !== undefined) {
+                service.changeMainState(mainState, nextState);
             }
         }
-        if (_mainState === ClientState.LOGINSCREEN) {
+        if (nextState === ClientState.LOGINSCREEN) {
             userDetails = undefined;
             previewPlayers = [];
         }
-        mainState = _mainState;
+        mainState = nextState;
     }
+
     static getUserDetails() {
         return userDetails;
     }
-    static setUserDetails(details) {
+
+    static setUserDetails(details: UserDetails | undefined): void {
         userDetails = details;
     }
+
     static getPlayerPreview(slot: number, create = false): PlayerEntity | undefined {
         let player = previewPlayers[slot];
         if (create && player === undefined) {
@@ -198,29 +260,35 @@ export class Client {
     static removePlayerPreview(slot: number): void {
         delete previewPlayers[slot];
     }
+
     static getVarValueProvider() {
         return varDomain;
     }
+
     static getServerDetails() {
         return Client.serverDetails;
     }
-    static setServerDetails(details) {
+
+    static setServerDetails(details: ServerDetails | undefined): void {
         Client.serverDetails = details;
     }
+
     static getOptions() {
         return options;
     }
+
     static getHostPlatformStats() {
         return hostPlatformStats;
     }
+
     static getCanvas() {
         return canvas;
     }
-    static reportError(error, message) {
+
+    static reportError(error: unknown, message?: string): void {
         try {
-            var diagnostics = '- ';
-            diagnostics += '- ';
-            var position = undefined;
+            let diagnostics = '- - ';
+            let position: CoordGrid | undefined;
             if (userDetails !== undefined) {
                 const player = userDetails.getPlayer();
                 if (player !== undefined) {
@@ -262,7 +330,8 @@ export class Client {
             GameShell.requestQuit();
         }
     }
-    static configure(settings: ReturnType<typeof SystemInitParams>): void {
+
+    static configure(settings: SystemInitParams): void {
         if (window.clientParametersLocal !== undefined) {
             ClientParameters.readParameters(window.clientParametersLocal, true);
         } else if (window.clientParametersObfuscated !== undefined) {
@@ -286,6 +355,7 @@ export class Client {
         }
         settings.setStorageName(storageName);
     }
+
     static init(major: number, minor: number, containerId: string, canvasId: string): boolean {
         buildMajor = major;
         buildMinor = minor;
@@ -293,25 +363,25 @@ export class Client {
             buildTimeEpoch = (buildMajor << 8) + buildMinor;
         }
         const worldHost = getWorldHost();
-        const worldAddress = WorldLobbyData({
+        const worldAddress = new WorldLobbyData({
             worldId: ClientParameters.WORLD_ID.value,
             host: worldHost,
             port: ClientParameters.WORLD_PORT.value,
             securePort: ClientParameters.WORLD_PORT_SECURE.value
         });
-        const lobbyAddress = WorldLobbyData({
+        const lobbyAddress = new WorldLobbyData({
             worldId: ClientParameters.LOBBY_ID.value,
             host: ClientParameters.LOBBY_ADDRESS.value,
             port: ClientParameters.LOBBY_PORT.value,
             securePort: ClientParameters.LOBBY_PORT_SECURE.value
         });
-        const streamingAddress = WorldLobbyData({
+        const streamingAddress = new WorldLobbyData({
             worldId: ClientParameters.MEDIASTREAM_ID.value,
             host: ClientParameters.MEDIASTREAM_ADDRESS.value,
             port: ClientParameters.MEDIASTREAM_PORT.value,
             securePort: ClientParameters.MEDIASTREAM_PORT_SECURE.value
         });
-        const js5Address = WorldLobbyData({
+        const js5Address = new WorldLobbyData({
             worldId: ClientParameters.JS5REMOTE_ID.value,
             host: ClientParameters.JS5REMOTE_ADDRESS.value,
             port: ClientParameters.JS5REMOTE_PORT.value,
@@ -322,8 +392,8 @@ export class Client {
         if (!checkBrowserSupport()) {
             return false;
         }
-        options = ClientOptions();
-        hostPlatformStats = HostPlatformStats({});
+        options = new ClientOptions();
+        hostPlatformStats = new HostPlatformStats();
         Js5Archive.member774(options.diskCacheSize.getValue());
         const size = 4 + 4 + Packet.sizejstr(ClientParameters.JS5REMOTE_SESSION.value);
         if (isNaN(size)) {
@@ -353,13 +423,13 @@ export class Client {
             ClientParameters.LANG.value,
             JS5_MASTER_INDEX_KEY
         );
-        Client.js5Preloader = Js5Preloader(Js5ResourceProvider, Js5Archive);
+        Client.js5Preloader = new Js5Preloader(Js5ResourceProvider, Js5Archive);
         window.addEventListener('pagehide', (event) => {
-            if (event.persisted) Js5ResourceProvider.resetPool();
+            if (event.persisted) {
+                Js5ResourceProvider.resetPool();
+            }
         });
-        varDomain = PlayerVarDomain({
-            configProvider: ConfigProvider
-        });
+        varDomain = new PlayerVarDomain(ConfigProvider);
         QuickChatManager.init(ConfigProvider);
         const clientPage = BrowserRuntime.clientPage;
         ConfigProvider.init(
@@ -402,11 +472,13 @@ export class Client {
             member474: options.getDisabledShaderEffects(),
             member3823: Client.onContextLost
         });
-        if (displayOptions.get('webgpu') !== '0') upscaler = new SharpUpscaler(canvas);
+        if (displayOptions.get('webgpu') !== '0') {
+            upscaler = new SharpUpscaler(canvas);
+        }
         FontProvider.init(Js5ResourceProvider, !clientPage);
         FontRenderer.init(Client.rt7Core.member3611);
         SceneManager.init(Js5ResourceProvider, RT7Core, ConfigProvider, AssetBuilder, Client.assetBuilder2, buildTimeEpoch, options);
-        JavascriptFunction.member9501(JavascriptFunction.member9493, [
+        JavascriptFunction.invoke(JavascriptFunction.member9493, [
             Client.rt7Core.getCanvasWidth(),
             Client.rt7Core.getCanvasHeight(),
             LockedClientOption.member3727(),
@@ -416,11 +488,9 @@ export class Client {
         AccountCreationManager.init(Client);
         LoginManager.init(Client);
         ClientScriptHelpers.init(Client);
-        ConnectionManager.init(Client);
+        initPacketContext(Client);
         AccountAppealLogin.init();
         ChatHistory.init(Client);
-        ClanManager.init(Client);
-        FriendChatManager.init(Client);
         RelationshipManager.init(Client);
         StockmarketManager.init(Client);
         DelayedStateChange.init(Client);
@@ -441,23 +511,23 @@ export class Client {
         ClientDebugTopBar.init(Client);
         InterfaceManager.init(Client);
         ClientDraw2D.init(Client);
-        PlayerGroupManager.init(Client);
-        Client.objStackManager = services.objStackManager = ObjStackList(Client);
-        Client.changeLocationRequestManager = services.changeLocationRequestManager = LocationRequestPendingList(Client);
+        Client.objStackManager = services.objStackManager = new ObjStackList(Client);
+        Client.changeLocationRequestManager = services.changeLocationRequestManager = new LocationRequestPendingList(Client);
         GameActivityOverlay.init(Client);
         WordPack.init(Js5ResourceProvider, Js5Archive.JS5_BINARY, 'huffman');
         GameStateManager.init(Client);
         hostPlatformStats.init(Client);
         ScriptRunner.init(Client);
         SoundSystem.init(100, 3 * 1024 * 1024, options, Client.onSongPreloaded, Client.onSongEnd);
-        Js5Archive.member772(function () {
+        Js5Archive.member772(() => {
             SoundSystem.member4016(Js5Archive.JS5_AUDIOSTREAMS.member775() > 0);
         });
-        uid = UID(LocalStoragePath.resolve('player'));
+        uid = new UID(LocalStoragePath.resolve('player'));
         uid.initUID();
         return true;
     }
-    static onSongPreloaded(song) {
+
+    static onSongPreloaded(song: number | undefined): void {
         if (song === undefined || Client.connectionManager === undefined) {
             return;
         }
@@ -468,7 +538,8 @@ export class Client {
             connection.sendClientMessage(message);
         }
     }
-    static onSongEnd(song) {
+
+    static onSongEnd(song: number | undefined): void {
         if (song === undefined || Client.connectionManager === undefined) {
             return;
         }
@@ -479,6 +550,7 @@ export class Client {
             connection.sendClientMessage(message);
         }
     }
+
     static setErrorRedirect(reason: string, query?: string) {
         const world = WorldSwitcher.member7024();
         errorUrl = world.getHTTPURL() + '/error_game_' + reason + '.ws';
@@ -486,16 +558,19 @@ export class Client {
             errorUrl += '?' + query;
         }
     }
+
     static onContextLost() {
         upscaler?.destroy();
         upscaler = undefined;
         Client.setErrorRedirect('webgl_context');
         GameShell.requestQuit();
     }
+
     static mainLogic() {
         RT7Core.checkContextLost();
         GameStateManager.mainLogic();
     }
+
     static mainDraw() {
         RT7Core.checkContextLost();
         GameActivityOverlay.mainDraw();
@@ -512,6 +587,7 @@ export class Client {
             canvas?.dispatchEvent(new CustomEvent('clientready', { bubbles: true }));
         }
     }
+
     static shutdown() {
         SoundManager.shutdown();
         upscaler?.destroy();
@@ -541,106 +617,21 @@ let errorUrl: string | undefined;
 let buildTimeEpoch = 1445356464;
 let buildMajor: number;
 let buildMinor: number;
-let uid;
+let uid: UID;
 let clientType = ClientType.HTML5;
 let mainState = ClientState.STARTUP;
-let userDetails = undefined;
+let userDetails: UserDetails | undefined;
 let previewPlayers: PlayerEntity[] = [];
-let varDomain = null;
-Client.serverDetails = undefined;
-let options = null;
-let hostPlatformStats = null;
+let varDomain: PlayerVarDomain | null = null;
+let options: ClientPreferences | null = null;
+let hostPlatformStats: HostPlatformStats | null = null;
 let canvas: HTMLCanvasElement | null = null;
 let upscaler: SharpUpscaler | undefined;
 let firstLoginFrame = true;
-Client.js5ResourceProvider = Js5ResourceProvider;
-Client.configProvider = ConfigProvider;
-Client.assetBuilder = AssetBuilder;
-Client.assetBuilder2 = undefined;
-Client.fontProvider = FontProvider;
-Client.sceneManager = SceneManager;
-Client.entityOverlay = EntityOverlay;
-Client.inventoryManager = InventoryManager;
-const services = {} as {
-    objStackManager: any;
-    changeLocationRequestManager: any;
-    clientParameters: typeof ClientParameters;
-    worldSwitcher: typeof WorldSwitcher;
-    scriptRunner: typeof ScriptRunner;
-    clientScriptHelpers: typeof ClientScriptHelpers;
-    accountCreationManager: typeof AccountCreationManager;
-    loginManager: typeof LoginManager;
-    accountAppealLogin: typeof AccountAppealLogin;
-    connectionManager: typeof ConnectionManager;
-    chatHistory: typeof ChatHistory;
-    quickChatManager: typeof QuickChatManager;
-    clanManager: typeof ClanManager;
-    playerGroupManager: typeof PlayerGroupManager;
-    friendChatManager: typeof FriendChatManager;
-    relationshipManager: typeof RelationshipManager;
-    stockmarketManager: typeof StockmarketManager;
-    delayedStateChange: typeof DelayedStateChange;
-    transmissionManager: typeof TransmissionManager;
-    playerList: typeof PlayerList;
-    miniMenu: typeof MiniMenu;
-    npcList: typeof NPCList;
-    projectileList: typeof ProjectileList;
-    spotAnimationList: typeof SpotAnimationList;
-    hintTrailList: typeof HintTrailList;
-    hintArrowList: typeof HintArrowList;
-    minimapOverlay: typeof MinimapOverlay;
-    mainLogicManager: typeof MainLogicManager;
-    clientWatch: typeof ClientWatch;
-    console: typeof RS2ClientConsole;
-    debugOverlay: typeof ClientDebugOverlay;
-    debugTopBar: typeof ClientDebugTopBar;
-    mapOverlayManager: typeof MapOverlayManager;
-    interfaceManager: typeof InterfaceManager;
-    gameActivityOverlay: typeof GameActivityOverlay;
-    wordPack: typeof WordPack;
-    gameStateManager: typeof GameStateManager;
-    clientError: typeof ClientError;
-};
-Client.services = services;
-Client.clientParameters = services.clientParameters = ClientParameters;
-Client.worldSwitcher = services.worldSwitcher = WorldSwitcher;
-Client.scriptRunner = services.scriptRunner = ScriptRunner;
-Client.clientScriptHelpers = services.clientScriptHelpers = ClientScriptHelpers;
-Client.accountCreationManager = services.accountCreationManager = AccountCreationManager;
-Client.loginManager = services.loginManager = LoginManager;
-Client.accountAppealLogin = services.accountAppealLogin = AccountAppealLogin;
-Client.connectionManager = services.connectionManager = ConnectionManager;
-Client.chatHistory = services.chatHistory = ChatHistory;
-Client.quickChatManager = services.quickChatManager = QuickChatManager;
-Client.clanManager = services.clanManager = ClanManager;
-Client.playerGroupManager = services.playerGroupManager = PlayerGroupManager;
-Client.friendChatManager = services.friendChatManager = FriendChatManager;
-Client.relationshipManager = services.relationshipManager = RelationshipManager;
-Client.stockmarketManager = services.stockmarketManager = StockmarketManager;
-Client.delayedStateChange = services.delayedStateChange = DelayedStateChange;
-Client.transmissionManager = services.transmissionManager = TransmissionManager;
-Client.playerList = services.playerList = PlayerList;
-Client.miniMenu = services.miniMenu = MiniMenu;
-Client.npcList = services.npcList = NPCList;
-Client.projectileList = services.projectileList = ProjectileList;
-Client.spotAnimationList = services.spotAnimationList = SpotAnimationList;
-Client.hintTrailList = services.hintTrailList = HintTrailList;
-Client.hintArrowList = services.hintArrowList = HintArrowList;
-Client.minimapOverlay = services.minimapOverlay = MinimapOverlay;
-Client.mainLogicManager = services.mainLogicManager = MainLogicManager;
-Client.clientWatch = services.clientWatch = ClientWatch;
-Client.console = services.console = RS2ClientConsole;
-Client.debugOverlay = services.debugOverlay = ClientDebugOverlay;
-Client.debugTopBar = services.debugTopBar = ClientDebugTopBar;
-Client.mapOverlayManager = services.mapOverlayManager = MapOverlayManager;
-Client.interfaceManager = services.interfaceManager = InterfaceManager;
-Client.gameActivityOverlay = services.gameActivityOverlay = GameActivityOverlay;
-Client.wordPack = services.wordPack = WordPack;
-Client.gameStateManager = services.gameStateManager = GameStateManager;
-Client.clientError = services.clientError = ClientError;
+
 function reportStartupFailure() {
     const host = getWorldHost();
-    const world = WorldLobbyData({
+    const world = new WorldLobbyData({
         worldId: ClientParameters.WORLD_ID.value,
         host: host,
         port: ClientParameters.WORLD_PORT.value,
@@ -673,26 +664,46 @@ function checkBrowserSupport(): boolean {
     const {
         data: { params }
     } = GameShell.getCapabilities().webGL;
-    if (params.maxTextureSize < WebGLSupportQuery.MIN_TEXTURE_SIZE) missing.push(WebGLCapability.MAX_TEXTURE_SIZE.id);
-    if (params.maxFragmentUniformVectors < WebGLSupportQuery.MIN_FRAGMENT_UNIFORM_VECTORS)
+    if (params.maxTextureSize < WebGLSupportQuery.MIN_TEXTURE_SIZE) {
+        missing.push(WebGLCapability.MAX_TEXTURE_SIZE.id);
+    }
+    if (params.maxFragmentUniformVectors < WebGLSupportQuery.MIN_FRAGMENT_UNIFORM_VECTORS) {
         missing.push(WebGLCapability.MAX_FRAGMENT_UNIFORM_VECTORS.id);
-    if (params.maxVertexUniformVectors < WebGLSupportQuery.MIN_VERTEX_UNIFORM_VECTORS)
+    }
+    if (params.maxVertexUniformVectors < WebGLSupportQuery.MIN_VERTEX_UNIFORM_VECTORS) {
         missing.push(WebGLCapability.MAX_VERTEX_UNIFORM_VECTORS.id);
+    }
     if (missing.length > 0) {
         Client.setErrorRedirect('hardware', 'fl=' + missing.join(',') + ',');
         return false;
     }
 
-    if (!WebGLSupportQuery.isWebSocketsSupported()) missing.push(WebGLCapability.WEB_SOCKET.id);
-    if (!WebGLSupportQuery.isRequestAnimationFrameSupported()) missing.push(WebGLCapability.ANIMATION_FRAME.id);
-    if (!WebGLSupportQuery.isWebSocketsOnWebWorkersSupported()) missing.push(WebGLCapability.WORKER_WEB_SOCKET.id);
-    if (!WebGLSupportQuery.isWebWorkersSupported()) missing.push(WebGLCapability.WEB_WORKER.id);
-    if (!WebGLSupportQuery.isIndexedDBSupported() && !WebGLSupportQuery.isWebSQLSupported()) {
-        if (!WebGLSupportQuery.isFileSystemSupported()) missing.push(WebGLCapability.FILE_SYSTEM.id);
-        if (!WebGLSupportQuery.isBlobSupported() && !WebGLSupportQuery.isBlobBuilderSupported()) missing.push(WebGLCapability.BLOB.id);
+    if (!WebGLSupportQuery.isWebSocketsSupported()) {
+        missing.push(WebGLCapability.WEB_SOCKET.id);
     }
-    if (!WebGLSupportQuery.isLocalStorageSupported()) missing.push(WebGLCapability.LOCAL_STORAGE.id);
-    if (!WebGLSupportQuery.isSessionStorageSupported()) missing.push(WebGLCapability.SESSION_STORAGE.id);
+    if (!WebGLSupportQuery.isRequestAnimationFrameSupported()) {
+        missing.push(WebGLCapability.ANIMATION_FRAME.id);
+    }
+    if (!WebGLSupportQuery.isWebSocketsOnWebWorkersSupported()) {
+        missing.push(WebGLCapability.WORKER_WEB_SOCKET.id);
+    }
+    if (!WebGLSupportQuery.isWebWorkersSupported()) {
+        missing.push(WebGLCapability.WEB_WORKER.id);
+    }
+    if (!WebGLSupportQuery.isIndexedDBSupported() && !WebGLSupportQuery.isWebSQLSupported()) {
+        if (!WebGLSupportQuery.isFileSystemSupported()) {
+            missing.push(WebGLCapability.FILE_SYSTEM.id);
+        }
+        if (!WebGLSupportQuery.isBlobSupported() && !WebGLSupportQuery.isBlobBuilderSupported()) {
+            missing.push(WebGLCapability.BLOB.id);
+        }
+    }
+    if (!WebGLSupportQuery.isLocalStorageSupported()) {
+        missing.push(WebGLCapability.LOCAL_STORAGE.id);
+    }
+    if (!WebGLSupportQuery.isSessionStorageSupported()) {
+        missing.push(WebGLCapability.SESSION_STORAGE.id);
+    }
     if (missing.length > 0) {
         Client.setErrorRedirect('html5', 'fl=' + missing.join(',') + ',&ct=' + clientType);
         return false;

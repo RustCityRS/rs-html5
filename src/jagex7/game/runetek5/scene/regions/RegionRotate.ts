@@ -1,7 +1,8 @@
 // 858 f.dlv, bootstrap.bpl (module 158)
 import { MapConstants } from '../../../../constants/MapConstants';
+
 export class RegionRotate {
-    static regionRotateX(x, y, rotation90) {
+    static regionRotateX(x: number, y: number, rotation90: number) {
         rotation90 &= 3;
         if (rotation90 === 0) {
             return x;
@@ -13,7 +14,8 @@ export class RegionRotate {
             return maxTilesPerZone - y;
         }
     }
-    static regionRotateZ(x, y, rotation90) {
+
+    static regionRotateZ(x: number, y: number, rotation90: number) {
         rotation90 &= 3;
         if (rotation90 === 0) {
             return y;
@@ -25,7 +27,8 @@ export class RegionRotate {
             return x;
         }
     }
-    static regionRotateFineX(x, y, rotation90) {
+
+    static regionRotateFineX(x: number, y: number, rotation90: number) {
         rotation90 &= 3;
         if (rotation90 === 0) {
             return x;
@@ -37,7 +40,8 @@ export class RegionRotate {
             return maxFinePerZone - y;
         }
     }
-    static regionRotateFineZ(x, y, rotation90) {
+
+    static regionRotateFineZ(x: number, y: number, rotation90: number) {
         rotation90 &= 3;
         if (rotation90 === 0) {
             return y;
@@ -49,7 +53,8 @@ export class RegionRotate {
             return x;
         }
     }
-    static regionRotateLocationX(x, y, rotation, locWidth, locLength, locRotation) {
+
+    static regionRotateLocationX(x: number, y: number, rotation: number, locWidth: number, locLength: number, locRotation: number) {
         if ((locRotation & 1) === 1) {
             const tmp = locWidth;
             locWidth = locLength;
@@ -66,7 +71,8 @@ export class RegionRotate {
             return maxTilesPerZone - y - (locLength - 1);
         }
     }
-    static regionRotateLocationZ(x, y, rotation, locWidth, locLength, locRotation) {
+
+    static regionRotateLocationZ(x: number, y: number, rotation: number, locWidth: number, locLength: number, locRotation: number) {
         if ((locRotation & 1) === 1) {
             const tmp = locWidth;
             locWidth = locLength;
@@ -84,5 +90,5 @@ export class RegionRotate {
         }
     }
 }
-var maxTilesPerZone = MapConstants.TILES_PER_ZONE - 1;
-var maxFinePerZone = MapConstants.FINE_PER_ZONE - 1;
+const maxTilesPerZone = MapConstants.TILES_PER_ZONE - 1;
+const maxFinePerZone = MapConstants.FINE_PER_ZONE - 1;

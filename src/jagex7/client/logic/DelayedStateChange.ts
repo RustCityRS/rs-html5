@@ -1,303 +1,389 @@
 // 858 bootstrap.bwe (module 754)
+import type { Component } from '../../game/runetek5/config/iftype/Component';
+import type { Client } from '../../../Client';
+import type { VarType } from '../../game/runetek5/config/vartype/VarType';
+import type { VarBitType } from '../../game/runetek5/config/vartype/bit/VarBitType';
 import { LinkedList } from '../../datastructure/LinkedList';
 import { ClientState } from '../ClientState';
 import { ClientProt } from '../../game/runetek5/network/protocol/ClientProt';
 import { VarDomainType } from '../../game/runetek5/config/vartype/constants/VarDomainType';
-import { ComponentType } from '../../game/runetek5/config/iftype/ComponentType';
+
 export class DelayedStateChange {
-    declare static incrementVerifyID: typeof incrementVerifyID;
-    declare static init: typeof ae;
-    declare static changeMainState: typeof y;
-    declare static mainLogic: typeof mainLogic;
-    declare static member9505: typeof U;
-    declare static member10087: typeof T;
-    declare static member9506: typeof S;
-    declare static member7529: typeof R;
-    declare static member7513: typeof Q;
-    declare static member7512: typeof P;
-    declare static member7525: typeof M;
+    static incrementVerifyID() {
+        verifyID++;
+        verifyIDChanged = true;
+    }
+
+    static init(gameClient: typeof Client) {
+        client = gameClient;
+        DelayedStateChange.changeMainState(undefined, undefined);
+    }
+
+    static changeMainState(ak: number, aj: number) {
+        if (aj !== ClientState.member7085 && ak !== ClientState.member7085) {
+            immediate.reset();
+            delayed.reset();
+            for (let ai = 0; ai < changes.length; ai++) {
+                changes[ai] = {};
+            }
+            verifyID = 0;
+            verifyIDChanged = false;
+        }
+    }
+
+    static mainLogic() {
+        for (let al = immediate.getFirst(); al !== null; al = immediate.getNext()) {
+            applyChange(al);
+        }
+        const aj = Date.now();
+        for (let al = delayed.getFirst(); al !== null; al = delayed.getNext()) {
+            if (al.setTime <= aj) {
+                applyChange(al);
+            }
+        }
+        if (verifyIDChanged) {
+            const connection = client.connectionManager.getConnection();
+            if (connection !== undefined) {
+                const message = connection.createGameMessage(ClientProt.TRANSMITVAR_VERIFYID);
+                message.packet.p4(verifyID);
+                connection.sendClientMessage(message);
+                verifyIDChanged = false;
+            }
+        }
+    }
+
+    static member9505(fromServer: boolean, variable: VarType, value?: number) {
+        const al = getChange(ad, variable.getID());
+        if (fromServer) {
+            al.queueServerChange();
+            al.numberValue = value;
+        } else {
+            al.schedule();
+        }
+    }
+
+    static member10087(fromServer: boolean, varBit: VarBitType, value?: number) {
+        const al = getChange(ad, varBit.getBaseVar().getID());
+        if (fromServer) {
+            al.queueServerChange();
+            if (created) {
+                al.numberValue = client.gameStateManager.member9649().getVarBitBase(varBit.getBaseVar());
+            }
+            al.numberValue = varBit.setVarbitValue(al.numberValue, value);
+        } else {
+            al.schedule();
+        }
+    }
+
+    static member9506(fromServer: boolean, variable: VarType, value?: string) {
+        const al = getChange(q, variable.getID());
+        if (fromServer) {
+            al.queueServerChange();
+            al.stringValue = value;
+        } else {
+            al.schedule();
+        }
+    }
+
+    static member7529(fromServer: boolean, componentId: number, text?: string) {
+        const al = getChange(Z, componentId);
+        if (fromServer) {
+            al.queueServerChange();
+            al.stringValue = text;
+        } else {
+            al.schedule();
+        }
+    }
+
+    static member7513(fromServer: boolean, componentId: number, colour?: number) {
+        const al = getChange(e, componentId);
+        if (fromServer) {
+            al.queueServerChange();
+            al.numberValue = colour;
+        } else {
+            al.schedule();
+        }
+    }
+
+    static member7512(fromServer: boolean, componentId: number, hidden?: boolean) {
+        const al = getChange(d, componentId);
+        if (fromServer) {
+            al.queueServerChange();
+            al.booleanValue = hidden;
+        } else {
+            al.schedule();
+        }
+    }
+
+    static member7525(fromServer: boolean, componentId: number, graphicId?: number) {
+        const al = getChange(c, componentId);
+        if (fromServer) {
+            al.queueServerChange();
+            al.numberValue = graphicId;
+        } else {
+            al.schedule();
+        }
+    }
+
     static getVerifyID() {
         return verifyID;
     }
-    static member9416(ak, aj, ai) {
-        const al = k(W, 0);
-        if (ak) {
-            al.member10267();
-            al.value = aj;
-            al.member10262 = ai;
+
+    static member9416(fromServer: boolean, x?: number, z?: number) {
+        const al = getChange(W, 0);
+        if (fromServer) {
+            al.queueServerChange();
+            al.numberValue = x;
+            al.secondValue = z;
         } else {
-            al.member10266();
+            al.schedule();
         }
     }
-    static member7526(al, ak, an, aj, ai) {
-        const am = k(af, ak);
-        if (al) {
-            am.member10267();
-            am.value = aj;
-            am.member10262 = an;
-            am.member10263 = ai;
+
+    static member7526(fromServer: boolean, componentId: number, modelType?: number, modelId?: number, auxiliaryId?: number) {
+        const am = getChange(af, componentId);
+        if (fromServer) {
+            am.queueServerChange();
+            am.numberValue = modelId;
+            am.secondValue = modelType;
+            am.thirdValue = auxiliaryId;
         } else {
-            am.member10266();
+            am.schedule();
         }
     }
-    static setComponentScrollPos(ak, aj, ai) {
-        const al = k(i, aj);
-        if (ak) {
-            al.member10267();
-            al.value = ai;
+
+    static setComponentScrollPos(fromServer: boolean, componentId: number, scrollY?: number) {
+        const al = getChange(i, componentId);
+        if (fromServer) {
+            al.queueServerChange();
+            al.numberValue = scrollY;
         } else {
-            al.member10266();
+            al.schedule();
         }
     }
-    static member7531(ak, aj, ai) {
-        const al = k(o, aj);
-        if (ak) {
-            al.member10267();
-            al.value = ai;
+
+    static member7531(fromServer: boolean, componentId: number, sequenceId?: number) {
+        const al = getChange(o, componentId);
+        if (fromServer) {
+            al.queueServerChange();
+            al.numberValue = sequenceId;
         } else {
-            al.member10266();
+            al.schedule();
         }
     }
-    static member7515(am, al, aj, ak, ai) {
-        const an = k(O, al);
-        if (am) {
-            an.member10267();
-            an.value = aj;
-            an.member10262 = ak;
-            an.member10263 = ai;
+
+    static member7515(fromServer: boolean, componentId: number, angleX?: number, angleY?: number, zoom?: number) {
+        const an = getChange(O, componentId);
+        if (fromServer) {
+            an.queueServerChange();
+            an.numberValue = angleX;
+            an.secondValue = angleY;
+            an.thirdValue = zoom;
         } else {
-            an.member10266();
+            an.schedule();
         }
     }
-    static member7516(am, al, ai, ak, aj) {
-        const an = k(ag, al);
-        if (am) {
-            an.member10267();
-            an.value = ai;
-            an.member10262 = ak;
-            an.member10263 = aj;
+
+    static member7516(fromServer: boolean, componentId: number, offsetX?: number, offsetY?: number, angleZ?: number) {
+        const an = getChange(ag, componentId);
+        if (fromServer) {
+            an.queueServerChange();
+            an.numberValue = offsetX;
+            an.secondValue = offsetY;
+            an.thirdValue = angleZ;
         } else {
-            an.member10266();
+            an.schedule();
         }
     }
-    static setComponentPosition(ak, aj, ai, am) {
-        const al = k(m, aj);
-        if (ak) {
-            al.member10267();
-            al.value = ai;
-            al.member10262 = am;
+
+    static setComponentPosition(fromServer: boolean, componentId: number, x?: number, y?: number) {
+        const al = getChange(m, componentId);
+        if (fromServer) {
+            al.queueServerChange();
+            al.numberValue = x;
+            al.secondValue = y;
         } else {
-            al.member10266();
+            al.schedule();
         }
     }
-    static member7514(al, ak, aj, ai) {
-        const am = k(r, ak);
-        if (al) {
-            am.member10267();
-            am.value = aj;
-            am.member10262 = ai;
+
+    static member7514(fromServer: boolean, componentId: number, objId?: number, count?: number) {
+        const am = getChange(r, componentId);
+        if (fromServer) {
+            am.queueServerChange();
+            am.numberValue = objId;
+            am.secondValue = count;
         } else {
-            am.member10266();
+            am.schedule();
         }
     }
-    static member7530(ak, aj, ai) {
-        const al = k(z, aj);
-        if (ak) {
-            al.member10267();
-            al.value = ai;
+
+    static member7530(fromServer: boolean, componentId: number, fontId?: number) {
+        const al = getChange(z, componentId);
+        if (fromServer) {
+            al.queueServerChange();
+            al.numberValue = fontId;
         } else {
-            al.member10266();
+            al.schedule();
         }
     }
-    static member7508(ak, aj, ai) {
-        const al = k(g, aj);
-        if (ak) {
-            al.member10267();
-            al.value = ai;
+
+    static member7508(fromServer: boolean, componentId: number, enabled?: boolean) {
+        const al = getChange(g, componentId);
+        if (fromServer) {
+            al.queueServerChange();
+            al.booleanValue = enabled;
         } else {
-            al.member10266();
+            al.schedule();
         }
     }
-    static member7506(am, al, aj, ak, ai) {
-        const an = k(n, (aj * Math.pow(2, 32)) | al);
-        if (am) {
-            an.member10267();
-            an.value = ak;
-            an.member10262 = ai;
+
+    static member7506(fromServer: boolean, componentId: number, index: number, source?: number, destination?: number) {
+        const an = getChange(n, componentId, index);
+        if (fromServer) {
+            an.queueServerChange();
+            an.numberValue = source;
+            an.secondValue = destination;
         } else {
-            an.member10266();
+            an.schedule();
         }
     }
-    static member7505(am, al, aj, ak, ai) {
-        const an = k(a, (aj * Math.pow(2, 32)) | al);
-        if (am) {
-            an.member10267();
-            an.value = ak;
-            an.member10262 = ai;
+
+    static member7505(fromServer: boolean, componentId: number, index: number, source?: number, destination?: number) {
+        const an = getChange(a, componentId, index);
+        if (fromServer) {
+            an.queueServerChange();
+            an.numberValue = source;
+            an.secondValue = destination;
         } else {
-            an.member10266();
+            an.schedule();
         }
     }
-    static member7527(ak, aj, ai) {
-        const al = k(X, aj);
-        if (ak) {
-            al.member10267();
-            al.value = ai;
+
+    static member7527(fromServer: boolean, componentId: number, enabled?: boolean) {
+        const al = getChange(X, componentId);
+        if (fromServer) {
+            al.queueServerChange();
+            al.booleanValue = enabled;
         } else {
-            al.member10266();
+            al.schedule();
         }
     }
-    static member7528(ak, aj, ai) {
-        const al = k(j, aj);
-        if (ak) {
-            al.member10267();
-            al.value = ai;
+
+    static member7528(fromServer: boolean, componentId: number, enabled?: boolean) {
+        const al = getChange(j, componentId);
+        if (fromServer) {
+            al.queueServerChange();
+            al.booleanValue = enabled;
         } else {
-            al.member10266();
+            al.schedule();
         }
     }
 }
 const ad = 1;
 const q = 2;
 const Z = 3;
-var af = 4;
-var o = 5;
+const af = 4;
+const o = 5;
 const e = 6;
 const d = 7;
-var O = 8;
-var r = 9;
-var ag = 10;
-var m = 11;
-var i = 12;
+const O = 8;
+const r = 9;
+const ag = 10;
+const m = 11;
+const i = 12;
 const c = 13;
-var W = 14;
-var z = 15;
-var a = 17;
-var n = 18;
-var g = 19;
-var j = 20;
-var X = 21;
+const W = 14;
+const z = 15;
+const a = 17;
+const n = 18;
+const g = 19;
+const j = 20;
+const X = 21;
 const Y = 1000 / 2;
-let client;
-var verifyID = 0;
-const incrementVerifyID = function () {
-    verifyID++;
-    verifyIDChanged = true;
-};
-DelayedStateChange.incrementVerifyID = incrementVerifyID;
+let client: typeof Client;
+let verifyID = 0;
+
 let verifyIDChanged = false;
-const V = new LinkedList();
-const v = new LinkedList();
-const E = new Array(25);
-const ae = function (ai) {
-    client = ai;
-    y(undefined, undefined);
-};
-DelayedStateChange.init = ae;
-var y = function (ak, aj) {
-    if (aj !== ClientState.member7085 && ak !== ClientState.member7085) {
-        V.reset();
-        v.reset();
-        for (let ai = 0; ai < E.length; ai++) {
-            E[ai] = {};
-        }
-        verifyID = 0;
-        verifyIDChanged = false;
-    }
-};
-DelayedStateChange.changeMainState = y;
-const mainLogic = function () {
-    for (var al = V.getFirst(); al !== null; al = V.getNext()) {
-        N(al);
-    }
-    const aj = Date.now();
-    for (var al = v.getFirst(); al !== null; al = v.getNext()) {
-        if (al.setTime <= aj) {
-            N(al);
-        }
-    }
-    if (verifyIDChanged) {
-        const connection = client.connectionManager.getConnection();
-        if (connection !== undefined) {
-            const message = connection.createGameMessage(ClientProt.TRANSMITVAR_VERIFYID);
-            message.packet.p4(verifyID);
-            connection.sendClientMessage(message);
-            verifyIDChanged = false;
-        }
-    }
-};
-DelayedStateChange.mainLogic = mainLogic;
-var N = function (ar) {
+const immediate = new LinkedList<DelayedStateChangeInstance>();
+const delayed = new LinkedList<DelayedStateChangeInstance>();
+const changes = new Array<Record<number, DelayedStateChangeInstance | undefined>>(25);
+
+function applyChange(ar: DelayedStateChangeInstance) {
+    let ax: VarType | null;
+    let aq: Component | null;
+    let am: Float32Array;
+
     let ao = true;
-    if (ar.member2945) {
+    if (ar.fromServer) {
         if (ar.type === ad) {
-            var ax = client.configProvider.getVarType(VarDomainType.CLIENT, ar.member2145);
-            client.gameStateManager.member9649().setVarValue(ax, ar.value);
-            client.transmissionManager.member9023(ar.member2145);
+            ax = client.configProvider.getVarType(VarDomainType.CLIENT, ar.id);
+            client.gameStateManager.member9649().setVarValue(ax, ar.numberValue);
+            client.transmissionManager.member9023(ar.id);
         } else if (ar.type === q) {
-            var ax = client.configProvider.getVarType(VarDomainType.CLIENT, ar.member2145);
-            client.gameStateManager.member9649().setVarValue(ax, ar.value);
-            client.transmissionManager.member9025(ar.member2145);
+            ax = client.configProvider.getVarType(VarDomainType.CLIENT, ar.id);
+            client.gameStateManager.member9649().setVarValue(ax, ar.stringValue);
+            client.transmissionManager.member9025(ar.id);
         } else if (ar.type === Z) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else {
-                aq.setText(ar.value);
+                aq.setText(ar.stringValue);
             }
         } else if (ar.type === e) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else {
-                aq.member4532(ar.value);
+                aq.member4532(ar.numberValue);
             }
         } else if (ar.type === d) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else {
-                aq.setHidden(ar.value);
+                aq.setHidden(ar.booleanValue);
             }
         } else if (ar.type === c) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else {
-                aq.setGraphicId(ar.value);
+                aq.setGraphicId(ar.numberValue);
             }
         } else if (ar.type === W) {
-            client.minimapOverlay.member9415(ar.value, ar.member10262, true);
+            client.minimapOverlay.member9415(ar.numberValue, ar.secondValue, true);
         } else if (ar.type === af) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
-            } else {
-                aq.member7383(ar.value);
-                if (ar.member10262 !== undefined) {
-                    aq.member7380(ar.member10262);
+            } else if (aq.isModel()) {
+                aq.member7383(ar.numberValue);
+                if (ar.secondValue !== undefined) {
+                    aq.member7380(ar.secondValue);
                 }
-                if (ar.member10263 !== undefined) {
-                    aq.member7385(ar.member10263);
+                if (ar.thirdValue !== undefined) {
+                    aq.member7385(ar.thirdValue);
                 }
                 aq.member7412(undefined);
             }
         } else if (ar.type === o) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
-            } else {
-                aq.member7413(ar.value);
+            } else if (aq.isModel()) {
+                aq.member7413(ar.numberValue);
             }
         } else if (ar.type === O) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
-            } else {
-                var am = aq.member7388();
-                am[0] = ar.value;
-                am[1] = ar.member10262;
-                aq.member7390(ar.member10263);
+            } else if (aq.isModel()) {
+                am = aq.member7388();
+                am[0] = ar.numberValue;
+                am[1] = ar.secondValue;
+                aq.member7390(ar.thirdValue);
                 if (aq.getObjId() !== -1) {
                     if (aq.member7393() > 0) {
                         aq.member7390((aq.member7389() * 32) / aq.member7393());
@@ -307,42 +393,42 @@ var N = function (ar) {
                 }
             }
         } else if (ar.type === ag) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
-            } else {
+            } else if (aq.isModel()) {
                 const ak = aq.member7415();
-                ak[0] = ar.value;
-                ak[1] = ar.member10262;
-                var am = aq.member7388();
-                am[2] = ar.member10263;
+                ak[0] = ar.numberValue;
+                ak[1] = ar.secondValue;
+                am = aq.member7388();
+                am[2] = ar.thirdValue;
             }
         } else if (ar.type === m) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else {
                 aq.setModeX(0);
-                aq.setCurrentX(ar.value);
-                aq.setDataX(ar.value);
+                aq.setCurrentX(ar.numberValue);
+                aq.setDataX(ar.numberValue);
                 aq.setModeY(0);
-                aq.setCurrentY(ar.member10262);
-                aq.setDataY(ar.member10262);
+                aq.setCurrentY(ar.secondValue);
+                aq.setDataY(ar.secondValue);
             }
         } else if (ar.type === r) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
-            } else {
-                aq.member6926(ar.value);
-                aq.member6928(ar.member10262);
+            } else if (aq.isModel() || aq.isText() || aq.isSprite()) {
+                aq.member6926(ar.numberValue);
+                aq.member6928(ar.secondValue);
             }
         } else if (ar.type === i) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
-            } else if (aq.member2776() === ComponentType.LAYER) {
-                let ap = ar.value;
+            } else if (aq.isLayer()) {
+                let ap = ar.numberValue;
                 if (ap > aq.getScrollHeight() - aq.getCurrentHeight()) {
                     ap = aq.getScrollHeight() - aq.getCurrentHeight();
                 }
@@ -354,205 +440,131 @@ var N = function (ar) {
                 }
             }
         } else if (ar.type === z) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
-            } else if (aq.member2776() === ComponentType.TEXT) {
-                const au = ar.value;
+            } else if (aq.isText()) {
+                const au = ar.numberValue;
                 aq.member7470(au);
             }
         } else if (ar.type === n) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
-            } else if (aq.member2776() === ComponentType.MODEL) {
-                const ai = ar.value;
-                const at = ar.member10262;
-                aq.member7401(ai, at);
+            } else if (aq.isModel()) {
+                aq.member7401(ar.slot, ar.numberValue, ar.secondValue);
             }
         } else if (ar.type === a) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
-            } else if (aq.member2776() === ComponentType.MODEL) {
-                aq.member7400(ar.value, ar.member10262);
+            } else if (aq.isModel()) {
+                aq.member7400(ar.slot, ar.numberValue, ar.secondValue);
             }
         } else if (ar.type === g) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
-            } else if (aq.member2776() === ComponentType.TEXT) {
-                const aj = ar.value;
-                aq.member7472(aj);
+            } else if (aq.isText()) {
+                const aj = ar.booleanValue;
+                aq.setFontMono(aj);
             }
         } else if (ar.type === X) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
-            } else if (aq.member2776() === ComponentType.TEXT) {
-                const al = ar.value;
+            } else if (aq.isText()) {
+                const al = ar.booleanValue;
                 aq.member7483(al);
             }
         } else if (ar.type === j) {
-            var aq = client.interfaceManager.member7628().getStaticComponent(ar.member2145);
+            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
-            } else {
-                const av = ar.value;
+            } else if (aq.isSprite()) {
+                const av = ar.booleanValue;
                 aq.member6925(av);
             }
         }
     }
     if (ao) {
-        if (ar.member10264) {
-            v.unlink(ar);
-            ar.member10264 = false;
+        if (ar.queuedDelayed) {
+            delayed.unlink(ar);
+            ar.queuedDelayed = false;
         }
-        if (ar.member10265) {
-            V.unlink(ar);
-            ar.member10265 = false;
+        if (ar.queuedImmediate) {
+            immediate.unlink(ar);
+            ar.queuedImmediate = false;
         }
-        E[ar.type][ar.member2145] = undefined;
+        changes[ar.type][ar.key] = undefined;
     }
-};
-let C = false;
-var k = function (ai, aj) {
-    C = false;
-    let delayedStateChangeInstance = E[ai][aj];
-    if (delayedStateChangeInstance === undefined) {
-        delayedStateChangeInstance = new DelayedStateChangeInstance(ai, aj);
-        E[ai][aj] = delayedStateChangeInstance;
-        C = true;
+}
+let created = false;
+
+function getChange(type: number, id: number, slot = 0) {
+    // The slot occupies the high 32 bits. A bitwise OR would discard it in JavaScript.
+    const key = slot * 0x100000000 + (id >>> 0);
+    let change = changes[type][key];
+    created = change === undefined;
+    if (created) {
+        change = new DelayedStateChangeInstance(type, id, slot, key);
+        changes[type][key] = change;
     }
-    return delayedStateChangeInstance;
-};
+    return change;
+}
+
 class DelayedStateChangeInstance {
-    declare type: any;
-    declare member2145: any;
-    declare member10264: boolean;
-    declare member10265: boolean;
-    declare setTime: any;
-    declare member2945: boolean;
-    constructor(ai, aj) {
-        this.type = ai;
-        this.member2145 = aj;
-        this.member10264 = false;
-        this.member10265 = false;
-        this.setTime = undefined;
-        this.member2945 = false;
+    readonly type: number;
+    readonly id: number;
+
+    readonly slot: number;
+    readonly key: number;
+
+    queuedDelayed: boolean = false;
+    queuedImmediate: boolean = false;
+    setTime: number | undefined;
+    fromServer: boolean = false;
+
+    numberValue?: number;
+    stringValue?: string;
+    booleanValue?: boolean;
+    secondValue?: number;
+    thirdValue?: number;
+
+    constructor(type: number, id: number, slot: number, key: number) {
+        this.type = type;
+        this.id = id;
+        this.slot = slot;
+        this.key = key;
     }
-    member10266() {
+
+    schedule() {
         this.setTime = Date.now() + Y;
-        if (this.member10264) {
-            v.unlink(this);
-            this.member10264 = false;
+        if (this.queuedDelayed) {
+            delayed.unlink(this);
+            this.queuedDelayed = false;
         }
-        if (this.member10265) {
-            V.unlink(this);
-            this.member10265 = false;
+        if (this.queuedImmediate) {
+            immediate.unlink(this);
+            this.queuedImmediate = false;
         }
-        v.addLast(this);
-        this.member10264 = true;
+        delayed.addLast(this);
+        this.queuedDelayed = true;
     }
-    member10267() {
-        this.member2945 = true;
+
+    queueServerChange() {
+        this.fromServer = true;
         if (this.setTime === undefined) {
-            if (this.member10264) {
-                v.unlink(this);
-                this.member10264 = false;
+            if (this.queuedDelayed) {
+                delayed.unlink(this);
+                this.queuedDelayed = false;
             }
-            if (this.member10265) {
-                V.unlink(this);
-                this.member10265 = false;
+            if (this.queuedImmediate) {
+                immediate.unlink(this);
+                this.queuedImmediate = false;
             }
-            V.addLast(this);
-            this.member10265 = true;
+            immediate.addLast(this);
+            this.queuedImmediate = true;
         }
     }
 }
-const U = function (ak, ai, aj) {
-    const al = k(ad, ai.getID());
-    if (ak) {
-        al.member10267();
-        al.value = aj;
-    } else {
-        al.member10266();
-    }
-};
-DelayedStateChange.member9505 = U;
-const T = function (ak, aj, ai) {
-    const al = k(ad, aj.getBaseVar().getID());
-    if (ak) {
-        al.member10267();
-        if (C) {
-            al.value = client.gameStateManager.member9649().getVarValue(aj.getBaseVar());
-        }
-        al.value = aj.member2925(al.value, ai);
-    } else {
-        al.member10266();
-    }
-};
-DelayedStateChange.member10087 = T;
-const S = function (ak, ai, aj) {
-    const al = k(q, ai.getID());
-    if (ak) {
-        al.member10267();
-        al.value = aj;
-    } else {
-        al.member10266();
-    }
-};
-DelayedStateChange.member9506 = S;
-const R = function (ak, aj, ai) {
-    const al = k(Z, aj);
-    if (ak) {
-        al.member10267();
-        al.value = ai;
-    } else {
-        al.member10266();
-    }
-};
-DelayedStateChange.member7529 = R;
-const Q = function (ak, aj, ai) {
-    const al = k(e, aj);
-    if (ak) {
-        al.member10267();
-        al.value = ai;
-    } else {
-        al.member10266();
-    }
-};
-DelayedStateChange.member7513 = Q;
-const P = function (ak, aj, ai) {
-    const al = k(d, aj);
-    if (ak) {
-        al.member10267();
-        al.value = ai;
-    } else {
-        al.member10266();
-    }
-};
-DelayedStateChange.member7512 = P;
-const M = function (ak, aj, ai) {
-    const al = k(c, aj);
-    if (ak) {
-        al.member10267();
-        al.value = ai;
-    } else {
-        al.member10266();
-    }
-};
-DelayedStateChange.member7525 = M;
-const K = DelayedStateChange.member7526;
-const J = DelayedStateChange.setComponentScrollPos;
-const I = DelayedStateChange.member7531;
-const H = DelayedStateChange.member7515;
-const G = DelayedStateChange.member7516;
-const F = DelayedStateChange.setComponentPosition;
-const D = DelayedStateChange.member7514;
-const B = DelayedStateChange.member7530;
-const A = DelayedStateChange.member7508;
-const x = DelayedStateChange.member7506;
-const u = DelayedStateChange.member7505;
-const t = DelayedStateChange.member7527;
-const s = DelayedStateChange.member7528;

@@ -2,4 +2,4 @@
 export const EncodeType = {
     NONE: 1,
     PNG_MIPPED: 2
-};
+} as const;

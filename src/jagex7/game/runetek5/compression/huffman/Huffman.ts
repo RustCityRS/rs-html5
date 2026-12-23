@@ -1,12 +1,18 @@
 // 858 bootstrap.xq (module 790)
+import type { Js5ArchiveSettings } from '../../../../js5/Js5ArchiveSettings';
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
 import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
+
 export class Huffman {
-    static init(q, n, o) {
+    static init(q: typeof Js5ResourceProvider, n: Js5ArchiveSettings, o: string) {
         k = q;
         d = n;
         b = o;
     }
+
     static ready() {
+        let o: number;
+
         if (i !== undefined) {
             return true;
         }
@@ -14,7 +20,7 @@ export class Huffman {
             return false;
         }
         const groupId = k.getIndex(d).getGroupId(b);
-        const file = k.getFile(d, groupId, 0, Js5FetchPriority.member841);
+        const file = k.getFile(d, groupId, 0, Js5FetchPriority.COPY);
         if (file === undefined) {
             throw new Error('1301 ');
         }
@@ -29,7 +35,7 @@ export class Huffman {
         i = new Array(C);
         e = [0];
         let q = 0;
-        const n = [];
+        const n: number[] = [];
         for (let A = 0; A <= 32; A++) {
             n[A] = 0;
         }
@@ -38,16 +44,16 @@ export class Huffman {
             if (E === 0) {
                 continue;
             }
-            const s = n[E];
+            const s: number = n[E];
             i[v] = s;
             const D = 1 << (32 - E);
-            var o;
+
             if ((s & D) !== 0) {
                 o = n[E - 1];
             } else {
                 o = s | D;
-                for (var r: any = E - 1; r >= 1; r--) {
-                    const u = n[r];
+                for (let r = E - 1; r >= 1; r--) {
+                    const u: number = n[r];
                     if (u === s) {
                         const B = 1 << (32 - r);
                         if ((u & B) !== 0) {
@@ -62,14 +68,14 @@ export class Huffman {
                 }
             }
             n[E] = o;
-            for (var r: any = E + 1; r <= 32; r++) {
+            for (let r = E + 1; r <= 32; r++) {
                 if (n[r] === s) {
                     n[r] = o;
                 }
             }
             let x = 0;
             let y = 1 << 31;
-            for (var r: any = 0; r < E; r++) {
+            for (let r = 0; r < E; r++) {
                 if ((s & y) !== 0) {
                     if (e[x] === undefined || e[x] === 0) {
                         e[x] = q;
@@ -85,14 +91,15 @@ export class Huffman {
                 q = x + 1;
             }
         }
-        for (var r: any = 0; r < q; r++) {
+        for (let r = 0; r < q; r++) {
             if (e[r] === undefined) {
                 e[r] = 0;
             }
         }
         return true;
     }
-    static encodedLength(o, r, n) {
+
+    static encodedLength(o: ArrayLike<number>, r: number, n: number) {
         let q = 0;
         n += r;
         for (; r < n; r++) {
@@ -100,7 +107,8 @@ export class Huffman {
         }
         return (q + 7) >> 3;
     }
-    static encode$2(o, z, n, B, s) {
+
+    static encode$2(o: ArrayLike<number>, z: number, n: number, B: Uint8Array, s: number) {
         let v = 0;
         let x = s << 3;
         n += z;
@@ -147,16 +155,19 @@ export class Huffman {
         x += u;
         return ((x + 7) >> 3) - s;
     }
-    static decode(x, r, o, v, n) {
+
+    static decode(x: Uint8Array, r: number, o: Uint8Array, v: number, n: number) {
+        let q: number;
+
         if (n === 0) {
             return 0;
         }
         let t = 0;
         n += v;
-        let s;
+        let s: number;
         for (s = r; ; s++) {
             const u = x[s];
-            var q;
+
             if (u & 128) {
                 t = e[t];
             } else {
@@ -257,13 +268,9 @@ export class Huffman {
         return s + 1 - r;
     }
 }
-var k;
-var d;
-var b;
-var i;
-var m;
-var e;
-const c = Huffman.init;
-const j = Huffman.encodedLength;
-const h = Huffman.encode$2;
-const a = Huffman.decode;
+let k: typeof Js5ResourceProvider;
+let d: Js5ArchiveSettings;
+let b: string;
+let i: number[];
+let m: number[];
+let e: number[];

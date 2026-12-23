@@ -1,6 +1,8 @@
 // 858 f.dtu, g.fsk, bootstrap.bbn (module 70)
+import type { RT7Core } from '../RT7Core';
+
 export class QuadBuffers {
-    static member490(b, m, k, d, t, s?: any, q?: any, n?: any, j?: any) {
+    static member490(b: typeof RT7Core, m: number, k: number, d: number, t: number, s?: number, q?: number, n?: number, j?: number) {
         if (s === undefined) {
             s = 0;
         }

@@ -1,14 +1,18 @@
 // 858 f.dpu, g.fmx, bootstrap.bvt (module 15)
+import type { EffectList } from '../../../effects/EffectList';
 import { TextureAtlasLookupMode } from './TextureAtlasLookupMode';
 import { EffectType } from '../../../effects/EffectType';
+
 export class TextureAtlasLookup {
-    static member289(c) {
+    static member289(c: number) {
         a = c;
     }
+
     static member290() {
         return a;
     }
-    static getSource(d, lookupMode?: any) {
+
+    static getSource(d: EffectList, lookupMode?: number) {
         let e = '\n';
         e += '#extension GL_OES_standard_derivatives : enable\n';
         e += 'const float _tt=' + a.toFixed(3) + ';\n';
@@ -131,4 +135,4 @@ export class TextureAtlasLookup {
         return e;
     }
 }
-var a = 0.5;
+let a = 0.5;

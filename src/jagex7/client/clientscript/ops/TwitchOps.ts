@@ -1,137 +1,128 @@
 // 858 bootstrap.bak (module 650)
 import { ClientScriptOpCode } from '../../../game/runetek5/script/ClientScriptOpCode';
-export const TwitchOps = {};
-ClientScriptOpCode._ttv_login.execute = function (state) {
+
+ClientScriptOpCode._ttv_login.execute = (state) => {
     state.objectStackPointer -= 2;
-    const d = state.objectStack[state.objectStackPointer];
-    const b = state.objectStack[state.objectStackPointer + 1];
+
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_login_getstate.execute = function (state) {
+ClientScriptOpCode._ttv_login_getstate.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_logout.execute = function (state) {
+ClientScriptOpCode._ttv_logout.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_library_getstate.execute = function (state) {
+ClientScriptOpCode._ttv_library_getstate.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_library_request.execute = function (state) {
+ClientScriptOpCode._ttv_library_request.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_stream_getstate.execute = function (state) {
+ClientScriptOpCode._ttv_stream_getstate.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_stream_start.execute = function (state) {
+ClientScriptOpCode._ttv_stream_start.execute = (state) => {
     state.intStackPointer -= 4;
-    const b = state.intStack[state.intStackPointer];
-    const c = state.intStack[state.intStackPointer + 1];
-    const e = state.intStack[state.intStackPointer + 2];
-    const g = state.intStack[state.intStackPointer + 3];
+
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_stream_stop.execute = function (state) {
+ClientScriptOpCode._ttv_stream_stop.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_stream_settitle.execute = function (state) {
-    const c = state.objectStack[--state.objectStackPointer];
+ClientScriptOpCode._ttv_stream_settitle.execute = (state) => {
+    --state.objectStackPointer;
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_stream_getviewers.execute = function (state) {
+ClientScriptOpCode._ttv_stream_getviewers.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_stream_getquality.execute = function (state) {
+ClientScriptOpCode._ttv_stream_getquality.execute = (state) => {
     state.intStack[state.intStackPointer++] = 0;
 };
-ClientScriptOpCode._ttv_stream_setsmoothresize.execute = function (state) {
-    const c = state.intStack[--state.intStackPointer] !== 0;
+ClientScriptOpCode._ttv_stream_setsmoothresize.execute = (state) => {
+    --state.intStackPointer;
 };
-ClientScriptOpCode._ttv_chat_getstate.execute = function (state) {
+ClientScriptOpCode._ttv_chat_getstate.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_chat_sendmessage.execute = function (state) {
-    const b = state.objectStack[--state.objectStackPointer];
+ClientScriptOpCode._ttv_chat_sendmessage.execute = (state) => {
+    --state.objectStackPointer;
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_webcam_getstate.execute = function (state) {
+ClientScriptOpCode._ttv_webcam_getstate.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_webcam_supported.execute = function (state) {
+ClientScriptOpCode._ttv_webcam_supported.execute = (state) => {
     state.intStack[state.intStackPointer++] = 0;
 };
-ClientScriptOpCode._ttv_webcam_getdevice_count.execute = function (state) {
+ClientScriptOpCode._ttv_webcam_getdevice_count.execute = (state) => {
     state.intStack[state.intStackPointer++] = 0;
 };
-ClientScriptOpCode._ttv_webcam_getdevice_byindex.execute = function (state) {
-    const c = state.intStack[--state.intStackPointer];
+ClientScriptOpCode._ttv_webcam_getdevice_byindex.execute = (state) => {
+    --state.intStackPointer;
     state.intStack[state.intStackPointer++] = -1;
     state.objectStack[state.objectStackPointer++] = '';
     state.objectStack[state.objectStackPointer++] = '';
 };
-ClientScriptOpCode._ttv_webcam_getdevice_byuniquename.execute = function (state) {
-    const b = state.objectStack[--state.objectStackPointer];
+ClientScriptOpCode._ttv_webcam_getdevice_byuniquename.execute = (state) => {
+    --state.objectStackPointer;
     state.intStack[state.intStackPointer++] = -1;
     state.objectStack[state.objectStackPointer++] = '';
     state.objectStack[state.objectStackPointer++] = '';
 };
-ClientScriptOpCode._ttv_webcam_getcap_count.execute = function (state) {
+ClientScriptOpCode._ttv_webcam_getcap_count.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_webcam_getcap_byindex.execute = function (state) {
+ClientScriptOpCode._ttv_webcam_getcap_byindex.execute = (state) => {
     state.intStackPointer -= 2;
-    const b = state.intStack[state.intStackPointer];
-    const c = state.intStack[state.intStackPointer + 1];
+
     state.intStack[state.intStackPointer++] = -1;
     state.intStack[state.intStackPointer++] = -1;
     state.intStack[state.intStackPointer++] = -1;
     state.intStack[state.intStackPointer++] = -1;
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_webcam_getcap_byuniqueid.execute = function (state) {
+ClientScriptOpCode._ttv_webcam_getcap_byuniqueid.execute = (state) => {
     state.intStackPointer -= 2;
-    const c = state.intStack[state.intStackPointer];
-    const b = state.intStack[state.intStackPointer + 1];
+
     state.intStack[state.intStackPointer++] = -1;
     state.intStack[state.intStackPointer++] = -1;
     state.intStack[state.intStackPointer++] = -1;
     state.intStack[state.intStackPointer++] = -1;
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_webcam_start.execute = function (state) {
+ClientScriptOpCode._ttv_webcam_start.execute = (state) => {
     state.intStackPointer -= 2;
-    const c = state.intStack[state.intStackPointer];
-    const b = state.intStack[state.intStackPointer + 1];
+
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_webcam_stop.execute = function (state) {
-    const b = state.intStack[--state.intStackPointer];
+ClientScriptOpCode._ttv_webcam_stop.execute = (state) => {
+    --state.intStackPointer;
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_webcam_flip.execute = function (state) {
+ClientScriptOpCode._ttv_webcam_flip.execute = (state) => {
     state.intStackPointer -= 2;
-    const c = state.intStack[state.intStackPointer] !== 0;
-    const d = state.intStack[state.intStackPointer + 1] !== 0;
 };
-ClientScriptOpCode._ttv_livestreams_update.execute = function (state) {
+ClientScriptOpCode._ttv_livestreams_update.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._ttv_livestreams_getstream_start.execute = function (state) {
+ClientScriptOpCode._ttv_livestreams_getstream_start.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
     state.objectStack[state.objectStackPointer++] = '';
     state.objectStack[state.objectStackPointer++] = '';
     state.objectStack[state.objectStackPointer++] = '';
     state.objectStack[state.objectStackPointer++] = '';
 };
-ClientScriptOpCode._ttv_livestreams_getstream_next.execute = function (state) {
+ClientScriptOpCode._ttv_livestreams_getstream_next.execute = (state) => {
     state.intStack[state.intStackPointer++] = -1;
     state.objectStack[state.objectStackPointer++] = '';
     state.objectStack[state.objectStackPointer++] = '';
     state.objectStack[state.objectStackPointer++] = '';
     state.objectStack[state.objectStackPointer++] = '';
 };
-ClientScriptOpCode._ttv_setdebugouput.execute = function (state) {
+ClientScriptOpCode._ttv_setdebugouput.execute = (state) => {
     state.intStackPointer -= 3;
 };
-ClientScriptOpCode._ttv_hasprerequisites.execute = function (state) {
+ClientScriptOpCode._ttv_hasprerequisites.execute = (state) => {
     state.intStack[state.intStackPointer++] = 0;
 };

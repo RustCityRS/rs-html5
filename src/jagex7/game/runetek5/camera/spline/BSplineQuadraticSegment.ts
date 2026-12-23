@@ -1,28 +1,31 @@
 // 858 bootstrap.pk (module 560)
+import type { Vector } from '../Camera';
 import { vec3 } from '../../../../glMatrix/vec3';
-export function BSplineQuadraticSegment() {
-    const c = {} as {
-        getControlPoint: (e?: any, g?: any) => void;
-        setControlPoint: (e?: any, g?: any) => void;
-        getWorldPosition: (k?: any, j?: any) => void;
-    };
-    const controlPoints = new Array(3);
-    for (let d = 0; d < 3; d++) {
-        controlPoints[d] = vec3.create();
+
+export class BSplineQuadraticSegment {
+    private readonly controlPoints: Float32Array[];
+
+    constructor() {
+        this.controlPoints = new Array(3);
+        for (let d = 0; d < 3; d++) {
+            this.controlPoints[d] = vec3.create();
+        }
     }
-    c.getControlPoint = function (e, g) {
-        vec3.set(controlPoints[e], g);
-    };
-    c.setControlPoint = function (e, g) {
-        vec3.set(g, controlPoints[e]);
-    };
-    c.getWorldPosition = function (k, j) {
+
+    getControlPoint(e: number, g: Vector) {
+        vec3.set(this.controlPoints[e], g);
+    }
+
+    setControlPoint(e: number, g: Float64Array) {
+        vec3.set(g, this.controlPoints[e]);
+    }
+
+    getWorldPosition(k: number, j: Vector) {
         const i = (1 - k) * (1 - k);
         const h = 2 * k * (1 - k);
         const g = k * k;
         for (let e = 0; e < 3; e++) {
-            j[e] = controlPoints[0][e] * i + controlPoints[1][e] * h + controlPoints[2][e] * g;
+            j[e] = this.controlPoints[0][e] * i + this.controlPoints[1][e] * h + this.controlPoints[2][e] * g;
         }
-    };
-    return c;
+    }
 }

@@ -1,36 +1,46 @@
 // 858 f.deg, g.ezh, bootstrap.bhs (module 184)
-export function ParticleEffectorTemplate(e) {
-    const g = {} as { member682: () => any; member1953: () => any; member1954: () => any; serialize: () => any };
-    let b;
-    g.member682 = function () {
-        return b;
-    };
-    let d;
-    g.member1953 = function () {
-        return d;
-    };
-    let c;
-    g.member1954 = function () {
-        return c;
-    };
-    if (e.myID !== undefined && e.member1947 !== undefined && e.member1950 !== undefined) {
-        b = e.myID;
-        d = e.member1947;
-        c = e.member1950;
-    } else if (e.member680 !== undefined) {
-        b = e.member680.myID;
-        d = e.member680.member1947;
-        c = e.member680.member1950;
-    } else {
-        throw new Error('1664 ');
+export interface EffectorData {
+    myID: number;
+    member1947: number[];
+    member1950: number;
+}
+
+export class ParticleEffectorTemplate {
+    private readonly b: number;
+    private readonly d: number[];
+    private readonly c: number;
+
+    constructor(options: Partial<EffectorData> & { member680?: EffectorData }) {
+        if (options.myID !== undefined && options.member1947 !== undefined && options.member1950 !== undefined) {
+            this.b = options.myID;
+            this.d = options.member1947;
+            this.c = options.member1950;
+        } else if (options.member680 !== undefined) {
+            this.b = options.member680.myID;
+            this.d = options.member680.member1947;
+            this.c = options.member680.member1950;
+        } else {
+            throw new Error('1664 ');
+        }
     }
-    g.serialize = function () {
+
+    getID() {
+        return this.b;
+    }
+
+    member1953() {
+        return this.d;
+    }
+
+    member1954() {
+        return this.c;
+    }
+
+    serialize() {
         return {
-            myID: b,
-            member1947: d,
-            member1950: c
+            myID: this.b,
+            member1947: this.d,
+            member1950: this.c
         };
-    };
-    e = undefined;
-    return g;
+    }
 }

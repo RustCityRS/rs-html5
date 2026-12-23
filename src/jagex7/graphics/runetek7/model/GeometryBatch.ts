@@ -1,4 +1,17 @@
 // 858 f.dwa, g.erd, bootstrap.wu (module 175)
+import type { Model } from '../../runetek5/model/Model';
+import type { RT7Core } from '../RT7Core';
+import type { ViewTransforms } from '../../view/ViewTransforms';
+import type { PointLightList } from '../lighting/PointLightList';
+import type { EffectState } from '../effects/EffectState';
+import type { ShaderType } from '../materials/shaders/ShaderType';
+import type { GLProgram } from '../../../hal/render/shaders/GLProgram';
+import type { AnimationBlender } from '../../../game/runetek5/animation/AnimationBlender';
+import type { TextureAtlasesInfo } from '../materials/textures/TextureAtlasesInfo';
+import type { Material } from '../materials/Material';
+import type { AssetTransferBuffer } from '../../../game/runetek5/assetbuilder/AssetTransferBuffer';
+import type { Packet } from '../../../bytepacking/Packet';
+import type { DrawableQueueManager } from '../renderer/DrawableQueueManager';
 import { EffectList } from '../effects/EffectList';
 import { AnimationConstants } from '../animation/AnimationConstants';
 import { BlendMode } from '../constants/BlendMode';
@@ -20,15 +33,69 @@ import { EffectManager } from '../effects/EffectManager';
 import { ShaderElement } from '../materials/shaders/ShaderElement';
 import { ReflectionManager } from '../reflection/ReflectionManager';
 import { TextureAtlasManager } from '../materials/textures/TextureAtlasManager';
+
+import type { HeightSampler, HillTransform, BatchRange, MeshSource } from './ModelRT7';
+
+export interface SerializedGeometryBatch {
+    faceCount: number;
+    member1902: number;
+    member1905: number;
+    member1906: number[];
+    member1907: boolean;
+    member1367: boolean;
+    member1366: boolean;
+    member1691: number;
+    member1692: number[];
+    alphaMode: number;
+    member1381: number;
+    blendMode: number;
+    arrayBufferData: ArrayBuffer;
+    member1571: number;
+    indexBufferData: ArrayBuffer;
+    member1701: number;
+    member1703: BatchRange[] | undefined;
+}
+
+interface BatchSource {
+    member1704: number;
+    member1911: GeometryBatch;
+}
+interface VertexNormal {
+    member1916: Float32Array;
+    count: number;
+}
+interface GeometryVertex {
+    u: number;
+    v: number;
+    member1918: number;
+    member1919: number;
+    member1920: number;
+    member1921: number;
+    member1922: number;
+    member1923: number;
+    member1924: number;
+    member1925: number;
+    member1926: number;
+    member1927: number;
+    member1928: number;
+    member1929: number;
+    member1930: number;
+    member1931: number;
+    member1932: number;
+    member1933: number;
+    member1934: number;
+    member1935: number;
+}
+
 const e = new Float32Array(3);
 const k = new Float32Array(4);
 const m = new EffectList();
 const b = new Float32Array(AnimationConstants.MAX_BONECOUNT * 12);
-for (var c = 0; c < 12; c++) {
+for (let c = 0; c < 12; c++) {
     b[c] = AnimationConstants.boneMatrixBuffer[c];
 }
 const a = new Float32Array(AnimationConstants.MAX_LABELCOUNT * 4);
-for (var c = 0; c < 4; c++) {
+for (let c = 0; c < 4; c++) {
     a[c] = AnimationConstants.member365[c];
 }
 let g = 0;
@@ -42,52 +109,72 @@ g += 4 * 1;
 g += 1 * 1;
 g += 2 * 1;
 g += 1;
+// Combined-location builders also probe this legacy flag on the source batch.
+export interface GeometryBatch {
+    member1937?: boolean;
+}
+
 export class GeometryBatch {
     faceCount: number = 0;
-    member1901: any[] = new Array(0);
+    member1901: number[] | undefined = [];
     member1902: number = 0;
-    member1903: any[] = new Array(0);
+    member1903: GeometryVertex[][] | undefined = [];
     member1691: number = 1;
     member1692: number[] & { member1904?: Int32Array } = [];
-    member1904: Int32Array = undefined;
+    member1904: Int32Array | undefined;
     member1905: number = 1;
-    member1906: any[] = new Array(0);
-    declare member1573: any;
-    declare member1702: any[];
-    declare member1703: any[];
-    declare alphaMode: any;
-    declare member1381: number;
-    declare blendMode: any;
-    declare member1907: boolean;
-    declare member1367: boolean;
-    declare member1366: boolean;
-    declare arrayBufferData: ArrayBuffer;
-    declare member1571: any;
-    declare indexBufferData: ArrayBuffer;
-    declare member1701: any;
-    declare member1697: any;
-    declare member1698: any;
-    declare arrayBufferId: any;
-    declare indexBufferId: any;
-    constructor(r, q, s, t?: any, j?: any, o?: any, u?: any) {
-        this.member1573 = {};
-        this.member1702 = undefined;
-        this.member1703 = undefined;
-        this.init(r, q, s, t, j, o, u);
+    member1906: number[] = [];
+    member1573: Record<string, WebGLVertexArrayObjectOES> = {};
+    member1702: BatchSource[] | undefined;
+    member1703: BatchRange[] | undefined;
+    alphaMode: number;
+    member1381: number | undefined;
+    blendMode: number;
+    member1907: boolean;
+    member1367: boolean;
+    member1366: boolean;
+    arrayBufferData: ArrayBuffer | undefined;
+    member1571: number;
+    indexBufferData: ArrayBuffer | undefined;
+    member1701: number;
+    member1697: number | undefined;
+    member1698: number | undefined;
+    arrayBufferId: WebGLBuffer | undefined;
+    indexBufferId: WebGLBuffer | undefined;
+
+    constructor(
+        material: Material,
+        untextured: boolean,
+        alphaMode: number,
+        source?: GeometryBatch,
+        serialized?: SerializedGeometryBatch,
+        groupId?: number,
+        packet?: Packet | AssetTransferBuffer
+    ) {
+        this.init(material, untextured, alphaMode, source, serialized, groupId, packet);
     }
-    init(t, u, alphaMode, s, o, v, packet) {
-        if (t !== undefined) {
+
+    init(
+        material: Material,
+        untextured: boolean,
+        alphaMode: number,
+        source: GeometryBatch,
+        serialized: SerializedGeometryBatch,
+        groupId: number,
+        packet: Packet | AssetTransferBuffer
+    ) {
+        if (material !== undefined) {
             if (alphaMode !== undefined) {
                 this.alphaMode = alphaMode;
             } else {
-                this.alphaMode = t.getAlphaMode();
+                this.alphaMode = material.getAlphaMode();
             }
-            this.member1381 = t.member1418();
-            this.blendMode = t.getBlendMode();
-            this.member1907 = t.member1412() > 0;
-            this.member1367 = t.member1466();
-            this.member1366 = t.member1465();
-        } else if (u !== undefined) {
+            this.member1381 = material.member1418();
+            this.blendMode = material.getBlendMode();
+            this.member1907 = material.member1412() > 0;
+            this.member1367 = material.member1466();
+            this.member1366 = material.member1465();
+        } else if (untextured !== undefined) {
             if (alphaMode !== undefined) {
                 this.alphaMode = alphaMode;
             }
@@ -96,35 +183,35 @@ export class GeometryBatch {
             this.member1907 = false;
             this.member1367 = false;
             this.member1366 = false;
-        } else if (o !== undefined) {
-            this.faceCount = o.faceCount;
-            this.member1902 = o.member1902;
-            this.member1691 = o.member1691;
-            this.member1692 = o.member1692;
-            this.member1905 = o.member1905;
-            this.member1906 = o.member1906;
-            this.alphaMode = o.alphaMode;
-            this.member1381 = o.member1381;
-            this.blendMode = o.blendMode;
-            this.member1907 = o.member1907;
-            this.member1367 = o.member1367;
-            this.member1366 = o.member1366;
-            this.arrayBufferData = o.arrayBufferData;
-            this.member1571 = o.member1571;
-            this.indexBufferData = o.indexBufferData;
-            this.member1701 = o.member1701;
-            this.member1703 = o.member1703;
+        } else if (serialized !== undefined) {
+            this.faceCount = serialized.faceCount;
+            this.member1902 = serialized.member1902;
+            this.member1691 = serialized.member1691;
+            this.member1692 = serialized.member1692;
+            this.member1905 = serialized.member1905;
+            this.member1906 = serialized.member1906;
+            this.alphaMode = serialized.alphaMode;
+            this.member1381 = serialized.member1381;
+            this.blendMode = serialized.blendMode;
+            this.member1907 = serialized.member1907;
+            this.member1367 = serialized.member1367;
+            this.member1366 = serialized.member1366;
+            this.arrayBufferData = serialized.arrayBufferData;
+            this.member1571 = serialized.member1571;
+            this.indexBufferData = serialized.indexBufferData;
+            this.member1701 = serialized.member1701;
+            this.member1703 = serialized.member1703;
         } else if (packet !== undefined) {
             this.faceCount = packet.g2();
             this.member1902 = packet.g2();
             this.member1691 = packet.g2();
             this.member1692 = [];
-            for (var q = 0; q < this.member1691 - 1; q++) {
+            for (let q = 0; q < this.member1691 - 1; q++) {
                 this.member1692[packet.g2()] = packet.g2();
             }
             this.member1905 = packet.g2();
             this.member1906 = [];
-            for (var q = 0; q < this.member1905 - 1; q++) {
+            for (let q = 0; q < this.member1905 - 1; q++) {
                 this.member1906[packet.g2()] = packet.g2();
             }
             this.alphaMode = packet.g1();
@@ -138,7 +225,7 @@ export class GeometryBatch {
             const j = packet.g2();
             if (j > 0) {
                 this.member1703 = new Array(j);
-                for (var q = 0; q < this.member1703.length; q++) {
+                for (let q = 0; q < this.member1703.length; q++) {
                     this.member1703[q] = {
                         member1704: packet.g4(),
                         member1579: packet.g4(),
@@ -150,66 +237,77 @@ export class GeometryBatch {
             packet.gArrayBuffer(this.arrayBufferData, 0, this.arrayBufferData.byteLength);
             this.indexBufferData = new ArrayBuffer(packet.g4());
             packet.gArrayBuffer(this.indexBufferData, 0, this.indexBufferData.byteLength);
-        } else if (s !== undefined) {
-            this.alphaMode = s.getAlphaMode();
-            this.member1381 = s.member1418();
-            this.blendMode = s.getBlendMode();
-            this.member1907 = s.member1908();
-            this.member1367 = s.member1466();
-            this.member1366 = s.member1465();
-            this.member1702 = new Array(0);
-            this.member1708(s, v);
         } else {
-            throw new Error('1820 ');
+            this.alphaMode = source.getAlphaMode();
+            this.member1381 = source.member1418();
+            this.blendMode = source.getBlendMode();
+            this.member1907 = source.member1908();
+            this.member1367 = source.member1466();
+            this.member1366 = source.member1465();
+            this.member1702 = [];
+            this.member1708(source, groupId);
         }
     }
+
     getFaceCount() {
         return this.faceCount;
     }
-    member1909(j) {
-        return this.member1901[j];
+
+    member1909(index: number) {
+        return this.member1901[index];
     }
+
     member1910() {
         return this.member1902;
     }
+
     getAlphaMode() {
         return this.alphaMode;
     }
+
     member1418() {
         return this.member1381;
     }
+
     getBlendMode() {
         return this.blendMode;
     }
+
     member1908() {
         return this.member1907;
     }
+
     member1466() {
         return this.member1367;
     }
+
     member1465() {
         return this.member1366;
     }
+
     member1710() {
         return this.arrayBufferData;
     }
+
     member1711() {
         return this.indexBufferData;
     }
-    member1708(model, j) {
-        this.faceCount += model.getFaceCount();
-        this.member1902 += model.member1910();
+
+    member1708(batch: GeometryBatch, groupId: number) {
+        this.faceCount += batch.getFaceCount();
+        this.member1902 += batch.member1910();
         this.member1702.push({
-            member1911: model,
-            member1704: j
+            member1911: batch,
+            member1704: groupId
         });
     }
-    serialize(q, r) {
-        const o = q ? this.arrayBufferData.slice(0) : this.arrayBufferData;
-        const j = q ? this.indexBufferData.slice(0) : this.indexBufferData;
-        if (r !== undefined) {
-            r.push(o);
-            r.push(j);
+
+    serialize(copyBuffers?: boolean, transfers?: ArrayBuffer[]): SerializedGeometryBatch {
+        const o = copyBuffers ? this.arrayBufferData.slice(0) : this.arrayBufferData;
+        const j = copyBuffers ? this.indexBufferData.slice(0) : this.indexBufferData;
+        if (transfers !== undefined) {
+            transfers.push(o);
+            transfers.push(j);
         }
         return {
             faceCount: this.faceCount,
@@ -231,18 +329,19 @@ export class GeometryBatch {
             member1703: this.member1703
         };
     }
-    serializeToPacket(packet) {
+
+    serializeToPacket(packet: Packet | AssetTransferBuffer) {
         packet.p2(this.faceCount);
         packet.p2(this.member1902);
         packet.p2(this.member1691);
-        for (var j = 0; j < this.member1692.length; j++) {
+        for (let j = 0; j < this.member1692.length; j++) {
             if (this.member1692[j] !== undefined) {
                 packet.p2(j);
                 packet.p2(this.member1692[j]);
             }
         }
         packet.p2(this.member1905);
-        for (var j = 0; j < this.member1906.length; j++) {
+        for (let j = 0; j < this.member1906.length; j++) {
             if (this.member1906[j] !== undefined) {
                 packet.p2(j);
                 packet.p2(this.member1906[j]);
@@ -258,7 +357,7 @@ export class GeometryBatch {
         packet.p1(this.member1366 ? 1 : 0);
         if (this.member1703 !== undefined) {
             packet.p2(this.member1703.length);
-            for (var j = 0; j < this.member1703.length; j++) {
+            for (let j = 0; j < this.member1703.length; j++) {
                 packet.p4(this.member1703[j].member1704);
                 packet.p4(this.member1703[j].member1579);
                 packet.p4(this.member1703[j].member1705);
@@ -271,6 +370,7 @@ export class GeometryBatch {
         packet.p4(this.indexBufferData.byteLength);
         packet.pArrayBuffer(this.indexBufferData, 0, this.indexBufferData.byteLength);
     }
+
     member1713() {
         if (this.member1691 > 1 || this.member1905 > 1) {
             return true;
@@ -278,33 +378,36 @@ export class GeometryBatch {
             return false;
         }
     }
+
     member1714() {
         return this.member1571 + this.member1701;
     }
-    member1715(model) {
-        if (this.alphaMode !== model.getAlphaMode()) {
+
+    member1715(batch: GeometryBatch) {
+        if (this.alphaMode !== batch.getAlphaMode()) {
             return false;
         }
-        if (this.blendMode !== model.getBlendMode()) {
+        if (this.blendMode !== batch.getBlendMode()) {
             return false;
         }
-        if (this.member1907 !== model.member1908()) {
+        if (this.member1907 !== batch.member1908()) {
             return false;
         }
-        if (this.member1367 !== model.member1466()) {
+        if (this.member1367 !== batch.member1466()) {
             return false;
         }
-        if (this.member1366 !== model.member1465()) {
+        if (this.member1366 !== batch.member1465()) {
             return false;
         }
-        if ((this.faceCount + model.getFaceCount()) * 3 > 65535) {
+        if ((this.faceCount + batch.getFaceCount()) * 3 > 65535) {
             return false;
         }
-        if (this.alphaMode === AlphaMode.TESTED && this.member1381 !== model.member1418()) {
+        if (this.alphaMode === AlphaMode.TESTED && this.member1381 !== batch.member1418()) {
             return false;
         }
         return true;
     }
+
     member1716() {
         this.member1702.sort(n);
         this.arrayBufferData = new ArrayBuffer(this.member1902 * g);
@@ -314,7 +417,7 @@ export class GeometryBatch {
         const t = new Uint16Array(this.indexBufferData);
         let r = 0;
         let u = r;
-        let A = 0;
+
         for (let o = 0; o < this.member1702.length; o++) {
             const B = this.member1702[o].member1911;
             const y = this.member1702[o].member1704;
@@ -322,14 +425,13 @@ export class GeometryBatch {
             const v = q / g;
             if (y !== undefined && (o === 0 || this.member1702[o - 1].member1704 !== y)) {
                 u = r;
-                A = o;
             }
             for (let x = 0; x < j.length; x++) {
                 t[r++] = j[x] + v;
             }
             if (y !== undefined && (o === this.member1702.length - 1 || this.member1702[o + 1].member1704 !== y)) {
                 if (this.member1703 === undefined) {
-                    this.member1703 = new Array(0);
+                    this.member1703 = [];
                 }
                 this.member1703.push({
                     member1704: y,
@@ -347,115 +449,119 @@ export class GeometryBatch {
         this.member1906 = [];
         this.member1702 = undefined;
     }
-    member1912(j, o, q, t, r) {
-        if (r !== undefined && this.alphaMode !== r) {
+
+    member1912(face: number, material: Material, boneIds: number[], labelId: number, alphaMode: number) {
+        if (alphaMode !== undefined && this.alphaMode !== alphaMode) {
             return false;
         }
-        if (o !== undefined) {
-            if (this.blendMode !== o.getBlendMode()) {
+        if (material !== undefined) {
+            if (this.blendMode !== material.getBlendMode()) {
                 return false;
             }
-            if (r === undefined && this.alphaMode !== o.getAlphaMode()) {
+            if (alphaMode === undefined && this.alphaMode !== material.getAlphaMode()) {
                 return false;
             }
-            if (this.member1907 !== o.member1412() > 0) {
+            if (this.member1907 !== material.member1412() > 0) {
                 return false;
             }
-            if (this.member1367 !== o.member1466()) {
+            if (this.member1367 !== material.member1466()) {
                 return false;
             }
-            if (this.member1366 !== o.member1465()) {
+            if (this.member1366 !== material.member1465()) {
                 return false;
             }
-            if (this.alphaMode === AlphaMode.TESTED && this.member1381 !== o.member1418()) {
+            if (this.alphaMode === AlphaMode.TESTED && this.member1381 !== material.member1418()) {
                 return false;
             }
         }
-        if (q !== undefined) {
+        if (boneIds !== undefined) {
             let s = 0;
-            if (q[0] !== undefined && this.member1692[q[0]] === undefined) {
+            if (boneIds[0] !== undefined && this.member1692[boneIds[0]] === undefined) {
                 s++;
             }
-            if (q[1] !== undefined && this.member1692[q[1]] === undefined) {
+            if (boneIds[1] !== undefined && this.member1692[boneIds[1]] === undefined) {
                 s++;
             }
-            if (q[2] !== undefined && this.member1692[q[2]] === undefined) {
+            if (boneIds[2] !== undefined && this.member1692[boneIds[2]] === undefined) {
                 s++;
             }
             if (this.member1691 + s > AnimationConstants.MAX_BONECOUNT) {
                 return false;
             }
         }
-        if (t !== undefined) {
-            if (this.member1906[t] === undefined && this.member1905 + 1 > AnimationConstants.MAX_LABELCOUNT) {
+        if (labelId !== undefined) {
+            if (this.member1906[labelId] === undefined && this.member1905 + 1 > AnimationConstants.MAX_LABELCOUNT) {
                 return false;
             }
         }
         if ((this.faceCount + 1) * 3 > 65535) {
             return false;
         }
-        this.member1901.push(j);
+        this.member1901.push(face);
         this.faceCount++;
-        if (q !== undefined) {
-            if (q[0] !== undefined && this.member1692[q[0]] === undefined) {
-                this.member1692[q[0]] = this.member1691++;
+        if (boneIds !== undefined) {
+            if (boneIds[0] !== undefined && this.member1692[boneIds[0]] === undefined) {
+                this.member1692[boneIds[0]] = this.member1691++;
             }
-            if (q[1] !== undefined && this.member1692[q[1]] === undefined) {
-                this.member1692[q[1]] = this.member1691++;
+            if (boneIds[1] !== undefined && this.member1692[boneIds[1]] === undefined) {
+                this.member1692[boneIds[1]] = this.member1691++;
             }
-            if (q[2] !== undefined && this.member1692[q[2]] === undefined) {
-                this.member1692[q[2]] = this.member1691++;
+            if (boneIds[2] !== undefined && this.member1692[boneIds[2]] === undefined) {
+                this.member1692[boneIds[2]] = this.member1691++;
             }
         }
-        if (t !== undefined) {
-            if (this.member1906[t] === undefined) {
-                this.member1906[t] = this.member1905++;
+        if (labelId !== undefined) {
+            if (this.member1906[labelId] === undefined) {
+                this.member1906[labelId] = this.member1905++;
             }
         }
         return true;
     }
-    member1913(j) {
-        if (j.member1891()) {
-            this.member1901.sort(function (o, q) {
-                return j.member1914(o) - j.member1914(q);
-            });
+
+    sortFacesByPriority(mesh: MeshSource) {
+        if (mesh.member1891()) {
+            // Only the priority-bearing mesh format supplies a face priority table.
+            const rankedMesh = mesh as Model;
+            this.member1901.sort((first, second) => rankedMesh.member1914(first) - rankedMesh.member1914(second));
         }
     }
-    member1915(model, t, V, H) {
+
+    member1915(mesh: MeshSource, faceNormals: Float32Array[], vertexNormals: VertexNormal[], atlases: TextureAtlasesInfo) {
         const M = this.member1901.length * 3;
         this.indexBufferData = new ArrayBuffer(M * 2);
         const N = new Uint16Array(this.indexBufferData);
         const Z = new Float32Array(6);
+        let textureSize: number;
         for (let W = 0; W < this.member1901.length; W++) {
             const Q = this.member1901[W];
-            const K = model.member1890(Q);
-            const materialId = model.getFaceMaterial(Q);
-            var textureSize;
+            const K = mesh.member1890(Q);
+            const materialId = mesh.getFaceMaterial(Q);
+            let material: Material | undefined;
             let r = 0;
             let q = 0;
             let textureSlotID = 0;
             let z = 0;
             let v = 0;
             if (materialId !== undefined) {
-                var material = MaterialManager.getMaterial(materialId);
+                material = MaterialManager.getMaterial(materialId);
                 if (material !== undefined) {
                     r = material.member1404();
                     q = material.member1405();
-                    if (H !== undefined) {
+                    if (atlases !== undefined) {
                         if (material.member1361()) {
                             if (material.isHdr() && TextureManager.isTextureFloatSupported()) {
-                                textureSlotID = H.getSecondaryTextureAtlas().getTextureSlotID(materialId);
-                                textureSize = H.getSecondaryTextureAtlas().getTextureSize(materialId);
+                                textureSlotID = atlases.getSecondaryTextureAtlas().getTextureSlotID(materialId);
+                                textureSize = atlases.getSecondaryTextureAtlas().getTextureSize(materialId);
                                 z = 1;
                             } else {
-                                textureSlotID = H.getPrimaryTextureAtlas().getTextureSlotID(materialId);
-                                textureSize = H.getPrimaryTextureAtlas().getTextureSize(materialId);
+                                textureSlotID = atlases.getPrimaryTextureAtlas().getTextureSlotID(materialId);
+                                textureSize = atlases.getPrimaryTextureAtlas().getTextureSize(materialId);
                             }
                         }
                         if (material.member1362()) {
-                            v = H.getPrimaryTextureAtlas().getTextureSlotID(materialId);
+                            v = atlases.getPrimaryTextureAtlas().getTextureSlotID(materialId);
                             if (textureSize === undefined) {
-                                textureSize = H.getPrimaryTextureAtlas().getTextureSize(materialId);
+                                textureSize = atlases.getPrimaryTextureAtlas().getTextureSize(materialId);
                             }
                         }
                     }
@@ -467,16 +573,16 @@ export class GeometryBatch {
                 textureSize = 64;
             }
             const P = textureSlotID !== 0 || v !== 0;
-            var y;
-            if (model.member1889(Q)) {
+            let y: number;
+            if (mesh.member1889(Q)) {
                 y = 0;
             } else {
-                y = model.member1887(Q, material);
+                y = mesh.member1887(Q, material);
             }
-            const Y = model.member1888(Q);
-            t[Q] = model.member1870(Q);
-            model.member1871(Q, Z);
-            const F = model.member1723(Q);
+            const Y = mesh.member1888(Q);
+            faceNormals[Q] = mesh.member1870(Q);
+            mesh.member1871(Q, Z);
+            const F = mesh.member1723(Q);
             let E = 0,
                 D = 0,
                 C = 0,
@@ -490,20 +596,20 @@ export class GeometryBatch {
                 R = material.member1412();
             }
             for (let O = 0; O < 3; O++) {
-                const T = model.member1869(Q, O);
-                if (V[T] === undefined) {
-                    V[T] = {
-                        member1916: vec3.create(t[Q]),
+                const T = mesh.member1869(Q, O);
+                if (vertexNormals[T] === undefined) {
+                    vertexNormals[T] = {
+                        member1916: vec3.create(faceNormals[Q]),
                         count: 1
                     };
                 } else {
-                    vec3.add(V[T].member1916, t[Q]);
-                    V[T].count++;
+                    vec3.add(vertexNormals[T].member1916, faceNormals[Q]);
+                    vertexNormals[T].count++;
                 }
-                const j = model.member1865(T);
+                const j = mesh.member1865(T);
                 let U = 0.01,
                     S = 0.01;
-                if (H !== undefined && P) {
+                if (atlases !== undefined && P) {
                     U = Z[O];
                     S = Z[O + 3];
                 }
@@ -515,7 +621,7 @@ export class GeometryBatch {
                 let I = this.member1903[T];
                 let X = false;
                 if (I === undefined) {
-                    this.member1903[T] = I = new Array(0);
+                    this.member1903[T] = I = [];
                     L = this.member1902++;
                 } else {
                     for (let ab = 0; ab < I.length; ab++) {
@@ -572,11 +678,18 @@ export class GeometryBatch {
             }
         }
     }
-    member1718(D, I, L, H, G) {
+
+    member1718(
+        mesh: MeshSource,
+        vertexNormals: VertexNormal[],
+        faceNormals: Float32Array[],
+        minPoint: Float32Array,
+        maxPoint: Float32Array
+    ) {
         this.arrayBufferData = new ArrayBuffer(this.member1902 * g);
         let u = new Float32Array(this.arrayBufferData);
         let C = new Uint16Array(this.arrayBufferData);
-        let t = new Int16Array(this.arrayBufferData);
+
         let q = new Uint8Array(this.arrayBufferData);
         for (let K = 0; K < this.member1903.length; K++) {
             const J = this.member1903[K];
@@ -587,22 +700,22 @@ export class GeometryBatch {
                 const j = J[z];
                 let o = j.member1929 * g;
                 let y = o / 4;
-                const x = D.member1862(K);
+                const x = mesh.member1862(K);
                 u[y++] = x;
-                const v = D.member1863(K);
+                const v = mesh.member1863(K);
                 u[y++] = v;
-                const s = D.member1864(K);
+                const s = mesh.member1864(K);
                 u[y++] = s;
-                var r;
+                let r: Float32Array;
                 if (j.member1926 > -1) {
-                    r = L[j.member1926];
+                    r = faceNormals[j.member1926];
                 } else {
-                    r = I[K].member1916;
+                    r = vertexNormals[K].member1916;
                 }
                 this.member1936(C, 2 * y++, r[0], r[1], r[2]);
                 u[y++] = j.member1928;
                 o = 4 * y++;
-                var F;
+                let F: number;
                 if (j.member1924 !== undefined) {
                     F = j.member1924;
                 } else {
@@ -629,8 +742,8 @@ export class GeometryBatch {
                 q[o++] = j.member1922;
                 q[o++] = j.member1923;
                 q[o++] = j.member1931;
-                if (D.member1722(K) !== undefined) {
-                    q[o++] = this.member1692[D.member1722(K)];
+                if (mesh.member1722(K) !== undefined) {
+                    q[o++] = this.member1692[mesh.member1722(K)];
                 } else {
                     q[o++] = 0;
                 }
@@ -643,43 +756,45 @@ export class GeometryBatch {
                 if (o % g !== 0) {
                     throw new Error('1821 ');
                 }
-                if (x < H[0]) {
-                    H[0] = x;
+                if (x < minPoint[0]) {
+                    minPoint[0] = x;
                 }
-                if (x > G[0]) {
-                    G[0] = x;
+                if (x > maxPoint[0]) {
+                    maxPoint[0] = x;
                 }
-                if (v < H[1]) {
-                    H[1] = v;
+                if (v < minPoint[1]) {
+                    minPoint[1] = v;
                 }
-                if (v > G[1]) {
-                    G[1] = v;
+                if (v > maxPoint[1]) {
+                    maxPoint[1] = v;
                 }
-                if (s < H[2]) {
-                    H[2] = s;
+                if (s < minPoint[2]) {
+                    minPoint[2] = s;
                 }
-                if (s > G[2]) {
-                    G[2] = s;
+                if (s > maxPoint[2]) {
+                    maxPoint[2] = s;
                 }
             }
         }
         u = undefined;
         C = undefined;
-        t = undefined;
+
         q = undefined;
         this.member1901 = undefined;
         this.member1903 = undefined;
     }
-    member1936(x, s, t, r, q) {
-        const o = Math.sqrt(t * t + r * r + q * q);
-        const j = Math.sqrt((q * 8) / o + 8);
-        const v = t / (o * j) + 0.5;
-        const u = r / (o * j) + 0.5;
-        x[s++] = v * 65535;
-        x[s++] = u * 65535;
+
+    member1936(buffer: Uint16Array, offset: number, normalX: number, normalY: number, normalZ: number) {
+        const o = Math.sqrt(normalX * normalX + normalY * normalY + normalZ * normalZ);
+        const j = Math.sqrt((normalZ * 8) / o + 8);
+        const v = normalX / (o * j) + 0.5;
+        const u = normalY / (o * j) + 0.5;
+        buffer[offset++] = v * 65535;
+        buffer[offset++] = u * 65535;
     }
-    uploadState(o) {
-        const gl = o.gl;
+
+    uploadState(rt7Core: typeof RT7Core) {
+        const gl = rt7Core.gl;
         this.arrayBufferId = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, this.arrayBufferId);
         gl.bufferData(gl.ARRAY_BUFFER, this.arrayBufferData, gl.DYNAMIC_DRAW);
@@ -691,11 +806,12 @@ export class GeometryBatch {
         this.member1701 = this.indexBufferData.byteLength;
         this.indexBufferData = undefined;
     }
-    destroy(q) {
-        if (q !== undefined) {
-            const oesVaoExt = q.getOESVaoExt();
+
+    destroy(rt7Core: typeof RT7Core) {
+        if (rt7Core !== undefined) {
+            const oesVaoExt = rt7Core.getOESVaoExt();
             if (oesVaoExt !== undefined) {
-                for (let j in this.member1573) {
+                for (const j in this.member1573) {
                     oesVaoExt.deleteVertexArrayOES(this.member1573[j]);
                 }
                 this.member1573 = {};
@@ -705,56 +821,59 @@ export class GeometryBatch {
             this.arrayBufferData = undefined;
         }
         if (this.arrayBufferId !== undefined) {
-            q.gl.deleteBuffer(this.arrayBufferId);
+            rt7Core.gl.deleteBuffer(this.arrayBufferId);
             this.arrayBufferId = undefined;
         }
         if (this.indexBufferData !== undefined) {
             this.indexBufferData = undefined;
         }
         if (this.indexBufferId !== undefined) {
-            q.gl.deleteBuffer(this.indexBufferId);
+            rt7Core.gl.deleteBuffer(this.indexBufferId);
             this.indexBufferId = undefined;
         }
     }
-    transform(o) {
+
+    transform(matrix: ArrayLike<number>) {
         const r = g / 4;
         const j = new Float32Array(this.arrayBufferData);
         for (let q = 0; q < this.member1902; q++) {
             e[0] = j[q * r + 0];
             e[1] = j[q * r + 1];
             e[2] = j[q * r + 2];
-            mat4.multiplyVec3(o, e);
+            mat4.multiplyVec3(matrix, e);
             j[q * r + 0] = e[0];
             j[q * r + 1] = e[1];
             j[q * r + 2] = e[2];
         }
     }
-    translate(j) {
+
+    translate(offset: ArrayLike<number>) {
         const r = g / 4;
         const o = new Float32Array(this.arrayBufferData);
         for (let q = 0; q < this.member1902; q++) {
-            o[q * r + 0] += j[0];
-            o[q * r + 1] += j[1];
-            o[q * r + 2] += j[2];
+            o[q * r + 0] += offset[0];
+            o[q * r + 1] += offset[1];
+            o[q * r + 2] += offset[2];
         }
     }
-    rotate(r, x) {
+
+    rotate(rotation: ArrayLike<number>, rotateNormals?: boolean) {
         const v = g / 4;
         const u = g / 2;
         const j = new Float32Array(this.arrayBufferData);
-        let t;
-        if (x) {
+        let t: Uint16Array<ArrayBuffer>;
+        if (rotateNormals) {
             t = new Uint16Array(this.arrayBufferData);
         }
         for (let q = 0; q < this.member1902; q++) {
             e[0] = j[q * v + 0];
             e[1] = j[q * v + 1];
             e[2] = j[q * v + 2];
-            quat4.multiplyVec3(r, e);
+            quat4.multiplyVec3(rotation, e);
             j[q * v + 0] = e[0];
             j[q * v + 1] = e[1];
             j[q * v + 2] = e[2];
-            if (x) {
+            if (rotateNormals) {
                 e[0] = t[q * u + 6] / 16384 - 2;
                 e[1] = t[q * u + 7] / 16384 - 2;
                 e[2] = 0;
@@ -763,33 +882,34 @@ export class GeometryBatch {
                 e[0] *= s;
                 e[1] *= s;
                 e[2] = 1 - o / 2;
-                quat4.multiplyVec3(r, e);
+                quat4.multiplyVec3(rotation, e);
                 this.member1936(t, q * u + 6, e[0], e[1], e[2]);
             }
         }
     }
-    zoneAngle(r, y) {
+
+    zoneAngle(quarterTurns: number, rotateNormals?: boolean) {
         const x = g / 4;
         const v = g / 2;
         const j = new Float32Array(this.arrayBufferData);
-        let u;
-        if (y) {
+        let u: Uint16Array<ArrayBuffer>;
+        if (rotateNormals) {
             u = new Uint16Array(this.arrayBufferData);
         }
         for (let s = 0; s < this.member1902; s++) {
             e[0] = j[s * x + 0];
             e[2] = j[s * x + 2];
-            if (r == 1) {
+            if (quarterTurns == 1) {
                 j[s * x + 0] = e[2];
                 j[s * x + 2] = -e[0];
-            } else if (r == 2) {
+            } else if (quarterTurns == 2) {
                 j[s * x + 0] = -e[0];
                 j[s * x + 2] = -e[2];
-            } else if (r == 3) {
+            } else if (quarterTurns == 3) {
                 j[s * x + 0] = -e[2];
                 j[s * x + 2] = e[0];
             }
-            if (y) {
+            if (rotateNormals) {
                 e[0] = u[s * v + 6] / 16384 - 2;
                 e[1] = u[s * v + 7] / 16384 - 2;
                 e[2] = 0;
@@ -798,15 +918,15 @@ export class GeometryBatch {
                 e[0] *= t;
                 e[1] *= t;
                 e[2] = 1 - o / 2;
-                if (r == 1) {
-                    var q = e[2];
+                if (quarterTurns == 1) {
+                    const q = e[2];
                     e[2] = -e[0];
                     e[0] = q;
-                } else if (r == 2) {
+                } else if (quarterTurns == 2) {
                     e[0] = -e[0];
                     e[2] = -e[2];
-                } else if (r == 3) {
-                    var q = -e[2];
+                } else if (quarterTurns == 3) {
+                    const q = -e[2];
                     e[2] = e[0];
                     e[0] = q;
                 }
@@ -814,42 +934,67 @@ export class GeometryBatch {
             }
         }
     }
-    member1725(s, o, t, q, r, u, x) {
+
+    member1725(
+        mode: number,
+        value: number,
+        floorHeight: HeightSampler,
+        ceilingHeight: HeightSampler,
+        maxY: number,
+        height: number,
+        transformHeight: HillTransform
+    ) {
         const y = g / 4;
         const j = new Float32Array(this.arrayBufferData);
         for (let v = 0; v < this.member1902; v++) {
-            j[v * y + 1] = x(s, o, t, q, r, u, j[v * y + 0], j[v * y + 1], j[v * y + 2]);
+            j[v * y + 1] = transformHeight(mode, value, floorHeight, ceilingHeight, maxY, height, j[v * y + 0], j[v * y + 1], j[v * y + 2]);
         }
     }
-    member1726(v) {
+
+    member1726(atlases: TextureAtlasesInfo) {
         const o = g / 2;
         const r = new Uint8Array(this.arrayBufferData);
         const j = new Uint16Array(this.arrayBufferData);
         for (let u = 0; u < this.member1902; u++) {
             const t = j[u * o + 16];
             const q = r[u * g + 44] === 1;
-            var s;
+            let s: number;
             if (t === 0) {
                 s = 0;
             } else if (!q) {
-                s = v.primaryTextureInfoSlotIDs[t];
+                s = atlases.primaryTextureInfoSlotIDs[t];
             } else {
-                s = v.secondaryTextureInfoSlotIDs[t];
+                s = atlases.secondaryTextureInfoSlotIDs[t];
             }
             j[u * o + 16] = s;
         }
     }
-    gatherDrawCommands(r, rt7Core, C, E, o, K, J, I, F, G, u, L, B) {
+
+    gatherDrawCommands(
+        queue: DrawableQueueManager,
+        rt7Core: typeof RT7Core,
+        C: EffectState,
+        shaderType: typeof ShaderType.MODEL_GEOMETRY,
+        effects: EffectList,
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        normalMatrix: Float32Array,
+        atlases: TextureAtlasesInfo,
+        tint: Float32Array,
+        time: number,
+        blender: AnimationBlender,
+        visibility: Readonly<Record<number, number>>
+    ) {
         m.reset();
-        o.copyState(m);
+        effects.copyState(m);
         let x = false;
         let H = DrawCommandPriority.member925;
         if (
             (m.isEnabled(EffectType.member109) || m.isEnabled(EffectType.TEXTURE_ATLAS)) &&
             (this.alphaMode === AlphaMode.BLENDED ||
                 m.isEnabled(EffectType.DISTANCE_FOG) ||
-                (G !== undefined && G[3] < 0) ||
-                (L !== undefined && L.isModifiesAlpha()))
+                (tint !== undefined && tint[3] < 0) ||
+                (blender !== undefined && blender.isModifiesAlpha()))
         ) {
             x = true;
             H = DrawCommandPriority.member926;
@@ -888,7 +1033,7 @@ export class GeometryBatch {
         } else if (x) {
             m.enable(EffectType.member122);
         }
-        const shader = ShaderManager.getShader(E.id, m);
+        const shader = ShaderManager.getShader(shaderType.id, m);
         const effectList = shader.getEffectList();
         const q = DrawCommandPool.allocate(DrawCommandType.member611, d);
         const effectState = EffectManager.getEffectState();
@@ -896,13 +1041,13 @@ export class GeometryBatch {
         const D = effect.member987();
         let y = -1;
         if (x) {
-            y = r.member1939();
+            y = queue.member1939();
         }
         q.member864 = x;
         q.member865 = y;
         q.shaderTypeID = shader.getID();
         q.member425 = effectList;
-        q.drawEyeDepth = r.drawEyeDepth;
+        q.drawEyeDepth = queue.drawEyeDepth;
         q.member1911 = this;
         q.pointLightEffect = effect;
         q.member1727 = D;
@@ -911,32 +1056,46 @@ export class GeometryBatch {
         q.rt7Core = rt7Core;
         q.priority = H;
         q.viewTransforms = C;
-        q.member424 = E;
+        q.member424 = shaderType;
         q.member1381 = t;
-        q.member441 = K;
-        q.member1610 = J;
-        q.member1611 = I;
-        q.textureAtlasesInfo = F;
-        q.member1612 = G;
-        q.member1938 = u;
-        q.member1728 = L;
-        q.member1729 = B;
+        q.member441 = viewTransforms;
+        q.member1610 = modelMatrix;
+        q.member1611 = normalMatrix;
+        q.textureAtlasesInfo = atlases;
+        q.member1612 = tint;
+        q.member1938 = time;
+        q.member1728 = blender;
+        q.member1729 = visibility;
         return q;
     }
-    member1630(o, x, t, j, z, y, u, s, r, E, D, q) {
+
+    member1630(
+        rt7Core: typeof RT7Core,
+        effectState: EffectState,
+        shaderType: typeof ShaderType.MODEL_GEOMETRY,
+        effects: EffectList,
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        normalMatrix: Float32Array,
+        atlases: TextureAtlasesInfo,
+        tint: Float32Array,
+        time: number,
+        blender: AnimationBlender,
+        visibility: Readonly<Record<number, number>>
+    ) {
         m.reset();
-        j.copyState(m);
+        effects.copyState(m);
         let C = false;
         if (
             (m.isEnabled(EffectType.member109) || m.isEnabled(EffectType.TEXTURE_ATLAS)) &&
             (this.alphaMode === AlphaMode.BLENDED ||
                 m.isEnabled(EffectType.DISTANCE_FOG) ||
-                (r !== undefined && r[3] < 0) ||
-                (D !== undefined && D.isModifiesAlpha()))
+                (tint !== undefined && tint[3] < 0) ||
+                (blender !== undefined && blender.isModifiesAlpha()))
         ) {
             C = true;
         }
-        if (this.member1366 || !x.member1017()) {
+        if (this.member1366 || !effectState.member1017()) {
             m.disable(EffectType.member88);
             m.disable(EffectType.member89);
             m.disable(EffectType.SPECULAR_LIGHTING);
@@ -957,7 +1116,7 @@ export class GeometryBatch {
                 }
             }
             if (this.member1367) {
-                if (x.isEffectEnabled(EffectId.member501)) {
+                if (effectState.isEffectEnabled(EffectId.member501)) {
                     m.enable(EffectType.ENVIRONMENT_CUBE);
                 } else {
                     m.enable(EffectType.member123);
@@ -970,22 +1129,39 @@ export class GeometryBatch {
         } else if (C) {
             m.enable(EffectType.member122);
         }
-        const shader = ShaderManager.getShader(t.id, m);
+        const shader = ShaderManager.getShader(shaderType.id, m);
         const effectList = shader.getEffectList();
         const A = effectList.member303(m);
-        this.member1618(shader, C, o, x, t, effectList, B, z, y, u, s, r, E, D, q);
+        this.member1618(
+            shader,
+            C,
+            rt7Core,
+            effectState,
+            shaderType,
+            effectList,
+            B,
+            viewTransforms,
+            modelMatrix,
+            normalMatrix,
+            atlases,
+            tint,
+            time,
+            blender,
+            visibility
+        );
         return A;
     }
+
     member1940() {
         let o = 0;
-        for (var j = 0; j < this.member1692.length; j++) {
+        for (let j = 0; j < this.member1692.length; j++) {
             if (this.member1692[j] !== undefined) {
                 o++;
             }
         }
         this.member1904 = new Int32Array(o * 2);
         let q = 0;
-        for (var j = 0; j < this.member1692.length; j++) {
+        for (let j = 0; j < this.member1692.length; j++) {
             if (this.member1692[j] == undefined) {
                 continue;
             }
@@ -994,202 +1170,241 @@ export class GeometryBatch {
         }
         this.member1692.member1904 = this.member1904;
     }
-    member1941(s, o, effects, r) {
-        if (o.isEnabled(EffectType.member96)) {
-        } else if (o.isEnabled(EffectType.member117)) {
-        } else if (o.isEnabled(EffectType.member110)) {
+
+    member1941(program: GLProgram, enabledEffects: EffectList, effects: EffectState, viewport: ReturnType<typeof RT7Core.getViewportSize>) {
+        if (enabledEffects.isEnabled(EffectType.member96)) {
+        } else if (enabledEffects.isEnabled(EffectType.member117)) {
+        } else if (enabledEffects.isEnabled(EffectType.member110)) {
         } else {
-            if ((!o.isEnabled(EffectType.ENVIRONMENT_CUBE) && o.isEnabled(EffectType.member88)) || o.isEnabled(EffectType.member89)) {
-                effects.member943(s);
+            if (
+                (!enabledEffects.isEnabled(EffectType.ENVIRONMENT_CUBE) && enabledEffects.isEnabled(EffectType.member88)) ||
+                enabledEffects.isEnabled(EffectType.member89)
+            ) {
+                effects.member943(program);
             }
-            if (o.isEnabled(EffectType.POINT_LIGHTING)) {
-                effects.member1026(EffectId.POINTLIGHT, s);
+            if (enabledEffects.isEnabled(EffectType.POINT_LIGHTING)) {
+                effects.member1026(EffectId.POINTLIGHT, program);
             }
-            if (o.isEnabled(EffectType.SHADOW_MAP)) {
+            if (enabledEffects.isEnabled(EffectType.SHADOW_MAP)) {
                 const effect = effects.getEffect(EffectId.SUNLIGHT_SHADOWS);
-                s.setUniform(ShaderElement.uSunlightViewMatrix, effect.geSuntLightViewMatrix());
-                effect.member982(s);
+                program.setUniform(ShaderElement.uSunlightViewMatrix, effect.geSuntLightViewMatrix());
+                effect.member982(program);
             }
-            if (o.isEnabled(EffectType.DISTANCE_FOG)) {
-                effects.member1026(EffectId.member500, s);
+            if (enabledEffects.isEnabled(EffectType.DISTANCE_FOG)) {
+                effects.member1026(EffectId.member500, program);
             }
-            if (o.isEnabled(EffectType.member101)) {
-                effects.member1026(EffectId.member504, s);
+            if (enabledEffects.isEnabled(EffectType.member101)) {
+                effects.member1026(EffectId.member504, program);
             }
-            if (o.isEnabled(EffectType.LIGHT_SCATTERING)) {
-                effects.member1026(EffectId.LIGHT_SCATTERING, s);
+            if (enabledEffects.isEnabled(EffectType.LIGHT_SCATTERING)) {
+                effects.member1026(EffectId.LIGHT_SCATTERING, program);
             }
-            if (o.isEnabled(EffectType.member102)) {
-                effects.member1026(EffectId.member102, s);
+            if (enabledEffects.isEnabled(EffectType.member102)) {
+                effects.member1026(EffectId.member102, program);
             }
-            if (o.isEnabled(EffectType.ENVIRONMENT_CUBE)) {
-                effects.member1026(EffectId.member501, s);
+            if (enabledEffects.isEnabled(EffectType.ENVIRONMENT_CUBE)) {
+                effects.member1026(EffectId.member501, program);
             }
         }
-        if (o.isEnabled(EffectType.member106)) {
-            s.setUniform(ShaderElement.member215, ReflectionManager.member1182());
+        if (enabledEffects.isEnabled(EffectType.member106)) {
+            program.setUniform(ShaderElement.member215, ReflectionManager.member1182());
         }
     }
-    member1942(v, j, u, t, r, s, o, q?: any) {
-        v.setUniform(ShaderElement.uModelMatrix, t);
+
+    member1942(
+        program: GLProgram,
+        effects: EffectList,
+        atlases: TextureAtlasesInfo,
+        modelMatrix: Float32Array,
+        normalMatrix: Float32Array,
+        time: number,
+        tint: Float32Array,
+        _unused?: Float32Array
+    ) {
+        program.setUniform(ShaderElement.uModelMatrix, modelMatrix);
         if (
-            j.isEnabled(EffectType.member96) ||
-            (!j.isEnabled(EffectType.member117) &&
-                !j.isEnabled(EffectType.member110) &&
-                (j.isEnabled(EffectType.member88) || j.isEnabled(EffectType.member89) || j.isEnabled(EffectType.ENVIRONMENT_CUBE)))
+            effects.isEnabled(EffectType.member96) ||
+            (!effects.isEnabled(EffectType.member117) &&
+                !effects.isEnabled(EffectType.member110) &&
+                (effects.isEnabled(EffectType.member88) ||
+                    effects.isEnabled(EffectType.member89) ||
+                    effects.isEnabled(EffectType.ENVIRONMENT_CUBE)))
         ) {
-            v.setUniform(ShaderElement.member145, r);
+            program.setUniform(ShaderElement.member145, normalMatrix);
         }
-        if (j.isEnabled(EffectType.TEXTURE_ATLAS)) {
-            TextureAtlasManager.bindTextureAtlases(u, v);
-            v.setUniform(ShaderElement.member160, s / 50);
+        if (effects.isEnabled(EffectType.TEXTURE_ATLAS)) {
+            TextureAtlasManager.bindTextureAtlases(atlases, program);
+            program.setUniform(ShaderElement.member160, time / 50);
         }
-        if (j.isEnabled(EffectType.member109)) {
-            if (o !== undefined) {
-                v.setUniform(ShaderElement.member230, o);
+        if (effects.isEnabled(EffectType.member109)) {
+            if (tint !== undefined) {
+                program.setUniform(ShaderElement.member230, tint);
             } else {
-                v.setUniform(ShaderElement.member230, k);
+                program.setUniform(ShaderElement.member230, k);
             }
         }
     }
-    member1943(q, j, o) {
-        if (j.isEnabled(EffectType.member104)) {
+
+    member1943(program: GLProgram, effects: EffectList, blender: AnimationBlender) {
+        if (effects.isEnabled(EffectType.member104)) {
             if (this.member1692 !== undefined && this.member1904 === undefined) {
                 this.member1940();
             }
             if (this.member1691 > 1) {
-                o.member1733(this.member1692, -1, b);
+                blender.member1733(this.member1692, -1, b);
             }
-            q.setUniform(ShaderElement.uBoneTransforms, b);
-            if (j.isEnabled(EffectType.member109)) {
+            program.setUniform(ShaderElement.uBoneTransforms, b);
+            if (effects.isEnabled(EffectType.member109)) {
                 if (this.member1905 > 1) {
-                    o.member1734(this.member1906, a);
+                    blender.member1734(this.member1906, a);
                 }
-                q.setUniform(ShaderElement.uLabelDeltas, a);
+                program.setUniform(ShaderElement.uLabelDeltas, a);
             }
         }
     }
-    member1944(o, j, q) {
-        if (j.isEnabled(EffectType.ALPHA_ENABLED)) {
-            o.setUniform(ShaderElement.uAlphaTestThreshold, Math.max(0, q - 0.5) / 255);
+
+    member1944(program: GLProgram, effects: EffectList, threshold: number) {
+        if (effects.isEnabled(EffectType.ALPHA_ENABLED)) {
+            program.setUniform(ShaderElement.uAlphaTestThreshold, Math.max(0, threshold - 0.5) / 255);
         }
     }
-    member1618(x, s, v, B, C, A, j, J, I, H, E, G, q, L, z) {
-        const gl = v.gl;
-        v.setBlendState(s);
-        const oesVaoExt = v.getOESVaoExt();
-        let u = this.member1573[A];
-        ShaderManager.bindShader(x, oesVaoExt === undefined || u === undefined);
+
+    member1618(
+        program: GLProgram,
+        blend: boolean,
+        rt7Core: typeof RT7Core,
+        effectState: EffectState,
+        shaderType: typeof ShaderType.MODEL_GEOMETRY,
+        effects: EffectList,
+        alphaThreshold: number,
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        normalMatrix: Float32Array,
+        atlases: TextureAtlasesInfo,
+        tint: Float32Array,
+        time: number,
+        blender: AnimationBlender,
+        visibility: Readonly<Record<number, number>>
+    ) {
+        const gl = rt7Core.gl;
+        rt7Core.setBlendState(blend);
+        const oesVaoExt = rt7Core.getOESVaoExt();
+        let u = this.member1573[String(effects)];
+        ShaderManager.bindShader(program, oesVaoExt === undefined || u === undefined);
         if (u !== undefined) {
             oesVaoExt.bindVertexArrayOES(u);
         } else {
             if (oesVaoExt !== undefined) {
-                u = this.member1573[A] = oesVaoExt.createVertexArrayOES();
+                u = this.member1573[String(effects)] = oesVaoExt.createVertexArrayOES();
                 oesVaoExt.bindVertexArrayOES(u);
-                v.incrementEnabledVAttAttrCount();
-                gl.enableVertexAttribArray(x.getAttributeLocation(ShaderElement.aVertexPosition.id));
-                if (A.isEnabled(EffectType.member96)) {
-                    v.incrementEnabledVAttAttrCount();
-                    gl.enableVertexAttribArray(x.getAttributeLocation(ShaderElement.member264.id));
-                } else if (A.isEnabled(EffectType.member117)) {
-                } else if (A.isEnabled(EffectType.member110)) {
+                rt7Core.incrementEnabledVAttAttrCount();
+                gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.aVertexPosition.id));
+                if (effects.isEnabled(EffectType.member96)) {
+                    rt7Core.incrementEnabledVAttAttrCount();
+                    gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.member264.id));
+                } else if (effects.isEnabled(EffectType.member117)) {
+                } else if (effects.isEnabled(EffectType.member110)) {
                 } else if (
-                    A.isEnabled(EffectType.member88) ||
-                    A.isEnabled(EffectType.member89) ||
-                    A.isEnabled(EffectType.ENVIRONMENT_CUBE)
+                    effects.isEnabled(EffectType.member88) ||
+                    effects.isEnabled(EffectType.member89) ||
+                    effects.isEnabled(EffectType.ENVIRONMENT_CUBE)
                 ) {
-                    v.incrementEnabledVAttAttrCount();
-                    gl.enableVertexAttribArray(x.getAttributeLocation(ShaderElement.member264.id));
-                    if (A.isEnabled(EffectType.SPECULAR_LIGHTING)) {
-                        v.incrementEnabledVAttAttrCount();
-                        gl.enableVertexAttribArray(x.getAttributeLocation(ShaderElement.member281.id));
+                    rt7Core.incrementEnabledVAttAttrCount();
+                    gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.member264.id));
+                    if (effects.isEnabled(EffectType.SPECULAR_LIGHTING)) {
+                        rt7Core.incrementEnabledVAttAttrCount();
+                        gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.member281.id));
                     }
                 }
-                if (A.isEnabled(EffectType.member109)) {
-                    v.incrementEnabledVAttAttrCount();
-                    gl.enableVertexAttribArray(x.getAttributeLocation(ShaderElement.member265.id));
+                if (effects.isEnabled(EffectType.member109)) {
+                    rt7Core.incrementEnabledVAttAttrCount();
+                    gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.member265.id));
                 }
-                if (A.isEnabled(EffectType.TEXTURE_ATLAS)) {
-                    v.incrementEnabledVAttAttrCount();
-                    v.incrementEnabledVAttAttrCount();
-                    v.incrementEnabledVAttAttrCount();
-                    gl.enableVertexAttribArray(x.getAttributeLocation(ShaderElement.member269.id));
-                    gl.enableVertexAttribArray(x.getAttributeLocation(ShaderElement.uTextureAtlas.id));
-                    gl.enableVertexAttribArray(x.getAttributeLocation(ShaderElement.member280.id));
+                if (effects.isEnabled(EffectType.TEXTURE_ATLAS)) {
+                    rt7Core.incrementEnabledVAttAttrCount();
+                    rt7Core.incrementEnabledVAttAttrCount();
+                    rt7Core.incrementEnabledVAttAttrCount();
+                    gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.member269.id));
+                    gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.uTextureAtlas.id));
+                    gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.member280.id));
                 }
-                if (A.isEnabled(EffectType.TEXTURE_ATLAS_SECONDARY) || A.isEnabled(EffectType.member104)) {
-                    v.incrementEnabledVAttAttrCount();
-                    gl.enableVertexAttribArray(x.getAttributeLocation(ShaderElement.member266.id));
+                if (effects.isEnabled(EffectType.TEXTURE_ATLAS_SECONDARY) || effects.isEnabled(EffectType.member104)) {
+                    rt7Core.incrementEnabledVAttAttrCount();
+                    gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.member266.id));
                 }
             }
             gl.bindBuffer(gl.ARRAY_BUFFER, this.arrayBufferId);
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBufferId);
-            gl.vertexAttribPointer(x.getAttributeLocation(ShaderElement.aVertexPosition.id), 3, gl.FLOAT, false, g, 0);
-            if (A.isEnabled(EffectType.member104)) {
-                gl.vertexAttribPointer(x.getAttributeLocation(ShaderElement.member266.id), 4, gl.UNSIGNED_BYTE, false, g, 44);
+            gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.aVertexPosition.id), 3, gl.FLOAT, false, g, 0);
+            if (effects.isEnabled(EffectType.member104)) {
+                gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.member266.id), 4, gl.UNSIGNED_BYTE, false, g, 44);
             }
-            if (A.isEnabled(EffectType.member96)) {
-                gl.vertexAttribPointer(x.getAttributeLocation(ShaderElement.member264.id), 2, gl.UNSIGNED_SHORT, false, g, 12);
-            } else if (A.isEnabled(EffectType.member117)) {
-            } else if (A.isEnabled(EffectType.member110)) {
-            } else if (A.isEnabled(EffectType.member88) || A.isEnabled(EffectType.member89) || A.isEnabled(EffectType.ENVIRONMENT_CUBE)) {
-                gl.vertexAttribPointer(x.getAttributeLocation(ShaderElement.member264.id), 2, gl.UNSIGNED_SHORT, false, g, 12);
-                if (A.isEnabled(EffectType.SPECULAR_LIGHTING)) {
-                    gl.vertexAttribPointer(x.getAttributeLocation(ShaderElement.member281.id), 1, gl.FLOAT, false, g, 16);
+            if (effects.isEnabled(EffectType.member96)) {
+                gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.member264.id), 2, gl.UNSIGNED_SHORT, false, g, 12);
+            } else if (effects.isEnabled(EffectType.member117)) {
+            } else if (effects.isEnabled(EffectType.member110)) {
+            } else if (
+                effects.isEnabled(EffectType.member88) ||
+                effects.isEnabled(EffectType.member89) ||
+                effects.isEnabled(EffectType.ENVIRONMENT_CUBE)
+            ) {
+                gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.member264.id), 2, gl.UNSIGNED_SHORT, false, g, 12);
+                if (effects.isEnabled(EffectType.SPECULAR_LIGHTING)) {
+                    gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.member281.id), 1, gl.FLOAT, false, g, 16);
                 }
             }
-            if (A.isEnabled(EffectType.member109)) {
-                gl.vertexAttribPointer(x.getAttributeLocation(ShaderElement.member265.id), 4, gl.UNSIGNED_BYTE, true, g, 20);
+            if (effects.isEnabled(EffectType.member109)) {
+                gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.member265.id), 4, gl.UNSIGNED_BYTE, true, g, 20);
             }
-            if (A.isEnabled(EffectType.TEXTURE_ATLAS)) {
-                gl.vertexAttribPointer(x.getAttributeLocation(ShaderElement.member269.id), 2, gl.FLOAT, false, g, 24);
-                gl.vertexAttribPointer(x.getAttributeLocation(ShaderElement.uTextureAtlas.id), 4, gl.UNSIGNED_SHORT, false, g, 32);
-                gl.vertexAttribPointer(x.getAttributeLocation(ShaderElement.member280.id), 4, gl.UNSIGNED_BYTE, false, g, 40);
+            if (effects.isEnabled(EffectType.TEXTURE_ATLAS)) {
+                gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.member269.id), 2, gl.FLOAT, false, g, 24);
+                gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.uTextureAtlas.id), 4, gl.UNSIGNED_SHORT, false, g, 32);
+                gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.member280.id), 4, gl.UNSIGNED_BYTE, false, g, 40);
             }
-            if (A.isEnabled(EffectType.TEXTURE_ATLAS_SECONDARY) || A.isEnabled(EffectType.member104)) {
-                gl.vertexAttribPointer(x.getAttributeLocation(ShaderElement.member266.id), 4, gl.UNSIGNED_BYTE, false, g, 44);
+            if (effects.isEnabled(EffectType.TEXTURE_ATLAS_SECONDARY) || effects.isEnabled(EffectType.member104)) {
+                gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.member266.id), 4, gl.UNSIGNED_BYTE, false, g, 44);
             }
         }
-        J.member1631(x, A);
-        this.member1941(x, A, B, v.getViewportSize());
-        this.member1942(x, A, E, I, H, q, G);
-        this.member1943(x, A, L);
-        this.member1944(x, A, j);
-        if (z !== undefined && this.member1703 !== undefined) {
+        viewTransforms.member1631(program);
+        this.member1941(program, effects, effectState, rt7Core.getViewportSize());
+        this.member1942(program, effects, atlases, modelMatrix, normalMatrix, time, tint);
+        this.member1943(program, effects, blender);
+        this.member1944(program, effects, alphaThreshold);
+        if (visibility !== undefined && this.member1703 !== undefined) {
             let t = 0;
             let o = 0;
             for (let K = 0; K < this.member1703.length; K++) {
                 const F = this.member1703[K];
-                const r = z[F.member1704] === 0;
+                const r = visibility[F.member1704] === 0;
                 if (!r) {
                     if (o > 0) {
-                        gl.drawElements(v.polygonMode, F.member1579 - t, gl.UNSIGNED_SHORT, t * 2);
-                        v.incrementActiveBatchesCount();
-                        v.incrementTrianglesCount((F.member1579 - t) / 3);
+                        gl.drawElements(rt7Core.polygonMode, F.member1579 - t, gl.UNSIGNED_SHORT, t * 2);
+                        rt7Core.incrementActiveBatchesCount();
+                        rt7Core.incrementTrianglesCount((F.member1579 - t) / 3);
                     }
                     t = F.member1705;
                     o = 0;
                 } else if (r) {
                     if (K === this.member1703.length - 1) {
-                        gl.drawElements(v.polygonMode, F.member1705 - t, gl.UNSIGNED_SHORT, t * 2);
-                        v.incrementActiveBatchesCount();
-                        v.incrementTrianglesCount((F.member1705 - t) / 3);
+                        gl.drawElements(rt7Core.polygonMode, F.member1705 - t, gl.UNSIGNED_SHORT, t * 2);
+                        rt7Core.incrementActiveBatchesCount();
+                        rt7Core.incrementTrianglesCount((F.member1705 - t) / 3);
                     } else {
                         o++;
                     }
                 }
             }
         } else {
-            gl.drawElements(v.polygonMode, this.faceCount * 3, gl.UNSIGNED_SHORT, 0);
-            v.incrementActiveBatchesCount();
-            v.incrementTrianglesCount(this.faceCount);
+            gl.drawElements(rt7Core.polygonMode, this.faceCount * 3, gl.UNSIGNED_SHORT, 0);
+            rt7Core.incrementActiveBatchesCount();
+            rt7Core.incrementTrianglesCount(this.faceCount);
         }
         if (oesVaoExt !== undefined) {
             oesVaoExt.bindVertexArrayOES(null);
         }
     }
 }
-var n = function (o, j) {
+function n(o: BatchSource, j: BatchSource) {
     if (o.member1704 === undefined) {
         return -1;
     }
@@ -1197,45 +1412,31 @@ var n = function (o, j) {
         return 1;
     }
     return o.member1704 - j.member1704;
-};
+}
+
 class GeometryBatchDrawCommand extends DrawCommand {
-    declare member1911: any;
-    declare pointLightEffect: any;
-    declare member1727: any;
-    declare member1616: any;
-    declare member1937: any;
-    declare rt7Core: any;
-    declare viewTransforms: any;
-    declare member424: any;
-    declare member1381: any;
-    declare member441: any;
-    declare member1610: any;
-    declare member1611: any;
-    declare textureAtlasesInfo: any;
-    declare member1612: any;
-    declare member1938: any;
-    declare member1728: any;
-    declare member1729: any;
+    member1911: GeometryBatch | undefined;
+    pointLightEffect: { member990(lights: PointLightList): void } | undefined;
+    member1727: PointLightList | undefined;
+    member1616: GLProgram | undefined;
+    member1937: boolean | undefined;
+    rt7Core: typeof RT7Core | undefined;
+    viewTransforms: EffectState | undefined;
+    member424: typeof ShaderType.MODEL_GEOMETRY | undefined;
+    member1381: number | undefined;
+    member441: ViewTransforms | undefined;
+    member1610: Float32Array | undefined;
+    member1611: Float32Array | undefined;
+    textureAtlasesInfo: TextureAtlasesInfo | undefined;
+    member1612: Float32Array | undefined;
+    member1938: number | undefined;
+    member1728: AnimationBlender | undefined;
+    member1729: Readonly<Record<number, number>> | undefined;
+
     constructor() {
         super();
-        this.member1911 = undefined;
-        this.pointLightEffect = undefined;
-        this.member1727 = undefined;
-        this.member1616 = undefined;
-        this.member1937 = undefined;
-        this.rt7Core = undefined;
-        this.viewTransforms = undefined;
-        this.member424 = undefined;
-        this.member1381 = undefined;
-        this.member441 = undefined;
-        this.member1610 = undefined;
-        this.member1611 = undefined;
-        this.textureAtlasesInfo = undefined;
-        this.member1612 = undefined;
-        this.member1938 = undefined;
-        this.member1728 = undefined;
-        this.member1729 = undefined;
     }
+
     execute() {
         this.pointLightEffect.member990(this.member1727);
         this.member1911.member1618(
@@ -1258,6 +1459,6 @@ class GeometryBatchDrawCommand extends DrawCommand {
         this.rt7Core.member587();
     }
 }
-var d = function () {
+function d() {
     return new GeometryBatchDrawCommand();
-};
+}

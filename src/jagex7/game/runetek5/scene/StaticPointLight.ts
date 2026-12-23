@@ -1,8 +1,19 @@
 // 858 bootstrap.ba (module 396)
+import type { Packet } from '../../../bytepacking/Packet';
+import type { ConfigProvider } from '../../../client/config/ConfigProvider';
 import { MapConstants } from '../../../constants/MapConstants';
 import { ColourUtils } from '../../../math/colour/ColourUtils';
 import { PointLightAnimation } from './PointLightAnimation';
 import { Js5ConfigGroup } from '../config/Js5ConfigGroup';
+
+interface LightOptions {
+    packet?: Packet;
+    member4629?: StaticPointLight;
+    member4630?: Float32Array;
+    member4631?: number;
+    zoneAngle?: number;
+}
+
 export class StaticPointLight {
     position: Float32Array = new Float32Array(3);
     member4618: number = -1;
@@ -11,54 +22,68 @@ export class StaticPointLight {
     member4619: number = 0;
     member4620: number = 0;
     offset: number = 0;
-    declare level: any;
-    declare member4614: any;
-    declare member4613: any;
-    declare member4615: Uint32Array;
-    declare radius: number;
-    declare colour$1: any;
-    declare member4616: any;
-    declare member4617: any;
-    constructor(b) {
-        this.init(b);
+    level: number;
+    member4614: boolean;
+    member4613: boolean;
+    member4615: Uint32Array;
+    radius: number;
+    colour$1: number;
+    member4616: number;
+    member4617: number;
+
+    constructor(options: LightOptions) {
+        this.init(options);
     }
+
     getLevel() {
         return this.level;
     }
+
     getPosition() {
         return this.position;
     }
+
     member4621() {
         return this.member4613;
     }
+
     member4622() {
         return this.member4614;
     }
+
     member4623() {
         return this.member4615;
     }
+
     member4624() {
         return this.member4616;
     }
+
     member4625() {
         return this.member4617;
     }
+
     getRGB() {
         return this.colour$1;
     }
+
     getRadius() {
         return this.radius;
     }
+
     member4626() {
         return this.member4618;
     }
+
     member4627() {
         return this.member4619;
     }
+
     member4531() {
         return this.member4527;
     }
-    init(h) {
+
+    init(h: LightOptions) {
         if (h.packet !== undefined) {
             this.level = h.packet.g1();
             this.member4614 = (this.level & 8) != 0;
@@ -117,110 +142,97 @@ export class StaticPointLight {
             throw new Error('1289 ');
         }
     }
+
     member4628() {
-        switch (this.member4616) {
-            case PointLightAnimation.member4596:
-                this.member4617 = PointLightAnimation.member4590;
-                this.offset = 0;
-                this.member4620 = 2048;
-                this.frequency = 2048;
-                break;
-            case PointLightAnimation.member4597:
-                this.member4617 = PointLightAnimation.member4590;
-                this.offset = 0;
-                this.member4620 = 2048;
-                this.frequency = 4096;
-                break;
-            case PointLightAnimation.member4598:
-                this.member4617 = PointLightAnimation.member4593;
-                this.offset = 0;
-                this.member4620 = 2048;
-                this.frequency = 2048;
-                break;
-            case PointLightAnimation.member4599:
-                this.member4617 = PointLightAnimation.member4593;
-                this.offset = 0;
-                this.member4620 = 2048;
-                this.frequency = 8192;
-                break;
-            case PointLightAnimation.member4606:
-                this.member4617 = PointLightAnimation.member4591;
-                this.offset = 0;
-                this.member4620 = 2048;
-                this.frequency = 2048;
-                break;
-            case PointLightAnimation.member4607:
-                this.member4617 = PointLightAnimation.member4591;
-                this.offset = 0;
-                this.member4620 = 2048;
-                this.frequency = 8192;
-                break;
-            case PointLightAnimation.member4604:
-                this.member4617 = PointLightAnimation.member4592;
-                this.offset = 1536;
-                this.member4620 = 512;
-                this.frequency = 2048;
-                break;
-            case PointLightAnimation.member4605:
-                this.member4617 = PointLightAnimation.member4592;
-                this.offset = 1536;
-                this.member4620 = 512;
-                this.frequency = 4096;
-                break;
-            case PointLightAnimation.member4600:
-                this.member4617 = PointLightAnimation.member4592;
-                this.offset = 1280;
-                this.member4620 = 768;
-                this.frequency = 2048;
-                break;
-            case PointLightAnimation.member4601:
-                this.member4617 = PointLightAnimation.member4592;
-                this.offset = 1280;
-                this.member4620 = 768;
-                this.frequency = 4096;
-                break;
-            case PointLightAnimation.member4602:
-                this.member4617 = PointLightAnimation.member4592;
-                this.offset = 1024;
-                this.member4620 = 1024;
-                this.frequency = 2048;
-                break;
-            case PointLightAnimation.member4603:
-                this.member4617 = PointLightAnimation.member4592;
-                this.offset = 1024;
-                this.member4620 = 1024;
-                this.frequency = 4096;
-                break;
-            case PointLightAnimation.member4608:
-                this.member4617 = PointLightAnimation.member4590;
-                this.offset = 1280;
-                this.member4620 = 768;
-                this.frequency = 2048;
-                break;
-            case PointLightAnimation.member4609:
-                this.member4617 = PointLightAnimation.member4590;
-                this.offset = 1536;
-                this.member4620 = 512;
-                this.frequency = 4096;
-                break;
-            case PointLightAnimation.member4610:
-                this.member4617 = PointLightAnimation.member4590;
-                this.offset = 1792;
-                this.member4620 = 256;
-                this.frequency = 8192;
-                break;
-            default:
-                this.offset = 0;
-                this.member4617 = PointLightAnimation.member4589;
-                this.member4620 = 2048;
-                this.frequency = 2048;
-                break;
+        const lightPattern = this.member4616;
+        if (lightPattern === PointLightAnimation.member4596) {
+            this.member4617 = PointLightAnimation.member4590;
+            this.offset = 0;
+            this.member4620 = 2048;
+            this.frequency = 2048;
+        } else if (lightPattern === PointLightAnimation.member4597) {
+            this.member4617 = PointLightAnimation.member4590;
+            this.offset = 0;
+            this.member4620 = 2048;
+            this.frequency = 4096;
+        } else if (lightPattern === PointLightAnimation.member4598) {
+            this.member4617 = PointLightAnimation.member4593;
+            this.offset = 0;
+            this.member4620 = 2048;
+            this.frequency = 2048;
+        } else if (lightPattern === PointLightAnimation.member4599) {
+            this.member4617 = PointLightAnimation.member4593;
+            this.offset = 0;
+            this.member4620 = 2048;
+            this.frequency = 8192;
+        } else if (lightPattern === PointLightAnimation.member4606) {
+            this.member4617 = PointLightAnimation.member4591;
+            this.offset = 0;
+            this.member4620 = 2048;
+            this.frequency = 2048;
+        } else if (lightPattern === PointLightAnimation.member4607) {
+            this.member4617 = PointLightAnimation.member4591;
+            this.offset = 0;
+            this.member4620 = 2048;
+            this.frequency = 8192;
+        } else if (lightPattern === PointLightAnimation.member4604) {
+            this.member4617 = PointLightAnimation.member4592;
+            this.offset = 1536;
+            this.member4620 = 512;
+            this.frequency = 2048;
+        } else if (lightPattern === PointLightAnimation.member4605) {
+            this.member4617 = PointLightAnimation.member4592;
+            this.offset = 1536;
+            this.member4620 = 512;
+            this.frequency = 4096;
+        } else if (lightPattern === PointLightAnimation.member4600) {
+            this.member4617 = PointLightAnimation.member4592;
+            this.offset = 1280;
+            this.member4620 = 768;
+            this.frequency = 2048;
+        } else if (lightPattern === PointLightAnimation.member4601) {
+            this.member4617 = PointLightAnimation.member4592;
+            this.offset = 1280;
+            this.member4620 = 768;
+            this.frequency = 4096;
+        } else if (lightPattern === PointLightAnimation.member4602) {
+            this.member4617 = PointLightAnimation.member4592;
+            this.offset = 1024;
+            this.member4620 = 1024;
+            this.frequency = 2048;
+        } else if (lightPattern === PointLightAnimation.member4603) {
+            this.member4617 = PointLightAnimation.member4592;
+            this.offset = 1024;
+            this.member4620 = 1024;
+            this.frequency = 4096;
+        } else if (lightPattern === PointLightAnimation.member4608) {
+            this.member4617 = PointLightAnimation.member4590;
+            this.offset = 1280;
+            this.member4620 = 768;
+            this.frequency = 2048;
+        } else if (lightPattern === PointLightAnimation.member4609) {
+            this.member4617 = PointLightAnimation.member4590;
+            this.offset = 1536;
+            this.member4620 = 512;
+            this.frequency = 4096;
+        } else if (lightPattern === PointLightAnimation.member4610) {
+            this.member4617 = PointLightAnimation.member4590;
+            this.offset = 1792;
+            this.member4620 = 256;
+            this.frequency = 8192;
+        } else {
+            this.offset = 0;
+            this.member4617 = PointLightAnimation.member4589;
+            this.member4620 = 2048;
+            this.frequency = 2048;
         }
     }
-    member4632(b) {
+
+    member4632(b: number) {
         this.position[1] += b;
     }
-    member4540(h, j, e) {
+
+    member4540(h: typeof ConfigProvider, j: number, e: boolean) {
         let i = true;
         if (this.member4618 !== -1) {
             const configType = h.getConfigType(Js5ConfigGroup.LIGHTTYPE.groupId, this.member4618);
@@ -237,32 +249,27 @@ export class StaticPointLight {
         let c = 2048;
         if (i && !e) {
             const d = (this.member4619 + (j * this.frequency) / 50) & 2047;
-            switch (this.member4617) {
-                case PointLightAnimation.member4590:
-                    c = 1024 + Math.sin((d / 2048) * (Math.PI * 2)) * 1024;
-                    break;
-                case PointLightAnimation.member4592:
-                    c = PointLightAnimation.member4612[d] * 2048;
-                    break;
-                case PointLightAnimation.member4593:
-                    c = (d >> 10) << 11;
-                    break;
-                case PointLightAnimation.member4591:
-                    c = d;
-                    break;
-                case PointLightAnimation.member4594:
-                    c = (d < 1024 ? d : 2048 - d) << 1;
-                    break;
-                default:
-                    c = 2048;
-                    break;
+            const waveform = this.member4617;
+            if (waveform === PointLightAnimation.member4590) {
+                c = 1024 + Math.sin((d / 2048) * (Math.PI * 2)) * 1024;
+            } else if (waveform === PointLightAnimation.member4592) {
+                c = PointLightAnimation.member4612[d] * 2048;
+            } else if (waveform === PointLightAnimation.member4593) {
+                c = (d >> 10) << 11;
+            } else if (waveform === PointLightAnimation.member4591) {
+                c = d;
+            } else if (waveform === PointLightAnimation.member4594) {
+                c = (d < 1024 ? d : 2048 - d) << 1;
+            } else {
+                c = 2048;
             }
         }
         let b = (this.offset + ((c * this.member4620) >> 11)) / 2048;
         b *= 2;
         return b;
     }
-    member4543(b) {
+
+    member4543(b: number) {
         if (b === this.level) {
             return true;
         }

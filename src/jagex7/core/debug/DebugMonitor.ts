@@ -1,31 +1,46 @@
 // 858 bootstrap.bjv (module 278)
+interface DebugWindowOptions {
+    url: string;
+    member3440: string;
+}
+
+type DocumentListener = (document: Document) => void;
+let options: DebugWindowOptions | undefined;
+const listeners: DocumentListener[] = [];
+
 export class DebugMonitor {
-    declare static document: typeof document;
-    static member3439(z) {
-        u = z;
+    static document = document;
+
+    static member3439(settings: DebugWindowOptions): void {
+        options = settings;
     }
+
     static open() {
-        if (u === undefined) {
+        if (options === undefined) {
             throw new Error('860 ');
         }
-        m = window.open(u.url, u.url, u.member3440 + b());
+        debugWindow = window.open(options.url, options.url, options.member3440 + b());
     }
+
     static close() {
-        if (m !== undefined) {
-            m.close();
+        if (debugWindow !== undefined) {
+            debugWindow.close();
         }
     }
+
     static member3441() {
-        if (m === undefined) {
+        if (debugWindow === undefined) {
             DebugMonitor.open();
         } else {
             DebugMonitor.close();
         }
     }
+
     static isOpen() {
-        return m !== undefined;
+        return debugWindow !== undefined;
     }
-    static member3442(z) {
+
+    static member3442(z: string) {
         localStorage[z + v] = DebugMonitor.isOpen();
         if (DebugMonitor.isOpen()) {
             j();
@@ -35,7 +50,8 @@ export class DebugMonitor {
             localStorage[z + t] = h;
         }
     }
-    static member3443(A) {
+
+    static member3443(A: string) {
         const z = localStorage[A + v] === 'true';
         e = a(A + s);
         c = a(A + x);
@@ -45,54 +61,53 @@ export class DebugMonitor {
             DebugMonitor.open();
         }
     }
-    static member3444(z) {
-        z(DebugMonitor.document);
-        y.push(z);
+
+    static member3444(listener: DocumentListener): void {
+        listener(DebugMonitor.document);
+        listeners.push(listener);
     }
 }
 const i = 'debugMonitor.';
-var v = i + 'open';
-var s = i + 'top';
-var x = i + 'left';
-var r = i + 'width';
-var t = i + 'height';
-var u;
-var e, c, k, h;
-var m;
-var y = [];
-DebugMonitor.document = document;
-const n = function () {
-    for (let z = 0; z < y.length; z++) {
-        y[z](DebugMonitor.document);
+const v = i + 'open';
+const s = i + 'top';
+const x = i + 'left';
+const r = i + 'width';
+const t = i + 'height';
+let e: number | undefined, c: number | undefined, k: number | undefined, h: number | undefined;
+let debugWindow: Window | null | undefined;
+
+function n() {
+    for (let z = 0; z < listeners.length; z++) {
+        listeners[z](DebugMonitor.document);
     }
-};
-const d = function () {
-    DebugMonitor.document = m.document;
+}
+function d() {
+    DebugMonitor.document = debugWindow.document;
     n();
-};
-const q = function () {
+}
+function q() {
     j();
-    m = undefined;
+    debugWindow = undefined;
     DebugMonitor.document = document;
     n();
-};
-const g = function (z) {
+}
+function g(z: MessageEvent) {
     if (z.data === 'loaded') {
         d();
     } else if (z.data === 'beforeUnload') {
         q();
     }
-};
+}
 if (window.addEventListener) {
     window.addEventListener('message', g);
 }
-var j = function () {
-    e = m.screenTop;
-    c = m.screenLeft;
-    k = m.innerWidth;
-    h = m.innerHeight;
-};
-var b = function () {
+function j() {
+    e = debugWindow.screenTop;
+    c = debugWindow.screenLeft;
+    k = debugWindow.innerWidth;
+    h = debugWindow.innerHeight;
+}
+function b() {
     let z = '';
     if (e !== undefined) {
         z += ',top=' + e;
@@ -107,11 +122,11 @@ var b = function () {
         z += ',height=' + h;
     }
     return z;
-};
-var a = function (z) {
-    const A = localStorage[z];
+}
+function a(z: string) {
+    const A: string | undefined = localStorage[z];
     if (A === undefined || A === 'undefined') {
         return undefined;
     }
     return parseInt(A);
-};
+}

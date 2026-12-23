@@ -1,26 +1,39 @@
 // 858 bootstrap.bts (module 734)
-import { SubInterface } from './SubInterface';
+import type { ScriptRunner } from '../clientscript/ScriptRunner';
+import type { PlayerList } from '../scene/PlayerList';
+import { SubInterface, type SubInterfaceOptions } from './SubInterface';
 import { ClientTriggerType } from '../../game/runetek5/script/ClientTriggerType';
-export function SubInterfaceActivePlayer(d) {
-    const g = SubInterface(d);
-    let player;
-    let b;
-    let e;
-    if (d.player !== undefined && d.playerList !== undefined && d.scriptRunner !== undefined) {
-        player = d.player;
-        b = d.playerList;
-        e = d.scriptRunner;
-    } else {
-        throw new Error('914 ');
+
+interface ActivePlayerOptions extends SubInterfaceOptions {
+    player: number;
+    playerList: typeof PlayerList;
+    scriptRunner: typeof ScriptRunner;
+}
+
+export class SubInterfaceActivePlayer extends SubInterface {
+    private readonly player: number;
+    private readonly playerList: typeof PlayerList;
+    private readonly scriptRunner: typeof ScriptRunner;
+
+    constructor(options: ActivePlayerOptions) {
+        super(options);
+        this.player = options.player;
+        this.playerList = options.playerList;
+        this.scriptRunner = options.scriptRunner;
     }
-    g.member8685 = function () {
-        const h = b.getPlayer(player);
+
+    member8685() {
+        const h = this.playerList.getPlayer(this.player);
         if (h !== undefined) {
-            e.runTriggerPathingEntity(ClientTriggerType.IF_PROCESS_ACTIVE_PLAYER, g.getInterfaceID(), -1, h, player);
+            this.scriptRunner.runTriggerPathingEntity(
+                ClientTriggerType.IF_PROCESS_ACTIVE_PLAYER,
+                this.getInterfaceID(),
+                -1,
+                h,
+                this.player
+            );
             return true;
         }
         return false;
-    };
-    d = undefined;
-    return g;
+    }
 }

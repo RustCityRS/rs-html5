@@ -1,297 +1,304 @@
 // 858 bootstrap.xu (module 257)
+import type { Packet } from '../../../bytepacking/Packet';
+import type { SkyBoxType } from '../config/skyboxtype/SkyBoxType';
+import type { ConfigProvider } from '../../../client/config/ConfigProvider';
+import type { Js5ResourceProvider } from '../../../js5/Js5ResourceProvider';
+import type { EnvironmentOverride } from '../scene/EnvironmentOverride';
 import { Js5ConfigGroup } from '../config/Js5ConfigGroup';
 import { TextureManager } from '../../../graphics/runetek7/materials/textures/TextureManager';
 import { vec3 } from '../../../glMatrix/vec3';
-export function MapEnvironmentSettings(g) {
-    const u = {} as {
-        member1471: () => number;
-        getSunDir: () => any;
-        member3190: () => number;
-        member3191: () => number;
-        member3192: () => number;
-        member3193: () => number;
-        member3194: () => number;
-        member3195: () => number;
-        member3196: () => number;
-        member3197: () => number;
-        member3198: () => number;
-        member3199: (B?: any) => void;
-        member3200: (D?: any, E?: any) => any;
-        member3203: () => boolean;
-        member3204: () => number;
-        member3205: () => number;
-        member3206: () => number;
-        member3207: () => number;
-        member3208: () => number;
-        member3209: () => number[];
-        member3210: () => number[];
-        member1403: () => any;
-        member3211: (E?: any, C?: any) => any;
-        member3212: (C?: any) => void;
-        equals: (C?: any) => boolean;
-        member3221: (B?: any) => void;
-    };
-    let k = 4294967295;
-    u.member1471 = function () {
-        return k;
-    };
-    let sunDir = new Float32Array([-50, 60, -60]);
-    u.getSunDir = function () {
-        return sunDir;
-    };
-    let a = 1.1523438;
-    u.member3190 = function () {
-        return a;
-    };
-    let h = 0.69921875;
-    u.member3191 = function () {
-        return h;
-    };
-    let n = 1.2;
-    u.member3192 = function () {
-        return n;
-    };
-    let d = 3368069375;
-    u.member3193 = function () {
-        return d;
-    };
-    let b = 0;
-    u.member3194 = function () {
-        return b;
-    };
-    let A = 0;
-    u.member3195 = function () {
-        return A;
-    };
-    let y = 0;
-    u.member3196 = function () {
-        return y;
-    };
-    let q = 0;
-    u.member3197 = function () {
-        return q;
-    };
-    let s = -1;
-    u.member3198 = function () {
-        return s;
-    };
-    u.member3199 = function (B) {
-        s = B;
-        configType = null;
-    };
-    let configType = null;
-    u.member3200 = function (D, E) {
-        if (s === -1) {
+
+export class MapEnvironmentSettings {
+    private sunColour: number = 4294967295;
+    private sunDir: Float32Array;
+    private sunAmbientIntensity: number = 1.1523438;
+    private sunDiffuseIntensity: number = 0.69921875;
+    private sunShadowIntensity: number = 1.2;
+    private fogColour: number = 3368069375;
+    private fogDepth: number = 0;
+    private bloomWhitePointSq: number = 0;
+    private bloomIntensity: number = 0;
+    private bloomThreshold: number = 0;
+    private skyboxId: number = -1;
+    private skyboxType: SkyBoxType | null = null;
+    private useEnvironmentMapForReflections: boolean = false;
+
+    private readonly levelExponent: number = 1;
+    private readonly inputBlackLevel: number = 0;
+    private readonly inputWhiteLevel: number = 1;
+    private readonly outputBlackLevel: number = 0;
+    private readonly outputWhiteLevel: number = 1;
+
+    private colourRemappingMaps: number[] = [-1, -1, -1];
+    private colourRemappingWeights: number[] = [0, 0, 0];
+    private environmentMapId: number | undefined;
+
+    constructor(options: { data?: Packet; useDefaults?: boolean }) {
+        this.sunDir = new Float32Array([-50, 60, -60]);
+        if (options.data !== undefined) {
+            this.sunColour = (options.data.g4() << 8) | 255;
+            this.sunDir = new Float32Array([options.data.g2s(), -options.data.g2s(), options.data.g2s()]);
+            this.sunAmbientIntensity = options.data.g2() / 256;
+            this.sunDiffuseIntensity = options.data.g2() / 256;
+            this.sunShadowIntensity = options.data.g2() / 256;
+            this.fogColour = (options.data.g4() << 8) | 255;
+            this.fogDepth = options.data.g2() * 4;
+            this.bloomWhitePointSq = options.data.gFloat();
+            this.bloomIntensity = options.data.gFloat();
+            this.bloomThreshold = options.data.gFloat();
+            this.skyboxId = options.data.g2s();
+            if (options.data.getPos() !== options.data.getSize()) {
+                this.environmentMapId = options.data.g2s();
+                if (this.environmentMapId === -1) {
+                    this.environmentMapId = undefined;
+                }
+            }
+            this.useEnvironmentMapForReflections = options.data.g1() === 1;
+            this.colourRemappingMaps[0] = options.data.g2s();
+            this.colourRemappingWeights[0] = options.data.gFloat();
+        } else if (options.useDefaults === undefined) {
+            throw new Error('1054 ');
+        }
+    }
+
+    getSunColour() {
+        return this.sunColour;
+    }
+
+    getSunDir() {
+        return this.sunDir;
+    }
+
+    getSunAmbientIntensity() {
+        return this.sunAmbientIntensity;
+    }
+
+    getSunDiffuseIntensity() {
+        return this.sunDiffuseIntensity;
+    }
+
+    getSunShadowIntensity() {
+        return this.sunShadowIntensity;
+    }
+
+    getFogColour() {
+        return this.fogColour;
+    }
+
+    getFogDepth() {
+        return this.fogDepth;
+    }
+
+    getBloomWhitePointSq() {
+        return this.bloomWhitePointSq;
+    }
+
+    getBloomIntensity() {
+        return this.bloomIntensity;
+    }
+
+    getBloomThreshold() {
+        return this.bloomThreshold;
+    }
+
+    getSkyboxId() {
+        return this.skyboxId;
+    }
+
+    setSkyboxId(skyboxId: number) {
+        this.skyboxId = skyboxId;
+        this.skyboxType = null;
+    }
+
+    getSkyboxTexture(configProvider: typeof ConfigProvider, _resources: typeof Js5ResourceProvider) {
+        if (this.skyboxId === -1) {
             return undefined;
         }
-        if (configType === null) {
-            configType = D.getConfigType(Js5ConfigGroup.SKYBOXTYPE.groupId, s);
+        if (this.skyboxType === null) {
+            this.skyboxType = configProvider.getConfigType(Js5ConfigGroup.SKYBOXTYPE.groupId, this.skyboxId);
         }
-        if (configType === null) {
+        if (this.skyboxType === null) {
             return null;
         }
-        const C = configType.member3202();
-        if (C === undefined) {
+        const textureId = this.skyboxType.textureId;
+        if (textureId === undefined) {
             return undefined;
         }
-        const cubemapTexture = TextureManager.getCubemapTexture(C);
+        const cubemapTexture = TextureManager.getCubemapTexture(textureId);
         if (cubemapTexture !== null && cubemapTexture !== undefined) {
             cubemapTexture.uploadState();
         }
         return cubemapTexture;
-    };
-    let j = false;
-    u.member3203 = function () {
-        return j;
-    };
-    const r = 1;
-    u.member3204 = function () {
-        return r;
-    };
-    const i = 0,
-        m = 1,
-        v = 0,
-        x = 1;
-    u.member3205 = function () {
-        return i;
-    };
-    u.member3206 = function () {
-        return m;
-    };
-    u.member3207 = function () {
-        return v;
-    };
-    u.member3208 = function () {
-        return x;
-    };
-    let t = [-1, -1, -1];
-    let c = [0, 0, 0];
-    u.member3209 = function () {
-        return t;
-    };
-    u.member3210 = function () {
-        return c;
-    };
-    let o = undefined;
-    u.member1403 = function () {
-        return o;
-    };
-    u.member3211 = function (E, C) {
-        if (o === undefined && C === undefined) {
+    }
+
+    usesEnvironmentMapForReflections() {
+        return this.useEnvironmentMapForReflections;
+    }
+
+    getLevelExponent() {
+        return this.levelExponent;
+    }
+
+    getInputBlackLevel() {
+        return this.inputBlackLevel;
+    }
+
+    getInputWhiteLevel() {
+        return this.inputWhiteLevel;
+    }
+
+    getOutputBlackLevel() {
+        return this.outputBlackLevel;
+    }
+
+    getOutputWhiteLevel() {
+        return this.outputWhiteLevel;
+    }
+
+    getColourRemappingMaps() {
+        return this.colourRemappingMaps;
+    }
+
+    getColourRemappingWeights() {
+        return this.colourRemappingWeights;
+    }
+
+    getEnvironmentMapId() {
+        return this.environmentMapId;
+    }
+
+    getEnvironmentTexture(_resources: typeof Js5ResourceProvider, defaultId: number) {
+        if (this.environmentMapId === undefined && defaultId === undefined) {
             return undefined;
         }
-        let D = C;
-        if (o !== undefined) {
-            D = o;
+        let textureId = defaultId;
+        if (this.environmentMapId !== undefined) {
+            textureId = this.environmentMapId;
         }
-        const cubemapTexture = TextureManager.getCubemapTexture(D);
+        const cubemapTexture = TextureManager.getCubemapTexture(textureId);
         if (cubemapTexture !== null && cubemapTexture !== undefined) {
             cubemapTexture.uploadState();
         }
         return cubemapTexture;
-    };
-    u.member3212 = function (C) {
-        if (!C.member3213()) {
+    }
+
+    applyOverride(override: EnvironmentOverride) {
+        if (!override.isActive()) {
             return;
         }
-        if (C.member1014() !== -1) {
-            k = (C.member1014() << 8) | 255;
+        if (override.getSunColour() !== -1) {
+            this.sunColour = (override.getSunColour() << 8) | 255;
         }
-        if (C.member3214() !== -1) {
-            a = C.member3214();
+        if (override.getSunAmbientIntensity() !== -1) {
+            this.sunAmbientIntensity = override.getSunAmbientIntensity();
         }
-        if (C.member3191() !== -1) {
-            h = C.member3191();
+        if (override.getSunDiffuseIntensity() !== -1) {
+            this.sunDiffuseIntensity = override.getSunDiffuseIntensity();
         }
-        if (C.member3192() !== -1) {
-            n = C.member3192();
+        if (override.getSunShadowIntensity() !== -1) {
+            this.sunShadowIntensity = override.getSunShadowIntensity();
         }
-        if (C.getSunDir() !== undefined) {
-            sunDir = vec3.create(C.getSunDir());
+        if (override.getSunDir() !== undefined) {
+            this.sunDir = vec3.create(override.getSunDir());
         }
-        if (C.member3215() !== -1) {
-            d = (C.member3215() << 8) | 255;
+        if (override.getFogColour() !== -1) {
+            this.fogColour = (override.getFogColour() << 8) | 255;
         }
-        if (C.member3194() !== -1) {
-            b = C.member3194();
+        if (override.getFogDepth() !== -1) {
+            this.fogDepth = override.getFogDepth();
         }
-        if (C.member3216() !== -1) {
-            o = C.member3216();
+        if (override.getEnvironmentMapId() !== -1) {
+            this.environmentMapId = override.getEnvironmentMapId();
         }
-        if (C.member3196() !== -1) {
-            y = C.member3196();
+        if (override.getBloomIntensity() !== -1) {
+            this.bloomIntensity = override.getBloomIntensity();
         }
-        if (C.member3197() !== -1) {
-            q = C.member3197();
+        if (override.getBloomThreshold() !== -1) {
+            this.bloomThreshold = override.getBloomThreshold();
         }
-        if (C.member3217() !== -1) {
-            A = C.member3217();
+        if (override.getBloomWhitePointSq() !== -1) {
+            this.bloomWhitePointSq = override.getBloomWhitePointSq();
         }
-        if (C.member3218() !== -1) {
-            s = C.member3218();
+        if (override.getSkyboxId() !== -1) {
+            this.skyboxId = override.getSkyboxId();
         }
-        for (let B = 0; B < t.length; B++) {
-            if (C.member3219(B) !== -1) {
-                t[B] = C.member3219(B);
-                c[B] = C.member3220(B);
+        for (let index = 0; index < this.colourRemappingMaps.length; index++) {
+            if (override.getColourRemappingMap(index) !== -1) {
+                this.colourRemappingMaps[index] = override.getColourRemappingMap(index);
+                this.colourRemappingWeights[index] = override.getColourRemappingWeight(index);
             }
         }
-    };
-    u.equals = function (C) {
-        if (C === undefined || C === null) {
+    }
+
+    equals(other: MapEnvironmentSettings) {
+        if (other === undefined || other === null) {
             return false;
         }
-        if (k !== C.member1471()) {
+        if (this.sunColour !== other.getSunColour()) {
             return false;
         }
-        const E = C.getSunDir();
-        if (sunDir[0] !== E[0] || sunDir[1] !== E[1] || sunDir[2] !== E[2]) {
+        const direction = other.getSunDir();
+        if (this.sunDir[0] !== direction[0] || this.sunDir[1] !== direction[1] || this.sunDir[2] !== direction[2]) {
             return false;
         }
-        if (a !== C.member3190()) {
+        if (this.sunAmbientIntensity !== other.getSunAmbientIntensity()) {
             return false;
         }
-        if (h !== C.member3191()) {
+        if (this.sunDiffuseIntensity !== other.getSunDiffuseIntensity()) {
             return false;
         }
-        if (n !== C.member3192()) {
+        if (this.sunShadowIntensity !== other.getSunShadowIntensity()) {
             return false;
         }
-        if (d !== C.member3193()) {
+        if (this.fogColour !== other.getFogColour()) {
             return false;
         }
-        if (b !== C.member3194()) {
+        if (this.fogDepth !== other.getFogDepth()) {
             return false;
         }
-        if (A !== C.member3195()) {
+        if (this.bloomWhitePointSq !== other.getBloomWhitePointSq()) {
             return false;
         }
-        if (y !== C.member3196()) {
+        if (this.bloomIntensity !== other.getBloomIntensity()) {
             return false;
         }
-        if (q !== C.member3197()) {
+        if (this.bloomThreshold !== other.getBloomThreshold()) {
             return false;
         }
-        if (s !== C.member3198()) {
+        if (this.skyboxId !== other.getSkyboxId()) {
             return false;
         }
-        if (o !== C.member1403()) {
+        if (this.environmentMapId !== other.getEnvironmentMapId()) {
             return false;
         }
-        if (j !== C.member3203()) {
+        if (this.useEnvironmentMapForReflections !== other.usesEnvironmentMapForReflections()) {
             return false;
         }
-        const F = C.member3209();
-        const D = C.member3210();
-        for (let B = 0; B < t.length; B++) {
-            if (t[B] !== F[B] || c[B] !== D[B]) {
+        const maps = other.getColourRemappingMaps();
+        const weights = other.getColourRemappingWeights();
+        for (let index = 0; index < this.colourRemappingMaps.length; index++) {
+            if (this.colourRemappingMaps[index] !== maps[index] || this.colourRemappingWeights[index] !== weights[index]) {
                 return false;
             }
         }
         return true;
-    };
-    u.member3221 = function (B) {
-        k = B.member1471();
-        sunDir = new Float32Array(B.getSunDir());
-        a = B.member3190();
-        h = B.member3191();
-        n = B.member3192();
-        d = B.member3193();
-        b = B.member3194();
-        A = B.member3195();
-        y = B.member3196();
-        q = B.member3197();
-        s = B.member3198();
-        o = B.member1403();
-        j = B.member3203();
-        t = B.member3209().slice(0);
-        c = B.member3210().slice(0);
-    };
-    if (g.data !== undefined) {
-        k = (g.data.g4() << 8) | 255;
-        sunDir = new Float32Array([g.data.g2s(), -g.data.g2s(), g.data.g2s()]);
-        a = g.data.g2() / 256;
-        h = g.data.g2() / 256;
-        n = g.data.g2() / 256;
-        d = (g.data.g4() << 8) | 255;
-        b = g.data.g2() * 4;
-        A = g.data.gFloat();
-        y = g.data.gFloat();
-        q = g.data.gFloat();
-        s = g.data.g2s();
-        if (g.data.getPos() !== g.data.getSize()) {
-            o = g.data.g2s();
-            if (o === -1) {
-                o = undefined;
-            }
-        }
-        j = g.data.g1() === 1 ? true : false;
-        t[0] = g.data.g2s();
-        c[0] = g.data.gFloat();
-    } else if (g.member3222 !== undefined) {
-    } else {
-        throw new Error('1054 ');
     }
-    g = undefined;
-    return u;
+
+    copyFrom(source: MapEnvironmentSettings) {
+        this.sunColour = source.getSunColour();
+        this.sunDir = new Float32Array(source.getSunDir());
+        this.sunAmbientIntensity = source.getSunAmbientIntensity();
+        this.sunDiffuseIntensity = source.getSunDiffuseIntensity();
+        this.sunShadowIntensity = source.getSunShadowIntensity();
+        this.fogColour = source.getFogColour();
+        this.fogDepth = source.getFogDepth();
+        this.bloomWhitePointSq = source.getBloomWhitePointSq();
+        this.bloomIntensity = source.getBloomIntensity();
+        this.bloomThreshold = source.getBloomThreshold();
+        this.skyboxId = source.getSkyboxId();
+        this.environmentMapId = source.getEnvironmentMapId();
+        this.useEnvironmentMapForReflections = source.usesEnvironmentMapForReflections();
+        this.colourRemappingMaps = source.getColourRemappingMaps().slice(0);
+        this.colourRemappingWeights = source.getColourRemappingWeights().slice(0);
+    }
 }

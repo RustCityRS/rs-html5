@@ -1,69 +1,78 @@
 // 858 bootstrap.blp (module 574)
+import type { Packet } from '../../../../bytepacking/Packet';
+import type { CoordFine } from '../../../shared/movement/CoordFine';
+import type { Vector } from '../Camera';
 import { vec3 } from '../../../../glMatrix/vec3';
-export function LookatPoint() {
-    const g = {} as {
-        member6091: (j?: any) => void;
-        member6099: (j?: any) => void;
-        member6097: () => any;
-        member8869: (j?: any) => void;
-        member6098: (j?: any) => void;
-        member6100: (j?: any) => void;
-        member6101: () => number;
-        stop: () => void;
-        ready: () => boolean;
-        member6102: (j?: any) => void;
-    };
-    let e = false;
-    const d = vec3.create();
-    g.member6091 = function (j) {
-        vec3.set(d, j);
-    };
-    const c = vec3.create();
-    g.member6099 = function (j) {
-        vec3.set(c, j);
-    };
-    let level = -1;
-    const b = vec3.create();
-    g.member6097 = function () {
-        if (!h()) {
+
+export class LookatPoint {
+    private initialized: boolean = false;
+
+    private readonly position: Float32Array<ArrayBuffer>;
+    private readonly targetPosition: Float32Array<ArrayBuffer>;
+
+    private level: number = -1;
+
+    private readonly velocity: Float32Array<ArrayBuffer>;
+
+    constructor() {
+        this.position = vec3.create();
+        this.targetPosition = vec3.create();
+        this.velocity = vec3.create();
+    }
+
+    getLookatAnchor(j: Vector) {
+        vec3.set(this.position, j);
+    }
+
+    getLookatTarget(j: Vector) {
+        vec3.set(this.targetPosition, j);
+    }
+
+    getLookatMotion() {
+        if (!this.ready()) {
             return undefined;
         }
         return {
-            member8744: d,
-            member8745: c,
-            member8746: b
+            lookatPosition: this.position,
+            lookatTarget: this.targetPosition,
+            velocity: this.velocity
         };
-    };
-    g.member8869 = function (j) {
-        e = true;
-        c.set(j.position);
-        if (level === -1) {
-            vec3.set(j.position, d);
-            vec3.identity(b);
+    }
+
+    setLookatPoint(j: CoordFine) {
+        this.initialized = true;
+        this.targetPosition.set(j.position);
+        if (this.level === -1) {
+            vec3.set(j.position, this.position);
+            vec3.identity(this.velocity);
         }
-        level = j.level;
-    };
-    g.member6098 = function (j) {
-        vec3.set(d, j);
-    };
-    g.member6100 = function (j) {
-        j.level = level;
-        g.member6091(j.position);
-    };
-    g.member6101 = function () {
+        this.level = j.level;
+    }
+
+    getLookatPosition(j: Vector) {
+        vec3.set(this.position, j);
+    }
+
+    getLookatCoord(j: CoordFine) {
+        j.level = this.level;
+        this.getLookatAnchor(j.position);
+    }
+
+    getRoll() {
         return 0;
-    };
-    g.stop = function () {
-        vec3.set(d, c);
-        vec3.identity(b);
-    };
-    g.ready = function () {
-        return e;
-    };
-    var h = g.ready;
-    g.member6102 = function (j) {
-        e = true;
-        j.gFloatArray(c);
-    };
-    return g;
+    }
+
+    stop() {
+        vec3.set(this.position, this.targetPosition);
+        vec3.identity(this.velocity);
+    }
+
+    ready() {
+        return this.initialized;
+    }
+
+    decode(j: Packet) {
+        this.initialized = true;
+        j.gFloatArray(this.targetPosition);
+    }
 }

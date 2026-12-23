@@ -1,46 +1,51 @@
 // 858 f.dnh, g.esq, bootstrap.byl (module 64)
 import { ShaderType } from './ShaderType';
+import type { GLProgram } from '../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../effects/EffectList';
+
+interface ShaderBranch {
+    [word: number]: ShaderBranch | GLProgram;
+}
+
 export class ShaderCache {
-    declare member419: any[];
-    declare member420: any[];
+    member419: (ShaderBranch | undefined)[];
+    member420: GLProgram[];
+
     constructor() {
         this.clear();
     }
-    clear() {
+
+    clear(): void {
         this.member419 = new Array(ShaderType.member417());
-        this.member420 = new Array(0);
+        this.member420 = [];
     }
-    getShader(e, d) {
-        const c = d.getFlags();
-        let g = this.member419[e];
-        if (g === undefined) {
+
+    getShader(id: number, effects: EffectList): GLProgram | undefined {
+        const flags = effects.getFlags();
+        let branch = this.member419[id];
+        if (branch === undefined) {
             return undefined;
         }
-        for (let b = 0; b < c.length; b++) {
-            g = g[c[b]];
-            if (g == undefined) {
+        for (let i = 0; i < flags.length - 1; i++) {
+            branch = branch[flags[i]] as ShaderBranch | undefined;
+            if (branch == null) {
                 return undefined;
             }
         }
-        return g;
+        return branch[flags[flags.length - 1]] as GLProgram | undefined;
     }
-    addShader(e, d, h) {
-        const c = d.getFlags();
-        let g = this.member419[e];
-        if (g === undefined) {
-            g = this.member419[e] = {};
+
+    addShader(id: number, effects: EffectList, program: GLProgram): void {
+        const flags = effects.getFlags();
+        let branch = (this.member419[id] ??= {});
+        for (let i = 0; i < flags.length - 1; i++) {
+            branch = (branch[flags[i]] ??= {}) as ShaderBranch;
         }
-        for (var b = 0; b < c.length - 1; b++) {
-            if (g[c[b]] === undefined) {
-                g = g[c[b]] = {};
-            } else {
-                g = g[c[b]];
-            }
-        }
-        g[c[b]] = h;
-        this.member420.push(h);
+        branch[flags[flags.length - 1]] = program;
+        this.member420.push(program);
     }
-    getShaders() {
+
+    getShaders(): GLProgram[] {
         return this.member420;
     }
 }

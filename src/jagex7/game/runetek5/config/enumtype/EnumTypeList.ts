@@ -1,65 +1,63 @@
 // 858 bootstrap.bbi (module 770)
+import type { Js5ArchiveSettings } from '../../../../js5/Js5ArchiveSettings';
+import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
 import { LRUCache } from '../../../../datastructure/LRUCache';
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
 import { Js5Archive } from '../Js5Archive';
 import { Js5ConfigGroup } from '../Js5ConfigGroup';
-import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
 import { EnumType } from './EnumType';
-export function EnumTypeList(client) {
-    const c = {} as { getCapacity: () => number; list: typeof g; resetCache: typeof e; cleanCache: typeof d };
-    let j = null;
-    let i = null;
-    let js5ResourceProvider = null;
-    let h = 0;
-    c.getCapacity = function () {
-        return h;
-    };
-    const lruCache = new LRUCache({
-        cacheSize: 128
-    });
-    if (client.modeGame !== undefined && client.language !== undefined && client.js5ResourceProvider !== null) {
-        j = client.modeGame;
-        i = client.language;
-        js5ResourceProvider = client.js5ResourceProvider;
-        const highestGroupId = js5ResourceProvider.getIndex(Js5Archive.JS5_CONFIG_ENUM).getHighestGroupId();
-        h =
-            highestGroupId * Js5ConfigGroup.getGroupSize(Js5ConfigGroup.ENUMTYPE.fileBits) +
-            js5ResourceProvider.getIndex(Js5Archive.JS5_CONFIG_ENUM).getGroupFileArrayLength(highestGroupId);
-    } else {
-        throw new Error('986 ');
+
+export class EnumTypeList {
+    private readonly resources: typeof Js5ResourceProvider;
+
+    private readonly cache: LRUCache<EnumType>;
+    private readonly archive: Js5ArchiveSettings;
+    private readonly fileBits: 8;
+    private readonly priority: 0;
+    private readonly capacity: number;
+
+    constructor(resources: typeof Js5ResourceProvider) {
+        this.resources = resources;
+        this.cache = new LRUCache<EnumType>({ cacheSize: 128 });
+        this.archive = Js5Archive.JS5_CONFIG_ENUM;
+        const { fileBits, priority } = Js5ConfigGroup.ENUMTYPE;
+        this.fileBits = fileBits;
+        this.priority = priority;
+        const index = resources.getIndex(this.archive);
+        const lastGroup = index.getHighestGroupId();
+        this.capacity = lastGroup * Js5ConfigGroup.getGroupSize(this.fileBits) + index.getGroupFileArrayLength(lastGroup);
     }
-    const g = function (q) {
-        let n = lruCache.find(q);
-        if (n === null) {
-            const file = js5ResourceProvider.getFile(
-                Js5Archive.JS5_CONFIG_ENUM,
-                Js5ConfigGroup.getClientGroupID(q, Js5ConfigGroup.ENUMTYPE.fileBits),
-                Js5ConfigGroup.getClientFileID(q, Js5ConfigGroup.ENUMTYPE.fileBits),
-                Js5FetchPriority.member840,
-                Js5ConfigGroup.ENUMTYPE.priority
-            );
-            if (file === null) {
-                return null;
-            }
-            n = EnumType({
-                myID: q,
-                myList: c
-            });
-            if (file !== undefined) {
-                n.decode(file);
-            }
-            lruCache.put(n, 1, q);
+
+    getCapacity() {
+        return this.capacity;
+    }
+
+    list(id: number): EnumType | null {
+        const cached = this.cache.find(id);
+        if (cached !== null) {
+            return cached;
         }
-        return n;
-    };
-    c.list = g;
-    const e = function () {
-        lruCache.reset();
-    };
-    c.resetCache = e;
-    const d = function (n) {
-        lruCache.clean(n);
-    };
-    c.cleanCache = d;
-    client = undefined;
-    return c;
+
+        const groupId = Js5ConfigGroup.getClientGroupID(id, this.fileBits);
+        const fileId = Js5ConfigGroup.getClientFileID(id, this.fileBits);
+        const data = this.resources.getFile(this.archive, groupId, fileId, Js5FetchPriority.SHARED, this.priority);
+        if (data === null) {
+            return null;
+        }
+
+        const record = new EnumType();
+        if (data !== undefined) {
+            record.decode(data);
+        }
+        this.cache.put(record, 1, id);
+        return record;
+    }
+
+    resetCache() {
+        return this.cache.reset();
+    }
+
+    cleanCache(age: number) {
+        return this.cache.clean(age);
+    }
 }

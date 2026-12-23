@@ -1,142 +1,147 @@
 // 858 h.has, bootstrap.caw (module 208)
-export function Bz2State() {
-    const S = {} as {
-        member2636: any;
-        member2637: number;
-        member2638: any;
-        member2639: any;
-        member2640: any;
-        member2641: any;
-        member2642: number;
-        member2643: any;
-        member2644: any;
-        member2645: any;
-        member2646: any;
-        member2647: any;
-        member2648: any;
-        member2649: any;
-        member2650: any;
-        member2651: any;
-        member2652: any;
-        member2653: any;
-        member2654: any;
-        member2655: any;
-        member2656: Uint32Array;
-        member2657: any;
-        member2658: Uint32Array;
-        member2659: Uint32Array;
-        member2660: any;
-        member2661: any;
-        member2662: Uint8Array;
-        member2663: Uint8Array;
-        member2664: Uint8Array;
-        member2665: Uint8Array;
-        member2666: Uint32Array;
-        member2667: Uint8Array;
-        member2668: Uint8Array;
-        member2669: any[];
-        member2670: any[];
-        base: any[];
-        member2671: any[];
-        member2672: Uint32Array;
-        member2673: any;
-    };
-    const E = 4096;
-    const g = 16;
-    const C = 258;
-    const b = 6;
-    const A = 50;
-    const T = 2 + 900000 / A;
-    S.member2636 = null;
-    const Y = S.member2636;
-    S.member2637 = 0;
-    const W = S.member2637;
-    S.member2638 = null;
-    const V = S.member2638;
-    S.member2639 = null;
-    const U = S.member2639;
-    S.member2640 = null;
-    const R = S.member2640;
-    S.member2641 = null;
-    const Q = S.member2641;
-    S.member2642 = 0;
-    const P = S.member2642;
-    S.member2643 = null;
-    const O = S.member2643;
-    S.member2644 = null;
-    const N = S.member2644;
-    S.member2645 = null;
-    const M = S.member2645;
-    S.member2646 = null;
-    const L = S.member2646;
-    S.member2647 = null;
-    const K = S.member2647;
-    S.member2648 = null;
-    const J = S.member2648;
-    S.member2649 = null;
-    const I = S.member2649;
-    S.member2650 = null;
-    const H = S.member2650;
-    S.member2651 = null;
-    const G = S.member2651;
-    S.member2652 = null;
-    const F = S.member2652;
-    S.member2653 = null;
-    const D = S.member2653;
-    S.member2654 = null;
-    const B = S.member2654;
-    S.member2655 = null;
-    const z = S.member2655;
-    S.member2656 = new Uint32Array(new ArrayBuffer(256 * 4));
-    const x = S.member2656;
-    S.member2657 = null;
-    const v = S.member2657;
-    S.member2658 = new Uint32Array(new ArrayBuffer(257 * 4));
-    const u = S.member2658;
-    S.member2659 = new Uint32Array(new ArrayBuffer(257 * 4));
-    const t = S.member2659;
-    S.member2660 = null;
-    const s = S.member2660;
-    S.member2661 = null;
-    const r = S.member2661;
-    S.member2662 = new Uint8Array(new ArrayBuffer(256));
-    const q = S.member2662;
-    S.member2663 = new Uint8Array(new ArrayBuffer(16));
-    const o = S.member2663;
-    S.member2664 = new Uint8Array(new ArrayBuffer(256));
-    const n = S.member2664;
-    let Z;
-    S.member2665 = new Uint8Array(new ArrayBuffer(E));
-    const m = S.member2665;
-    S.member2666 = new Uint32Array(new ArrayBuffer((4 * 256) / g));
-    const k = S.member2666;
-    S.member2667 = new Uint8Array(new ArrayBuffer(T));
-    const j = S.member2667;
-    S.member2668 = new Uint8Array(new ArrayBuffer(T));
-    const i = S.member2668;
-    S.member2669 = new Array(b);
-    for (Z = 0; Z < b; Z++) {
-        S.member2669[Z] = new Uint8Array(new ArrayBuffer(C));
+export class Bz2State {
+    member2636: Uint8Array | null;
+    member2637: number;
+    member2638: number | null;
+    member2639: number | null;
+    member2640: number | null;
+    member2641: Uint8Array | null;
+    member2642: number;
+    member2643: number | null;
+    member2644: number | null;
+    member2645: number | null;
+    member2646: number | null;
+    member2647: number | null;
+    member2648: boolean | null;
+    member2649: number | null;
+    member2650: number | null;
+    member2651: number | null;
+    member2652: number | null;
+    member2653: number | null;
+    member2654: number | null;
+    member2655: number | null;
+
+    readonly member2656: Uint32Array;
+
+    member2657: number | null;
+
+    readonly member2658: Uint32Array;
+    readonly member2659: Uint32Array;
+
+    member2660: Uint32Array | null;
+    member2661: number | null;
+
+    readonly member2662: Uint8Array;
+    readonly member2663: Uint8Array;
+    readonly member2664: Uint8Array;
+    readonly member2665: Uint8Array;
+    readonly member2666: Uint32Array;
+    readonly member2667: Uint8Array;
+    readonly member2668: Uint8Array;
+    readonly member2669: Uint8Array[];
+    readonly member2670: Uint32Array[];
+    readonly base: Uint32Array[];
+    readonly member2671: Uint32Array[];
+    readonly member2672: Uint32Array;
+
+    member2673: number | null;
+
+    constructor() {
+        const E = 4096;
+        const g = 16;
+        const C = 258;
+        const b = 6;
+        const A = 50;
+        const T = 2 + 900000 / A;
+        this.member2636 = null;
+
+        this.member2637 = 0;
+
+        this.member2638 = null;
+
+        this.member2639 = null;
+
+        this.member2640 = null;
+
+        this.member2641 = null;
+
+        this.member2642 = 0;
+
+        this.member2643 = null;
+
+        this.member2644 = null;
+
+        this.member2645 = null;
+
+        this.member2646 = null;
+
+        this.member2647 = null;
+
+        this.member2648 = null;
+
+        this.member2649 = null;
+
+        this.member2650 = null;
+
+        this.member2651 = null;
+
+        this.member2652 = null;
+
+        this.member2653 = null;
+
+        this.member2654 = null;
+
+        this.member2655 = null;
+
+        this.member2656 = new Uint32Array(new ArrayBuffer(256 * 4));
+
+        this.member2657 = null;
+
+        this.member2658 = new Uint32Array(new ArrayBuffer(257 * 4));
+
+        this.member2659 = new Uint32Array(new ArrayBuffer(257 * 4));
+
+        this.member2660 = null;
+
+        this.member2661 = null;
+
+        this.member2662 = new Uint8Array(new ArrayBuffer(256));
+
+        this.member2663 = new Uint8Array(new ArrayBuffer(16));
+
+        this.member2664 = new Uint8Array(new ArrayBuffer(256));
+
+        let Z: number;
+        this.member2665 = new Uint8Array(new ArrayBuffer(E));
+
+        this.member2666 = new Uint32Array(new ArrayBuffer((4 * 256) / g));
+
+        this.member2667 = new Uint8Array(new ArrayBuffer(T));
+
+        this.member2668 = new Uint8Array(new ArrayBuffer(T));
+
+        this.member2669 = new Array(b);
+        for (Z = 0; Z < b; Z++) {
+            this.member2669[Z] = new Uint8Array(new ArrayBuffer(C));
+        }
+
+        this.member2670 = new Array(b);
+        for (Z = 0; Z < b; Z++) {
+            this.member2670[Z] = new Uint32Array(new ArrayBuffer(C * 4));
+        }
+
+        this.base = new Array(b);
+        for (Z = 0; Z < b; Z++) {
+            this.base[Z] = new Uint32Array(new ArrayBuffer(C * 4));
+        }
+
+        this.member2671 = new Array(b);
+        for (Z = 0; Z < b; Z++) {
+            this.member2671[Z] = new Uint32Array(new ArrayBuffer(C * 4));
+        }
+
+        this.member2672 = new Uint32Array(new ArrayBuffer(b * 4));
+
+        this.member2673 = null;
     }
-    const X = S.member2669;
-    S.member2670 = new Array(b);
-    for (Z = 0; Z < b; Z++) {
-        S.member2670[Z] = new Uint32Array(new ArrayBuffer(C * 4));
-    }
-    const h = S.member2670;
-    S.base = new Array(b);
-    for (Z = 0; Z < b; Z++) {
-        S.base[Z] = new Uint32Array(new ArrayBuffer(C * 4));
-    }
-    const y = S.base;
-    S.member2671 = new Array(b);
-    for (Z = 0; Z < b; Z++) {
-        S.member2671[Z] = new Uint32Array(new ArrayBuffer(C * 4));
-    }
-    const e = S.member2671;
-    S.member2672 = new Uint32Array(new ArrayBuffer(b * 4));
-    const d = S.member2672;
-    S.member2673 = null;
-    const c = S.member2673;
-    return S;
 }

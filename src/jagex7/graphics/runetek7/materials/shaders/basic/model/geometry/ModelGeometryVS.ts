@@ -1,13 +1,17 @@
 // 858 f.eei, g.fab, bootstrap.ga (module 51)
+import type { ShaderInput } from '../../../../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../../../../effects/EffectList';
 import { EffectType } from '../../../../../effects/EffectType';
 import { AnimationConstants } from '../../../../../animation/AnimationConstants';
 import { LightScatteringEffectShader } from '../../../effects/lightscattering/LightScatteringEffectShader';
 import { ShaderElement } from '../../../ShaderElement';
+
 export class ModelGeometryVS {
     static member283() {
         return '';
     }
-    static getSource(b) {
+
+    static getSource(b: EffectList) {
         let c = '';
         c += 'precision mediump float;\n';
         c += 'attribute vec3 aVertexPosition;\n';
@@ -307,8 +311,9 @@ export class ModelGeometryVS {
         c += '}\n';
         return c;
     }
-    static getShaderConstants(b) {
-        const c = new Array(0);
+
+    static getShaderConstants(b: EffectList): ShaderInput[] {
+        const c = new Array<ShaderInput>(0);
         c.push(ShaderElement.aVertexPosition);
         if (b.isEnabled(EffectType.member109)) {
             c.push(ShaderElement.member265);

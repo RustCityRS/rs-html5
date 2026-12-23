@@ -1,23 +1,18 @@
 // 858 bootstrap.tv (module 676)
-const VarLifetimeEntries = {
-    TEMPORARY: {
-        serialID: 0
-    },
-    PERMANENT: {
-        serialID: 1
-    },
-    SERVERPERMANENT: {
-        serialID: 2
-    }
-};
-export const VarLifetime = VarLifetimeEntries as typeof VarLifetimeEntries & { getByID: typeof b };
-const b = function (e) {
-    for (let c in VarLifetime) {
-        const d = VarLifetime[c];
-        if (d.serialID === e) {
-            return d;
+export interface VarLifetime {
+    readonly serialID: number;
+}
+
+export const VarLifetime = {
+    TEMPORARY: { serialID: 0 },
+    PERMANENT: { serialID: 1 },
+    SERVERPERMANENT: { serialID: 2 },
+    getByID(id: number): VarLifetime | null {
+        for (const entry of Object.values(VarLifetime)) {
+            if (typeof entry === 'object' && entry.serialID === id) {
+                return entry;
+            }
         }
+        return null;
     }
-    return null;
-};
-VarLifetime.getByID = b;
+} as const;

@@ -1,4 +1,14 @@
 // 858 bootstrap.ge (module 587)
+import type { MapElementType } from '../../config/meltype/MapElementType';
+import type { RT7Core } from '../../../../graphics/runetek7/RT7Core';
+import type { ConfigProvider } from '../../../../client/config/ConfigProvider';
+import type { Framebuffer } from '../../../../hal/render/rendertargets/Framebuffer';
+import type { World } from '../World';
+import type { LinkMap } from '../LinkMap';
+import { CombinedLocation } from '../entities/CombinedLocation';
+import { Location } from '../entities/Location';
+import type { SpriteAtlasReference } from '../../../../graphics/runetek7/materials/sprites/SpriteAtlasReference';
+import type { Texture2D } from '../../../../hal/render/textures/Texture2D';
 import { CoordFine } from '../../../shared/movement/CoordFine';
 import { ViewTransforms } from '../../../../graphics/view/ViewTransforms';
 import { mat4 } from '../../../../glMatrix/mat4';
@@ -15,726 +25,206 @@ import { LODConstants } from '../../lod/LODConstants';
 import { LocShape } from '../../config/loctype/LocShape';
 import { MapElementHorizontalAlignment } from '../../config/meltype/MapElementHorizontalAlignment';
 import { MapElementVerticalAlignment } from '../../config/meltype/MapElementVerticalAlignment';
-export function MiniMap(V) {
-    const aA = {} as {
-        member8978: number;
-        member8979: () => any;
-        member8980: () => void;
-        member8981: () => any;
-        destroy: () => void;
-        member8985: (aE?: any, aD?: any) => void;
-        mainDraw: (aF?: any, aG?: any, aJ?: any, aH?: any, aE?: any) => any;
-        member9001: (aI?: any, aH?: any, aF?: any) => void;
-        member9008: (aG?: any, aI?: any, aH?: any, aE?: any, aJ?: any, aF?: any, aD?: any) => void;
-        member9009: (aE?: any, aH?: any, aG?: any) => void;
-        member9015: (aO?: any, aD?: any, aJ?: any, aF?: any, aH?: any) => void;
-        member9016: (aD?: any, aG?: any, aJ?: any) => void;
-        member9017: (aG?: any, aF?: any) => boolean;
+
+interface MiniMapOptions {
+    rt7Core: typeof RT7Core;
+    configProvider: typeof ConfigProvider;
+    width: number;
+    height: number;
+    iconScale?: number;
+    member9057?: null;
+}
+interface MapIcon {
+    mapElementId: number;
+    fineX: number;
+    fineZ: number;
+}
+interface MiniMapSquare {
+    level: number;
+    squareX: number;
+    squareZ: number;
+    terrainLOD: number;
+    waterLOD: number;
+    icons: MapIcon[];
+    locationLODs?: Int8Array;
+}
+interface MapPolygon {
+    member9010: Int32Array | number[];
+    member9011?: number[];
+    member9012?: number;
+    member9013?: Uint32Array;
+    member9014?: Int32Array;
+}
+type DrawOverlay = (map: MiniMap, centre: CoordFine) => void;
+
+export class MiniMap {
+    readonly pixelsPerTile: number = 4;
+
+    private readonly squaresPerFrame = 1;
+    private readonly maxLocationNodes = 512;
+    private readonly clearColour = {
+        red: 0,
+        green: 0,
+        blue: 0,
+        alpha: 0
     };
-    aA.member8978 = 4;
-    const ar = 1;
-    const ak = 512;
-    const K = false;
-    const ag = true;
-    const X = true;
-    const v = true;
-    const k = {
-        member2022: 0,
-        member2023: 0,
-        b: 0,
-        a: 0
-    };
-    const ai = true;
-    const Z = true;
-    const y = false;
-    const at = false;
-    const G = false;
-    const aj = false;
-    let af = false;
-    const U = true;
-    let gl;
-    let configProvider;
-    let B;
-    let i;
-    let az, ax;
-    let aw;
-    let E;
-    aA.member8979 = function () {
-        return E.getColorTexture();
-    };
-    let coordFine = undefined;
-    let S = undefined;
-    let Q;
-    let r, ao;
-    let o, al;
-    let ac, b;
-    let g, F;
-    let c = undefined;
-    let s;
-    let D = true;
-    let C = false;
-    aA.member8980 = function () {
-        M(B);
-    };
-    const Y = false;
-    const j = new Array();
-    const av = new Array();
-    const m = 100;
-    let R;
-    aA.member8981 = function () {
-        return R.getColorTexture();
-    };
-    const h = new CoordFine();
-    let e = 0;
-    const viewTransforms = new ViewTransforms(mat4.identity(), mat4.identity(), vec3.create(), vec3.create());
-    const ay = mat4.identity();
-    const N = mat4.identity();
-    const J = ViewCamera();
-    const ae = new Float32Array(3),
-        au = new Float32Array(3),
-        x = quat4.create(),
-        ad = new Float32Array(4);
-    const ap = mat4.create();
-    const t = {
+
+    private levelChanged = false;
+
+    private readonly drawLocations = true;
+
+    private readonly renderer: typeof RT7Core;
+    private readonly configProvider: typeof ConfigProvider;
+
+    private squareCount: number;
+    private textureSize: number;
+    private width: number;
+    private height: number;
+
+    private readonly iconScale: number;
+
+    private mapBuffer: Framebuffer;
+    private mapCentre: CoordFine | undefined;
+    private previousCentre: CoordFine | undefined;
+    private mapSizeFine: number;
+    private maxTileZ: number;
+    private maxSquareZ: number;
+    private minTileZ: number;
+    private minSquareZ: number;
+    private maxTileX: number;
+    private maxSquareX: number;
+    private minTileX: number;
+    private minSquareX: number;
+    private previousBuffer: Framebuffer | undefined;
+    private previousTextureSize: number;
+    private needsRefresh = true;
+    private needsSquareUpdate = false;
+
+    private readonly staticIcons: MapIcon[] = new Array();
+    private readonly visibleIcons: MapIcon[] = new Array();
+    private readonly scaleBase = 100;
+
+    private outputBuffer: Framebuffer;
+
+    private readonly centre = new CoordFine();
+
+    private rotation = 0;
+
+    private readonly viewTransforms = new ViewTransforms(mat4.identity(), mat4.identity(), vec3.create(), vec3.create());
+    private readonly mapProjection = mat4.identity();
+    private readonly camera = new ViewCamera();
+    private readonly drawPosition = new Float32Array(3);
+    private readonly lineEnd = new Float32Array(3);
+    private readonly cameraRotation = quat4.create();
+    private readonly clipPosition = new Float32Array(4);
+    private readonly viewProjection = mat4.create();
+    private readonly screenPosition = {
         x: 0,
         y: 0
     };
-    const P = new Array(0);
-    const aa = new Float32Array([1, 0, 0]),
-        A = new Float32Array([0, 0, 1]);
-    const aq = function (aE, aF) {
-        let aD = Math.ceil(Math.max(aE, aF) / (MapConstants.TILES_PER_SQUARE * aA.member8978));
-        aD = Math.ceil(Math.sqrt(aD * aD + aD * aD));
-        return aD + 1;
-    };
-    const H = new Array();
-    const W = new Array();
-    if (V.rt7Core !== undefined && V.configProvider !== undefined && V.member8982 !== undefined && V.member8983 !== undefined) {
-        gl = V.rt7Core;
-        configProvider = V.configProvider;
-        az = V.member8982;
-        ax = V.member8983;
-        aw = V.member8984;
-        B = aq(az, ax);
-        i = B * MapConstants.TILES_PER_SQUARE * aA.member8978;
-        s = i;
-        E = gl.createTexture(i, i, true, false, false);
-        E.incRefCount();
-        R = gl.createTexture(az, ax, true, true, false);
-        R.incRefCount();
-    } else {
-        throw new Error('1143 ');
+    private readonly polygonPoints: number[] = new Array(0);
+    private readonly xAxis = new Float32Array([1, 0, 0]);
+    private readonly zAxis = new Float32Array([0, 0, 1]);
+    private readonly pendingSquares: MiniMapSquare[] = new Array();
+    private readonly drawnSquares: MiniMapSquare[] = new Array();
+
+    constructor(options: MiniMapOptions) {
+        this.renderer = options.rt7Core;
+        this.configProvider = options.configProvider;
+        this.width = options.width;
+        this.height = options.height;
+        this.iconScale = options.iconScale;
+        this.squareCount = this.getSquareCount(this.width, this.height);
+        this.textureSize = this.squareCount * MapConstants.TILES_PER_SQUARE * this.pixelsPerTile;
+        this.previousTextureSize = this.textureSize;
+        this.mapBuffer = this.renderer.createTexture(this.textureSize, this.textureSize, true, false, false);
+        this.mapBuffer.incRefCount();
+        this.outputBuffer = this.renderer.createTexture(this.width, this.height, true, true, false);
+        this.outputBuffer.incRefCount();
     }
-    aA.destroy = function () {
-        E.decRefCount();
-        R.decRefCount();
-        if (c !== undefined) {
-            c.decRefCount();
+
+    getMapTexture() {
+        return this.mapBuffer.getColorTexture();
+    }
+
+    invalidate() {
+        this.resizeMap(this.squareCount);
+    }
+
+    getOutputTexture() {
+        return this.outputBuffer.getColorTexture();
+    }
+
+    destroy() {
+        this.mapBuffer.decRefCount();
+        this.outputBuffer.decRefCount();
+        if (this.previousBuffer !== undefined) {
+            this.previousBuffer.decRefCount();
         }
-    };
-    aA.member8985 = function (aE, aD) {
-        if (aE === az && aD === ax) {
+    }
+
+    resize(width: number, height: number) {
+        if (width === this.width && height === this.height) {
             return;
         }
-        viewTransforms.member3437();
-        az = aE;
-        ax = aD;
-        R.decRefCount();
-        R = gl.createTexture(az, ax, true, true, false);
-        R.incRefCount();
-        const aF = aq(az, ax);
-        if (aF !== B) {
-            M(aF);
+        this.viewTransforms.member3437();
+        this.width = width;
+        this.height = height;
+        this.outputBuffer.decRefCount();
+        this.outputBuffer = this.renderer.createTexture(this.width, this.height, true, true, false);
+        this.outputBuffer.incRefCount();
+        const squareCount = this.getSquareCount(this.width, this.height);
+        if (squareCount !== this.squareCount) {
+            this.resizeMap(squareCount);
         }
-    };
-    aA.mainDraw = function (aF, aG, aJ, aH, aE) {
-        if (!h.equals(aG)) {
-            viewTransforms.member3437();
+    }
+
+    mainDraw(world: World, centre: CoordFine, rotation: number, scale: number, overlay?: DrawOverlay) {
+        let deltaX: number;
+        let deltaZ: number;
+
+        if (!this.centre.equals(centre)) {
+            this.viewTransforms.member3437();
         }
-        if (h.level !== aG.level) {
-            af = true;
+        if (this.centre.level !== centre.level) {
+            this.levelChanged = true;
         }
-        h.set(aG);
-        e = aJ;
-        if (coordFine !== undefined) {
-            var aI = Math.abs(aG.position[0] - coordFine.position[0]);
-            var aD = Math.abs(aG.position[2] - coordFine.position[2]);
+        this.centre.set(centre);
+        this.rotation = rotation;
+        if (this.mapCentre !== undefined) {
+            deltaX = Math.abs(centre.position[0] - this.mapCentre.position[0]);
+            deltaZ = Math.abs(centre.position[2] - this.mapCentre.position[2]);
             if (
-                aG.level !== coordFine.level ||
-                aI > MapConstants.FINE_PER_SQUARE ||
-                aD > MapConstants.FINE_PER_SQUARE ||
-                coordFine.level !== aG.level
+                centre.level !== this.mapCentre.level ||
+                deltaX > MapConstants.FINE_PER_SQUARE ||
+                deltaZ > MapConstants.FINE_PER_SQUARE ||
+                this.mapCentre.level !== centre.level
             ) {
-                M(B);
+                this.resizeMap(this.squareCount);
             }
         }
-        if (S !== undefined) {
-            var aI = Math.abs(aG.position[0] - S.position[0]) / MapConstants.FINE_PER_TILE;
-            var aD = Math.abs(aG.position[2] - S.position[2]) / MapConstants.FINE_PER_TILE;
-            if (aI > MapSquareConstants.member4434 || aD > MapSquareConstants.member4434) {
-                C = true;
+        if (this.previousCentre !== undefined) {
+            deltaX = Math.abs(centre.position[0] - this.previousCentre.position[0]) / MapConstants.FINE_PER_TILE;
+            deltaZ = Math.abs(centre.position[2] - this.previousCentre.position[2]) / MapConstants.FINE_PER_TILE;
+            if (deltaX > MapSquareConstants.member4434 || deltaZ > MapSquareConstants.member4434) {
+                this.needsSquareUpdate = true;
             }
         }
-        if (D) {
-            z(aF, aG);
+        if (this.needsRefresh) {
+            this.refreshMap(world, centre);
         }
-        if (coordFine !== undefined) {
-            if (C) {
-                d(aF, coordFine, aG);
+        if (this.mapCentre !== undefined) {
+            if (this.needsSquareUpdate) {
+                this.updateSquares(world, this.mapCentre, centre);
             }
-            L(aF, aG, aJ, aH, aE);
+            this.drawOverlay(world, centre, rotation, scale, overlay);
         }
-        gl.member3611.member3778(gl.member3611.member3782, -1, -1);
-        return R.getColorTexture();
-    };
-    var M = function (aD) {
-        B = aD;
-        if (!D) {
-            s = i;
-            if (c !== undefined) {
-                c.decRefCount();
-            }
-            c = E;
-        }
-        i = B * MapConstants.TILES_PER_SQUARE * aA.member8978;
-        E = gl.createTexture(i, i, true, false, false);
-        E.incRefCount();
-        D = true;
-    };
-    const u = function (aD, aE) {
-        mat4.ortho(-Q / 2, Q / 2, -Q / 2, Q / 2, MapConstants.FINE_PER_TILE, MapConstants.FINE_PER_SQUARE, viewTransforms.projectionMatrix);
-        mat4.ortho(-Q / 2, Q / 2, Q / 2, -Q / 2, MapConstants.FINE_PER_TILE, MapConstants.FINE_PER_SQUARE, ay);
-        quat4.fromAngleAxis(aa, -Math.PI / 2, x);
-        J.setOrientation(x);
-        J.setPosition(aE.position);
-        J.getViewMatrix(viewTransforms.viewMatrix);
-        J.member3620(viewTransforms.member3435);
-        gl.bindOnscreenFramebuffer(E);
-        gl.setViewport(0, 0, i, i);
-        gl.setClipping(0, 0, i, i);
-    };
-    var z = function (aG, aI) {
-        const aE = aG.member8224();
-        if (aE === null) {
-            return;
-        }
-        for (var aY = 0; aY < aE.length; aY++) {
-            var aH = configProvider.getConfigType(Js5ConfigGroup.MELTYPE.groupId, aE[aY].member8258);
-            if (aH === null) {
-                return;
-            }
-        }
-        aI.position[1] += MapConstants.FINE_PER_SQUARE / 2;
-        aI = new CoordFine(aI);
-        const aV = B;
-        const aJ = ao;
-        const aS = b;
-        Q = B * MapConstants.FINE_PER_SQUARE;
-        r = (aI.position[2] + Q / 2) / MapConstants.FINE_PER_TILE;
-        ao = Math.floor(r / MapConstants.TILES_PER_SQUARE);
-        o = (aI.position[2] - Q / 2) / MapConstants.FINE_PER_TILE;
-        al = Math.floor(o / MapConstants.TILES_PER_SQUARE);
-        ac = (aI.position[0] + Q / 2) / MapConstants.FINE_PER_TILE;
-        b = Math.floor(ac / MapConstants.TILES_PER_SQUARE);
-        g = (aI.position[0] - Q / 2) / MapConstants.FINE_PER_TILE;
-        F = Math.floor(g / MapConstants.TILES_PER_SQUARE);
-        aI.position[0] = (F + B / 2) * MapConstants.FINE_PER_SQUARE;
-        aI.position[2] = (al + B / 2) * MapConstants.FINE_PER_SQUARE;
-        u(aG, aI);
-        gl.gl.clearColor(k.member2022, k.member2023, k.b, k.a);
-        gl.gl.clear(gl.gl.COLOR_BUFFER_BIT | gl.gl.DEPTH_BUFFER_BIT);
-        if (c !== undefined) {
-            const aW = ((aI.position[0] - coordFine.position[0]) / MapConstants.FINE_PER_TILE) * aA.member8978;
-            const aF = ((coordFine.position[2] - aI.position[2]) / MapConstants.FINE_PER_TILE) * aA.member8978;
-            const aQ = i / 2 - s / 2 - aW;
-            const aT = i / 2 - s / 2 - aF;
-            const aO = i / 2 + s / 2 - aW;
-            const aK = i / 2 + s / 2 - aF;
-            gl.member3611.member3775(aQ, aT, aO, aK, 4294967295, 0, 0, 1, 1, c.getColorTexture(), true, 0, i / 2, i / 2);
-            gl.member3611.member1630();
-            gl.gl.clear(gl.gl.DEPTH_BUFFER_BIT);
-        }
-        if (aV !== B || aJ !== ao || aS !== b) {
-            var aU = aI.position[0] / MapConstants.FINE_PER_SQUARE;
-            var aR = aI.position[2] / MapConstants.FINE_PER_SQUARE;
-            W.push.apply(W, H);
-            H.length = 0;
-            for (let aZ = F; aZ < b; aZ++) {
-                for (let aX = al; aX < ao; aX++) {
-                    let aD = undefined;
-                    for (var aP = 0; aP != W.length; ++aP) {
-                        if (W[aP].squareX === aZ && W[aP].squareZ === aX) {
-                            aD = W[aP];
-                            break;
-                        }
-                    }
-                    if (aD === undefined) {
-                        aD = {
-                            level: aI.level,
-                            squareX: aZ,
-                            squareZ: aX,
-                            member8986: LODLevel.NONE,
-                            member8987: LODLevel.NONE,
-                            member8988: new Array()
-                        };
-                    }
-                    H.push(aD);
-                }
-            }
-            W.length = 0;
-            H.sort(function (a1, a0) {
-                const a3 = Math.abs(a1.squareX - aU) + Math.abs(a1.squareZ - aR);
-                const a2 = Math.abs(a0.squareX - aU) + Math.abs(a0.squareZ - aR);
-                const a5 = (LODLevel.NONE - a1.member8986) * LODLevel.NONE + (LODLevel.NONE - a1.member8987);
-                const a4 = (LODLevel.NONE - a0.member8986) * LODLevel.NONE + (LODLevel.NONE - a0.member8987);
-                return (a5 - a4) * B + (a3 - a2);
-            });
-        }
-        if (af) {
-            for (var aP = 0; aP != H.length; ++aP) {
-                H[aP].member8986 = LODLevel.NONE;
-            }
-            af = false;
-        }
-        j.length = 0;
-        for (var aY = 0; aY < aE.length; aY++) {
-            const aN = aE[aY].grid;
-            if (aN.level !== aI.level) {
-                continue;
-            }
-            let aM = false;
-            if (
-                aN.x >= g &&
-                aN.x <= ac &&
-                aN.z >= o &&
-                aN.z <= r &&
-                aG.getSquare(Math.floor(aN.x / MapConstants.TILES_PER_SQUARE), Math.floor(aN.z / MapConstants.TILES_PER_SQUARE)) !==
-                    undefined
-            ) {
-                aM = true;
-            } else {
-                var aH = configProvider.getConfigType(Js5ConfigGroup.MELTYPE.groupId, aE[aY].member8258);
-                const aL = aH.member8989();
-                if (aL !== undefined) {
-                    if (aN.x + aL.member8990 < g || aN.x + aL.member8991 > ac || aN.z + aL.member8992 < o || aN.z + aL.member8991 > r) {
-                        continue;
-                    }
-                    aM = true;
-                }
-            }
-            if (aM) {
-                j.push({
-                    member8993: aE[aY].member8258,
-                    member8994: aN.x * MapConstants.FINE_PER_TILE,
-                    member8995: aN.z * MapConstants.FINE_PER_TILE
-                });
-            }
-        }
-        D = false;
-        C = true;
-        if (coordFine === undefined) {
-            coordFine = new CoordFine(aI);
-        } else {
-            coordFine.set(aI);
-        }
-    };
-    var d = function (aF, aG, aD) {
-        if (ShaderManager.isWarmingUp() || ShaderManager.hasDeferredShaders()) {
-            return true;
-        }
-        u(aF, coordFine);
-        const effectState = EffectManager.getEffectState();
-        EffectManager.member1267(EffectManager.member1265());
-        const aJ = effectState.member1020();
-        effectState.member1022();
-        gl.member3611.member3778(gl.member3611.member3783, i, i);
-        C = H.length > ar;
-        av.length = 0;
-        av.push.apply(av, j);
-        for (var aI = 0; aI < Math.min(H.length, ar); ++aI) {
-            const aH = H.shift();
-            if (!n(aF, aH, aG)) {
-                C = true;
-                H.push(aH);
-            } else {
-                W.push(aH);
-            }
-        }
-        for (var aI = 0; aI < H.length; ++aI) {
-            if (H[aI].member8988 !== undefined) {
-                av.push.apply(av, H[aI].member8988);
-            }
-        }
-        for (var aI = 0; aI < W.length; ++aI) {
-            if (W[aI].member8988 !== undefined) {
-                av.push.apply(av, W[aI].member8988);
-            }
-        }
-        gl.member3611.member1630();
-        gl.bindOnscreenFramebuffer(null);
-        if (aJ) {
-            effectState.member1021();
-        }
-        EffectManager.member1267(effectState);
-        if (!C) {
-            if (S === undefined) {
-                S = new CoordFine(aD);
-            } else {
-                S.set(aD);
-            }
-        }
-    };
-    const aC = function (aF, aE) {
-        H.push.apply(H, W);
-        W.length = 0;
-        for (let aH = 0; aH < H.length; ++aH) {
-            const aG = H[aH];
-            if (Math.abs(aG.squareX - aF) + Math.abs(aG.squareZ - aE) <= 1) {
-                aG.member8987 = LODLevel.NONE;
-                if (aG.member8996 !== undefined) {
-                    for (let aD = 0; aD != aG.member8996.length; ++aD) {
-                        aG.member8996[aD] = LODLevel.NONE;
-                    }
-                }
-            }
-        }
-    };
-    var n = function (aF, aH, aK) {
-        let aV = true;
-        const bo = aH.squareX;
-        const bm = aH.squareZ;
-        const square = aF.getSquare(bo, bm);
-        if (square === undefined) {
-            return false;
-        }
-        const terrain = square.getTerrain();
-        if (terrain !== null) {
-            const a5 = aH.member8986 > terrain.member4058();
-            if (a5) {
-                gl.enableDepthMask();
-                terrain.member4201(viewTransforms, terrain.getNode().getWorldTransform(), undefined);
-                gl.disableDepthMask();
-                aH.member8986 = terrain.member4058();
-                aC(bo, bm);
-            }
-            if (!terrain.member4062()) {
-                aV = false;
-            }
-        } else {
-            return false;
-        }
-        if (aH.member8986 < LODLevel.NONE) {
-            const waterContainer = square.getWaterContainer();
-            if (waterContainer !== null) {
-                if (aH.member8987 > waterContainer.member4058()) {
-                    gl.disableDepth();
-                    waterContainer.member4201(viewTransforms, waterContainer.getNode().getWorldTransform());
-                    gl.enableDepth();
-                    aH.member8987 = waterContainer.member4058();
-                    if (aH.member8996 !== undefined) {
-                        for (var bl = 0; bl != aH.member8996.length; ++bl) {
-                            aH.member8996[bl] = LODLevel.NONE;
-                        }
-                    }
-                }
-                if (aH.member8987 === LODLevel.NONE || !terrain.member4062()) {
-                    aV = false;
-                }
-            } else if (square.member4716()) {
-                aV = false;
-            }
-        }
-        if (aH.member8986 < LODLevel.NONE && aH.member8986 <= LODConstants.member4687()) {
-            const a0 = aF.member4082();
-            const aW = square.member4718();
-            aH.member8988.length = 0;
-            if (square.locationContainers !== null) {
-                for (var bl = 0; bl < square.locationContainers.length; bl++) {
-                    for (let bb = 0; bb < square.locationContainers[bl].length; bb++) {
-                        if (square.locationContainers[bl][bb] === null) {
-                            return false;
-                        }
-                        if (square.locationContainers[bl][bb].member4445.length > 0) {
-                            if (!aB(square.locationContainers[bl][bb].member4445, aH, bo, bm, a0)) {
-                                return false;
-                            }
-                        }
-                    }
-                }
-            }
-            if (aW === null) {
-                return false;
-            }
-            if (!aW.member3224()) {
-                return false;
-            }
-            const a6 = aW.member4506();
-            if (a6 === null) {
-                return false;
-            }
-            if (aH.member8996 === undefined) {
-                aH.member8996 = new Int8Array(MapConstants.TILES_PER_SQUARE * MapConstants.TILES_PER_SQUARE);
-                for (var bl = 0; bl != aH.member8996.length; ++bl) {
-                    aH.member8996[bl] = LODLevel.NONE;
-                }
-            }
-            let aP = 0;
-            for (let bj = 0; bj < a6.length; bj++) {
-                const aU = a6[bj];
-                const aS = aU.x + bo * MapConstants.TILES_PER_SQUARE;
-                const aQ = aU.z + bm * MapConstants.TILES_PER_SQUARE;
-                const mapElement = aU.config.getMapElement();
-                if (mapElement !== -1) {
-                    const be = aU.x + bo * MapConstants.TILES_PER_SQUARE;
-                    const a8 = aU.z + bm * MapConstants.TILES_PER_SQUARE;
-                    if (be >= g && be <= ac && a8 >= o && a8 <= r && aU.level === aK.level) {
-                        aH.member8988.push({
-                            member8993: mapElement,
-                            member8994: be * MapConstants.FINE_PER_TILE,
-                            member8995: a8 * MapConstants.FINE_PER_TILE
-                        });
-                    }
-                }
-                if (U) {
-                    if (aP < ak) {
-                        const a9 = aS % MapConstants.TILES_PER_SQUARE;
-                        const a7 = aQ % MapConstants.TILES_PER_SQUARE;
-                        const locationContainer = square.getLocationContainer(a9, a7);
-                        if (locationContainer !== undefined && locationContainer !== null) {
-                            var bl = a9 + a7 * MapConstants.TILES_PER_SQUARE;
-                            if (locationContainer.member4062()) {
-                                if (aH.member8996[bl] > locationContainer.member4058()) {
-                                    gl.disableDepth();
-                                    const node = locationContainer.getNode();
-                                    const children = node.getChildren();
-                                    if (children !== undefined) {
-                                        let worldTransform = node.getWorldTransform();
-                                        aP += children.length;
-                                        aH.member8996[bl] = locationContainer.member4058();
-                                        for (let aG = 0; aG < children.length; aG++) {
-                                            worldTransform = node.getWorldTransform();
-                                            const entity = children[aG].getEntity();
-                                            if (entity !== undefined) {
-                                                if (entity.member4345 !== undefined) {
-                                                    const aN = mat4.create();
-                                                    mat4.set(worldTransform, aN);
-                                                    if (entity.member4123() === null) {
-                                                        return false;
-                                                    }
-                                                    const aJ = entity.member4123().getLocWidth(entity.angle) * MapConstants.FINE_PER_TILE;
-                                                    const aE = entity.member4123().getLocLength(entity.angle) * MapConstants.FINE_PER_TILE;
-                                                    aN[12] += entity.member4345 * MapConstants.FINE_PER_TILE + aJ / 2;
-                                                    aN[14] += entity.member4344 * MapConstants.FINE_PER_TILE + aE / 2;
-                                                    entity.member4193(
-                                                        0,
-                                                        aN,
-                                                        viewTransforms.viewMatrix,
-                                                        viewTransforms.projectionMatrix,
-                                                        0,
-                                                        h.level
-                                                    );
-                                                    entity.member4201(viewTransforms, aN, 0, 0);
-                                                } else {
-                                                    entity.member4193(
-                                                        0,
-                                                        worldTransform,
-                                                        viewTransforms.viewMatrix,
-                                                        viewTransforms.projectionMatrix,
-                                                        0,
-                                                        h.level
-                                                    );
-                                                    entity.member4201(viewTransforms, worldTransform, 0, 0);
-                                                }
-                                            }
-                                        }
-                                        if (aP >= ak) {
-                                            aV = false;
-                                        }
-                                    }
-                                    gl.enableDepth();
-                                }
-                            } else {
-                                aV = false;
-                                gl.enableDepth();
-                            }
-                        } else {
-                            aV = false;
-                        }
-                    } else {
-                        aV = false;
-                    }
-                } else {
-                    if (aU.level !== aK.level || !a0.isVisibleFrom(aK.level, aU.level, aS, aQ)) {
-                        continue;
-                    }
-                    const msi = aU.config.getMSI();
-                    if (msi !== -1) {
-                        const configType = configProvider.getConfigType(Js5ConfigGroup.MSITYPE.groupId, msi);
-                        if (configType === null) {
-                            aV = false;
-                        }
-                        let a4 = 0;
-                        if (aU.config.getMSIRotate()) {
-                            a4 = (aU.angle + aU.config.getMSIAngle()) & 3;
-                        }
-                        const aZ = configType.member8635(gl, a4, aU.config.getMSIMirror());
-                        if (aZ === null) {
-                            aV = false;
-                        } else if (aZ !== undefined) {
-                            let aR = configType.member8634();
-                            if (aR === undefined || aR === 0) {
-                                aR = 4294967295;
-                            } else {
-                                aR = (aR << 8) | 255;
-                            }
-                            gl.member3611.member3776(
-                                ae,
-                                aZ.getWidth(),
-                                aZ.getHeight(),
-                                ay,
-                                viewTransforms.viewMatrix,
-                                aR,
-                                0,
-                                0,
-                                1,
-                                1,
-                                aZ,
-                                false
-                            );
-                        }
-                    }
-                }
-                if (aU.level !== aK.level || !a0.isVisibleFrom(aK.level, aU.level, aS, aQ)) {
-                    continue;
-                }
-                if (aU.config.getMSI() !== -1) {
-                    continue;
-                }
-                ae[0] = aS * MapConstants.FINE_PER_TILE;
-                ae[2] = aQ * MapConstants.FINE_PER_TILE;
-                let aY = 4294967295;
-                if (aU.config.getActive()) {
-                    aY = 4278190335;
-                }
-                if (aU.shape === LocShape.WALL_STRAIGHT || aU.shape === LocShape.WALL_L) {
-                    if (aU.angle === 0) {
-                        au[0] = ae[0];
-                        au[2] = ae[2] + MapConstants.FINE_PER_TILE;
-                    } else if (aU.angle === 1) {
-                        au[0] = ae[0] + MapConstants.FINE_PER_TILE;
-                        au[2] = ae[2] = ae[2] + MapConstants.FINE_PER_TILE;
-                    } else if (aU.angle === 2) {
-                        au[0] = ae[0] = ae[0] + MapConstants.FINE_PER_TILE;
-                        au[2] = ae[2] + MapConstants.FINE_PER_TILE;
-                    } else if (aU.angle === 3) {
-                        au[0] = ae[0] + MapConstants.FINE_PER_TILE;
-                        au[2] = ae[2];
-                    }
-                    gl.member3611.member3777(ae, au, 1, ay, viewTransforms.viewMatrix, aY, false);
-                }
-                if (aU.shape === LocShape.WALL_SQUARECORNER) {
-                    if (aU.angle === 0) {
-                        au[0] = ae[0];
-                        au[2] = ae[2];
-                    } else if (aU.angle === 1) {
-                        au[0] = ae[0] = ae[0] + MapConstants.FINE_PER_TILE;
-                        au[2] = ae[2];
-                    } else if (aU.angle === 2) {
-                        au[0] = ae[0] = ae[0] + MapConstants.FINE_PER_TILE;
-                        au[2] = ae[2] = ae[2] + MapConstants.FINE_PER_TILE;
-                    } else if (aU.angle === 3) {
-                        au[0] = ae[0];
-                        au[2] = ae[2] = ae[2] + MapConstants.FINE_PER_TILE;
-                    }
-                    gl.member3611.member3777(ae, au, 1, ay, viewTransforms.viewMatrix, aY, false);
-                }
-                if (aU.shape === LocShape.WALL_DIAGONAL) {
-                    if (aU.angle === 0 || aU.angle === 2) {
-                        au[0] = ae[0] + MapConstants.FINE_PER_TILE;
-                        au[2] = ae[2] + MapConstants.FINE_PER_TILE;
-                    } else {
-                        au[0] = ae[0] + MapConstants.FINE_PER_TILE;
-                        au[2] = ae[2];
-                        ae[2] += MapConstants.FINE_PER_TILE;
-                    }
-                    gl.member3611.member3777(ae, au, 1, ay, viewTransforms.viewMatrix, aY, false);
-                }
-            }
-        }
-        return aV;
-    };
-    var aB = function (aN, aD, aG, aF, aM, aJ?: any) {
-        for (let aK = 0; aK < aN.length; aK++) {
-            const aL = aN[aK];
-            if (aL.config === null) {
-                return false;
-            }
-            if (aL.config === undefined) {
-                continue;
-            }
-            const mapElement = aL.config.getMapElement();
-            if (mapElement !== -1) {
-                const aI = aL.coord.x;
-                const aH = aL.coord.z;
-                if (aI >= g && aI <= ac && aH >= o && aH <= r) {
-                    aD.member8988.push({
-                        member8993: mapElement,
-                        member8994: aI * MapConstants.FINE_PER_TILE,
-                        member8995: aH * MapConstants.FINE_PER_TILE
-                    });
-                }
-            }
-        }
-        return true;
-    };
-    var L = function (aJ, aK, aM, aE, aP) {
-        gl.bindOnscreenFramebuffer(R);
-        gl.setViewport(0, 0, az, ax);
-        gl.setClipping(0, 0, az, ax);
-        gl.gl.clearColor(0, 0, 0, 0);
-        gl.gl.clear(gl.gl.COLOR_BUFFER_BIT | gl.gl.DEPTH_BUFFER_BIT);
-        gl.member3611.member3778(gl.member3611.member3783, az, ax);
-        const aV = ((aK.position[0] - coordFine.position[0]) / MapConstants.FINE_PER_TILE) * aA.member8978;
-        const aI = ((coordFine.position[2] - aK.position[2]) / MapConstants.FINE_PER_TILE) * aA.member8978;
-        const aQ = (az / 2 - i / 2 - aV) * aE;
-        const aR = (ax / 2 - i / 2 - aI) * aE;
-        const aO = (az / 2 + i / 2 - aV) * aE;
-        const aN = (ax / 2 + i / 2 - aI) * aE;
-        gl.member3611.member3775(aQ, aR, aO, aN, 4294967295, 0, 0, 1, 1, E.getColorTexture(), true, -aM, az / 2, ax / 2);
-        const aU = ((az / aA.member8978) * MapConstants.FINE_PER_TILE) / 2;
-        const aT = ((ax / aA.member8978) * MapConstants.FINE_PER_TILE) / 2;
-        mat4.ortho(-aU, aU, aT, -aT, MapConstants.FINE_PER_TILE, MapConstants.FINE_PER_SQUARE, viewTransforms.projectionMatrix);
-        quat4.fromAngleAxis(aa, -Math.PI / 2, x);
-        J.setOrientation(x);
-        quat4.fromAngleAxis(A, aM, x);
-        J.rotate(x);
-        aK.position[1] += MapConstants.FINE_PER_SQUARE / 2;
-        J.setPosition(aK.position);
-        J.getViewMatrix(viewTransforms.viewMatrix);
-        J.member3620(viewTransforms.member3435);
-        const aG = az * (MapConstants.FINE_PER_TILE * aA.member8978);
-        const aX = ax * (MapConstants.FINE_PER_TILE * aA.member8978);
-        const aS = aK.position[0] - aG;
-        const aD = aK.position[0] + aG;
-        const aW = aK.position[2] - aX;
-        const aH = aK.position[2] + aX;
-        mat4.multiply(viewTransforms.projectionMatrix, viewTransforms.viewMatrix, ap);
-        for (let aL = 0; aL < av.length; aL++) {
-            const aF = av[aL];
-            if (aF.member8994 >= aS && aF.member8994 < aD) {
-                if (aF.member8995 >= aW && aF.member8995 < aH) {
-                    an(aF.member8993, aF.member8994 + MapConstants.FINE_PER_TILE / 2, aF.member8995 + MapConstants.FINE_PER_TILE / 2);
-                }
-            }
-        }
-        if (aP !== undefined) {
-            aP(aA, aK);
-        }
-        gl.member3611.member1630();
-        gl.bindOnscreenFramebuffer(null);
-    };
-    aA.member9001 = function (aI, aH, aF) {
-        let configType = configProvider.getConfigType(Js5ConfigGroup.MELTYPE.groupId, aI);
+        this.renderer.member3611.member3778(this.renderer.member3611.member3782, -1, -1);
+        return this.outputBuffer.getColorTexture();
+    }
+
+    drawMapElement(elementId: number, fineX: number, fineZ: number) {
+        let configType = this.configProvider.getConfigType(Js5ConfigGroup.MELTYPE.groupId, elementId);
         if (configType === null) {
             return;
         }
@@ -751,162 +241,838 @@ export function MiniMap(V) {
             return;
         }
         if (configType.member8989() !== undefined) {
-            ah(configType.member8989(), aH, aF);
+            this.drawPolygon(configType.member8989(), fineX, fineZ);
             return;
         }
-        const aG = configType.member8635(gl);
-        if (aG === undefined || aG === null) {
+        const texture = configType.getTexture(this.renderer, false);
+        if (texture === undefined || texture === null) {
             return;
         }
-        let aJ = aw;
+        let iconScale = this.iconScale;
         if (configType.member9005() > 0) {
-            aJ = configType.member9005();
+            iconScale = configType.member9005();
         }
-        const aD = aJ / m;
-        let aE = 0;
-        let aM = 0;
-        let aN = 0;
-        let aK = 0;
-        switch (configType.member9006()) {
-            case MapElementHorizontalAlignment.member6015:
-                aE = 0;
-                aM = aG.width * aD;
-                break;
-            case MapElementHorizontalAlignment.member6016:
-                aE = Math.floor(aG.width / 2) * aD;
-                aM = Math.ceil(aG.width / 2) * aD;
-                break;
-            case MapElementHorizontalAlignment.member6017:
-                aE = aG.width * aD;
-                aM = 0;
-                break;
+        const scale = iconScale / this.scaleBase;
+        let left = 0;
+        let right = 0;
+        let top = 0;
+        let bottom = 0;
+        const horizontalAlignment = configType.member9006();
+        if (horizontalAlignment === MapElementHorizontalAlignment.member6015) {
+            left = 0;
+            right = texture.width * scale;
+        } else if (horizontalAlignment === MapElementHorizontalAlignment.member6016) {
+            left = Math.floor(texture.width / 2) * scale;
+            right = Math.ceil(texture.width / 2) * scale;
+        } else if (horizontalAlignment === MapElementHorizontalAlignment.member6017) {
+            left = texture.width * scale;
+            right = 0;
         }
-        switch (configType.member9007()) {
-            case MapElementVerticalAlignment.member8975:
-                aN = 0;
-                aK = aG.height * aD;
-                break;
-            case MapElementVerticalAlignment.member8976:
-                aN = Math.floor(aG.height / 2) * aD;
-                aK = Math.ceil(aG.height / 2) * aD;
-                break;
-            case MapElementVerticalAlignment.member8977:
-                aN = aG.height * aD;
-                aK = 0;
-                break;
+        const verticalAlignment = configType.member9007();
+        if (verticalAlignment === MapElementVerticalAlignment.member8975) {
+            top = 0;
+            bottom = texture.height * scale;
+        } else if (verticalAlignment === MapElementVerticalAlignment.member8976) {
+            top = Math.floor(texture.height / 2) * scale;
+            bottom = Math.ceil(texture.height / 2) * scale;
+        } else if (verticalAlignment === MapElementVerticalAlignment.member8977) {
+            top = texture.height * scale;
+            bottom = 0;
         }
-        am(aG, aH, aF, aE, aN, aM, aK);
-    };
-    var an = aA.member9001;
-    aA.member9008 = function (aG, aI, aH, aE, aJ, aF, aD) {
-        ab(aI, aH, ap);
-        gl.member3611.member3598(t.x - aE, t.y - aJ, t.x + aF, t.y + aD, 4294967295, 0, 0, 1, 1, aG, false);
-    };
-    var am = aA.member9008;
-    aA.member9009 = function (aE, aH, aG) {
-        ae[0] = aH;
-        ae[2] = aG;
-        const aD = aE.member1539();
-        const aF = aD.member1285(aE.member1494());
-        gl.member3611.member3776(
-            ae,
-            aF.member1292,
-            aF.member1293,
-            viewTransforms.projectionMatrix,
-            viewTransforms.viewMatrix,
+        this.drawIconTexture(texture, fineX, fineZ, left, top, right, bottom);
+    }
+
+    drawIconTexture(texture: Texture2D, fineX: number, fineZ: number, left: number, top: number, right: number, bottom: number) {
+        this.project(fineX, fineZ, this.viewProjection);
+        this.renderer.member3611.member3598(
+            this.screenPosition.x - left,
+            this.screenPosition.y - top,
+            this.screenPosition.x + right,
+            this.screenPosition.y + bottom,
             4294967295,
-            aF.member493,
-            aF.member494,
-            aF.member495,
-            aF.member496,
-            aD.member1277(),
+            0,
+            0,
+            1,
+            1,
+            texture,
             false
         );
-    };
-    var ah = function (aF, aG, aE) {
-        P.length = aF.member9010.length;
-        for (var aD = 0; aD < P.length; aD += 2) {
-            ab(aF.member9010[aD] + aG, aF.member9010[aD + 1] + aE, ap);
-            P[aD] = t.x;
-            P[aD + 1] = t.y;
-        }
-        gl.member3611.member3768(P, aF.member9011, aF.member9012, false);
-        for (var aD = 0; aD < P.length - 2; aD += 2) {
-            gl.member3611.member3773(P[aD], P[aD + 1], P[aD + 2], P[aD + 3], 1, aF.member9013[aF.member9014[aD / 2]], false);
-        }
-        gl.member3611.member3773(P[P.length - 2], P[P.length - 1], P[0], P[1], 1, aF.member9013[aF.member9014[P.length / 2 - 1]], false);
-    };
-    var ab = function (aF, aE, aD) {
-        ad[0] = aD[0] * aF + aD[8] * aE + aD[12];
-        ad[1] = aD[1] * aF + aD[9] * aE + aD[13];
-        ad[3] = aD[3] * aF + aD[11] * aE + aD[15];
-        t.x = ((ad[0] / ad[3] + 1) * az) / 2;
-        t.y = ((ad[1] / ad[3] + 1) * ax) / 2;
-    };
-    aA.member9015 = function (aO, aD, aJ, aF, aH) {
-        vec3.set(aH, ae);
-        aA.member9016(h.position, ae, e);
-        const aE = ((az / aA.member8978) * MapConstants.FINE_PER_TILE) / 2;
-        const aM = ((ax / aA.member8978) * MapConstants.FINE_PER_TILE) / 2;
-        const aU = Math.atan(Math.abs(ae[2]) / Math.abs(ae[0]));
-        const aI = Math.atan(aM / aE);
-        let aP = 0;
-        let aG;
-        if (aU < aI) {
-            aG = e - aO;
-            aP = az / 2;
-        } else {
-            aG = Math.PI / 2 - e + aO;
-            aP = ax / 2;
-        }
-        let aK = (aP * Math.sin(Math.PI / 2)) / Math.sin(aG);
-        aK = Math.abs(aK);
-        const aS = az / 2 - aJ / 2;
-        const aT = ax / 2 - aF / 2 - aK + aF / 2;
-        const aR = az / 2 + aJ / 2;
-        const aQ = ax / 2 + aF / 2 - aK + aF / 2;
-        const aN = aD.member1539();
-        const aL = aN.member1285(aD.member1494());
-        gl.member3611.member3775(
-            aS,
-            aT,
-            aR,
-            aQ,
+    }
+
+    drawSprite(sprite: SpriteAtlasReference, fineX: number, fineZ: number, _offsetX?: number, _offsetY?: number) {
+        this.drawPosition[0] = fineX;
+        this.drawPosition[2] = fineZ;
+        const atlas = sprite.member1539();
+        const region = atlas.member1285(sprite.member1494());
+        this.renderer.member3611.member3776(
+            this.drawPosition,
+            region.member1292,
+            region.member1293,
+            this.viewTransforms.projectionMatrix,
+            this.viewTransforms.viewMatrix,
             4294967295,
-            aL.member493,
-            aL.member494,
-            aL.member495,
-            aL.member496,
-            aN.member1277(),
-            false,
-            aO - e,
-            az / 2,
-            ax / 2
+            region.member493,
+            region.member494,
+            region.member495,
+            region.member496,
+            atlas.member1277(),
+            false
         );
-    };
-    aA.member9016 = function (aD, aG, aJ) {
-        const aF = Math.sin(aJ);
-        const aI = Math.cos(aJ);
-        aG[0] -= aD[0];
-        aG[2] -= aD[2];
-        const aH = aG[0] * aI - aG[2] * aF;
-        const aE = aG[0] * aF + aG[2] * aI;
-        aG[0] = aH;
-        aG[2] = aE;
-    };
-    aA.member9017 = function (aG, aF) {
-        vec3.set(aG, ae);
-        aA.member9016(h.position, ae, e);
-        const aD = ((az / aA.member8978) * MapConstants.FINE_PER_TILE) / 2;
-        if (ae[0] > aD || ae[0] < -aD) {
+    }
+
+    drawEdgeArrow(bearing: number, sprite: SpriteAtlasReference, width: number, height: number, position: Float32Array) {
+        vec3.set(position, this.drawPosition);
+        this.rotateRelativePosition(this.centre.position, this.drawPosition, this.rotation);
+        const halfWidthFine = ((this.width / this.pixelsPerTile) * MapConstants.FINE_PER_TILE) / 2;
+        const halfHeightFine = ((this.height / this.pixelsPerTile) * MapConstants.FINE_PER_TILE) / 2;
+        const targetAngle = Math.atan(Math.abs(this.drawPosition[2]) / Math.abs(this.drawPosition[0]));
+        const cornerAngle = Math.atan(halfHeightFine / halfWidthFine);
+        let edge = 0;
+        let angle: number;
+        if (targetAngle < cornerAngle) {
+            angle = this.rotation - bearing;
+            edge = this.width / 2;
+        } else {
+            angle = Math.PI / 2 - this.rotation + bearing;
+            edge = this.height / 2;
+        }
+        let distance = (edge * Math.sin(Math.PI / 2)) / Math.sin(angle);
+        distance = Math.abs(distance);
+        const left = this.width / 2 - width / 2;
+        const top = this.height / 2 - height / 2 - distance + height / 2;
+        const right = this.width / 2 + width / 2;
+        const bottom = this.height / 2 + height / 2 - distance + height / 2;
+        const atlas = sprite.member1539();
+        const region = atlas.member1285(sprite.member1494());
+        this.renderer.member3611.member3775(
+            left,
+            top,
+            right,
+            bottom,
+            4294967295,
+            region.member493,
+            region.member494,
+            region.member495,
+            region.member496,
+            atlas.member1277(),
+            false,
+            bearing - this.rotation,
+            this.width / 2,
+            this.height / 2
+        );
+    }
+
+    rotateRelativePosition(origin: Float32Array, position: Float32Array, angle: number) {
+        const sin = Math.sin(angle);
+        const cos = Math.cos(angle);
+        position[0] -= origin[0];
+        position[2] -= origin[2];
+        const x = position[0] * cos - position[2] * sin;
+        const z = position[0] * sin + position[2] * cos;
+        position[0] = x;
+        position[2] = z;
+    }
+
+    containsPosition(position: Float32Array, _angle: number) {
+        vec3.set(position, this.drawPosition);
+        this.rotateRelativePosition(this.centre.position, this.drawPosition, this.rotation);
+        const halfWidth = ((this.width / this.pixelsPerTile) * MapConstants.FINE_PER_TILE) / 2;
+        if (this.drawPosition[0] > halfWidth || this.drawPosition[0] < -halfWidth) {
             return false;
         }
-        const aE = ((ax / aA.member8978) * MapConstants.FINE_PER_TILE) / 2;
-        if (ae[2] > aE || ae[2] < -aE) {
+        const halfHeight = ((this.height / this.pixelsPerTile) * MapConstants.FINE_PER_TILE) / 2;
+        if (this.drawPosition[2] > halfHeight || this.drawPosition[2] < -halfHeight) {
             return false;
         }
         return true;
-    };
-    V = undefined;
-    return aA;
+    }
+
+    private getSquareCount(width: number, height: number) {
+        let span = Math.ceil(Math.max(width, height) / (MapConstants.TILES_PER_SQUARE * this.pixelsPerTile));
+        span = Math.ceil(Math.sqrt(span * span + span * span));
+        return span + 1;
+    }
+
+    private resizeMap(squareCount: number) {
+        this.squareCount = squareCount;
+        if (!this.needsRefresh) {
+            this.previousTextureSize = this.textureSize;
+            if (this.previousBuffer !== undefined) {
+                this.previousBuffer.decRefCount();
+            }
+            this.previousBuffer = this.mapBuffer;
+        }
+        this.textureSize = this.squareCount * MapConstants.TILES_PER_SQUARE * this.pixelsPerTile;
+        this.mapBuffer = this.renderer.createTexture(this.textureSize, this.textureSize, true, false, false);
+        this.mapBuffer.incRefCount();
+        this.needsRefresh = true;
+    }
+
+    private bindMapBuffer(world: World, centre: CoordFine) {
+        mat4.ortho(
+            -this.mapSizeFine / 2,
+            this.mapSizeFine / 2,
+            -this.mapSizeFine / 2,
+            this.mapSizeFine / 2,
+            MapConstants.FINE_PER_TILE,
+            MapConstants.FINE_PER_SQUARE,
+            this.viewTransforms.projectionMatrix
+        );
+        mat4.ortho(
+            -this.mapSizeFine / 2,
+            this.mapSizeFine / 2,
+            this.mapSizeFine / 2,
+            -this.mapSizeFine / 2,
+            MapConstants.FINE_PER_TILE,
+            MapConstants.FINE_PER_SQUARE,
+            this.mapProjection
+        );
+        quat4.fromAngleAxis(this.xAxis, -Math.PI / 2, this.cameraRotation);
+        this.camera.setOrientation(this.cameraRotation);
+        this.camera.setPosition(centre.position);
+        this.camera.getViewMatrix(this.viewTransforms.viewMatrix);
+        this.camera.getViewDirection(this.viewTransforms.member3435);
+        this.renderer.bindOnscreenFramebuffer(this.mapBuffer);
+        this.renderer.setViewport(0, 0, this.textureSize, this.textureSize);
+        this.renderer.setClipping(0, 0, this.textureSize, this.textureSize);
+    }
+
+    private refreshMap(world: World, centre: CoordFine) {
+        let aH: MapElementType | null;
+
+        const aE = world.getWorldMapLabels();
+        if (aE === null) {
+            return;
+        }
+        for (let aY = 0; aY < aE.length; aY++) {
+            aH = this.configProvider.getConfigType(Js5ConfigGroup.MELTYPE.groupId, aE[aY].mapElementId);
+            if (aH === null) {
+                return;
+            }
+        }
+        centre.position[1] += MapConstants.FINE_PER_SQUARE / 2;
+        centre = new CoordFine(centre);
+        const aV = this.squareCount;
+        const aJ = this.maxSquareZ;
+        const aS = this.maxSquareX;
+        this.mapSizeFine = this.squareCount * MapConstants.FINE_PER_SQUARE;
+        this.maxTileZ = (centre.position[2] + this.mapSizeFine / 2) / MapConstants.FINE_PER_TILE;
+        this.maxSquareZ = Math.floor(this.maxTileZ / MapConstants.TILES_PER_SQUARE);
+        this.minTileZ = (centre.position[2] - this.mapSizeFine / 2) / MapConstants.FINE_PER_TILE;
+        this.minSquareZ = Math.floor(this.minTileZ / MapConstants.TILES_PER_SQUARE);
+        this.maxTileX = (centre.position[0] + this.mapSizeFine / 2) / MapConstants.FINE_PER_TILE;
+        this.maxSquareX = Math.floor(this.maxTileX / MapConstants.TILES_PER_SQUARE);
+        this.minTileX = (centre.position[0] - this.mapSizeFine / 2) / MapConstants.FINE_PER_TILE;
+        this.minSquareX = Math.floor(this.minTileX / MapConstants.TILES_PER_SQUARE);
+        centre.position[0] = (this.minSquareX + this.squareCount / 2) * MapConstants.FINE_PER_SQUARE;
+        centre.position[2] = (this.minSquareZ + this.squareCount / 2) * MapConstants.FINE_PER_SQUARE;
+        this.bindMapBuffer(world, centre);
+        this.renderer.gl.clearColor(this.clearColour.red, this.clearColour.green, this.clearColour.blue, this.clearColour.alpha);
+        this.renderer.gl.clear(this.renderer.gl.COLOR_BUFFER_BIT | this.renderer.gl.DEPTH_BUFFER_BIT);
+        if (this.previousBuffer !== undefined) {
+            const aW = ((centre.position[0] - this.mapCentre.position[0]) / MapConstants.FINE_PER_TILE) * this.pixelsPerTile;
+            const aF = ((this.mapCentre.position[2] - centre.position[2]) / MapConstants.FINE_PER_TILE) * this.pixelsPerTile;
+            const aQ = this.textureSize / 2 - this.previousTextureSize / 2 - aW;
+            const aT = this.textureSize / 2 - this.previousTextureSize / 2 - aF;
+            const aO = this.textureSize / 2 + this.previousTextureSize / 2 - aW;
+            const aK = this.textureSize / 2 + this.previousTextureSize / 2 - aF;
+            this.renderer.member3611.member3775(
+                aQ,
+                aT,
+                aO,
+                aK,
+                4294967295,
+                0,
+                0,
+                1,
+                1,
+                this.previousBuffer.getColorTexture(),
+                true,
+                0,
+                this.textureSize / 2,
+                this.textureSize / 2
+            );
+            this.renderer.member3611.member1630();
+            this.renderer.gl.clear(this.renderer.gl.DEPTH_BUFFER_BIT);
+        }
+        if (aV !== this.squareCount || aJ !== this.maxSquareZ || aS !== this.maxSquareX) {
+            const aU = centre.position[0] / MapConstants.FINE_PER_SQUARE;
+            const aR = centre.position[2] / MapConstants.FINE_PER_SQUARE;
+            this.drawnSquares.push.apply(this.drawnSquares, this.pendingSquares);
+            this.pendingSquares.length = 0;
+            for (let aZ = this.minSquareX; aZ < this.maxSquareX; aZ++) {
+                for (let aX = this.minSquareZ; aX < this.maxSquareZ; aX++) {
+                    let aD = undefined;
+                    for (let aP = 0; aP != this.drawnSquares.length; ++aP) {
+                        if (this.drawnSquares[aP].squareX === aZ && this.drawnSquares[aP].squareZ === aX) {
+                            aD = this.drawnSquares[aP];
+                            break;
+                        }
+                    }
+                    if (aD === undefined) {
+                        aD = {
+                            level: centre.level,
+                            squareX: aZ,
+                            squareZ: aX,
+                            terrainLOD: LODLevel.NONE,
+                            waterLOD: LODLevel.NONE,
+                            icons: new Array()
+                        };
+                    }
+                    this.pendingSquares.push(aD);
+                }
+            }
+            this.drawnSquares.length = 0;
+            this.pendingSquares.sort((a1, a0) => {
+                const a3 = Math.abs(a1.squareX - aU) + Math.abs(a1.squareZ - aR);
+                const a2 = Math.abs(a0.squareX - aU) + Math.abs(a0.squareZ - aR);
+                const a5 = (LODLevel.NONE - a1.terrainLOD) * LODLevel.NONE + (LODLevel.NONE - a1.waterLOD);
+                const a4 = (LODLevel.NONE - a0.terrainLOD) * LODLevel.NONE + (LODLevel.NONE - a0.waterLOD);
+                return (a5 - a4) * this.squareCount + (a3 - a2);
+            });
+        }
+        if (this.levelChanged) {
+            for (let aP = 0; aP != this.pendingSquares.length; ++aP) {
+                this.pendingSquares[aP].terrainLOD = LODLevel.NONE;
+            }
+            this.levelChanged = false;
+        }
+        this.staticIcons.length = 0;
+        for (let aY = 0; aY < aE.length; aY++) {
+            const aN = aE[aY].grid;
+            if (aN.level !== centre.level) {
+                continue;
+            }
+            let aM = false;
+            if (
+                aN.x >= this.minTileX &&
+                aN.x <= this.maxTileX &&
+                aN.z >= this.minTileZ &&
+                aN.z <= this.maxTileZ &&
+                world.getSquare(Math.floor(aN.x / MapConstants.TILES_PER_SQUARE), Math.floor(aN.z / MapConstants.TILES_PER_SQUARE)) !==
+                    undefined
+            ) {
+                aM = true;
+            } else {
+                aH = this.configProvider.getConfigType(Js5ConfigGroup.MELTYPE.groupId, aE[aY].mapElementId);
+                const aL = aH.member8989();
+                if (aL !== undefined) {
+                    if (
+                        aN.x + aL.member8990 < this.minTileX ||
+                        aN.x + aL.member8991 > this.maxTileX ||
+                        aN.z + aL.member8992 < this.minTileZ ||
+                        aN.z + aL.member8991 > this.maxTileZ
+                    ) {
+                        continue;
+                    }
+                    aM = true;
+                }
+            }
+            if (aM) {
+                this.staticIcons.push({
+                    mapElementId: aE[aY].mapElementId,
+                    fineX: aN.x * MapConstants.FINE_PER_TILE,
+                    fineZ: aN.z * MapConstants.FINE_PER_TILE
+                });
+            }
+        }
+        this.needsRefresh = false;
+        this.needsSquareUpdate = true;
+        if (this.mapCentre === undefined) {
+            this.mapCentre = new CoordFine(centre);
+        } else {
+            this.mapCentre.set(centre);
+        }
+    }
+
+    private updateSquares(world: World, centre: CoordFine, previous: CoordFine) {
+        if (ShaderManager.isWarmingUp() || ShaderManager.hasDeferredShaders()) {
+            return true;
+        }
+        this.bindMapBuffer(world, this.mapCentre);
+        const effectState = EffectManager.getEffectState();
+        EffectManager.member1267(EffectManager.member1265());
+        const aJ = effectState.member1020();
+        effectState.member1022();
+        this.renderer.member3611.member3778(this.renderer.member3611.member3783, this.textureSize, this.textureSize);
+        this.needsSquareUpdate = this.pendingSquares.length > this.squaresPerFrame;
+        this.visibleIcons.length = 0;
+        this.visibleIcons.push.apply(this.visibleIcons, this.staticIcons);
+        for (let aI = 0; aI < Math.min(this.pendingSquares.length, this.squaresPerFrame); ++aI) {
+            const aH = this.pendingSquares.shift();
+            if (!this.drawSquare(world, aH, centre)) {
+                this.needsSquareUpdate = true;
+                this.pendingSquares.push(aH);
+            } else {
+                this.drawnSquares.push(aH);
+            }
+        }
+        for (let aI = 0; aI < this.pendingSquares.length; ++aI) {
+            if (this.pendingSquares[aI].icons !== undefined) {
+                this.visibleIcons.push.apply(this.visibleIcons, this.pendingSquares[aI].icons);
+            }
+        }
+        for (let aI = 0; aI < this.drawnSquares.length; ++aI) {
+            if (this.drawnSquares[aI].icons !== undefined) {
+                this.visibleIcons.push.apply(this.visibleIcons, this.drawnSquares[aI].icons);
+            }
+        }
+        this.renderer.member3611.member1630();
+        this.renderer.bindOnscreenFramebuffer(null);
+        if (aJ) {
+            effectState.member1021();
+        }
+        EffectManager.member1267(effectState);
+        if (!this.needsSquareUpdate) {
+            if (this.previousCentre === undefined) {
+                this.previousCentre = new CoordFine(previous);
+            } else {
+                this.previousCentre.set(previous);
+            }
+        }
+    }
+
+    private invalidateAdjacentSquares(squareX: number, squareZ: number) {
+        this.pendingSquares.push.apply(this.pendingSquares, this.drawnSquares);
+        this.drawnSquares.length = 0;
+        for (let index = 0; index < this.pendingSquares.length; ++index) {
+            const square = this.pendingSquares[index];
+            if (Math.abs(square.squareX - squareX) + Math.abs(square.squareZ - squareZ) <= 1) {
+                square.waterLOD = LODLevel.NONE;
+                if (square.locationLODs !== undefined) {
+                    for (let tile = 0; tile != square.locationLODs.length; ++tile) {
+                        square.locationLODs[tile] = LODLevel.NONE;
+                    }
+                }
+            }
+        }
+    }
+
+    private drawSquare(world: World, entry: MiniMapSquare, centre: CoordFine) {
+        let bl: number;
+
+        let aV = true;
+        const squareX = entry.squareX;
+        const squareZ = entry.squareZ;
+        const square = world.getSquare(squareX, squareZ);
+        if (square === undefined) {
+            return false;
+        }
+        const terrain = square.getTerrain();
+        if (terrain !== null) {
+            const a5 = entry.terrainLOD > terrain.getBuiltLOD();
+            if (a5) {
+                this.renderer.enableDepthMask();
+                terrain.member4201(this.viewTransforms, terrain.getNode().getWorldTransform(), undefined);
+                this.renderer.disableDepthMask();
+                entry.terrainLOD = terrain.getBuiltLOD();
+                this.invalidateAdjacentSquares(squareX, squareZ);
+            }
+            if (!terrain.isLODCurrent()) {
+                aV = false;
+            }
+        } else {
+            return false;
+        }
+        if (entry.terrainLOD < LODLevel.NONE) {
+            const waterContainer = square.getWaterContainer();
+            if (waterContainer !== null) {
+                if (entry.waterLOD > waterContainer.getBuiltLOD()) {
+                    this.renderer.disableDepth();
+                    waterContainer.member4201(this.viewTransforms, waterContainer.getNode().getWorldTransform());
+                    this.renderer.enableDepth();
+                    entry.waterLOD = waterContainer.getBuiltLOD();
+                    if (entry.locationLODs !== undefined) {
+                        for (bl = 0; bl != entry.locationLODs.length; ++bl) {
+                            entry.locationLODs[bl] = LODLevel.NONE;
+                        }
+                    }
+                }
+                if (entry.waterLOD === LODLevel.NONE || !terrain.isLODCurrent()) {
+                    aV = false;
+                }
+            } else if (square.member4716()) {
+                aV = false;
+            }
+        }
+        if (entry.terrainLOD < LODLevel.NONE && entry.terrainLOD <= LODConstants.member4687()) {
+            const a0 = world.getLinkMap();
+            const aW = square.member4718();
+            entry.icons.length = 0;
+            if (square.locationContainers !== null) {
+                for (bl = 0; bl < square.locationContainers.length; bl++) {
+                    for (let bb = 0; bb < square.locationContainers[bl].length; bb++) {
+                        if (square.locationContainers[bl][bb] === null) {
+                            return false;
+                        }
+                        if (square.locationContainers[bl][bb].changedLocations.length > 0) {
+                            if (
+                                !this.collectLocationIcons(square.locationContainers[bl][bb].changedLocations, entry, squareX, squareZ, a0)
+                            ) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+            if (aW === null) {
+                return false;
+            }
+            if (!aW.member3224()) {
+                return false;
+            }
+            const a6 = aW.getLocations();
+            if (a6 === null) {
+                return false;
+            }
+            if (entry.locationLODs === undefined) {
+                entry.locationLODs = new Int8Array(MapConstants.TILES_PER_SQUARE * MapConstants.TILES_PER_SQUARE);
+                for (bl = 0; bl != entry.locationLODs.length; ++bl) {
+                    entry.locationLODs[bl] = LODLevel.NONE;
+                }
+            }
+            let locationNodes = 0;
+            for (let bj = 0; bj < a6.length; bj++) {
+                const aU = a6[bj];
+                const aS = aU.x + squareX * MapConstants.TILES_PER_SQUARE;
+                const aQ = aU.z + squareZ * MapConstants.TILES_PER_SQUARE;
+                const mapElement = aU.config.getMapElement();
+                if (mapElement !== -1) {
+                    const be = aU.x + squareX * MapConstants.TILES_PER_SQUARE;
+                    const a8 = aU.z + squareZ * MapConstants.TILES_PER_SQUARE;
+                    if (
+                        be >= this.minTileX &&
+                        be <= this.maxTileX &&
+                        a8 >= this.minTileZ &&
+                        a8 <= this.maxTileZ &&
+                        aU.level === centre.level
+                    ) {
+                        entry.icons.push({
+                            mapElementId: mapElement,
+                            fineX: be * MapConstants.FINE_PER_TILE,
+                            fineZ: a8 * MapConstants.FINE_PER_TILE
+                        });
+                    }
+                }
+                if (this.drawLocations) {
+                    if (locationNodes < this.maxLocationNodes) {
+                        const a9 = aS % MapConstants.TILES_PER_SQUARE;
+                        const a7 = aQ % MapConstants.TILES_PER_SQUARE;
+                        const locationContainer = square.getLocationContainer(a9, a7);
+                        if (locationContainer !== undefined && locationContainer !== null) {
+                            bl = a9 + a7 * MapConstants.TILES_PER_SQUARE;
+                            if (locationContainer.isLODCurrent()) {
+                                if (entry.locationLODs[bl] > locationContainer.getBuiltLOD()) {
+                                    this.renderer.disableDepth();
+                                    const node = locationContainer.getNode();
+                                    const children = node.getChildren();
+                                    if (children !== undefined) {
+                                        let worldTransform = node.getWorldTransform();
+                                        locationNodes += children.length;
+                                        entry.locationLODs[bl] = locationContainer.getBuiltLOD();
+                                        for (let aG = 0; aG < children.length; aG++) {
+                                            worldTransform = node.getWorldTransform();
+                                            const entity = children[aG].getEntity();
+                                            if (entity instanceof Location || entity instanceof CombinedLocation) {
+                                                if (entity instanceof Location && entity.localTileX !== undefined) {
+                                                    const aN = mat4.create();
+                                                    mat4.set(worldTransform, aN);
+                                                    if (entity.member4123() === null) {
+                                                        return false;
+                                                    }
+                                                    const aJ = entity.member4123().getLocWidth(entity.angle) * MapConstants.FINE_PER_TILE;
+                                                    const aE = entity.member4123().getLocLength(entity.angle) * MapConstants.FINE_PER_TILE;
+                                                    aN[12] += entity.localTileX * MapConstants.FINE_PER_TILE + aJ / 2;
+                                                    aN[14] += entity.localTileZ * MapConstants.FINE_PER_TILE + aE / 2;
+                                                    entity.member4193(
+                                                        0,
+                                                        aN,
+                                                        this.viewTransforms.viewMatrix,
+                                                        this.viewTransforms.projectionMatrix,
+                                                        0,
+                                                        this.centre.level
+                                                    );
+                                                    entity.member4201(this.viewTransforms, aN, 0, 0);
+                                                } else {
+                                                    entity.member4193(
+                                                        0,
+                                                        worldTransform,
+                                                        this.viewTransforms.viewMatrix,
+                                                        this.viewTransforms.projectionMatrix,
+                                                        0,
+                                                        this.centre.level
+                                                    );
+                                                    entity.member4201(this.viewTransforms, worldTransform, 0, 0);
+                                                }
+                                            }
+                                        }
+                                        if (locationNodes >= this.maxLocationNodes) {
+                                            aV = false;
+                                        }
+                                    }
+                                    this.renderer.enableDepth();
+                                }
+                            } else {
+                                aV = false;
+                                this.renderer.enableDepth();
+                            }
+                        } else {
+                            aV = false;
+                        }
+                    } else {
+                        aV = false;
+                    }
+                } else {
+                    if (aU.level !== centre.level || !a0.isVisibleFrom(centre.level, aU.level, aS, aQ)) {
+                        continue;
+                    }
+                    const msi = aU.config.getMSI();
+                    if (msi !== -1) {
+                        const configType = this.configProvider.getConfigType(Js5ConfigGroup.MSITYPE.groupId, msi);
+                        if (configType === null) {
+                            aV = false;
+                        }
+                        let a4 = 0;
+                        if (aU.config.getMSIRotate()) {
+                            a4 = (aU.angle + aU.config.getMSIAngle()) & 3;
+                        }
+                        const aZ = configType.getTexture(this.renderer, a4, aU.config.getMSIMirror());
+                        if (aZ === null) {
+                            aV = false;
+                        } else if (aZ !== undefined) {
+                            let aR = configType.tint;
+                            if (aR === undefined || aR === 0) {
+                                aR = 4294967295;
+                            } else {
+                                aR = (aR << 8) | 255;
+                            }
+                            this.renderer.member3611.member3776(
+                                this.drawPosition,
+                                aZ.getWidth(),
+                                aZ.getHeight(),
+                                this.mapProjection,
+                                this.viewTransforms.viewMatrix,
+                                aR,
+                                0,
+                                0,
+                                1,
+                                1,
+                                aZ,
+                                false
+                            );
+                        }
+                    }
+                }
+                if (aU.level !== centre.level || !a0.isVisibleFrom(centre.level, aU.level, aS, aQ)) {
+                    continue;
+                }
+                if (aU.config.getMSI() !== -1) {
+                    continue;
+                }
+                this.drawPosition[0] = aS * MapConstants.FINE_PER_TILE;
+                this.drawPosition[2] = aQ * MapConstants.FINE_PER_TILE;
+                let aY = 4294967295;
+                if (aU.config.getActive()) {
+                    aY = 4278190335;
+                }
+                if (aU.shape === LocShape.WALL_STRAIGHT || aU.shape === LocShape.WALL_L) {
+                    if (aU.angle === 0) {
+                        this.lineEnd[0] = this.drawPosition[0];
+                        this.lineEnd[2] = this.drawPosition[2] + MapConstants.FINE_PER_TILE;
+                    } else if (aU.angle === 1) {
+                        this.lineEnd[0] = this.drawPosition[0] + MapConstants.FINE_PER_TILE;
+                        this.lineEnd[2] = this.drawPosition[2] = this.drawPosition[2] + MapConstants.FINE_PER_TILE;
+                    } else if (aU.angle === 2) {
+                        this.lineEnd[0] = this.drawPosition[0] = this.drawPosition[0] + MapConstants.FINE_PER_TILE;
+                        this.lineEnd[2] = this.drawPosition[2] + MapConstants.FINE_PER_TILE;
+                    } else if (aU.angle === 3) {
+                        this.lineEnd[0] = this.drawPosition[0] + MapConstants.FINE_PER_TILE;
+                        this.lineEnd[2] = this.drawPosition[2];
+                    }
+                    this.renderer.member3611.member3777(
+                        this.drawPosition,
+                        this.lineEnd,
+                        1,
+                        this.mapProjection,
+                        this.viewTransforms.viewMatrix,
+                        aY,
+                        false
+                    );
+                }
+                if (aU.shape === LocShape.WALL_SQUARECORNER) {
+                    if (aU.angle === 0) {
+                        this.lineEnd[0] = this.drawPosition[0];
+                        this.lineEnd[2] = this.drawPosition[2];
+                    } else if (aU.angle === 1) {
+                        this.lineEnd[0] = this.drawPosition[0] = this.drawPosition[0] + MapConstants.FINE_PER_TILE;
+                        this.lineEnd[2] = this.drawPosition[2];
+                    } else if (aU.angle === 2) {
+                        this.lineEnd[0] = this.drawPosition[0] = this.drawPosition[0] + MapConstants.FINE_PER_TILE;
+                        this.lineEnd[2] = this.drawPosition[2] = this.drawPosition[2] + MapConstants.FINE_PER_TILE;
+                    } else if (aU.angle === 3) {
+                        this.lineEnd[0] = this.drawPosition[0];
+                        this.lineEnd[2] = this.drawPosition[2] = this.drawPosition[2] + MapConstants.FINE_PER_TILE;
+                    }
+                    this.renderer.member3611.member3777(
+                        this.drawPosition,
+                        this.lineEnd,
+                        1,
+                        this.mapProjection,
+                        this.viewTransforms.viewMatrix,
+                        aY,
+                        false
+                    );
+                }
+                if (aU.shape === LocShape.WALL_DIAGONAL) {
+                    if (aU.angle === 0 || aU.angle === 2) {
+                        this.lineEnd[0] = this.drawPosition[0] + MapConstants.FINE_PER_TILE;
+                        this.lineEnd[2] = this.drawPosition[2] + MapConstants.FINE_PER_TILE;
+                    } else {
+                        this.lineEnd[0] = this.drawPosition[0] + MapConstants.FINE_PER_TILE;
+                        this.lineEnd[2] = this.drawPosition[2];
+                        this.drawPosition[2] += MapConstants.FINE_PER_TILE;
+                    }
+                    this.renderer.member3611.member3777(
+                        this.drawPosition,
+                        this.lineEnd,
+                        1,
+                        this.mapProjection,
+                        this.viewTransforms.viewMatrix,
+                        aY,
+                        false
+                    );
+                }
+            }
+        }
+        return aV;
+    }
+
+    private collectLocationIcons(locations: Location[], square: MiniMapSquare, tileX: number, tileZ: number, linkMap: LinkMap) {
+        for (let aK = 0; aK < locations.length; aK++) {
+            const aL = locations[aK];
+            if (aL.config === null) {
+                return false;
+            }
+            if (aL.config === undefined) {
+                continue;
+            }
+            const mapElement = aL.config.getMapElement();
+            if (mapElement !== -1) {
+                const aI = aL.coord.x;
+                const aH = aL.coord.z;
+                if (aI >= this.minTileX && aI <= this.maxTileX && aH >= this.minTileZ && aH <= this.maxTileZ) {
+                    square.icons.push({
+                        mapElementId: mapElement,
+                        fineX: aI * MapConstants.FINE_PER_TILE,
+                        fineZ: aH * MapConstants.FINE_PER_TILE
+                    });
+                }
+            }
+        }
+        return true;
+    }
+
+    private drawOverlay(world: World, centre: CoordFine, rotation: number, scale: number, overlay?: DrawOverlay) {
+        this.renderer.bindOnscreenFramebuffer(this.outputBuffer);
+        this.renderer.setViewport(0, 0, this.width, this.height);
+        this.renderer.setClipping(0, 0, this.width, this.height);
+        this.renderer.gl.clearColor(0, 0, 0, 0);
+        this.renderer.gl.clear(this.renderer.gl.COLOR_BUFFER_BIT | this.renderer.gl.DEPTH_BUFFER_BIT);
+        this.renderer.member3611.member3778(this.renderer.member3611.member3783, this.width, this.height);
+        const mapOffsetX = ((centre.position[0] - this.mapCentre.position[0]) / MapConstants.FINE_PER_TILE) * this.pixelsPerTile;
+        const mapOffsetY = ((this.mapCentre.position[2] - centre.position[2]) / MapConstants.FINE_PER_TILE) * this.pixelsPerTile;
+        const left = (this.width / 2 - this.textureSize / 2 - mapOffsetX) * scale;
+        const top = (this.height / 2 - this.textureSize / 2 - mapOffsetY) * scale;
+        const right = (this.width / 2 + this.textureSize / 2 - mapOffsetX) * scale;
+        const bottom = (this.height / 2 + this.textureSize / 2 - mapOffsetY) * scale;
+        this.renderer.member3611.member3775(
+            left,
+            top,
+            right,
+            bottom,
+            4294967295,
+            0,
+            0,
+            1,
+            1,
+            this.mapBuffer.getColorTexture(),
+            true,
+            -rotation,
+            this.width / 2,
+            this.height / 2
+        );
+        const aU = ((this.width / this.pixelsPerTile) * MapConstants.FINE_PER_TILE) / 2;
+        const aT = ((this.height / this.pixelsPerTile) * MapConstants.FINE_PER_TILE) / 2;
+        mat4.ortho(-aU, aU, aT, -aT, MapConstants.FINE_PER_TILE, MapConstants.FINE_PER_SQUARE, this.viewTransforms.projectionMatrix);
+        quat4.fromAngleAxis(this.xAxis, -Math.PI / 2, this.cameraRotation);
+        this.camera.setOrientation(this.cameraRotation);
+        quat4.fromAngleAxis(this.zAxis, rotation, this.cameraRotation);
+        this.camera.rotate(this.cameraRotation);
+        centre.position[1] += MapConstants.FINE_PER_SQUARE / 2;
+        this.camera.setPosition(centre.position);
+        this.camera.getViewMatrix(this.viewTransforms.viewMatrix);
+        this.camera.getViewDirection(this.viewTransforms.member3435);
+        const aG = this.width * (MapConstants.FINE_PER_TILE * this.pixelsPerTile);
+        const aX = this.height * (MapConstants.FINE_PER_TILE * this.pixelsPerTile);
+        const aS = centre.position[0] - aG;
+        const aD = centre.position[0] + aG;
+        const aW = centre.position[2] - aX;
+        const aH = centre.position[2] + aX;
+        mat4.multiply(this.viewTransforms.projectionMatrix, this.viewTransforms.viewMatrix, this.viewProjection);
+        for (let aL = 0; aL < this.visibleIcons.length; aL++) {
+            const aF = this.visibleIcons[aL];
+            if (aF.fineX >= aS && aF.fineX < aD) {
+                if (aF.fineZ >= aW && aF.fineZ < aH) {
+                    this.drawMapElement(
+                        aF.mapElementId,
+                        aF.fineX + MapConstants.FINE_PER_TILE / 2,
+                        aF.fineZ + MapConstants.FINE_PER_TILE / 2
+                    );
+                }
+            }
+        }
+        if (overlay !== undefined) {
+            overlay(this, centre);
+        }
+        this.renderer.member3611.member1630();
+        this.renderer.bindOnscreenFramebuffer(null);
+    }
+
+    private drawPolygon(polygon: MapPolygon, fineX: number, fineZ: number) {
+        this.polygonPoints.length = polygon.member9010.length;
+        for (let aD = 0; aD < this.polygonPoints.length; aD += 2) {
+            this.project(polygon.member9010[aD] + fineX, polygon.member9010[aD + 1] + fineZ, this.viewProjection);
+            this.polygonPoints[aD] = this.screenPosition.x;
+            this.polygonPoints[aD + 1] = this.screenPosition.y;
+        }
+        this.renderer.member3611.member3768(this.polygonPoints, polygon.member9011, polygon.member9012, false);
+        for (let aD = 0; aD < this.polygonPoints.length - 2; aD += 2) {
+            this.renderer.member3611.member3773(
+                this.polygonPoints[aD],
+                this.polygonPoints[aD + 1],
+                this.polygonPoints[aD + 2],
+                this.polygonPoints[aD + 3],
+                1,
+                polygon.member9013[polygon.member9014[aD / 2]],
+                false
+            );
+        }
+        this.renderer.member3611.member3773(
+            this.polygonPoints[this.polygonPoints.length - 2],
+            this.polygonPoints[this.polygonPoints.length - 1],
+            this.polygonPoints[0],
+            this.polygonPoints[1],
+            1,
+            polygon.member9013[polygon.member9014[this.polygonPoints.length / 2 - 1]],
+            false
+        );
+    }
+
+    private project(fineX: number, fineZ: number, matrix: Float32Array) {
+        this.clipPosition[0] = matrix[0] * fineX + matrix[8] * fineZ + matrix[12];
+        this.clipPosition[1] = matrix[1] * fineX + matrix[9] * fineZ + matrix[13];
+        this.clipPosition[3] = matrix[3] * fineX + matrix[11] * fineZ + matrix[15];
+        this.screenPosition.x = ((this.clipPosition[0] / this.clipPosition[3] + 1) * this.width) / 2;
+        this.screenPosition.y = ((this.clipPosition[1] / this.clipPosition[3] + 1) * this.height) / 2;
+    }
 }

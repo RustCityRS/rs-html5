@@ -1,36 +1,45 @@
 // 858 bootstrap.bce (module 756)
-import { ModeWhere } from '../../../constants/ModeWhere';
+import type { Client } from '../../../../Client';
 import { HardCodedSprites } from '../../draw/HardCodedSprites';
 import { FontRenderer } from '../../../graphics/runetek7/fonts/FontRenderer';
 import { TextAlignment } from '../../../graphics/runetek7/fonts/TextAlignment';
 import { GameShell } from '../../../framework/baseapp/GameShell';
+
 export class ClientDebugOverlay {
-    static setOpen(_open) {
+    static setOpen(_open: boolean) {
         open = _open;
     }
+
     static toggleOpen() {
         open = !open;
     }
+
     static isOpen() {
         return open;
     }
-    static setWorldActivity(_worldActivity) {
+
+    static setWorldActivity(_worldActivity: string) {
         worldActivity = _worldActivity;
     }
-    static setLobbyActivity(_lobbyActivity) {
+
+    static setLobbyActivity(_lobbyActivity: string) {
         lobbyActivity = _lobbyActivity;
     }
-    static member10271(r) {
+
+    static member10271(r: string) {
         j = r;
     }
-    static init(_client) {
-        client = _client;
+
+    static init(gameClient: typeof Client) {
+        client = gameClient;
         open = false;
     }
-    static setPos(r, s) {
+
+    static setPos(r: number, s: number) {
         d = r;
         b = s + 15;
     }
+
     static mainDraw() {
         if (!open) {
             return;
@@ -82,6 +91,7 @@ export class ClientDebugOverlay {
         }
         FontRenderer.member3572(text, d, s, t, FontRenderer.member3580(text, t), TextAlignment.member3567, u, 255);
     }
+
     static mainLogic() {
         if (!open) {
             return;
@@ -95,16 +105,16 @@ export class ClientDebugOverlay {
         e = client.mainLogicManager.member8671() + '%';
     }
 }
-var client;
-var open = false;
-var fps = 0;
-var minFPS = 0;
-var maxFPS = 0;
-var meanFPS = 0;
-var worldActivity = 'Disconnected';
-var lobbyActivity = 'Disconnected';
-var j = 'Disconnected';
-var h = 'Disconnected';
-var e = '100%';
-var d = 0;
-var b = 0;
+let client: typeof Client;
+let open = false;
+let fps = 0;
+let minFPS = 0;
+let maxFPS = 0;
+let meanFPS = 0;
+let worldActivity = 'Disconnected';
+let lobbyActivity = 'Disconnected';
+let j = 'Disconnected';
+let h = 'Disconnected';
+let e = '100%';
+let d = 0;
+let b = 0;

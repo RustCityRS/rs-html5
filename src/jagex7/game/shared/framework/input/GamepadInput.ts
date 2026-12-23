@@ -1,241 +1,176 @@
 // 858 bootstrap.eb (module 281)
+export interface GamepadButtonEvent {
+    button: number | undefined;
+    value: number;
+}
+
 export class GamepadInput {
-    declare static member3465: number;
-    declare static member3466: number;
-    declare static member3467: number;
-    declare static member3468: number;
-    declare static member3469: number;
-    declare static member3470: number;
-    declare static member3471: number;
-    declare static member3472: any;
-    declare static member3473: number;
-    declare static member3474: number;
-    declare static member3475: number;
-    declare static member3476: number;
-    declare static member3477: number;
-    declare static member3478: number;
-    declare static member3479: number;
-    declare static member3480: number;
-    declare static member3481: number;
-    declare static member3482: number;
-    declare static member3483: number;
-    declare static member3484: number;
-    declare static member3485: number;
-    declare static member3486: number;
-    declare static member3487: number;
-    declare static member3488: number;
-    declare static member3489: number;
-    declare static member3490: number;
-    declare static member3491: number;
-    declare static member3492: number;
-    declare static member3493: number;
-    declare static member3494: number;
-    declare static member3495: number;
-    declare static member3496: number;
-    declare static member3497: number;
-    declare static member3498: number;
-    declare static member3499: number;
-    declare static member3500: number;
-    declare static member3501: number;
-    declare static member3502: number;
-    declare static member3503: number;
-    declare static member3504: number;
-    declare static member3505: number;
-    declare static member3506: number;
-    declare static member3507: number;
-    declare static member3508: number;
-    declare static init: typeof d;
-    declare static service: typeof b;
-    static member3464() {
-        return a;
+    static readonly AXIS_LEFT_X = 0;
+    static readonly AXIS_LEFT_Y = 1;
+    static readonly AXIS_RIGHT_X = 2;
+    static readonly AXIS_RIGHT_Y = 3;
+    static readonly AXIS_COUNT = 4;
+    static readonly AXIS_MAX = 32767;
+    static readonly AXIS_MIN = -32768;
+    static readonly AXIS_DEAD_ZONE = GamepadInput.AXIS_MAX / 5;
+
+    static readonly TRIGGER_LEFT = 0;
+    static readonly TRIGGER_RIGHT = 1;
+    static readonly TRIGGER_COUNT = 2;
+    static readonly TRIGGER_MAX = 255;
+
+    // Standard browser gamepad layout.
+    static readonly BUTTON_SOUTH = 0;
+    static readonly BUTTON_EAST = 1;
+    static readonly BUTTON_WEST = 2;
+    static readonly BUTTON_NORTH = 3;
+    static readonly BUTTON_LEFT_SHOULDER = 4;
+    static readonly BUTTON_RIGHT_SHOULDER = 5;
+    static readonly BUTTON_LEFT_TRIGGER = 6;
+    static readonly BUTTON_RIGHT_TRIGGER = 7;
+    static readonly BUTTON_BACK = 8;
+    static readonly BUTTON_START = 9;
+    static readonly BUTTON_LEFT_STICK = 10;
+    static readonly BUTTON_RIGHT_STICK = 11;
+    static readonly BUTTON_DPAD_UP = 12;
+    static readonly BUTTON_DPAD_DOWN = 13;
+    static readonly BUTTON_DPAD_LEFT = 14;
+    static readonly BUTTON_DPAD_RIGHT = 15;
+    static readonly BUTTON_COUNT = 16;
+
+    // ClientScript hooks use different button IDs and report triggers separately.
+    static readonly HOOK_DPAD_UP = 0;
+    static readonly HOOK_DPAD_DOWN = 1;
+    static readonly HOOK_DPAD_LEFT = 2;
+    static readonly HOOK_DPAD_RIGHT = 3;
+    static readonly HOOK_START = 4;
+    static readonly HOOK_BACK = 5;
+    static readonly HOOK_LEFT_STICK = 6;
+    static readonly HOOK_RIGHT_STICK = 7;
+    static readonly HOOK_LEFT_SHOULDER = 8;
+    static readonly HOOK_RIGHT_SHOULDER = 9;
+    static readonly HOOK_SOUTH = 12;
+    static readonly HOOK_EAST = 13;
+    static readonly HOOK_WEST = 14;
+    static readonly HOOK_NORTH = 15;
+    static readonly HOOK_BUTTON_COUNT = 16;
+
+    static init(): void {
+        window.ongamepadconnected = ongamepadconnected;
+        window.ongamepaddisconnected = ongamepaddisconnected;
     }
-    static member3509(t) {
-        if (t !== undefined) {
-            return j[t];
+
+    static service(): void {
+        const gamepad = navigator.getGamepads()[0];
+        if (gamepad === undefined || gamepad === null) {
+            return;
         }
-        return j;
-    }
-    static member3510(): number[];
-    static member3510(axis: number): number;
-    static member3510(t?: number): number | number[] {
-        if (t !== undefined) {
-            return q[t] / GamepadInput.member3470;
-        }
-        return q;
-    }
-    static member3511(t?: any) {
-        if (t !== undefined) {
-            return n[t];
-        }
-        return n;
-    }
-    static member3512() {
-        return k;
-    }
-    static member3513() {
-        return s;
-    }
-    static member3515() {
-        if (e === i) {
-            return undefined;
-        } else {
-            return c[e];
-        }
-    }
-    static member3516() {
-        if (e !== i) {
-            e++;
-            if (e >= c.length) {
-                e = 0;
+        for (let button = 0; button < gamepad.buttons.length; button++) {
+            const value = gamepad.buttons[button].value;
+            if (button === GamepadInput.BUTTON_LEFT_TRIGGER) {
+                triggers[GamepadInput.TRIGGER_LEFT] = value * GamepadInput.TRIGGER_MAX;
+            } else if (button === GamepadInput.BUTTON_RIGHT_TRIGGER) {
+                triggers[GamepadInput.TRIGGER_RIGHT] = value * GamepadInput.TRIGGER_MAX;
+            } else if (value !== buttons[button]) {
+                queueButtonEvent(hookButtonIds[button], value);
+                buttons[button] = value;
             }
+        }
+        for (let axis = 0; axis < gamepad.axes.length; axis++) {
+            let value = gamepad.axes[axis];
+            if (axis === GamepadInput.AXIS_LEFT_Y || axis === GamepadInput.AXIS_RIGHT_Y) {
+                value = -value;
+            }
+            axes[axis] = value * GamepadInput.AXIS_MAX;
+        }
+    }
+
+    static getDeadZone(): number {
+        return 0.2;
+    }
+
+    static getButton(): number[];
+    static getButton(button: number): number | undefined;
+    static getButton(button?: number): number | number[] | undefined {
+        return button === undefined ? buttons : buttons[button];
+    }
+
+    // The camera reads a normalised axis. Hooks consume the scaled axis array.
+    static getAxis(): number[];
+    static getAxis(axis: number): number;
+    static getAxis(axis?: number): number | number[] {
+        return axis === undefined ? axes : axes[axis] / GamepadInput.AXIS_MAX;
+    }
+
+    static getTrigger(): number[];
+    static getTrigger(trigger: number): number | undefined;
+    static getTrigger(trigger?: number): number | number[] | undefined {
+        return trigger === undefined ? triggers : triggers[trigger];
+    }
+
+    static getPressedButtonCount(): number {
+        return pressedButtonCount;
+    }
+
+    static getHookButtonValues(): number[] {
+        return hookButtonValues;
+    }
+
+    static peekButtonEvent(): GamepadButtonEvent | undefined {
+        return readIndex === writeIndex ? undefined : events[readIndex];
+    }
+
+    static advanceButtonEvent(): void {
+        if (readIndex !== writeIndex) {
+            readIndex = (readIndex + 1) % events.length;
         }
     }
 }
-var a = 0.2;
-GamepadInput.member3465 = 0;
-GamepadInput.member3466 = 1;
-GamepadInput.member3467 = 2;
-GamepadInput.member3468 = 3;
-GamepadInput.member3469 = 4;
-GamepadInput.member3470 = 32767;
-GamepadInput.member3471 = -32768;
-GamepadInput.member3472 = GamepadInput.member3470 / 5;
-GamepadInput.member3473 = 0;
-GamepadInput.member3474 = 1;
-GamepadInput.member3475 = 2;
-GamepadInput.member3476 = 255;
-GamepadInput.member3477 = 0;
-GamepadInput.member3478 = 1;
-GamepadInput.member3479 = 2;
-GamepadInput.member3480 = 3;
-GamepadInput.member3481 = 4;
-GamepadInput.member3482 = 5;
-GamepadInput.member3483 = 6;
-GamepadInput.member3484 = 7;
-GamepadInput.member3485 = 8;
-GamepadInput.member3486 = 9;
-GamepadInput.member3487 = 10;
-GamepadInput.member3488 = 11;
-GamepadInput.member3489 = 12;
-GamepadInput.member3490 = 13;
-GamepadInput.member3491 = 14;
-GamepadInput.member3492 = 15;
-GamepadInput.member3493 = 16;
-GamepadInput.member3494 = 12;
-GamepadInput.member3495 = 13;
-GamepadInput.member3496 = 14;
-GamepadInput.member3497 = 15;
-GamepadInput.member3498 = 8;
-GamepadInput.member3499 = 9;
-GamepadInput.member3500 = 5;
-GamepadInput.member3501 = 4;
-GamepadInput.member3502 = 6;
-GamepadInput.member3503 = 7;
-GamepadInput.member3504 = 0;
-GamepadInput.member3505 = 1;
-GamepadInput.member3506 = 2;
-GamepadInput.member3507 = 3;
-GamepadInput.member3508 = 16;
-const d = function () {
-    window.ongamepadconnected = ongamepadconnected;
-    window.ongamepaddisconnected = ongamepaddisconnected;
-};
-GamepadInput.init = d;
-var j = new Array(GamepadInput.member3493);
-var q = new Array(GamepadInput.member3469);
-var n = new Array(GamepadInput.member3475);
-const g = function (t) {
-    if (t === GamepadInput.member3477) {
-        return GamepadInput.member3494;
+
+// Unknown browser buttons have no hook ID in this revision.
+const hookButtonIds: (number | undefined)[] = [
+    GamepadInput.HOOK_SOUTH,
+    GamepadInput.HOOK_EAST,
+    GamepadInput.HOOK_WEST,
+    GamepadInput.HOOK_NORTH,
+    GamepadInput.HOOK_LEFT_SHOULDER,
+    GamepadInput.HOOK_RIGHT_SHOULDER,
+    undefined,
+    undefined,
+    GamepadInput.HOOK_BACK,
+    GamepadInput.HOOK_START,
+    GamepadInput.HOOK_LEFT_STICK,
+    GamepadInput.HOOK_RIGHT_STICK,
+    GamepadInput.HOOK_DPAD_UP,
+    GamepadInput.HOOK_DPAD_DOWN,
+    GamepadInput.HOOK_DPAD_LEFT,
+    GamepadInput.HOOK_DPAD_RIGHT
+];
+
+const buttons = new Array<number>(GamepadInput.BUTTON_COUNT);
+const axes = new Array<number>(GamepadInput.AXIS_COUNT);
+const triggers = new Array<number>(GamepadInput.TRIGGER_COUNT);
+const hookButtonValues = new Array<number>(GamepadInput.HOOK_BUTTON_COUNT);
+const events = new Array<GamepadButtonEvent>(GamepadInput.BUTTON_COUNT);
+let pressedButtonCount = 0;
+let writeIndex = 0;
+let readIndex = 0;
+
+function queueButtonEvent(button: number | undefined, value: number): void {
+    pressedButtonCount += value > 0 ? 1 : -1;
+    hookButtonValues[button] = value;
+    const event = events[writeIndex];
+    if (event === undefined) {
+        events[writeIndex] = { button, value };
+    } else {
+        event.button = button;
+        event.value = value;
     }
-    if (t === GamepadInput.member3478) {
-        return GamepadInput.member3495;
+    writeIndex = (writeIndex + 1) % events.length;
+    if (writeIndex === readIndex) {
+        readIndex = (readIndex + 1) % events.length;
     }
-    if (t === GamepadInput.member3479) {
-        return GamepadInput.member3496;
-    }
-    if (t === GamepadInput.member3480) {
-        return GamepadInput.member3497;
-    }
-    if (t === GamepadInput.member3481) {
-        return GamepadInput.member3498;
-    }
-    if (t === GamepadInput.member3482) {
-        return GamepadInput.member3499;
-    }
-    if (t === GamepadInput.member3485) {
-        return GamepadInput.member3500;
-    }
-    if (t === GamepadInput.member3486) {
-        return GamepadInput.member3501;
-    }
-    if (t === GamepadInput.member3487) {
-        return GamepadInput.member3502;
-    }
-    if (t === GamepadInput.member3488) {
-        return GamepadInput.member3503;
-    }
-    if (t === GamepadInput.member3489) {
-        return GamepadInput.member3504;
-    }
-    if (t === GamepadInput.member3490) {
-        return GamepadInput.member3505;
-    }
-    if (t === GamepadInput.member3491) {
-        return GamepadInput.member3506;
-    }
-    if (t === GamepadInput.member3492) {
-        return GamepadInput.member3507;
-    }
-};
-const b = function () {
-    const gamepads = navigator.getGamepads();
-    const x = gamepads[0];
-    if (x !== undefined && x !== null) {
-        for (let u = 0; u < x.buttons.length; u++) {
-            var v = x.buttons[u].value;
-            if (u === GamepadInput.member3483) {
-                n[GamepadInput.member3473] = v * GamepadInput.member3476;
-            } else if (u === GamepadInput.member3484) {
-                n[GamepadInput.member3474] = v * GamepadInput.member3476;
-            } else if (v !== j[u]) {
-                h(g(u), v);
-                j[u] = v;
-            }
-        }
-        for (let t = 0; t < x.axes.length; t++) {
-            var v = x.axes[t];
-            if (t === GamepadInput.member3466 || t === GamepadInput.member3468) {
-                v = -v;
-            }
-            q[t] = v * GamepadInput.member3470;
-        }
-    }
-};
-GamepadInput.service = b;
-var k = 0;
-var s = new Array(GamepadInput.member3493);
-var c = new Array(GamepadInput.member3493);
-var i = 0;
-var e = 0;
-var h = function (t, u) {
-    k += u > 0 ? 1 : -1;
-    s[t] = u;
-    if (c[i] === undefined) {
-        c[i] = {};
-    }
-    c[i].member3514 = t;
-    c[i].value = u;
-    i++;
-    if (i >= c.length) {
-        i = 0;
-    }
-    if (i === e) {
-        e++;
-        if (e >= c.length) {
-            e = 0;
-        }
-    }
-};
-var ongamepadconnected = function (t) {};
-var ongamepaddisconnected = function (t) {};
+}
+
+function ongamepadconnected(_event: GamepadEvent): void {}
+function ongamepaddisconnected(_event: GamepadEvent): void {}

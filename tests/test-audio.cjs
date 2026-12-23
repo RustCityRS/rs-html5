@@ -18,7 +18,9 @@ test('Chrome uses one AudioContext per page and recovers from suspension', async
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('**/*', (route) => {
         const script = modules[new URL(route.request().url()).pathname];
-        if (script) return route.fulfill({ contentType: 'text/javascript', body: script });
+        if (script) {
+            return route.fulfill({ contentType: 'text/javascript', body: script });
+        }
         return route.fulfill({
             contentType: 'text/html',
             body: `<!doctype html><button>Play</button><script type="module">
@@ -31,10 +33,10 @@ test('Chrome uses one AudioContext per page and recovers from suspension', async
                         window.contextCount++;
                     }
                 };
-                const settings = AudioChannelSettings();
-                settings.member3018();
-                window.renderer = WebAudioRenderer({ member3359: settings });
-                window.audio = renderer.member3358;
+                const settings = new AudioChannelSettings();
+                settings.setDefaults();
+                window.renderer = new WebAudioRenderer({ settings: settings });
+                window.audio = renderer.audioContext;
             </script>`
         });
     });
@@ -51,6 +53,7 @@ test('Chrome uses one AudioContext per page and recovers from suspension', async
 
     await page.goto('http://127.0.0.1/');
     assert.equal(await page.evaluate(() => window.contextCount), 1);
+    assert.equal(await page.evaluate(() => audio.sampleRate), 44100);
     await t.test('pointer input', () => resumeAfter(() => page.getByRole('button').click()));
     await page.reload();
     assert.equal(await page.evaluate(() => window.contextCount), 1);
@@ -61,7 +64,67 @@ test('Chrome uses one AudioContext per page and recovers from suspension', async
             page.evaluate((type) => (type === 'visibilitychange' ? document : window).dispatchEvent(new Event(type)), event);
         await t.test(event, () => resumeAfter(dispatch));
     }
-    await page.evaluate(() => renderer.member497());
+    await page.evaluate(() => renderer.shutdown());
     await page.waitForFunction(() => audio.state === 'closed', null, { timeout: 5000 });
+    await t.test('gain changes and voice stops return to digital silence without a step', async () => {
+        const result = await page.evaluate(async () => {
+            const { WebAudioRenderer } = await import('./renderer.js');
+            const { AudioChannelSettings } = await import('./settings.js');
+            const settings = new AudioChannelSettings();
+            settings.setDefaults();
+            const rate = 44100;
+            const offline = new OfflineAudioContext(1, rate, rate);
+            window.AudioContext = class {
+                constructor() {
+                    return offline;
+                }
+            };
+            const mixer = new WebAudioRenderer({ settings });
+            const bus = mixer.getMixer().addBuss(0, undefined, 1);
+            mixer.setBussGain(bus.getNodes(), 1);
+            const buffer = offline.createBuffer(1, rate, rate);
+            buffer.getChannelData(0).fill(0.5);
+            const source = mixer.createSource(buffer, 0, 1, 0, false, 0, 0, bus, 1, false, 1);
+            const initialGain = mixer.getSourceGain(source);
+            const halfVolume = offline.suspend(0.25);
+            const mute = offline.suspend(0.4);
+            const unmute = offline.suspend(0.6);
+            const stop = offline.suspend(0.8);
+            const rendered = offline.startRendering();
+            await halfVolume;
+            mixer.setSourceGain(source, 0.5);
+            await offline.resume();
+            await mute;
+            mixer.setBussGain(bus.getNodes(), 0);
+            await offline.resume();
+            await unmute;
+            mixer.setBussGain(bus.getNodes(), 1);
+            await offline.resume();
+            await stop;
+            mixer.stopSource(source, 0);
+            await offline.resume();
+            const samples = (await rendered).getChannelData(0);
+            let largestStep = 0;
+            for (let i = 1; i < samples.length; i++) {
+                largestStep = Math.max(largestStep, Math.abs(samples[i] - samples[i - 1]));
+            }
+            return {
+                initialGain,
+                largestStep,
+                before: samples[5000],
+                after: samples[15000],
+                muted: samples.subarray(18500, 26000).every((x) => x === 0),
+                resumed: samples[30000],
+                stopped: samples.subarray(36000).every((x) => x === 0)
+            };
+        });
+        assert.equal(result.initialGain, 1);
+        assert.equal(result.before, 0.5);
+        assert.equal(result.after, 0.25);
+        assert.equal(result.muted, true);
+        assert.equal(result.resumed, 0.25);
+        assert.equal(result.stopped, true);
+        assert.ok(result.largestStep < 0.002, 'Unexpected sample step of ' + result.largestStep);
+    });
     assert.deepEqual(errors, []);
 });

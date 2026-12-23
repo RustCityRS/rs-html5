@@ -1,10 +1,10 @@
 // 858 bootstrap.dz (module 592)
+import type { InterfaceManager } from '../InterfaceManager';
+import type { Client } from '../../../../Client';
 import { Rectangle } from '../../../game/runetek5/config/iftype/components/Rectangle';
+
 export class ClientRectangle extends Rectangle {
-    constructor(e, d, m, n, g, h, i, b, k, c, j) {
-        super(e, d, m, n, g, h, i, b, k, c, j);
-    }
-    drawComponent(h, c, b, g) {
+    drawComponent(h: typeof InterfaceManager, c: typeof Client, b: number, g: number) {
         const rgba = this.getRGBA();
         const d = (rgba & 255) === 255;
         if (this.member7352()) {

@@ -8,7 +8,9 @@ export const VarBitTypeEncodingKey = {
     },
     getByID(id: number) {
         for (const type of [VarBitTypeEncodingKey.BASEVAR, VarBitTypeEncodingKey.BITS]) {
-            if (type.serialID === id) return type;
+            if (type.serialID === id) {
+                return type;
+            }
         }
         return null;
     }

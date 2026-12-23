@@ -1,60 +1,60 @@
 // 858 f.dby, g.fta, h.fvn, bootstrap.ly (module 182)
-const b = 0;
-export class IndexedList {
-    declare data: any[];
-    declare size: number;
-    declare iteratorCursor: number;
-    constructor(d?: any) {
-        this.data = new Array(d === undefined ? 10 : d);
-        this.size = 0;
-        this.iteratorCursor = 0;
+/** Unordered list. Removing the current item moves the last item into its slot. */
+export class IndexedList<T = unknown> {
+    readonly data: (T | undefined)[];
+
+    size = 0;
+
+    private iteratorCursor = 0;
+
+    constructor(capacity = 10) {
+        this.data = new Array<T>(capacity);
     }
-    member2038(d) {
-        const e = this.data;
-        if (this.size === e.length) {
-            e.push(d);
-        } else {
-            e[this.size] = d;
-        }
-        this.size++;
+
+    member2038(value: T): void {
+        this.data[this.size++] = value;
     }
-    removeItem(e) {
-        for (let d = 0; d < this.size; d++) {
-            if (e === this.data[d]) {
-                return c(this, d);
+
+    removeItem(value: T): T | undefined {
+        for (let index = 0; index < this.size; index++) {
+            if (value === this.data[index]) {
+                return this.removeAt(index);
             }
         }
+        return undefined;
     }
-    getSize() {
+
+    getSize(): number {
         return this.size;
     }
-    getFirst() {
+
+    getFirst(): T | undefined {
         this.iteratorCursor = 0;
         return this.getNext();
     }
-    getNext() {
+
+    getNext(): T | undefined {
         if (this.iteratorCursor === this.size) {
             return undefined;
         }
         return this.data[this.iteratorCursor++];
     }
-    remove(_arg0?: unknown) {
-        return c(this, --this.iteratorCursor);
+
+    remove(_unused?: unknown): T | undefined {
+        return this.removeAt(--this.iteratorCursor);
     }
-    reset() {
-        const e = this.data;
-        for (let d = 0; d < this.size; d++) {
-            e[d] = undefined;
-        }
+
+    private removeAt(index: number): T | undefined {
+        const value = this.data[index];
+        const last = --this.size;
+        this.data[index] = this.data[last];
+        this.data[last] = undefined;
+        return value;
+    }
+
+    reset(): void {
+        this.data.fill(undefined, 0, this.size);
         this.size = 0;
         this.iteratorCursor = 0;
     }
 }
-var c = function (i, g) {
-    const h = i.data;
-    const d = h[g];
-    const e = --i.size;
-    h[g] = h[e];
-    h[e] = undefined;
-    return d;
-};

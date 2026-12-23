@@ -1,16 +1,32 @@
 // 858 bootstrap.bgy (module 633)
+import type { ClientScriptState } from '../ClientScriptState';
+import type { NPCEntity } from '../../scene/entities/NPCEntity';
+import type { PlayerEntity } from '../../scene/entities/PlayerEntity';
 import { ClientScriptOpCode } from '../../../game/runetek5/script/ClientScriptOpCode';
-export const NPCOps = {};
-ClientScriptOpCode._get_npc_stat.execute = function (state) {
+import { EntityType } from '../../../game/runetek5/scene/EntityType';
+
+function isNpc(entity: PlayerEntity | NPCEntity): entity is NPCEntity {
+    return entity.getEntityType() === EntityType.NPC;
+}
+
+function activeNpc(state: ClientScriptState): NPCEntity {
+    const entity = state.activeEntity;
+    if (!entity || !isNpc(entity)) {
+        throw new Error('NPC opcode requires an active NPC');
+    }
+    return entity;
+}
+
+ClientScriptOpCode._get_npc_stat.execute = (state) => {
     const d = state.intStack[--state.intStackPointer];
-    const b = state.activeEntity;
+    const b = activeNpc(state);
     const g = b.member9508(d);
     const e = b.member9509(d);
     state.intStack[state.intStackPointer++] = g;
     state.intStack[state.intStackPointer++] = e;
 };
-ClientScriptOpCode._get_npc_name.execute = function (state) {
-    const c = state.activeEntity;
+ClientScriptOpCode._get_npc_name.execute = (state) => {
+    const c = activeNpc(state);
     let multiNPC = c.member9510();
     if (multiNPC === null) {
         return true;
@@ -29,12 +45,12 @@ ClientScriptOpCode._get_npc_name.execute = function (state) {
     }
     state.objectStack[state.objectStackPointer++] = b;
 };
-ClientScriptOpCode._get_npc_vislevel.execute = function (state) {
-    const b = state.activeEntity;
+ClientScriptOpCode._get_npc_vislevel.execute = (state) => {
+    const b = activeNpc(state);
     state.intStack[state.intStackPointer++] = b.getVisLevel();
 };
-ClientScriptOpCode._is_npc_active.execute = function (state) {
-    const c = state.activeEntity;
+ClientScriptOpCode._is_npc_active.execute = (state) => {
+    const c = activeNpc(state);
     let active = false;
     const e = c.member9510();
     if (e === null) {
@@ -45,14 +61,14 @@ ClientScriptOpCode._is_npc_active.execute = function (state) {
     }
     state.intStack[state.intStackPointer++] = active ? 1 : 0;
 };
-ClientScriptOpCode._is_npc_visible.execute = function (state) {
-    const b = state.activeEntity;
+ClientScriptOpCode._is_npc_visible.execute = (state) => {
+    const b = activeNpc(state);
     const d = b.member9510();
     if (d === null) {
         return true;
     }
     state.intStack[state.intStackPointer++] = d === undefined ? 0 : 1;
 };
-ClientScriptOpCode._npc_type.execute = function (state) {
-    state.intStack[state.intStackPointer++] = state.activeEntity.member9114();
+ClientScriptOpCode._npc_type.execute = (state) => {
+    state.intStack[state.intStackPointer++] = activeNpc(state).member9114();
 };

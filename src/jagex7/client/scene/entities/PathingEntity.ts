@@ -1,4 +1,6 @@
 // 858 bootstrap.boi (module 474)
+import type { VarDomainType } from '../../../game/runetek5/config/vartype/constants/VarDomainType';
+import type { Animation } from '../../../graphics/runetek7/animation/Animation';
 import { CoordGrid } from '../../../game/shared/movement/CoordGrid';
 import { CoordFine } from '../../../game/shared/movement/CoordFine';
 import { vec3 } from '../../../glMatrix/vec3';
@@ -17,7 +19,7 @@ import { EffectAnimConstants } from '../../../game/runetek5/config/effectanimtyp
 import { SequenceConstants } from '../../../game/runetek5/animation/SequenceConstants';
 import { Capsule } from '../../../math/primitives/Capsule';
 import { PlayerGroupMembershipStatus } from '../../../game/runetek5/group/PlayerGroupMembershipStatus';
-import { Packet } from '../../../bytepacking/Packet';
+import { Packet, type PacketLong } from '../../../bytepacking/Packet';
 import { MapConstants } from '../../../constants/MapConstants';
 import { SoundSystem } from '../../../game/runetek5/audio/SoundSystem';
 import { SoundType } from '../../../game/runetek5/audio/SoundType';
@@ -33,7 +35,57 @@ import { MoveSpeed } from '../../../game/runetek5/movement/MoveSpeed';
 import { AngleUtils } from '../../../math/AngleUtils';
 import { LinkMapConstants } from '../../../game/runetek5/scene/LinkMapConstants';
 import { AnimationConstants } from '../../../graphics/runetek7/animation/AnimationConstants';
-const e = -1;
+import type { Client } from '../../../../Client';
+import type { AnimationBlender } from '../../../game/runetek5/animation/AnimationBlender';
+import type { AnimationWrapper } from '../../../game/runetek5/animation/AnimationWrapper';
+import type { SequencePlayback } from '../../../game/runetek5/animation/SequencePlayback';
+import type { BASType } from '../../../game/runetek5/config/bastype/BASType';
+import type { InterfaceDefinition } from '../../../game/runetek5/config/iftype/InterfaceDefinition';
+import type { InterfaceList } from '../../../game/runetek5/config/iftype/InterfaceList';
+import type { NPCType } from '../../../game/runetek5/config/npctype/NPCType';
+import type { AnimationDependencies } from '../../../game/runetek5/scene/entities/AnimationDependencies';
+import type { EntityChatLine } from '../../../game/runetek5/scene/entities/EntityChatLine';
+import type { LinkMap } from '../../../game/runetek5/scene/LinkMap';
+import type { World } from '../../../game/runetek5/scene/World';
+import type { Model } from '../../../graphics/runetek5/model/Model';
+import type { ModelRT7 } from '../../../graphics/runetek7/model/ModelRT7';
+import type { DrawableQueueManager } from '../../../graphics/runetek7/renderer/DrawableQueueManager';
+import type { GraphNode } from '../../../graphics/runetek7/scenegraph/GraphNode';
+import type { ViewTransforms } from '../../../graphics/view/ViewTransforms';
+import type { HeadIconSprite } from '../../draw/HardCodedSprites';
+import type { SpotAnimation } from './SpotAnimation';
+
+export interface PathingEntityOptions {
+    node: GraphNode;
+    parent: GraphNode | null;
+    world: World | null;
+    client: typeof Client;
+    entityType: number;
+    level: number;
+    slotID: number;
+}
+
+export interface EntityUpdate {
+    member7922?: Packet;
+    member7924?: Packet;
+    member7925?: Packet;
+    member10038?: Packet;
+    member10039?: Packet;
+    member10040?: Packet;
+    member10041?: string;
+    member10042?: number;
+    member10043?: Packet;
+    member7919?: number;
+    member10037?: number;
+    member4259: AnimationDependencies;
+}
+
+export type EntityVariableValue = number | string | PacketLong | CoordFine;
+
+type RouteStep = { fine: CoordFine; member7687: number | undefined };
+type SpotEffect = SpotAnimation;
+
+const NO_DRAW_PRIORITY = -1;
 const k = 5;
 const a = new Float32Array([0, 1, 0]);
 const coordGrid = new CoordGrid();
@@ -43,121 +95,141 @@ const h = vec3.create();
 const c = quat4.create();
 // The player and NPC subclasses supply different animation and visibility hooks.
 export interface PathingEntity {
-    member7693?(): boolean;
+    npcType?: NPCType | null;
+    isChatFiltered?(): boolean;
     member7714?(): boolean;
     member4329(): void;
 }
-export class PathingEntity extends Entity {
-    declare member7667: number;
-    declare member7496?: { walksmoothing: boolean };
-    declare slotID: number;
-    declare client: any;
-    declare member7627: any;
-    declare name: any;
-    declare member7629: any;
-    declare member7630: any;
-    declare member7631: any;
-    declare member7632: any;
-    declare member3369: number;
-    declare tileUnit: number;
-    declare member7633: number;
-    declare member7634: number;
-    declare member7635: Float32Array;
-    declare member7636: ArrayQueue;
-    declare member7637: number;
-    declare member7638: number;
-    declare member7639: any[];
-    declare member7641: number[];
-    declare member7642: number;
-    declare member7643: number[];
-    declare member7644: number;
-    declare member7645: number;
-    declare member1611: any;
-    declare member4350: any;
-    declare member4351: any;
-    declare member7646: boolean;
-    declare member7647: any;
-    declare member7648: HitmarksAndHeadbars;
-    declare member7649: any;
-    declare getSharedVertex0: any;
-    declare getSharedVertex1: boolean;
-    declare getSharedVertex2: boolean;
-    declare getSharedVertex3: boolean;
-    declare lightSources: PointLightList;
-    declare getSharedVertex4: number;
-    declare getSharedVertex5: any;
-    declare getSharedVertex6: Int32Array;
-    declare getSharedVertex7: any;
-    declare getSharedVertex8: number;
-    declare getSharedVertex9: number;
-    declare member4355: AnimatedModel;
-    declare member1728: any;
-    declare member7660: any;
-    declare member7661: any[];
-    declare member7663: boolean;
-    declare member7664: any;
-    declare member4179: boolean;
-    declare turnspeed: any;
-    declare member7666: any;
-    declare member7665: any;
-    constructor(m) {
+
+export abstract class PathingEntity extends Entity {
+    abstract getVarDomainType(): VarDomainType;
+    get member7667(): number {
+        return NO_DRAW_PRIORITY;
+    }
+
+    readonly slotID: number;
+    readonly client: typeof Client;
+
+    private readonly interfaceList: InterfaceList;
+
+    name?: string;
+
+    private unfilteredName?: string;
+    private namePrefix?: string;
+    private nameSuffix?: string;
+
+    private readonly varDomain: EntityVarDomain;
+
+    private lastUpdateCycle: number;
+
+    tileUnit: number;
+
+    private fadeStartTime: number;
+    private fadeDuration: number;
+
+    protected readonly member7635: Float32Array;
+
+    private readonly updateQueue: ArrayQueue<Packet & { state?: EntityUpdate }>;
+    private readonly routeCapacity: number;
+
+    private routeLength: number;
+
+    private readonly route: RouteStep[];
+    private readonly forceMoveStart: number[];
+
+    private forceMoveStartCycle: number;
+
+    private readonly forceMoveEnd: number[];
+
+    private forceMoveEndCycle: number;
+    private forceMoveAngle: number;
+
+    private readonly normalMatrix: Float32Array;
+
+    private terrainTransform?: Float32Array;
+
+    private readonly adjustedTransform: Float32Array;
+
+    private hasAdjustedTransform: boolean;
+
+    private readonly terrainMatrix: Float32Array;
+    private readonly hitmarks: HitmarksAndHeadbars;
+
+    private chatLine?: EntityChatLine;
+    private drawPriority: number;
+    private hiddenByPriority: boolean;
+    private skipPriorityCheck: boolean;
+    private needsLightUpdate: boolean;
+
+    readonly lightSources: PointLightList;
+
+    protected basTypeId: number;
+
+    private basType: BASType | null;
+    private sequenceIds: Int32Array | null;
+    private animationDependencies?: AnimationDependencies;
+    private stepsAtAnimationStart: number;
+    private movementDelay: number;
+
+    protected readonly member4355: AnimatedModel;
+
+    private animationBlender: AnimationBlender | null;
+
+    private readonly facing: FacingController;
+    private readonly spotEffects: (SpotEffect | undefined)[];
+
+    private needsRoofUpdate: boolean;
+    private overheadInterface: InterfaceDefinition | null;
+
+    member4179: boolean;
+    turnspeed: number;
+
+    private requestedInterfaceId?: number;
+    private loadedInterfaceId?: number;
+
+    constructor(options: PathingEntityOptions) {
         super();
-        this.slotID = -1;
-        if (
-            m.node !== undefined &&
-            m.parent !== undefined &&
-            m.world !== undefined &&
-            m.entityType !== undefined &&
-            m.level !== undefined &&
-            m.client !== undefined &&
-            m.slotID !== undefined
-        ) {
-            this.initEntity(m.node, m.parent, m.world, m.entityType, m.level);
-            this.client = m.client;
-            this.member7627 = this.client.interfaceManager.member7628();
-            this.slotID = m.slotID;
-        } else {
-            throw new Error('1755 ');
-        }
+        this.initEntity(options.node, options.parent, options.world, options.entityType, options.level);
+        this.client = options.client;
+        this.interfaceList = this.client.interfaceManager.member7628();
+        this.slotID = options.slotID;
         this.name = undefined;
-        this.member7629 = undefined;
-        this.member7630 = undefined;
-        this.member7631 = undefined;
-        this.member7632 = EntityVarDomain({
-            entity: this
-        });
-        this.member3369 = 0;
+        this.unfilteredName = undefined;
+        this.namePrefix = undefined;
+        this.nameSuffix = undefined;
+        this.varDomain = new EntityVarDomain(this);
+        this.lastUpdateCycle = 0;
         this.tileUnit = 1;
-        this.member7633 = 0;
-        this.member7634 = 0;
+        this.fadeStartTime = 0;
+        this.fadeDuration = 0;
         this.member7635 = new Float32Array(4);
-        this.member7636 = new ArrayQueue(false);
-        this.member7637 = 10;
-        this.member7638 = 0;
-        this.member7639 = new Array();
-        this.member7641 = [0, 0, 0];
-        this.member7642 = -1;
-        this.member7643 = [0, 0, 0];
-        this.member7644 = -1;
-        this.member7645 = 0;
-        this.member1611 = mat3.create();
-        this.member4350 = undefined;
-        this.member4351 = mat4.create();
-        this.member7646 = false;
-        this.member7647 = mat4.create();
-        this.member7648 = new HitmarksAndHeadbars(this.client);
-        this.member7649 = undefined;
-        this.getSharedVertex0 = e;
-        this.getSharedVertex1 = false;
-        this.getSharedVertex2 = false;
-        this.getSharedVertex3 = true;
+        this.updateQueue = new ArrayQueue<Packet & { state?: EntityUpdate }>(false);
+        this.routeCapacity = 10;
+        this.routeLength = 0;
+        this.route = new Array();
+        this.forceMoveStart = [0, 0, 0];
+        this.forceMoveStartCycle = -1;
+        this.forceMoveEnd = [0, 0, 0];
+        this.forceMoveEndCycle = -1;
+        this.forceMoveAngle = 0;
+        this.normalMatrix = mat3.create();
+        this.terrainTransform = undefined;
+        this.adjustedTransform = mat4.create();
+        this.hasAdjustedTransform = false;
+        this.terrainMatrix = mat4.create();
+        this.hitmarks = new HitmarksAndHeadbars(this.client);
+        this.chatLine = undefined;
+        this.drawPriority = NO_DRAW_PRIORITY;
+        this.hiddenByPriority = false;
+        this.skipPriorityCheck = false;
+        this.needsLightUpdate = true;
         this.lightSources = new PointLightList(undefined, PointLightConstants.MAX_MODEL_POINTLIGHTS);
-        this.getSharedVertex4 = -1;
-        this.getSharedVertex5 = null;
-        this.getSharedVertex6 = null;
-        this.getSharedVertex7 = undefined;
-        this.getSharedVertex8 = 0;
-        this.getSharedVertex9 = 0;
+        this.basTypeId = -1;
+        this.basType = null;
+        this.sequenceIds = null;
+        this.animationDependencies = undefined;
+        this.stepsAtAnimationStart = 0;
+        this.movementDelay = 0;
         this.member4355 = new AnimatedModel(
             this.client.configProvider,
             this.client.assetBuilder,
@@ -167,9 +239,9 @@ export class PathingEntity extends Entity {
             this,
             undefined
         );
-        this.member1728 = null;
-        this.member7660 = FacingController(this.client);
-        this.member7661 = new Array(EffectAnimConstants.member7152);
+        this.animationBlender = null;
+        this.facing = new FacingController(this.client);
+        this.spotEffects = new Array(EffectAnimConstants.member7152);
         this.member7615(SequenceConstants.member2824 * SequenceConstants.member2825);
         this.member4067(
             new Capsule({
@@ -177,175 +249,219 @@ export class PathingEntity extends Entity {
             })
         );
         this.member7662(new CoordFine(0, 0, 0, 0));
-        this.member7663 = true;
-        this.member7664 = null;
+        this.needsRoofUpdate = true;
+        this.overheadInterface = null;
         this.member4179 = false;
     }
+
     member7668() {
         return this.client;
     }
+
     getSlotID() {
         return this.slotID;
     }
-    getParentLayer$0() {
+
+    getParentLayer$0(): number | undefined {
         return undefined;
     }
-    member7428() {
+
+    getBodyModelRT7(): ModelRT7 | null | undefined {
         return null;
     }
-    member7429() {
+
+    getBodyModel(): Model | null | undefined {
         return null;
     }
-    member7426() {
+
+    getHeadModelRT7(): ModelRT7 | null | undefined {
         return null;
     }
-    member7427() {
+
+    getHeadModel(): Model | null | undefined {
         return null;
     }
-    member7431(m) {}
+
+    member7431(_animation: AnimationWrapper | null): void {}
+
     member7432() {}
-    member7669(m, n) {
+
+    member7669(_packet: Packet, _state?: EntityUpdate): EntityUpdate | undefined {
         return undefined;
     }
-    getDisplayName() {
+
+    getDisplayName(_flag?: boolean) {
         return this.name;
     }
-    member2984(m) {
+
+    member2984(m: string) {
         this.name = m;
     }
+
     member7670() {
-        return this.member7629;
+        return this.unfilteredName;
     }
-    member7671(m) {
-        this.member7629 = m;
+
+    member7671(m: string) {
+        this.unfilteredName = m;
     }
-    member7672(m) {
-        this.member7630 = m;
+
+    member7672(m: string | undefined) {
+        this.namePrefix = m;
     }
-    member7673(m) {
-        this.member7631 = m;
+
+    member7673(m: string | undefined) {
+        this.nameSuffix = m;
     }
-    member7674(m) {
+
+    member7674(m: boolean) {
         let n = '';
-        if (this.member7630 !== undefined) {
-            n = this.member7630;
+        if (this.namePrefix !== undefined) {
+            n = this.namePrefix;
         }
         if (m) {
             n += this.name;
         } else {
-            n += this.member7629;
+            n += this.unfilteredName;
         }
-        if (this.member7631 !== undefined) {
-            n += this.member7631;
+        if (this.nameSuffix !== undefined) {
+            n += this.nameSuffix;
         }
         return n;
     }
+
     member7675() {
-        return this.member7632;
+        return this.varDomain;
     }
+
     member7676() {
-        return this.member3369;
+        return this.lastUpdateCycle;
     }
-    member7677(m) {
-        this.member3369 = m;
+
+    member7677(m: number) {
+        this.lastUpdateCycle = m;
     }
-    member7679(m) {
+
+    member7679() {
         this.member7635[3] = 1;
     }
-    member7680(m) {
+
+    member7680(m: number) {
         this.member7635[3] = -1;
-        this.member7633 = Date.now();
-        this.member7634 = m;
+        this.fadeStartTime = Date.now();
+        this.fadeDuration = m;
     }
+
     isPlayerGroupMember() {
         return PlayerGroupMembershipStatus.NO;
     }
+
     isFriendChatMember() {
         return false;
     }
-    member7683(getSharedVertex2) {
-        this.getSharedVertex2 = getSharedVertex2;
+
+    member7683(skipPriorityCheck: boolean) {
+        this.skipPriorityCheck = skipPriorityCheck;
     }
+
     member7684() {
-        return this.getSharedVertex2;
+        return this.skipPriorityCheck;
     }
-    member7685(q, o) {
+
+    member7685(q: Packet, o: number) {
         if (o === 0) {
             return;
         }
         const pos = q.getPos();
         let r = undefined;
         let n = 0;
-        if (this.member7636.getLength() === 0) {
+        if (this.updateQueue.getLength() === 0) {
             r = this.member7669(q, undefined);
             n = q.getPos() - pos;
         }
-        if (r !== undefined || this.member7636.getLength() !== 0) {
+        if (r !== undefined || this.updateQueue.getLength() !== 0) {
             const m = Object.assign(new Packet(undefined, q.getData().slice(pos, pos + o)), { state: r });
             m.setPos(n);
-            this.member7636.member2698(m);
+            this.updateQueue.member2698(m);
             q.setPos(pos + o);
         }
     }
-    member7686(m) {
-        return this.member7639[m];
+
+    member7686(m: number): RouteStep {
+        return this.route[m];
     }
-    member7662(n, o?: any) {
-        if (this.member7638 < this.member7637) {
-            this.member7638++;
+
+    member7662(n: CoordFine, o?: number) {
+        if (this.routeLength < this.routeCapacity) {
+            this.routeLength++;
         } else {
-            for (let m = 0; m < this.member7638 - 1; m++) {
-                this.member7639[m] = this.member7639[m + 1];
+            for (let m = 0; m < this.routeLength - 1; m++) {
+                this.route[m] = this.route[m + 1];
             }
         }
-        this.member7639[this.member7638 - 1] = {
+        this.route[this.routeLength - 1] = {
             fine: new CoordFine(n),
             member7687: o
         };
         this.member4340();
     }
+
     member7688() {
-        this.member7639.splice(0, 1);
-        this.member7638--;
-        if (this.getSharedVertex8 > 0) {
-            this.getSharedVertex8--;
+        this.route.splice(0, 1);
+        this.routeLength--;
+        if (this.stepsAtAnimationStart > 0) {
+            this.stepsAtAnimationStart--;
         }
     }
-    member7615(turnspeed) {
+
+    member7615(turnspeed: number) {
         this.turnspeed = turnspeed;
-        this.member7660.member7615(turnspeed);
+        this.facing.member7615(turnspeed);
     }
-    member7689(n, r, m, q, t, s, u) {
+
+    member7689(n: number, r: number, m: number, q: number, t: number, s: number, u: number) {
         const gameCycle = this.client.gameStateManager.getGameCycle();
-        this.member7641[0] = n * MapConstants.FINE_PER_TILE;
-        this.member7641[2] = r * MapConstants.FINE_PER_TILE;
-        this.member7643[0] = m * MapConstants.FINE_PER_TILE;
-        this.member7643[2] = q * MapConstants.FINE_PER_TILE;
-        this.member7642 = t + gameCycle;
-        this.member7644 = s + gameCycle;
-        this.member7645 = u;
-        let position;
-        if (this.member7638 === 0) {
+        this.forceMoveStart[0] = n * MapConstants.FINE_PER_TILE;
+        this.forceMoveStart[2] = r * MapConstants.FINE_PER_TILE;
+        this.forceMoveEnd[0] = m * MapConstants.FINE_PER_TILE;
+        this.forceMoveEnd[2] = q * MapConstants.FINE_PER_TILE;
+        this.forceMoveStartCycle = t + gameCycle;
+        this.forceMoveEndCycle = s + gameCycle;
+        this.forceMoveAngle = u;
+        let position: Float32Array<ArrayBuffer>;
+        if (this.routeLength === 0) {
             this.getPosition(g);
             position = g;
         } else {
-            position = this.member7639[this.member7639.length - 1].fine.position;
-            this.member7639.splice(0, this.member7639.length - 1);
-            this.member7638 = 1;
+            position = this.route[this.route.length - 1].fine.position;
+            this.route.splice(0, this.route.length - 1);
+            this.routeLength = 1;
         }
-        this.member7641[0] += position[0];
-        this.member7641[2] += position[2];
-        this.member7643[0] += position[0];
-        this.member7643[2] += position[2];
-        this.getSharedVertex8 = 0;
+        this.forceMoveStart[0] += position[0];
+        this.forceMoveStart[2] += position[2];
+        this.forceMoveEnd[0] += position[0];
+        this.forceMoveEnd[2] += position[2];
+        this.stepsAtAnimationStart = 0;
     }
-    member4274(x, n, r, q, y, o, m, v, u) {
+
+    member4274(
+        x: number,
+        n: number,
+        r: number,
+        q: number,
+        y: number,
+        _animation: AnimationWrapper,
+        _animationData: Animation,
+        _playback: SequencePlayback,
+        u: number
+    ) {
         if (y <= 0) {
             if (this.client === undefined) {
                 return;
             }
             const userDetails = this.client.getUserDetails();
-            if (userDetails.getPlayer() !== this) {
+            const player: PathingEntity | undefined = userDetails.getPlayer();
+            if (player !== this) {
                 return;
             }
         }
@@ -370,111 +486,136 @@ export class PathingEntity extends Entity {
             this.member4099(s);
         }
     }
-    member7690() {
-        return this.member7648;
+
+    getHitmarksAndHeadbars() {
+        return this.hitmarks;
     }
+
     member7691() {
         return this.member4355;
     }
-    member7692() {
-        if (this.member7693 === undefined || !this.member7693()) {
-            return this.member7649;
+
+    getChatLine(): EntityChatLine | undefined {
+        if (this.isChatFiltered === undefined || !this.isChatFiltered()) {
+            return this.chatLine;
         }
     }
-    member7694(m) {
-        this.member7649 = m;
+
+    setChatLine(line: EntityChatLine | undefined): void {
+        this.chatLine = line;
     }
+
     member7695() {
-        return this.getSharedVertex0;
+        return this.drawPriority;
     }
-    member7696(getSharedVertex0) {
-        this.getSharedVertex0 = getSharedVertex0;
+
+    member7696(drawPriority: number) {
+        this.drawPriority = drawPriority;
     }
+
     member7697() {
-        return e;
+        return NO_DRAW_PRIORITY;
     }
+
     member7698() {
-        return this.getSharedVertex1;
+        return this.hiddenByPriority;
     }
-    member7699(getSharedVertex1) {
-        this.getSharedVertex1 = getSharedVertex1;
+
+    member7699(hiddenByPriority: boolean) {
+        this.hiddenByPriority = hiddenByPriority;
     }
-    getHeadIcons() {
+
+    getHeadIcons(): (HeadIconSprite | null | undefined)[] | null | undefined {
         return null;
     }
-    member7701(getSharedVertex4) {
-        this.getSharedVertex4 = getSharedVertex4;
-        this.getSharedVertex5 = null;
+
+    member7701(basTypeId: number) {
+        this.basTypeId = basTypeId;
+        this.basType = null;
     }
+
     member7702() {
-        return this.getSharedVertex4;
+        return this.basTypeId;
     }
+
     member7703() {
-        return this.getSharedVertex5;
+        return this.basType;
     }
-    member7617(m) {
-        this.member7660.member7617(m);
+
+    member7617(m: number | undefined) {
+        this.facing.member7617(m);
     }
-    member7618(m) {
-        this.member7660.member7618(m);
+
+    member7618(m: number) {
+        this.facing.member7618(m);
     }
-    member7619(n, m) {
-        this.member7660.member7619(n, m);
+
+    member7619(n: number, m: number) {
+        this.facing.member7619(n, m);
     }
-    member7621(m) {
-        this.member7660.member7621(m);
+
+    member7621(m: number) {
+        this.facing.member7621(m);
     }
-    member7620(m) {
-        this.member7660.member7620(m);
+
+    member7620(m: number) {
+        this.facing.member7620(m);
     }
+
     member7575() {
-        return this.member7660.member7575();
+        return this.facing.member7575();
     }
-    member7704(m) {
-        return this.member7661[m];
+
+    member7704(m: number) {
+        return this.spotEffects[m];
     }
-    member7705(m, n) {
+
+    member7705(m: SpotEffect | undefined, n: number) {
         if (n < 0 || n >= EffectAnimConstants.member7152) {
             throw new Error('1756 ' + n);
         }
-        this.member7661[n] = m;
+        this.spotEffects[n] = m;
     }
+
     member7706() {
-        this.getSharedVertex5 = null;
-        this.getSharedVertex7 = undefined;
+        this.basType = null;
+        this.animationDependencies = undefined;
         this.member4355.member4329();
     }
-    member7707(n) {
-        for (let m = 0; m < this.member7661.length; m++) {
-            if (this.member7661[m] !== undefined) {
-                this.member7661[m].build(n, this.getSharedVertex8);
-                if (this.member7661[m].member1999()) {
-                    this.member7661[m].destroy();
-                    this.member7661[m] = undefined;
+
+    member7707(n: number) {
+        for (let m = 0; m < this.spotEffects.length; m++) {
+            if (this.spotEffects[m] !== undefined) {
+                this.spotEffects[m].build(n, this.stepsAtAnimationStart);
+                if (this.spotEffects[m].member1999()) {
+                    this.spotEffects[m].destroy();
+                    this.spotEffects[m] = undefined;
                 }
             }
         }
     }
+
     member7708() {
-        let m = this.member7636.member2700();
+        let m = this.updateQueue.member2700();
         while (m !== undefined) {
             m.state = this.member7669(m, m.state);
             if (m.state === undefined) {
-                this.member7636.member2699();
-                m = this.member7636.member2700();
+                this.updateQueue.member2699();
+                m = this.updateQueue.member2700();
             } else {
                 break;
             }
         }
     }
+
     build() {
         const gameCycle = this.client.gameStateManager.getGameCycle();
-        this.getSharedVertex0 = e;
+        this.drawPriority = NO_DRAW_PRIORITY;
         if (this.member4075()) {
-            this.getSharedVertex0 = this.member7697();
+            this.drawPriority = this.member7697();
         }
-        const u = this.member7428();
-        const r = this.member7429();
+        const u = this.getBodyModelRT7();
+        const r = this.getBodyModel();
         if (u === undefined) {
             return true;
         }
@@ -487,9 +628,9 @@ export class PathingEntity extends Entity {
             this.member7431(q);
         }
         const t = this.member4355.member4319();
-        if (this.getSharedVertex5 === null && this.member7702() !== -1) {
-            this.getSharedVertex5 = this.client.configProvider.getConfigType(Js5ConfigGroup.BASTYPE.groupId, this.member7702());
-            if (this.getSharedVertex5 === null) {
+        if (this.basType === null && this.member7702() !== -1) {
+            this.basType = this.client.configProvider.getConfigType(Js5ConfigGroup.BASTYPE.groupId, this.member7702());
+            if (this.basType === null) {
                 return false;
             }
             this.member7709();
@@ -502,51 +643,51 @@ export class PathingEntity extends Entity {
             this.member7431(t);
         }
         this.member7707(gameCycle);
-        if (this.member7649 !== undefined && Date.now() > this.member7649.member7710()) {
-            this.member7649 = undefined;
+        if (this.chatLine !== undefined && Date.now() > this.chatLine.getExpiryTime()) {
+            this.chatLine = undefined;
         }
         if (!n) {
             return false;
         }
         return true;
     }
+
     destroy() {
         this.member4094();
         this.member4329();
         this.member4355.destroy();
-        this.member1728 = null;
-        for (let m = 0; m < this.member7661.length; m++) {
-            if (this.member7661[m] !== undefined) {
-                this.member7661[m].destroy();
-                this.member7661[m] = undefined;
+        this.animationBlender = null;
+        for (let m = 0; m < this.spotEffects.length; m++) {
+            if (this.spotEffects[m] !== undefined) {
+                this.spotEffects[m].destroy();
+                this.spotEffects[m] = undefined;
             }
         }
         this.getNode().removeFromParent();
     }
+
     member7709() {
         const m = this.member4355.member4314();
-        if (
-            this.getSharedVertex5 !== null &&
-            this.getSharedVertex5.member7711() !== -1 &&
-            (m === null || m.member4261() !== this.getSharedVertex5.member7711())
-        ) {
-            this.member4355.member4328(this.getSharedVertex5.member7711(), true);
+        if (this.basType !== null && this.basType.member7711() !== -1 && (m === null || m.member4261() !== this.basType.member7711())) {
+            this.member4355.member4328(this.basType.member7711(), true);
         }
-        if (this.getSharedVertex5 !== null && this.getSharedVertex5.member7711() === -1) {
+        if (this.basType !== null && this.basType.member7711() === -1) {
             this.member4355.member4300 = null;
         }
     }
-    member7712(m) {
-        return this.member7642 > m || this.member7644 > m;
+
+    member7712(m: number) {
+        return this.forceMoveStartCycle > m || this.forceMoveEndCycle > m;
     }
-    member7713(q, C, z, m, B) {
+
+    member7713(q: number | null | undefined, C: Float32Array, z: Float32Array, m: Float32Array, B: number) {
         if (q !== null && (q === undefined || this.member4074(q))) {
             const o = this.member4355.member4326();
             if (o === null || o === undefined || (this.member7714 !== undefined && this.member7714() === true)) {
                 this.member4076(false);
                 return;
             }
-            if (this.getWorld().member4719()) {
+            if (this.getWorld().isWorldMap3DView()) {
                 this.member4076(false);
                 return;
             }
@@ -554,45 +695,45 @@ export class PathingEntity extends Entity {
                 this.member4076(false);
                 return;
             }
-            if (this.member4350 !== undefined) {
-                mat4.multiply(C, this.member4350, this.member4351);
-                this.member7646 = true;
+            if (this.terrainTransform !== undefined) {
+                mat4.multiply(C, this.terrainTransform, this.adjustedTransform);
+                this.hasAdjustedTransform = true;
             } else {
-                this.member7646 = false;
+                this.hasAdjustedTransform = false;
             }
-            const v = this.member7646 ? this.member4351 : C;
-            mat4.member334(v, this.member1611);
-            this.member1728 = this.member7715() ? this.member4355.member4334(B, this.getSharedVertex8) : null;
+            const v = this.hasAdjustedTransform ? this.adjustedTransform : C;
+            mat4.member334(v, this.normalMatrix);
+            this.animationBlender = this.member7715() ? this.member4355.member4334(B, this.stepsAtAnimationStart) : null;
             if (this.member4355.member4318() === null && !this.member4355.member4320() && !this.member7712(B)) {
-                this.getSharedVertex6 = null;
-                this.getSharedVertex7 = undefined;
+                this.sequenceIds = null;
+                this.animationDependencies = undefined;
             }
             this.member4355.member4337(v);
             const x = this.member4066();
             if (x !== undefined) {
-                const A = this.getWorld().member4137();
+                const A = this.getWorld().getViewportSize();
                 const u = this.getNode().getWorldBoundingBox().testVisibility(m, z, A.width, A.height, x);
                 this.member4069(u);
                 if (u) {
-                    this.getWorld().member4139(this);
+                    this.getWorld().registerPickableEntity(this);
                 }
             }
             if (this.member7635[3] < 0) {
-                this.member7635[3] = Math.min(0, -(1 - (Date.now() - this.member7633) / this.member7634));
+                this.member7635[3] = Math.min(0, -(1 - (Date.now() - this.fadeStartTime) / this.fadeDuration));
             }
             this.member4073();
             this.member4076(true);
         } else if (!this.member4075()) {
             return;
         }
-        if (this.getSharedVertex3) {
+        if (this.needsLightUpdate) {
             this.member7716(B);
         }
-        if (this.member7663) {
+        if (this.needsRoofUpdate) {
             this.member7717();
         }
         if (q !== undefined) {
-            if (this.getSharedVertex0 === e || this.getSharedVertex1) {
+            if (this.drawPriority === NO_DRAW_PRIORITY || this.hiddenByPriority) {
                 this.member4078(false);
                 return;
             }
@@ -603,7 +744,8 @@ export class PathingEntity extends Entity {
                 let r = effect.member971;
                 if (this.client !== undefined) {
                     const userDetails = this.client.getUserDetails();
-                    if (userDetails.getPlayer() === this) {
+                    const player: PathingEntity | undefined = userDetails.getPlayer();
+                    if (player === this) {
                         r = effect.member969;
                     }
                 }
@@ -615,6 +757,7 @@ export class PathingEntity extends Entity {
             this.member4078(true);
         }
     }
+
     member4073() {
         let m = 0;
         if (this.member4355 !== null) {
@@ -641,7 +784,8 @@ export class PathingEntity extends Entity {
             this.member4072(m);
         }
     }
-    gatherDrawCommands(m, r, x, v, u) {
+
+    gatherDrawCommands(m: DrawableQueueManager, r: ViewTransforms, x: Float32Array, v: number, u?: number) {
         const effectState = EffectManager.getEffectState();
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
         const q = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
@@ -655,7 +799,17 @@ export class PathingEntity extends Entity {
         }
         this.member4355
             .member4326()
-            .gatherDrawCommands(m, v, r, this.member7646 ? this.member4351 : x, this.member1611, this.member1728, false, u, n);
+            .gatherDrawCommands(
+                m,
+                v,
+                r,
+                this.hasAdjustedTransform ? this.adjustedTransform : x,
+                this.normalMatrix,
+                this.animationBlender,
+                false,
+                u,
+                n
+            );
         m.setDrawGathering(RenderPassType.member96, false);
         if (!q && (u === undefined || u === AlphaMode.BLENDED)) {
             this.member4355.member4339(m, r);
@@ -665,7 +819,8 @@ export class PathingEntity extends Entity {
             effect.member991();
         }
     }
-    mainDraw(q, x, v, u) {
+
+    mainDraw(q: ViewTransforms, x: Float32Array, v: number, u?: number) {
         const effectState = EffectManager.getEffectState();
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
         const o = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
@@ -678,7 +833,7 @@ export class PathingEntity extends Entity {
         if (this.member7635[3] < 0) {
             m = this.member7635;
         }
-        t.member1630(v, q, this.member7646 ? this.member4351 : x, this.member1611, this.member1728, false, u, m);
+        t.member1630(v, q, this.hasAdjustedTransform ? this.adjustedTransform : x, this.normalMatrix, this.animationBlender, false, u, m);
         if (!o && !effectState.member522(EffectId.member96) && (u === undefined || u === AlphaMode.BLENDED)) {
             this.member4355.member4338(q);
         }
@@ -686,10 +841,12 @@ export class PathingEntity extends Entity {
             effect.member991();
         }
     }
-    member7678() {
+
+    getSize() {
         return this.tileUnit;
     }
-    member7718(tileUnit) {
+
+    member7718(tileUnit: number) {
         const o = tileUnit - this.tileUnit;
         if (o !== 0) {
             const node = this.getNode();
@@ -698,10 +855,11 @@ export class PathingEntity extends Entity {
             g[2] += (o * MapConstants.FINE_PER_TILE) / 2;
             node.setPosition(g);
             this.tileUnit = tileUnit;
-            this.member7663 = true;
+            this.needsRoofUpdate = true;
         }
     }
-    member7719(m, o) {
+
+    member7719(m: CoordGrid, o?: boolean) {
         this.getNode().getTranslation(g);
         let n = 0;
         if (!o) {
@@ -711,42 +869,50 @@ export class PathingEntity extends Entity {
         m.x = Math.floor(g[0] / MapConstants.FINE_PER_TILE - n);
         m.z = Math.floor(g[2] / MapConstants.FINE_PER_TILE - n);
     }
-    member7720(m) {
-        if (this.member7638 < 1) {
+
+    member7720(m: CoordGrid) {
+        if (this.routeLength < 1) {
             this.member7719(m, false);
         } else {
             const o = this.tileUnit / 2;
-            const n = this.member7686(this.member7638 - 1);
+            const n = this.member7686(this.routeLength - 1);
             m.level = n.fine.level;
             m.x = Math.floor(n.fine.position[0] / MapConstants.FINE_PER_TILE - o);
             m.z = Math.floor(n.fine.position[2] / MapConstants.FINE_PER_TILE - o);
         }
     }
-    member7721(m) {
+
+    member7721(m: CoordFine) {
         m.level = this.getLevel();
         this.getNode().getTranslation(m.position);
     }
-    member7722(n) {
-        if (this.member7638 < 1) {
+
+    member7722(n: CoordFine) {
+        if (this.routeLength < 1) {
             this.member7721(n);
         } else {
-            const m = this.member7686(this.member7638 - 1);
+            const m = this.member7686(this.routeLength - 1);
             n.set(m.fine);
         }
     }
+
     member7723() {
-        if (this.member7638 < 1) {
+        if (this.routeLength < 1) {
             return MoveSpeed.member6110;
         } else {
-            const m = this.member7686(this.member7638 - 1);
+            const m = this.member7686(this.routeLength - 1);
             return m.member7687;
         }
     }
-    member7724(m) {
+
+    member7724(m: Float32Array) {
         this.getNode().getTranslation(m);
         m[1] += 512 * 2;
     }
+
     member3400() {
+        let x: number;
+
         const activeWorld = this.client.sceneManager.getActiveWorld();
         if (activeWorld === null) {
             return false;
@@ -758,41 +924,41 @@ export class PathingEntity extends Entity {
             this.setParent(sceneRootNode);
             this.setWorld(activeWorld);
             if (this.slotID === this.client.getUserDetails().getSlotID() && this.client.getUserDetails().member7726()) {
-                this.client.mainLogicManager.member7727(this.client.gameStateManager.getGraphicsDefaults().member7728());
+                this.client.mainLogicManager.member7727(this.client.gameStateManager.getGraphicsDefaults().useClientCamera);
                 this.client.getUserDetails().member7729(false);
             }
         }
         const gameCycle = this.client.gameStateManager.getGameCycle();
         if (this.member7712(gameCycle)) {
-            if (this.getSharedVertex6 !== null && !this.member4355.member4320()) {
-                this.member4355.setAnimation(this.getSharedVertex6[0], 0, this.getSharedVertex7);
+            if (this.sequenceIds !== null && !this.member4355.member4320()) {
+                this.member4355.setAnimation(this.sequenceIds[0], 0, this.animationDependencies);
             }
             if (this.member4355.member4320()) {
-                this.member7642++;
-                this.member7644++;
-                this.getSharedVertex9++;
+                this.forceMoveStartCycle++;
+                this.forceMoveEndCycle++;
+                this.movementDelay++;
                 return false;
             }
         }
-        if (this.member7642 > gameCycle) {
+        if (this.forceMoveStartCycle > gameCycle) {
             this.member7730(gameCycle);
             return true;
         }
-        if (this.member7644 > gameCycle) {
+        if (this.forceMoveEndCycle > gameCycle) {
             this.member7731(gameCycle);
             return true;
         }
         let s = MoveSpeed.member6110;
         const q = g;
-        if (this.member7638 > 0) {
+        if (this.routeLength > 0) {
             const y = this.member4355.member4318();
-            if (y !== null && !y.member4280(this.getSharedVertex8)) {
-                this.getSharedVertex9++;
+            if (y !== null && !y.member4280(this.stepsAtAnimationStart)) {
+                this.movementDelay++;
                 return false;
             }
-            for (let u = 0; u < this.member7661.length; u++) {
-                if (this.member7661[u] !== undefined && !this.member7661[u].member4280(this.getSharedVertex8)) {
-                    this.getSharedVertex9++;
+            for (let u = 0; u < this.spotEffects.length; u++) {
+                if (this.spotEffects[u] !== undefined && !this.spotEffects[u].member4280(this.stepsAtAnimationStart)) {
+                    this.movementDelay++;
                     return false;
                 }
             }
@@ -807,33 +973,33 @@ export class PathingEntity extends Entity {
                 Math.abs(A[0]) > MapConstants.FINE_PER_TILE * 2 ||
                 Math.abs(A[2]) > MapConstants.FINE_PER_TILE * 2
             ) {
-                const B = this.member7686(this.member7638 - 1);
+                const B = this.member7686(this.routeLength - 1);
                 this.member7732(B.fine, true);
                 this.member7688();
                 return true;
             }
-            var x = AngleUtils.member4432(A[0], A[2]);
+            x = AngleUtils.member4432(A[0], A[2]);
             if (A[0] !== 0 || A[2] !== 0) {
                 this.member7620(x);
             }
             let m = MapConstants.FINE_PER_TILE / 32;
             const C = false;
             let v = true;
-            if (this.member7496 !== undefined && this.member7496 !== null) {
-                v = this.member7496.walksmoothing;
+            if (this.npcType !== undefined && this.npcType !== null) {
+                v = this.npcType.walkSmoothing;
             }
             if (v) {
                 if (!C) {
-                    if (this.member7638 > 3) {
+                    if (this.routeLength > 3) {
                         m = MapConstants.FINE_PER_TILE / 16;
-                    } else if (this.member7638 > 2) {
+                    } else if (this.routeLength > 2) {
                         m = MapConstants.FINE_PER_TILE / 32 + MapConstants.FINE_PER_TILE / 64;
                     }
                 }
             } else if (!C) {
-                if (this.member7638 > 2) {
+                if (this.routeLength > 2) {
                     m = MapConstants.FINE_PER_TILE / 16;
-                } else if (this.member7638 > 1) {
+                } else if (this.routeLength > 1) {
                     m = MapConstants.FINE_PER_TILE / 32 + MapConstants.FINE_PER_TILE / 64;
                 }
             }
@@ -842,9 +1008,9 @@ export class PathingEntity extends Entity {
             } else if (s === MoveSpeed.member6113) {
                 m *= 2;
             }
-            if (this.getSharedVertex9 > 0) {
+            if (this.movementDelay > 0) {
                 m = MapConstants.FINE_PER_TILE / 16;
-                this.getSharedVertex9--;
+                this.movementDelay--;
             }
             if (A[0] > 0) {
                 q[0] += m;
@@ -872,17 +1038,17 @@ export class PathingEntity extends Entity {
             if (q[0] === position[0] && q[2] === position[2]) {
                 this.member7688();
             }
-            this.getSharedVertex3 = true;
-            this.member7663 = true;
+            this.needsLightUpdate = true;
+            this.needsRoofUpdate = true;
         } else {
-            this.getSharedVertex9 = 0;
+            this.movementDelay = 0;
         }
-        if (this.getSharedVertex5 !== null) {
+        if (this.basType !== null) {
             this.member7734(s, x);
         }
-        if (this.getSharedVertex6 !== null && !this.member4355.member4320()) {
-            if (this.member4355.setAnimation(this.getSharedVertex6[MoveSpeed.member6116(s)], 0, this.getSharedVertex7) !== null) {
-                this.getSharedVertex8 = this.member7638;
+        if (this.sequenceIds !== null && !this.member4355.member4320()) {
+            if (this.member4355.setAnimation(this.sequenceIds[MoveSpeed.member6116(s)], 0, this.animationDependencies) !== null) {
+                this.stepsAtAnimationStart = this.routeLength;
             }
         }
         node.setPositionY(this.member4088(0, 0, true) + k);
@@ -892,25 +1058,22 @@ export class PathingEntity extends Entity {
         this.member7735();
         return true;
     }
+
     member7736() {
-        if (this.getSharedVertex5 !== null) {
-            if (this.getSharedVertex5.getOffsetX() !== 0 || this.getSharedVertex5.getOffsetY() !== 0) {
-                this.member7739(
-                    this.getSharedVertex5.getOffsetX(),
-                    this.getSharedVertex5.getOffsetY(),
-                    this.getSharedVertex5.member7740(),
-                    this.getSharedVertex5.member7741()
-                );
+        if (this.basType !== null) {
+            if (this.basType.getOffsetX() !== 0 || this.basType.getOffsetY() !== 0) {
+                this.member7739(this.basType.getOffsetX(), this.basType.getOffsetY(), this.basType.member7740(), this.basType.member7741());
                 return;
             }
         }
-        this.member4350 = undefined;
+        this.terrainTransform = undefined;
         this.member4179 = false;
     }
-    member7739(u, s, q, o) {
+
+    member7739(u: number, s: number, q: number, o: number) {
         const m = Math.PI * 2;
-        let K, I, J, H;
-        this.member4350 = undefined;
+        let K: number, I: number, J: number, H: number;
+        this.terrainTransform = undefined;
         const z = u / 2;
         const r = s / 2;
         g[0] = g[1] = 0;
@@ -956,8 +1119,8 @@ export class PathingEntity extends Entity {
                         y = q;
                     }
                 }
-                this.member4350 = mat4.identity(this.member7647);
-                mat4.rotateX(this.member4350, y);
+                this.terrainTransform = mat4.identity(this.terrainMatrix);
+                mat4.rotateX(this.terrainTransform, y);
             }
         }
         if (u !== 0) {
@@ -973,10 +1136,10 @@ export class PathingEntity extends Entity {
                         v = o;
                     }
                 }
-                if (this.member4350 === undefined) {
-                    this.member4350 = mat4.identity(this.member7647);
+                if (this.terrainTransform === undefined) {
+                    this.terrainTransform = mat4.identity(this.terrainMatrix);
                 }
-                mat4.rotateZ(this.member4350, v);
+                mat4.rotateZ(this.terrainTransform, v);
             }
         }
         let t = x + n;
@@ -986,47 +1149,54 @@ export class PathingEntity extends Entity {
         if (t !== 0) {
             g[0] = g[2] = 0;
             g[1] = t / 2;
-            if (this.member4350 === undefined) {
-                this.member4350 = mat4.identity(this.member7647);
+            if (this.terrainTransform === undefined) {
+                this.terrainTransform = mat4.identity(this.terrainMatrix);
             }
-            mat4.translate(this.member4350, g);
+            mat4.translate(this.terrainTransform, g);
         }
     }
-    member7730(o) {
-        const n = this.member7642 - o;
+
+    member7730(o: number) {
+        const n = this.forceMoveStartCycle - o;
         this.getPosition(g);
-        g[0] += (this.member7641[0] - g[0]) / n;
-        g[2] += (this.member7641[2] - g[2]) / n;
+        g[0] += (this.forceMoveStart[0] - g[0]) / n;
+        g[2] += (this.forceMoveStart[2] - g[2]) / n;
         const node = this.getNode();
         node.setPosition(g);
         node.setPositionY(this.member4088(0, 0, true) + k);
-        this.getSharedVertex9 = 0;
-        this.member7620(this.member7645);
+        this.movementDelay = 0;
+        this.member7620(this.forceMoveAngle);
         this.member7735();
     }
-    member7731(q) {
-        const m = this.member7644 - this.member7642;
-        const o = q - this.member7642;
-        g[0] = (this.member7641[0] * (m - o) + this.member7643[0] * o) / m;
-        g[2] = (this.member7641[2] * (m - o) + this.member7643[2] * o) / m;
+
+    member7731(q: number) {
+        const m = this.forceMoveEndCycle - this.forceMoveStartCycle;
+        const o = q - this.forceMoveStartCycle;
+        g[0] = (this.forceMoveStart[0] * (m - o) + this.forceMoveEnd[0] * o) / m;
+        g[2] = (this.forceMoveStart[2] * (m - o) + this.forceMoveEnd[2] * o) / m;
         const node = this.getNode();
         node.setPosition(g);
         node.setPositionY(this.member4088(0, 0, true) + k);
-        this.getSharedVertex9 = 0;
-        this.member7620(this.member7645);
+        this.movementDelay = 0;
+        this.member7620(this.forceMoveAngle);
         this.member7735();
     }
-    member7734(n, u) {
+
+    member7734(n: number, u: number) {
+        let q;
+        let m;
+        let t;
+
         if (n === MoveSpeed.member6110) {
-            if (!this.member7660.member1999()) {
-                if (this.member7660.member7577()) {
-                    const readyAnimL = this.getSharedVertex5.getReadyAnimL();
+            if (!this.facing.member1999()) {
+                if (this.facing.member7577()) {
+                    const readyAnimL = this.basType.getReadyAnimL();
                     if (readyAnimL !== -1) {
                         this.member4355.member4328(readyAnimL);
                         return;
                     }
                 } else {
-                    const readyAnimR = this.getSharedVertex5.getReadyAnimR();
+                    const readyAnimR = this.basType.getReadyAnimR();
                     if (readyAnimR !== -1) {
                         this.member4355.member4328(readyAnimR);
                         return;
@@ -1039,9 +1209,9 @@ export class PathingEntity extends Entity {
                 return;
             }
         } else {
-            var o;
-            var A;
-            var s;
+            let o: number;
+            let A: number;
+            let s: number;
             g[0] = 0;
             g[1] = 0;
             g[2] = -1;
@@ -1051,76 +1221,77 @@ export class PathingEntity extends Entity {
             g[0] = 0;
             g[1] = 0;
             g[2] = -1;
-            this.member7660.member7574(c);
+            this.facing.member7574(c);
             quat4.multiplyVec3(c, g);
             A = AngleUtils.member4432(g[0], g[2]);
             s = AngleUtils.member4433(A - o);
-            if (this.member7660.member7616() && s <= Math.PI / 4 && s >= -Math.PI / 4) {
+            if (this.facing.member7616() && s <= Math.PI / 4 && s >= -Math.PI / 4) {
                 const y = AngleUtils.member4433(u - o);
-                var q = this.getSharedVertex5.getWalkAnim;
-                let z = this.getSharedVertex5.getWalkAnimB;
-                var m = this.getSharedVertex5.getWalkAnimL;
-                var t = this.getSharedVertex5.getWalkAnimR;
-                if (n === MoveSpeed.member6113 && this.getSharedVertex5.getRunAnim() !== -1) {
-                    q = this.getSharedVertex5.getRunAnim;
-                    z = this.getSharedVertex5.getRunAnimB;
-                    m = this.getSharedVertex5.getRunAnimL;
-                    t = this.getSharedVertex5.getRunAnimR;
-                } else if (n === MoveSpeed.member6111 && this.getSharedVertex5.getCrawlAnim() !== -1) {
-                    q = this.getSharedVertex5.getCrawlAnim;
-                    z = this.getSharedVertex5.getCrawlAnimB;
-                    m = this.getSharedVertex5.getCrawlAnimL;
-                    t = this.getSharedVertex5.getCrawlAnimR;
+                q = this.basType.getWalkAnim;
+                let z = this.basType.getWalkAnimB;
+                m = this.basType.getWalkAnimL;
+                t = this.basType.getWalkAnimR;
+                if (n === MoveSpeed.member6113 && this.basType.getRunAnim() !== -1) {
+                    q = this.basType.getRunAnim;
+                    z = this.basType.getRunAnimB;
+                    m = this.basType.getRunAnimL;
+                    t = this.basType.getRunAnimR;
+                } else if (n === MoveSpeed.member6111 && this.basType.getCrawlAnim() !== -1) {
+                    q = this.basType.getCrawlAnim;
+                    z = this.basType.getCrawlAnimB;
+                    m = this.basType.getCrawlAnimL;
+                    t = this.basType.getCrawlAnimR;
                 }
-                if (y >= Math.PI / 4 && y <= (3 * Math.PI) / 4 && t.call(this.getSharedVertex5) !== -1) {
-                    this.member4355.member4328(t.call(this.getSharedVertex5));
-                } else if (y <= -Math.PI / 4 && y >= (-3 * Math.PI) / 4 && m.call(this.getSharedVertex5) !== -1) {
-                    this.member4355.member4328(m.call(this.getSharedVertex5));
-                } else if (y > (3 * Math.PI) / 4 || (y < (-3 * Math.PI) / 4 && z.call(this.getSharedVertex5) !== -1)) {
-                    this.member4355.member4328(z.call(this.getSharedVertex5));
+                if (y >= Math.PI / 4 && y <= (3 * Math.PI) / 4 && t.call(this.basType) !== -1) {
+                    this.member4355.member4328(t.call(this.basType));
+                } else if (y <= -Math.PI / 4 && y >= (-3 * Math.PI) / 4 && m.call(this.basType) !== -1) {
+                    this.member4355.member4328(m.call(this.basType));
+                } else if (y > (3 * Math.PI) / 4 || (y < (-3 * Math.PI) / 4 && z.call(this.basType) !== -1)) {
+                    this.member4355.member4328(z.call(this.basType));
                 } else {
-                    this.member4355.member4328(q.call(this.getSharedVertex5));
+                    this.member4355.member4328(q.call(this.basType));
                 }
                 return;
             }
-            if (!this.member7660.member1999()) {
-                var q = this.getSharedVertex5.getWalkAnim;
-                var m = this.getSharedVertex5.member7756;
-                var t = this.getSharedVertex5.member7757;
-                if (n === MoveSpeed.member6113 && this.getSharedVertex5.getRunAnim() !== -1) {
-                    q = this.getSharedVertex5.getRunAnim;
-                    m = this.getSharedVertex5.member7758;
-                    t = this.getSharedVertex5.member7759;
-                } else if (n === MoveSpeed.member6111 && this.getSharedVertex5.getCrawlAnim() !== -1) {
-                    q = this.getSharedVertex5.getCrawlAnim;
-                    m = this.getSharedVertex5.member7760;
-                    t = this.getSharedVertex5.member7761;
+            if (!this.facing.member1999()) {
+                q = this.basType.getWalkAnim;
+                m = this.basType.member7756;
+                t = this.basType.member7757;
+                if (n === MoveSpeed.member6113 && this.basType.getRunAnim() !== -1) {
+                    q = this.basType.getRunAnim;
+                    m = this.basType.member7758;
+                    t = this.basType.member7759;
+                } else if (n === MoveSpeed.member6111 && this.basType.getCrawlAnim() !== -1) {
+                    q = this.basType.getCrawlAnim;
+                    m = this.basType.member7760;
+                    t = this.basType.member7761;
                 }
-                if (this.member7660.member7577() && m.call(this.getSharedVertex5) !== -1) {
-                    this.member4355.member4328(m.call(this.getSharedVertex5));
-                } else if (!this.member7660.member7577() && t.call(this.getSharedVertex5) !== -1) {
-                    this.member4355.member4328(t.call(this.getSharedVertex5));
+                if (this.facing.member7577() && m.call(this.basType) !== -1) {
+                    this.member4355.member4328(m.call(this.basType));
+                } else if (!this.facing.member7577() && t.call(this.basType) !== -1) {
+                    this.member4355.member4328(t.call(this.basType));
                 } else {
-                    this.member4355.member4328(q.call(this.getSharedVertex5));
+                    this.member4355.member4328(q.call(this.basType));
                 }
                 return;
             }
-            if (n === MoveSpeed.member6113 && this.getSharedVertex5.getRunAnim() !== -1) {
-                this.member4355.member4328(this.getSharedVertex5.getRunAnim());
-            } else if (n === MoveSpeed.member6111 && this.getSharedVertex5.getCrawlAnim() !== -1) {
-                this.member4355.member4328(this.getSharedVertex5.getCrawlAnim());
+            if (n === MoveSpeed.member6113 && this.basType.getRunAnim() !== -1) {
+                this.member4355.member4328(this.basType.getRunAnim());
+            } else if (n === MoveSpeed.member6111 && this.basType.getCrawlAnim() !== -1) {
+                this.member4355.member4328(this.basType.getCrawlAnim());
             } else {
-                this.member4355.member4328(this.getSharedVertex5.getWalkAnim());
+                this.member4355.member4328(this.basType.getWalkAnim());
             }
         }
     }
-    member7716(r) {
+
+    member7716(r: number) {
         const activeWorld = this.client.sceneManager.getActiveWorld();
         if (activeWorld !== null) {
             this.getNode().getTranslation(coordFine.position);
             coordFine.level = this.getLevel();
             const recents = this.lightSources.getRecents();
-            const n = activeWorld.member4374(coordFine, recents, false);
+            const n = activeWorld.collectPointLights(coordFine, recents, false);
             if (n === -1) {
                 return;
             }
@@ -1128,17 +1299,18 @@ export class PathingEntity extends Entity {
             for (let m = 0; m < n; m++) {
                 recents[m].update(r, false);
             }
-            this.getSharedVertex3 = false;
+            this.needsLightUpdate = false;
         }
     }
+
     member7717() {
         const activeWorld = this.client.sceneManager.getActiveWorld();
         if (activeWorld === null) {
             return;
         }
         this.getNode().getTranslation(g);
-        const m = d(
-            activeWorld.member4082(),
+        const m = findRoofLevel(
+            activeWorld.getLinkMap(),
             this.getLevel(),
             Math.floor(g[0] / MapConstants.FINE_PER_TILE),
             Math.floor(g[2] / MapConstants.FINE_PER_TILE),
@@ -1147,11 +1319,12 @@ export class PathingEntity extends Entity {
         if (m === null) {
             return;
         } else {
-            this.member4055(m);
-            this.member7663 = false;
+            this.setRoofRemovalLevel(m);
+            this.needsRoofUpdate = false;
         }
     }
-    member7732(q, n?: any) {
+
+    member7732(q: CoordFine, n?: boolean) {
         if (!n) {
             const o = g;
             const m = h;
@@ -1166,18 +1339,20 @@ export class PathingEntity extends Entity {
                 return;
             }
         }
-        this.member7638 = 0;
-        this.getSharedVertex8 = 0;
-        this.getSharedVertex9 = 0;
+        this.routeLength = 0;
+        this.stepsAtAnimationStart = 0;
+        this.movementDelay = 0;
         this.member7662(q, MoveSpeed.member6110);
         this.setLevel(q.level);
         this.getNode().setPosition(q.position);
         this.getNode().setPositionY(this.member4088(0, 0, true) + k);
     }
-    member7762(m) {
+
+    member7762(m: number) {
         quat4.fromAngleAxis(a, m, c);
         this.getNode().setRotationQuat(c);
     }
+
     member7735() {
         const node = this.getNode();
         node.getRotationQuat(c);
@@ -1186,16 +1361,18 @@ export class PathingEntity extends Entity {
         g[1] = coordGrid.level;
         g[2] = coordGrid.z;
         this.getPosition(h);
-        const n = this.member7638 > 0 && this.getSharedVertex9 === 0;
-        node.setRotationQuat(this.member7660.member7622(g, h, c, n));
+        const n = this.routeLength > 0 && this.movementDelay === 0;
+        node.setRotationQuat(this.facing.member7622(g, h, c, n));
     }
+
     getOverlayHeight() {
         return this.member7763();
     }
+
     member7763() {
         let overlayHeight = 0;
-        if (this.getSharedVertex5 !== null) {
-            overlayHeight = this.getSharedVertex5.getOverlayHeight();
+        if (this.basType !== null) {
+            overlayHeight = this.basType.getOverlayHeight();
         }
         const o = this.member4355.member4326();
         if (o !== null && o !== undefined) {
@@ -1204,20 +1381,24 @@ export class PathingEntity extends Entity {
         }
         return overlayHeight;
     }
+
     member7715() {
         return true;
     }
-    member6338(n, o, m) {
+
+    member6338(n: ArrayLike<number>, o: number, m?: AnimationDependencies) {
         this.member7764(n, o, true, m);
     }
-    member7765(n, o, m) {
+
+    member7765(n: ArrayLike<number>, o: number, m: AnimationDependencies) {
         this.member7764(n, o, false, m);
     }
-    member7764(m, o, x, getSharedVertex7) {
-        if (this.getSharedVertex6 !== null) {
+
+    member7764(m: ArrayLike<number>, o: number, x: boolean, animationDependencies?: AnimationDependencies) {
+        if (this.sequenceIds !== null) {
             let u = true;
-            for (var q = 0; q < MoveSpeed.COUNT; q++) {
-                if (this.getSharedVertex6[q] !== m[q]) {
+            for (let q = 0; q < MoveSpeed.COUNT; q++) {
+                if (this.sequenceIds[q] !== m[q]) {
                     u = false;
                     break;
                 }
@@ -1237,10 +1418,10 @@ export class PathingEntity extends Entity {
             }
         }
         let y = true;
-        let n = this.getSharedVertex6 === null;
+        let n = this.sequenceIds === null;
         let r = null;
         let v = null;
-        for (var q = 0; q < MoveSpeed.COUNT; q++) {
+        for (let q = 0; q < MoveSpeed.COUNT; q++) {
             if (m[q] !== -1) {
                 y = false;
             }
@@ -1248,8 +1429,8 @@ export class PathingEntity extends Entity {
                 continue;
             }
             r =
-                this.getSharedVertex6 !== null && this.getSharedVertex6[q] !== -1
-                    ? this.client.configProvider.getConfigType(Js5ConfigGroup.SEQTYPE.groupId, this.getSharedVertex6[q])
+                this.sequenceIds !== null && this.sequenceIds[q] !== -1
+                    ? this.client.configProvider.getConfigType(Js5ConfigGroup.SEQTYPE.groupId, this.sequenceIds[q])
                     : null;
             v = m[q] !== -1 ? this.client.configProvider.getConfigType(Js5ConfigGroup.SEQTYPE.groupId, m[q]) : null;
             if (r === null || v === null || r.getPriority() <= v.getPriority()) {
@@ -1259,78 +1440,84 @@ export class PathingEntity extends Entity {
         if (y || n) {
             this.member4355.member4341(o);
             if (x) {
-                this.getSharedVertex8 = this.member7638;
+                this.stepsAtAnimationStart = this.routeLength;
             }
             this.member4355.setAnimation(null);
             if (y) {
-                this.getSharedVertex6 = null;
-                this.getSharedVertex7 = undefined;
+                this.sequenceIds = null;
+                this.animationDependencies = undefined;
             } else {
-                if (this.getSharedVertex6 === null) {
-                    this.getSharedVertex6 = new Int32Array(MoveSpeed.COUNT);
+                if (this.sequenceIds === null) {
+                    this.sequenceIds = new Int32Array(MoveSpeed.COUNT);
                 }
-                for (var q = 0; q < MoveSpeed.COUNT; q++) {
-                    this.getSharedVertex6[q] = m[q];
+                for (let q = 0; q < MoveSpeed.COUNT; q++) {
+                    this.sequenceIds[q] = m[q];
                 }
-                this.getSharedVertex7 = getSharedVertex7;
+                this.animationDependencies = animationDependencies;
             }
         }
     }
+
     member4340() {
         if (this.member4355.member4340()) {
-            this.getSharedVertex6 = null;
+            this.sequenceIds = null;
         }
-        for (let m = 0; m < this.member7661.length; m++) {
-            if (this.member7661[m] !== undefined && this.member7661[m].member4281()) {
-                this.member7661[m].destroy();
-                this.member7661[m] = undefined;
+        for (let m = 0; m < this.spotEffects.length; m++) {
+            if (this.spotEffects[m] !== undefined && this.spotEffects[m].member4281()) {
+                this.spotEffects[m].destroy();
+                this.spotEffects[m] = undefined;
             }
         }
     }
-    member7766(m) {
-        if (this.member7666 !== this.member7665) {
+
+    member7766(m: number | undefined) {
+        if (this.requestedInterfaceId !== this.loadedInterfaceId) {
             this.member7767();
         }
         if (m === -1) {
             m = undefined;
         }
-        this.member7666 = m;
+        this.requestedInterfaceId = m;
     }
+
     member7767() {
-        if (this.member7665 !== undefined) {
-            this.client.interfaceManager.member7628().member7768(this.member7665);
-            this.member7664 = null;
-            this.member7665 = undefined;
+        if (this.loadedInterfaceId !== undefined) {
+            this.client.interfaceManager.member7628().member7768(this.loadedInterfaceId);
+            this.overheadInterface = null;
+            this.loadedInterfaceId = undefined;
         }
     }
+
     member7769() {
-        if (this.member7666 === undefined) {
+        if (this.requestedInterfaceId === undefined) {
             return false;
         }
-        if (this.member7665 === this.member7666) {
+        if (this.loadedInterfaceId === this.requestedInterfaceId) {
             return true;
         }
-        this.member7664 = this.member7627.getInterface(this.member7666, true, this.client.interfaceManager.member7323);
-        if (this.member7664 === null) {
+        this.overheadInterface = this.interfaceList.getInterface(this.requestedInterfaceId, true, this.client.interfaceManager.member7323);
+        if (this.overheadInterface === null) {
             return false;
         }
-        this.member7665 = this.member7666;
-        this.client.scriptRunner.member7771(this.member7665);
+        this.loadedInterfaceId = this.requestedInterfaceId;
+        this.client.scriptRunner.runInterfaceOnLoad(this.loadedInterfaceId);
         return true;
     }
+
     member7772() {
-        return this.member7664;
+        return this.overheadInterface;
     }
+
     member7773() {
-        return this.member7665;
+        return this.loadedInterfaceId;
     }
 }
-PathingEntity.prototype.member7667 = e;
-var d = function (u, m, r, q, v) {
-    for (let o = m - 1; o >= 0; o--) {
-        for (let t = r; t < r + v; t++) {
-            for (let n = q; n < q + v; n++) {
-                const tileLink = u.getTileLink(o, t, n);
+
+function findRoofLevel(links: LinkMap, level: number, tileX: number, tileZ: number, size: number): number | null | undefined {
+    for (let o = level - 1; o >= 0; o--) {
+        for (let t = tileX; t < tileX + size; t++) {
+            for (let n = tileZ; n < tileZ + size; n++) {
+                const tileLink = links.getTileLink(o, t, n);
                 if ((tileLink & LinkMapConstants.REMOVE_ROOFS) !== 0) {
                     return o;
                 } else if (tileLink === -1) {
@@ -1340,4 +1527,4 @@ var d = function (u, m, r, q, v) {
         }
     }
     return undefined;
-};
+}

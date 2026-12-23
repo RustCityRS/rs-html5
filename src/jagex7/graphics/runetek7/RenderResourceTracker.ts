@@ -1,30 +1,39 @@
 // 858 f.drc, g.fqi, bootstrap.bsf (module 4)
+import type { RenderResource } from './RenderResource';
+
 export class RenderResourceTracker {
-    declare static member60: number;
-    declare static member61: number;
-    declare static member62: number;
-    declare static member63: number;
-    declare static member64: number;
-    declare static TYPE_FRAMEBUFFER: number;
-    declare static service: typeof service;
+    static readonly member60: number = 1;
+    static readonly member61: number = 2;
+    static readonly member62: number = 3;
+    static readonly member63: number = 10;
+    static readonly member64: number = 11;
+    static readonly TYPE_FRAMEBUFFER: number = 20;
+
+    static service() {}
+
     static member66() {
         return allocatedResourceCount;
     }
+
     static hasResourceAllocator() {
         return trackedResources !== null;
     }
-    static init(i?: any) {
+
+    static init() {
         trackedResources = new Array(10000);
     }
-    static allocateResource(resource) {
+
+    static allocateResource(resource: RenderResource) {
         trackedResources[resourceCounter] = resource;
         allocatedResourceCount++;
         return resourceCounter++;
     }
-    static deallocateResource(resourceID) {
+
+    static deallocateResource(resourceID: number) {
         trackedResources[resourceID] = undefined;
         allocatedResourceCount--;
     }
+
     static getStats() {
         stats.allocatedResourceCount = allocatedResourceCount;
         stats.totalMemoryUsage = 0;
@@ -67,17 +76,11 @@ export class RenderResourceTracker {
         return stats;
     }
 }
-RenderResourceTracker.member60 = 1;
-RenderResourceTracker.member61 = 2;
-RenderResourceTracker.member62 = 3;
-RenderResourceTracker.member63 = 10;
-RenderResourceTracker.member64 = 11;
-RenderResourceTracker.TYPE_FRAMEBUFFER = 20;
-const g = false;
-var resourceCounter = 1;
-var allocatedResourceCount = 0;
-var trackedResources = null;
-var stats = {
+
+let resourceCounter = 1;
+let allocatedResourceCount = 0;
+let trackedResources: (RenderResource | undefined)[] | null = null;
+const stats = {
     allocatedResourceCount: 0,
     allocatedFramebufferCount: 0,
     member68: 0,
@@ -91,5 +94,3 @@ var stats = {
     member76: 0,
     fboMemoryUsage: 0
 };
-const service = function () {};
-RenderResourceTracker.service = service;

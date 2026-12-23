@@ -1,12 +1,12 @@
 // 858 bootstrap.kf (module 264)
 export const VoiceState = {
-    member3276: 0,
-    member3277: 1,
-    member3278: 2,
-    member3279: 3,
-    member3280: 4,
-    member3281: 5,
-    member3282: 6,
-    member3283: 7,
-    member3284: 8
+    UNINITIALIZED: 0,
+    AVAILABLE: 1,
+    ALLOCATED: 2,
+    LOADING: 3,
+    READY: 4,
+    PLAYING: 5,
+    STOPPED: 6,
+    FINISHED: 7,
+    RELEASING: 8
 };

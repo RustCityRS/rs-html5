@@ -1,77 +1,62 @@
 // 858 bootstrap.bsh (module 713)
-export function FloorUnderlayType(m) {
-    const g = {} as {
-        getRGBA: () => number;
-        getMaterialID: () => number;
-        getMaterialScale: () => number;
-        serialize: typeof i;
-        decode: typeof b;
-    };
-    let d;
-    let j = -1;
-    if (m.myID !== undefined && m.myList !== undefined) {
-        j = m.myID;
-        d = m.myList;
-    } else {
-        throw new Error('1350 ');
+import type { Packet } from '../../../../bytepacking/Packet';
+
+export class FloorUnderlayType {
+    private readonly myID: number;
+
+    private rgba: number = 0;
+    private materialId: number = -1;
+    private materialScale: number = 1;
+    private hardShadows: boolean = true;
+
+    constructor(id: number) {
+        this.myID = id;
     }
-    let k = 0;
-    g.getRGBA = function () {
-        return k;
-    };
-    let h = -1;
-    g.getMaterialID = function () {
-        return h;
-    };
-    let e = 1;
-    g.getMaterialScale = function () {
-        return e;
-    };
-    let c = true;
-    const i = function () {
+
+    getRGBA() {
+        return this.rgba;
+    }
+
+    getMaterialID() {
+        return this.materialId;
+    }
+
+    getMaterialScale() {
+        return this.materialScale;
+    }
+
+    serialize() {
         return {
-            myID: j,
-            rgba: k,
-            textureID: h,
-            textureScale: e,
-            hardShadows$0: c
+            myID: this.myID,
+            rgba: this.rgba,
+            textureID: this.materialId,
+            textureScale: this.materialScale,
+            hardShadows$0: this.hardShadows
         };
-    };
-    g.serialize = i;
-    const b = function (packet) {
-        while (true) {
-            const n = packet.g1();
-            if (n === undefined) {
+    }
+
+    decode(packet: Packet): void {
+        for (;;) {
+            const opcode = packet.g1();
+            if (opcode === undefined) {
                 throw new Error('1351 ');
-                break;
             }
-            if (n === 0) {
-                break;
+            if (opcode === 0) {
+                return;
             }
-            a(packet, n);
+            if (opcode === 1) {
+                const rgb = packet.g3();
+                this.rgba = rgb === 0xff00ff ? 0 : (rgb << 8) | 0xff;
+            } else if (opcode === 2) {
+                this.materialId = packet.g2();
+                if (this.materialId === 0xffff) {
+                    this.materialId = -1;
+                }
+            } else if (opcode === 3) {
+                this.materialScale = packet.g2() / 128;
+            } else if (opcode === 4) {
+                this.hardShadows = false;
+            }
         }
-    };
-    g.decode = b;
-    var a = function (packet, o) {
-        if (o === 1) {
-            const n = packet.g3();
-            if (n === 16711935) {
-                k = 0;
-            } else {
-                k = (n << 8) | 255;
-            }
-        } else if (o === 2) {
-            h = packet.g2();
-            if (h === 65535) {
-                h = -1;
-            }
-        } else if (o === 3) {
-            e = packet.g2() / 128;
-        } else if (o === 4) {
-            c = false;
-        } else if (o === 5) {
-        }
-    };
-    m = undefined;
-    return g;
+    }
 }

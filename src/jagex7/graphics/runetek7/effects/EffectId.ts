@@ -17,4 +17,6 @@ export const EffectId = {
     member416: 14,
     member117: 15,
     LIGHT_SCATTERING: 16
-};
+} as const;
+
+export type EffectId = (typeof EffectId)[keyof typeof EffectId];

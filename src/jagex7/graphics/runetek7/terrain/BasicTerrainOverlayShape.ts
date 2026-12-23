@@ -1,5 +1,8 @@
 // 858 f.dop (module 125)
+
+import type { GridTile, TerrainPatch, TerrainTriangle, TerrainSource } from './TerrainPatch';
 import { TerrainConstants } from './TerrainConstants';
+
 const TRI_0 = 0;
 const TRI_1 = 1;
 const TRI_2 = 2;
@@ -7,7 +10,7 @@ const TRI_3 = 3;
 const g = {
     tileNormal: new Float32Array(3)
 };
-const i = new Array(4);
+const i = new Array<TerrainTriangle>(4);
 for (let k = 0; k < i.length; k++) {
     i[k] = new Array(3);
     for (let e = 0; e < i[k].length; e++) {
@@ -16,53 +19,66 @@ for (let k = 0; k < i.length; k++) {
         };
     }
 }
-const l = new Array(4);
-const triangles = new Array(4);
-export function BasicTerrainOverlayShape(u) {
-    const q = {} as {
-        id: any;
-        getTriangles: (gridTile?: any, gridX?: any, gridZ?: any, patch?: any) => any[];
-        getDominantSource: (tile?: any, corner?: any, patch?: any) => any;
-    };
-    let j;
-    const triangleUsages = new Array(4);
-    let v = 0;
-    let r = 0;
-    if (u.id === undefined) {
-        throw new Error('2185 ');
+const l = new Array<TerrainTriangle | undefined>(4);
+const triangles = new Array<TerrainSource | undefined>(4);
+
+export class BasicTerrainOverlayShape {
+    private readonly triangleUsages = new Array<boolean>(4);
+    private readonly v: number = 0;
+    private readonly r: number = 0;
+
+    readonly id: number;
+
+    constructor(options: {
+        id: number;
+        member1154: boolean;
+        member1155: boolean;
+        member1156: boolean;
+        member1157: boolean;
+        xAxisCenter?: number;
+        yAxisCenter?: number;
+    }) {
+        this.id = options.id;
+        this.triangleUsages[TRI_2] = options.member1154;
+        this.triangleUsages[TRI_0] = options.member1155;
+        this.triangleUsages[TRI_1] = options.member1156;
+        this.triangleUsages[TRI_3] = options.member1157;
+        if (options.xAxisCenter !== undefined) {
+            this.v = options.xAxisCenter;
+        }
+        if (options.yAxisCenter !== undefined) {
+            this.r = options.yAxisCenter;
+        }
     }
-    j = q.id = u.id;
-    triangleUsages[TRI_2] = u.member1154;
-    triangleUsages[TRI_0] = u.member1155;
-    triangleUsages[TRI_1] = u.member1156;
-    triangleUsages[TRI_3] = u.member1157;
-    if (u.xAxisCenter !== undefined) {
-        v = u.xAxisCenter;
-    }
-    if (u.yAxisCenter !== undefined) {
-        r = u.yAxisCenter;
-    }
-    q.getTriangles = function (gridTile, gridX, gridZ, patch) {
+
+    getTriangles(gridTile: GridTile, gridX: number, gridZ: number, patch: TerrainPatch) {
+        let I: TerrainSource | undefined;
+        let z: number;
+
         for (let triangle = TRI_0; triangle <= TRI_3; triangle++) {
-            triangles[triangle] = TerrainConstants.createTriangle(triangleUsages[triangle], gridTile.tileUnderlay, gridTile.tileOverlay);
+            triangles[triangle] = TerrainConstants.createTriangle(
+                this.triangleUsages[triangle],
+                gridTile.tileUnderlay,
+                gridTile.tileOverlay
+            );
             if (triangles[triangle] === undefined) {
                 continue;
             }
-            triangles[triangle].member760 = gridTile.member766 === TerrainConstants.member750 && !triangleUsages[triangle];
+            triangles[triangle].member760 = gridTile.member766 === TerrainConstants.member750 && !this.triangleUsages[triangle];
         }
-        let xFactor = v;
-        let zFactor = r;
+        let xFactor = this.v;
+        let zFactor = this.r;
         if (gridTile.rotation === 1) {
-            var I = triangles[TRI_0];
+            I = triangles[TRI_0];
             triangles[TRI_0] = triangles[TRI_1];
             triangles[TRI_1] = triangles[TRI_2];
             triangles[TRI_2] = triangles[TRI_3];
             triangles[TRI_3] = I;
-            var z = zFactor;
+            z = zFactor;
             zFactor = -xFactor;
             xFactor = z;
         } else if (gridTile.rotation === 2) {
-            var I = triangles[TRI_0];
+            I = triangles[TRI_0];
             triangles[TRI_0] = triangles[TRI_2];
             triangles[TRI_2] = I;
             I = triangles[TRI_3];
@@ -71,16 +87,16 @@ export function BasicTerrainOverlayShape(u) {
             zFactor = -zFactor;
             xFactor = -xFactor;
         } else if (gridTile.rotation === 3) {
-            var I = triangles[TRI_0];
+            I = triangles[TRI_0];
             triangles[TRI_0] = triangles[TRI_3];
             triangles[TRI_3] = triangles[TRI_2];
             triangles[TRI_2] = triangles[TRI_1];
             triangles[TRI_1] = I;
-            var z = zFactor;
+            z = zFactor;
             zFactor = xFactor;
             xFactor = -z;
         }
-        for (var C = TRI_0; C <= TRI_3; C++) {
+        for (let C = TRI_0; C <= TRI_3; C++) {
             if (triangles[C] === undefined) {
                 continue;
             }
@@ -94,7 +110,7 @@ export function BasicTerrainOverlayShape(u) {
             gridTile.tileOverlay
         );
         patch.interpolateCentreVertex(gridTile, gridX, gridZ, xFactor, zFactor, g, dominantSource);
-        for (var C = TRI_0; C <= TRI_3; C++) {
+        for (let C = TRI_0; C <= TRI_3; C++) {
             if (triangles[C] === undefined || (triangles[C].rgba & 255) === 0) {
                 l[C] = undefined;
                 continue;
@@ -120,39 +136,33 @@ export function BasicTerrainOverlayShape(u) {
             }
         }
         return l;
-    };
-    const t = q.getTriangles;
-    const getUseOverlay = function (x, y) {
-        return triangleUsages[(x + y) & 3];
-    };
-    const getSource = function (x, y) {
-        return getUseOverlay(y, x.rotation) ? x.tileUnderlay : x.tileOverlay;
-    };
-    q.getDominantSource = function (tile, corner, patch) {
-        let A, z;
-        switch (corner) {
-            case TerrainConstants.CORNER_4:
-                A = getSource(tile, TRI_0);
-                z = getSource(tile, TRI_3);
-                break;
-            case TerrainConstants.CORNER_7:
-                A = getSource(tile, TRI_0);
-                z = getSource(tile, TRI_1);
-                break;
-            case TerrainConstants.CORNER_5:
-                A = getSource(tile, TRI_2);
-                z = getSource(tile, TRI_3);
-                break;
-            case TerrainConstants.CORNER_6:
-                A = getSource(tile, TRI_2);
-                z = getSource(tile, TRI_1);
-                break;
-            default:
-                throw new Error('2186 ' + corner);
+    }
+
+    getDominantSource(tile: GridTile, corner: number, patch: TerrainPatch) {
+        let A: TerrainSource | undefined | null, z: TerrainSource | undefined | null;
+        if (corner === TerrainConstants.CORNER_4) {
+            A = this.getSource(tile, TRI_0);
+            z = this.getSource(tile, TRI_3);
+        } else if (corner === TerrainConstants.CORNER_7) {
+            A = this.getSource(tile, TRI_0);
+            z = this.getSource(tile, TRI_1);
+        } else if (corner === TerrainConstants.CORNER_5) {
+            A = this.getSource(tile, TRI_2);
+            z = this.getSource(tile, TRI_3);
+        } else if (corner === TerrainConstants.CORNER_6) {
+            A = this.getSource(tile, TRI_2);
+            z = this.getSource(tile, TRI_1);
+        } else {
+            throw new Error('2186 ' + corner);
         }
         return TerrainConstants.getDominantSource(false, A, z);
-    };
-    const p = q.getDominantSource;
-    u = undefined;
-    return q;
+    }
+
+    private getUseOverlay(x: number, y: number) {
+        return this.triangleUsages[(x + y) & 3];
+    }
+
+    private getSource(x: GridTile, y: number) {
+        return this.getUseOverlay(y, x.rotation) ? x.tileUnderlay : x.tileOverlay;
+    }
 }

@@ -1,6 +1,8 @@
 // 858 h.gjh, bootstrap.ve (module 223)
+import type { Packet } from '../../bytepacking/Packet';
+
 export class CRC32 {
-    static crc32(packet, n, j) {
+    static crc32(packet: Packet, n: number, j: number) {
         let k = 4294967295;
         packet.setPos(n);
         for (let i = 0; i < j; i++) {
@@ -10,7 +12,7 @@ export class CRC32 {
         return k;
     }
 }
-var CRC32_TABLE = new Array(256);
+const CRC32_TABLE = new Array<number>(256);
 const CRC32_POLYNOMIAL = 3988292384;
 let e = 0,
     a = 0,
@@ -26,4 +28,3 @@ for (a = 0; a < 256; a++) {
     }
     CRC32_TABLE[a] = e;
 }
-const h = CRC32.crc32;

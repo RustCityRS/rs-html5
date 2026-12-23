@@ -1,47 +1,50 @@
 // 858 bootstrap.byf (module 720)
 import type { Packet } from '../../../../bytepacking/Packet';
 
-export interface InvType {
-    getSize(): number;
-    getStockLength(): number;
-    getStockObjs(): number[] | null;
-    getStockCounts(index: number): number;
-    decode(packet: Packet): void;
-}
-
 // ConfigTypeList constructs each config through a callable factory.
-export function InvType({ myID, myList }: { myID: number; myList: unknown }): InvType {
-    if (myID === undefined || myList === undefined) throw new Error('884 ');
 
-    let size = 0;
-    let stockLength = 0;
-    let stockObjs: number[] | null = null;
-    let stockCounts: number[] | null = null;
+export class InvType {
+    private size: number = 0;
+    private stockCount: number = 0;
+    private stockObjIds: number[] | null = null;
+    private stockCounts: number[] | null = null;
 
-    function decode(packet: Packet): void {
+    getSize(): number {
+        return this.size;
+    }
+
+    getStockLength(): number {
+        return this.stockCount;
+    }
+
+    getStockObjs(): number[] | null {
+        return this.stockObjIds;
+    }
+
+    getStockCounts(index: number): number {
+        return this.stockCounts![index];
+    }
+
+    decode(packet: Packet): void {
         for (;;) {
-            const tag = packet.g1();
-            if (tag === undefined) throw new Error('885 ');
-            if (tag === 0) return;
-            if (tag === 2) {
-                size = packet.g2();
-            } else if (tag === 4) {
-                stockLength = packet.g1();
-                stockObjs = new Array<number>(stockLength);
-                stockCounts = new Array<number>(stockLength);
-                for (let i = 0; i < stockLength; i++) {
-                    stockObjs[i] = packet.g2();
-                    stockCounts[i] = packet.g2();
+            const opcode = packet.g1();
+            if (opcode === undefined) {
+                throw new Error('885 ');
+            }
+            if (opcode === 0) {
+                return;
+            }
+            if (opcode === 2) {
+                this.size = packet.g2();
+            } else if (opcode === 4) {
+                this.stockCount = packet.g1();
+                this.stockObjIds = new Array<number>(this.stockCount);
+                this.stockCounts = new Array<number>(this.stockCount);
+                for (let i = 0; i < this.stockCount; i++) {
+                    this.stockObjIds[i] = packet.g2();
+                    this.stockCounts[i] = packet.g2();
                 }
             }
         }
     }
-
-    return {
-        getSize: () => size,
-        getStockLength: () => stockLength,
-        getStockObjs: () => stockObjs,
-        getStockCounts: (index) => stockCounts![index],
-        decode
-    };
 }

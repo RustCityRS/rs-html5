@@ -9,8 +9,8 @@ async function fixture() {
     const { api, context } = await loadClient('src', 'jagex7/js5/caching/Js5DiskCache.ts', { worker: true });
     const { api: sets } = await loadClient('src', 'jagex7/js5/Js5ArchiveSet.ts', { worker: true });
     const { api: settings } = await loadClient('src', 'jagex7/js5/Js5ArchiveSettings.ts', { worker: true });
-    const archives = sets.Js5ArchiveSet();
-    const archive = archives.add(settings.Js5ArchiveSettings(1, 1));
+    const archives = new sets.Js5ArchiveSet();
+    const archive = archives.add(new settings.Js5ArchiveSettings(1, 1));
     archive.member786(3);
     const metadata = { getCRC: () => 1234, getVersion: () => 1 };
     let now = 100000;
@@ -53,8 +53,10 @@ async function fixture() {
         await drain();
     }
     async function open() {
-        cache = api.Js5DiskCache({ member3962: storage, member3963: { code: 'en' }, member3964: archives });
-        for (let step = 0; step < 10 && !cache.ready(); step++) await tick();
+        cache = new api.Js5DiskCache({ member3962: storage, member3963: { code: 'en' }, member3964: archives });
+        for (let step = 0; step < 10 && !cache.ready(); step++) {
+            await tick();
+        }
         assert.equal(cache.ready(), true);
         await tick();
     }

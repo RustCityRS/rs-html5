@@ -1,28 +1,31 @@
 // 858 f.dfu, g.enc, bootstrap.mp (module 99)
+import type { EffectList } from '../effects/EffectList';
+
 export class DrawCommand {
-    declare shaderTypeID: any;
-    declare member425: any;
-    declare drawEyeDepth: number;
-    declare member864: boolean;
-    declare member865: number;
-    declare member866: boolean;
-    constructor(shaderTypeID?: any, b?: any, c?: any, g?: any, d?: any) {
+    priority?: number;
+    shaderTypeID: number | undefined;
+    member425: EffectList | undefined;
+    drawEyeDepth: number = 0;
+    member864: boolean = false;
+    member865: number;
+    member866: boolean;
+
+    constructor(shaderTypeID?: number, effects?: EffectList, blend?: boolean, sortKey?: number, depthMask?: boolean) {
         this.shaderTypeID = shaderTypeID;
-        this.member425 = b;
-        this.drawEyeDepth = 0;
-        this.member864 = false;
-        if (c !== undefined) {
-            this.member864 = c;
+        this.member425 = effects;
+        if (blend !== undefined) {
+            this.member864 = blend;
         }
         this.member865 = -1;
-        if (g !== undefined) {
-            this.member865 = g;
+        if (sortKey !== undefined) {
+            this.member865 = sortKey;
         }
         this.member866 = true;
-        if (d !== undefined) {
-            this.member866 = d;
+        if (depthMask !== undefined) {
+            this.member866 = depthMask;
         }
     }
+
     execute() {
         throw new Error('1546 ');
     }

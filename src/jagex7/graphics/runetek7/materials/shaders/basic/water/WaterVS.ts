@@ -1,4 +1,5 @@
 // 858 f.dnf, g.ftu, bootstrap.ww (module 27)
+import type { ShaderInput } from '../../../../../../hal/render/shaders/GLProgram';
 import { UnpackUtils } from '../../../../../shaderlib/utils/UnpackUtils';
 import type { EffectList } from '../../../../effects/EffectList';
 import { EffectType } from '../../../../effects/EffectType';
@@ -6,7 +7,6 @@ import { ShaderElement } from '../../ShaderElement';
 import { LightScatteringEffectShader } from '../../effects/lightscattering/LightScatteringEffectShader';
 
 type WaterEffects = Pick<EffectList, 'isEnabled'>;
-type ShaderInput = (typeof ShaderElement)[keyof typeof ShaderElement];
 
 function usesCameraUniform(effects: WaterEffects): boolean {
     return !effects.isEnabled(EffectType.member117) && !effects.isEnabled(EffectType.member110) && !effects.isEnabled(EffectType.member96);

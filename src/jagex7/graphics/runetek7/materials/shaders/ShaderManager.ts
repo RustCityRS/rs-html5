@@ -1,6 +1,6 @@
 // 858 f.eig, g.esi, bootstrap.og (module 68)
 import { LocalStoragePath } from '../../../../hal/paths/LocalStoragePath';
-import { GLProgram } from '../../../../hal/render/shaders/GLProgram';
+import { GLProgram, type ShaderInput } from '../../../../hal/render/shaders/GLProgram';
 import type { RT7Core } from '../../RT7Core';
 import { EffectList } from '../../effects/EffectList';
 import { ShaderCache } from './ShaderCache';
@@ -22,21 +22,17 @@ interface ShaderVariant {
 
 interface ShaderStage {
     getSource(effects: EffectList): string;
-    getShaderConstants(effects: EffectList): readonly unknown[];
+    getShaderConstants(effects: EffectList): readonly ShaderInput[];
     member283(): string;
 }
 
-interface ShaderDefinition {
+export interface ShaderDefinition {
     id: number;
     vertexShader: ShaderStage;
     fragmentShader: ShaderStage;
     effectList$1?: EffectList;
 }
 
-// The shader table installs this lookup after enumerating the built-in definitions.
-const shaderTypes = ShaderType as typeof ShaderType & {
-    getById(id: number): ShaderDefinition | undefined;
-};
 const cache = new ShaderCache();
 const noEffects = new EffectList(undefined);
 let core: typeof RT7Core;
@@ -67,7 +63,9 @@ export class ShaderManager {
     static init({ rt7Core, member472: preload, member473: defaults, member474: disabled }: ShaderOptions): void {
         core = rt7Core;
         ShaderManager.compileFallbacks();
-        if (preload) startWarmup(defaults, disabled);
+        if (preload) {
+            startWarmup(defaults, disabled);
+        }
     }
 
     /** CS2 shader_preload_allow controls the history replay independently of live draws. */
@@ -81,7 +79,9 @@ export class ShaderManager {
     }
 
     static resetPool(): void {
-        if (!core) return;
+        if (!core) {
+            return;
+        }
         const prefix = LocalStoragePath.resolve(undefined);
         localStorage[prefix + 'usedShaders'] = ShaderManager.getUsedShaders().member430();
         localStorage[prefix + 'usedShadersVersion'] = SHADERS_VERSION;
@@ -92,10 +92,14 @@ export class ShaderManager {
         const cutoff = Date.now() - HISTORY_MAX_AGE_MS;
         for (const program of cache.getShaders() as GLProgram[]) {
             const lastUsed = program.member451();
-            if (lastUsed <= cutoff) continue;
+            if (lastUsed <= cutoff) {
+                continue;
+            }
 
-            const type = shaderTypes.getById(program.getID());
-            if (type) history.addShader(type, program.getEffectList(), lastUsed);
+            const type = ShaderType.getById(program.getID());
+            if (type) {
+                history.addShader(type, program.getEffectList(), lastUsed);
+            }
         }
         return history;
     }
@@ -151,7 +155,9 @@ export class ShaderManager {
             } else {
                 // A vertex array object owns the attribute enables for this draw.
                 // Save the old limit for the next draw using the default array.
-                if (boundProgram) previousAttributeLimit = Math.max(previousAttributeLimit, boundProgram.member460());
+                if (boundProgram) {
+                    previousAttributeLimit = Math.max(previousAttributeLimit, boundProgram.member460());
+                }
                 useProgram(program);
             }
             program.member449();
@@ -165,7 +171,9 @@ export class ShaderManager {
     static mainDraw(): void {
         // Keep the first deferral time across consecutive busy frames. A full
         // frame without a fallback clears the delay for the progress message.
-        if (!deferred) pendingSince = undefined;
+        if (!deferred) {
+            pendingSince = undefined;
+        }
         deferred = false;
         compileMs = 0;
         ShaderManager.resetBinding();
@@ -175,24 +183,34 @@ export class ShaderManager {
 }
 
 function startWarmup(defaults?: ShaderHistory, disabledEffects?: readonly number[]): void {
-    if (warmupTimer !== undefined) clearTimeout(warmupTimer);
+    if (warmupTimer !== undefined) {
+        clearTimeout(warmupTimer);
+    }
     warmupTimer = undefined;
     warmupIndex = 0;
 
     const prefix = LocalStoragePath.resolve(undefined);
-    const stored = localStorage[prefix + 'usedShaders'];
-    const version = localStorage[prefix + 'usedShadersVersion'];
+    const stored: string | undefined = localStorage[prefix + 'usedShaders'];
+    const version: string | undefined = localStorage[prefix + 'usedShadersVersion'];
     warmup = stored !== undefined && version === SHADERS_VERSION ? new ShaderHistory(stored) : undefined;
-    if (!warmup?.getSize()) warmup = defaults;
-    if (!warmup) return;
+    if (!warmup?.getSize()) {
+        warmup = defaults;
+    }
+    if (!warmup) {
+        return;
+    }
 
     warmup.member429(Date.now() - HISTORY_MAX_AGE_MS);
-    for (const effect of disabledEffects ?? []) warmup.member428(effect);
+    for (const effect of disabledEffects ?? []) {
+        warmup.member428(effect);
+    }
     runWarmupBatch();
 }
 
 function runWarmupBatch(): void {
-    if (!warmup) return;
+    if (!warmup) {
+        return;
+    }
     const startedAt = Date.now();
     const variants: ShaderVariant[] = warmup.getRecents();
     while (warmupIndex < variants.length) {
@@ -205,7 +223,9 @@ function runWarmupBatch(): void {
         if (type && cache.getShader(type.id, effects) === undefined) {
             const program = compile(type.id, effects, true);
             // Replaying history should not keep an unused variant alive forever.
-            if (lastUsed !== undefined) program.member450(lastUsed);
+            if (lastUsed !== undefined) {
+                program.member450(lastUsed);
+            }
         }
         if (Date.now() - startedAt >= warmupBudgetMs) {
             warmupTimer = setTimeout(runWarmupBatch, WARMUP_PAUSE_MS);
@@ -217,8 +237,10 @@ function runWarmupBatch(): void {
 }
 
 function compile(id: number, effects: EffectList, preload: boolean): GLProgram {
-    const type = shaderTypes.getById(id);
-    if (!type) throw new Error('1516 ' + id);
+    const type = ShaderType.getById(id);
+    if (!type) {
+        throw new Error('1516 ' + id);
+    }
 
     // Preloading has its own throttle. Live draws can defer only when this
     // shader has a fallback. Leave the requested cache key empty for a retry.
@@ -227,7 +249,9 @@ function compile(id: number, effects: EffectList, preload: boolean): GLProgram {
         deferred = true;
         pendingSince ??= performance.now();
         const cached = cache.getShader(id, fallback);
-        if (cached !== undefined) return cached;
+        if (cached !== undefined) {
+            return cached;
+        }
         effects = fallback;
     }
 
@@ -259,7 +283,9 @@ function bindWithAttributes(program: GLProgram, changed: boolean): void {
     }
 
     previousAttributeLimit = -1;
-    if (changed) useProgram(program);
+    if (changed) {
+        useProgram(program);
+    }
     const first = afterVertexArray ? 0 : oldLimit + 1;
     for (let index = first; index <= newLimit; index++) {
         core.incrementEnabledVAttAttrCount();

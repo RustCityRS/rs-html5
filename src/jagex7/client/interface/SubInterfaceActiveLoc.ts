@@ -1,44 +1,52 @@
 // 858 bootstrap.vm (module 697)
-import { SubInterface } from './SubInterface';
+import type { ScriptRunner } from '../clientscript/ScriptRunner';
+import type { ChangeLocationRequest } from '../../game/runetek5/scene/ChangeLocationRequest';
+import type { SceneManager } from '../../game/runetek5/scene/SceneManager';
+import { SubInterface, type SubInterfaceOptions } from './SubInterface';
 import { MapConstants } from '../../constants/MapConstants';
 import { ClientTriggerType } from '../../game/runetek5/script/ClientTriggerType';
-export function SubInterfaceActiveLoc(k) {
-    const h = SubInterface(k);
-    let b;
-    let i;
-    let g;
-    let d;
-    let c;
-    let e;
-    let j;
-    if (k.member9878 !== undefined && k.sceneManager !== undefined && k.scriptRunner !== undefined) {
-        b = k.member9878;
-        e = k.sceneManager;
-        j = k.scriptRunner;
-        i = Math.floor(b.getTileX() / MapConstants.TILES_PER_SQUARE);
-        g = Math.floor(b.getTileZ() / MapConstants.TILES_PER_SQUARE);
-        d = b.getTileX() % MapConstants.TILES_PER_SQUARE;
-        c = b.getTileZ() % MapConstants.TILES_PER_SQUARE;
-    } else {
-        throw new Error('1556 ');
+
+interface ActiveLocOptions extends SubInterfaceOptions {
+    member9878: ChangeLocationRequest;
+    sceneManager: typeof SceneManager;
+    scriptRunner: typeof ScriptRunner;
+}
+
+export class SubInterfaceActiveLoc extends SubInterface {
+    private readonly location: ChangeLocationRequest;
+    private readonly squareX: number;
+    private readonly squareZ: number;
+    private readonly tileX: number;
+    private readonly tileZ: number;
+    private readonly sceneManager: typeof SceneManager;
+    private readonly scriptRunner: typeof ScriptRunner;
+
+    constructor(options: ActiveLocOptions) {
+        super(options);
+        this.location = options.member9878;
+        this.sceneManager = options.sceneManager;
+        this.scriptRunner = options.scriptRunner;
+        this.squareX = Math.floor(this.location.getTileX() / MapConstants.TILES_PER_SQUARE);
+        this.squareZ = Math.floor(this.location.getTileZ() / MapConstants.TILES_PER_SQUARE);
+        this.tileX = this.location.getTileX() % MapConstants.TILES_PER_SQUARE;
+        this.tileZ = this.location.getTileZ() % MapConstants.TILES_PER_SQUARE;
     }
-    h.member8685 = function () {
-        const activeWorld = e.getActiveWorld();
+
+    member8685() {
+        const activeWorld = this.sceneManager.getActiveWorld();
         if (activeWorld !== null) {
-            const square = activeWorld.getSquare(i, g);
+            const square = activeWorld.getSquare(this.squareX, this.squareZ);
             if (square !== undefined) {
-                const locationContainer = square.getLocationContainer(d, c);
+                const locationContainer = square.getLocationContainer(this.tileX, this.tileZ);
                 if (locationContainer !== undefined && locationContainer !== null) {
-                    const o = locationContainer.findRequestLocation(b);
+                    const o = locationContainer.findRequestLocation(this.location);
                     if (o !== null) {
-                        j.member9645(ClientTriggerType.IF_PROCESS_ACTIVE_LOC, h.getInterfaceID(), -1, o);
+                        this.scriptRunner.member9645(ClientTriggerType.IF_PROCESS_ACTIVE_LOC, this.getInterfaceID(), -1, o);
                         return true;
                     }
                 }
             }
         }
         return false;
-    };
-    k = undefined;
-    return h;
+    }
 }

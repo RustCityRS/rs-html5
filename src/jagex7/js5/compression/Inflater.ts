@@ -1,6 +1,6 @@
 // 858 h.gew, bootstrap.bid (module 211)
 export class Inflater {
-    static inflate(af, ad, ac) {
+    static inflate(af: ArrayBuffer, ad: ArrayBuffer, ac: number) {
         Q();
         E = new Uint8Array(ad);
         G = ac;
@@ -9,7 +9,7 @@ export class Inflater {
         }
         G += 10;
         t = ad.byteLength - 4;
-        const ae = new Array(1024);
+        const ae = new Array<number>(1024);
         const ab = new Uint8Array(af);
         let Y = H(ae, 0, ae.length),
             aa = 0;
@@ -25,28 +25,46 @@ export class Inflater {
 }
 const q = 32768;
 const A = 0;
-const I = 1;
-const j = 2;
+
 const V = 9;
 const i = 6;
-const x = 32768;
-const a = 64;
-let F = null;
-let m;
-let T = null;
-let b;
-let N, R;
-let v;
-let u;
-let X;
-let P;
-let W;
-let B;
-let o, r;
-let g, k;
-var E;
-let G;
-let t;
+
+interface HuffmanEntry {
+    e: number;
+    b: number;
+    n: number;
+    t: HuffmanEntry[] | null;
+}
+
+interface HuffmanTable {
+    next: HuffmanTable | null;
+    list: HuffmanEntry[] | null;
+}
+
+interface HuffmanTree {
+    member2693: number;
+    member2694: number;
+    status: number;
+    root: HuffmanTable | null;
+    m: number;
+}
+
+let F: Uint8Array | null = null;
+let m: number;
+let T: HuffmanTable | null = null;
+let b: HuffmanTable | null;
+let N: number, R: number;
+let v: number;
+let u: number;
+let X: number;
+let P: boolean;
+let W: number;
+let B: number;
+let o: HuffmanTable | null, r: HuffmanTable | null;
+let g: number, k: number;
+let E: Uint8Array | null;
+let G: number;
+let t: number;
 const S = new Array(0, 1, 3, 7, 15, 31, 63, 127, 255, 511, 1023, 2047, 4095, 8191, 16383, 32767, 65535);
 const c = new Array(
     3,
@@ -116,44 +134,43 @@ const J = new Array(
 );
 const C = new Array(0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13);
 const s = new Array(16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15);
-const L = Inflater.inflate;
-const n = function (aA, ar, Y, ap, ay, av) {
-    const al = {
+
+function n(aA: number[], ar: number, Y: number, ap: number[] | null, ay: number[] | null, av: number): HuffmanTree {
+    const al: HuffmanTree = {
         member2693: 16,
         member2694: 288,
         status: 0,
         root: null,
         m: 0
     };
-    let aB;
-    const az = new Array(al.member2693 + 1);
-    let Z;
-    let ax;
-    let ac;
-    let aw;
-    let aC;
-    let at;
-    let aa;
-    const ad = new Array(al.member2693 + 1);
-    let ao;
-    let ae;
-    let an;
-    const ag = {
+    let aB: number;
+    const az = new Array<number>(al.member2693 + 1);
+    let Z: number;
+    let ax: number;
+    let ac: number;
+    let aw: number;
+    let aC: number;
+    let at: number;
+    let aa: number;
+    const ad = new Array<number>(al.member2693 + 1);
+    let ao: number[];
+    let ae: number;
+    let an: HuffmanEntry[] | null;
+    const ag: HuffmanEntry = {
         e: 0,
         b: 0,
         n: 0,
         t: null
     };
-    const am = new Array(al.member2693);
-    const au = new Array(al.member2694);
-    let ak;
-    const ai = new Array(al.member2693 + 1);
-    let aj;
-    let ah;
-    let af;
-    let aq;
-    let ab;
-    ab = al.root = null;
+    const am = new Array<HuffmanEntry[] | null>(al.member2693);
+    const au = new Array<number>(al.member2694);
+    let ak: number;
+    const ai = new Array<number>(al.member2693 + 1);
+    let aj: number;
+    let ah: number;
+    let af: number;
+    let aq: number;
+    let ab: HuffmanTable | null = null;
     for (aC = 0; aC < az.length; aC++) {
         az[aC] = 0;
     }
@@ -324,30 +341,30 @@ const n = function (aA, ar, Y, ap, ay, av) {
     al.m = ad[1];
     al.status = ah != 0 && ac != 1 ? 1 : 0;
     return al;
-};
-const e = function () {
+}
+function e() {
     if (t == G) {
         return -1;
     }
     return E[G++] & 255;
-};
-const U = function (Y) {
+}
+function U(Y: number) {
     while (u < Y) {
         v |= e() << u;
         u += 8;
     }
-};
-const y = function (Y) {
+}
+function y(Y: number) {
     return v & S[Y];
-};
-const d = function (Y) {
+}
+function d(Y: number) {
     v >>= Y;
     u -= Y;
-};
-const h = function (ad, aa, Z) {
-    let ab;
-    let Y;
-    let ac;
+}
+function h(ad: number[], aa: number, Z: number) {
+    let ab: number;
+    let Y: HuffmanEntry;
+    let ac: number;
     if (Z == 0) {
         return 0;
     }
@@ -410,9 +427,9 @@ const h = function (ad, aa, Z) {
     }
     X = -1;
     return ac;
-};
-const z = function (ab, Z, Y) {
-    let aa;
+}
+function z(ab: number[], Z: number, Y: number) {
+    let aa: number;
     aa = u & 7;
     d(aa);
     U(16);
@@ -436,12 +453,12 @@ const z = function (ab, Z, Y) {
         X = -1;
     }
     return aa;
-};
-const K = function (ad, ac, ab) {
+}
+function K(ad: number[], ac: number, ab: number) {
     if (T == null) {
-        var Z;
-        const aa = new Array(288);
-        var Y;
+        let Z: number;
+        const aa = new Array<number>(288);
+        let Y: HuffmanTree;
         for (Z = 0; Z < 144; Z++) {
             aa[Z] = 8;
         }
@@ -478,18 +495,18 @@ const K = function (ad, ac, ab) {
     g = N;
     k = R;
     return h(ad, ac, ab);
-};
-const D = function (ai, aa, ak) {
-    let af;
-    let ad;
-    let ab;
-    let Z;
-    let aj;
-    let ae;
-    let Y;
-    let ac;
-    const ag = new Array(286 + 30);
-    let ah;
+}
+function D(ai: number[], aa: number, ak: number) {
+    let af: number;
+    let ad: number;
+    let ab: number;
+    let Z: number;
+    let aj: HuffmanEntry;
+    let ae: number;
+    let Y: number;
+    let ac: number;
+    const ag = new Array<number>(286 + 30);
+    let ah: HuffmanTree;
     for (af = 0; af < ag.length; af++) {
         ag[af] = 0;
     }
@@ -592,9 +609,8 @@ const D = function (ai, aa, ak) {
         return -1;
     }
     return h(ai, aa, ak);
-};
-var Q = function () {
-    let Y;
+}
+function Q() {
     if (F === null) {
         F = new Uint8Array(new ArrayBuffer(2 * q));
     }
@@ -605,9 +621,9 @@ var Q = function () {
     P = false;
     W = B = 0;
     o = null;
-};
-var H = function (ac, aa, Z) {
-    let ab, Y;
+}
+function H(ac: number[], aa: number, Z: number) {
+    let ab: number, Y: number;
     ab = 0;
     while (ab < Z) {
         if (P && X == -1) {
@@ -652,27 +668,22 @@ var H = function (ac, aa, Z) {
             o = null;
             W = 0;
         }
-        switch (X) {
-            case 0:
-                Y = z(ac, aa + ab, Z - ab);
-                break;
-            case 1:
-                if (o != null) {
-                    Y = h(ac, aa + ab, Z - ab);
-                } else {
-                    Y = K(ac, aa + ab, Z - ab);
-                }
-                break;
-            case 2:
-                if (o != null) {
-                    Y = h(ac, aa + ab, Z - ab);
-                } else {
-                    Y = D(ac, aa + ab, Z - ab);
-                }
-                break;
-            default:
-                Y = -1;
-                break;
+        if (X === 0) {
+            Y = z(ac, aa + ab, Z - ab);
+        } else if (X === 1) {
+            if (o != null) {
+                Y = h(ac, aa + ab, Z - ab);
+            } else {
+                Y = K(ac, aa + ab, Z - ab);
+            }
+        } else if (X === 2) {
+            if (o != null) {
+                Y = h(ac, aa + ab, Z - ab);
+            } else {
+                Y = D(ac, aa + ab, Z - ab);
+            }
+        } else {
+            Y = -1;
         }
         if (Y == -1) {
             if (P) {
@@ -683,4 +694,4 @@ var H = function (ac, aa, Z) {
         ab += Y;
     }
     return ab;
-};
+}

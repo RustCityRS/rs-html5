@@ -75,7 +75,7 @@ export function whirlpool(bytes: Uint8Array): Uint8Array {
     const hash = new Uint32Array(16);
     const block = new Uint32Array(16);
     let key = new Uint32Array(16);
-    let state = new Uint32Array(16);
+    const state = new Uint32Array(16);
     let temp = new Uint32Array(16);
     for (let offset = 0; offset < padded.length; offset += BLOCK_SIZE) {
         key.set(hash);
@@ -90,13 +90,19 @@ export function whirlpool(bytes: Uint8Array): Uint8Array {
             [key, temp] = [temp, key];
 
             transform(state, temp);
-            for (let i = 0; i < state.length; i++) state[i] = temp[i] ^ key[i];
+            for (let i = 0; i < state.length; i++) {
+                state[i] = temp[i] ^ key[i];
+            }
         }
-        for (let i = 0; i < hash.length; i++) hash[i] ^= state[i] ^ block[i];
+        for (let i = 0; i < hash.length; i++) {
+            hash[i] ^= state[i] ^ block[i];
+        }
     }
 
     const digest = new Uint8Array(BLOCK_SIZE);
     const output = new DataView(digest.buffer);
-    for (let i = 0; i < hash.length; i++) output.setUint32(i * 4, hash[i]);
+    for (let i = 0; i < hash.length; i++) {
+        output.setUint32(i * 4, hash[i]);
+    }
     return digest;
 }

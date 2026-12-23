@@ -1,98 +1,108 @@
 // 858 f.dvj, g.fjf, bootstrap.bjz (module 147)
 import { MaterialRawLoader } from '../../runetek5/MaterialRawLoader';
 import { Material } from './Material';
-export const MaterialManager = {} as {
-    init: typeof init;
-    serialize: typeof serialize;
-    getMaterialCount: typeof getMaterialCount;
-    getMaterials: typeof getMaterials;
-    hasMaterials: typeof hasMaterials;
-    getMaterial: typeof getMaterial;
-    mainLogic: typeof mainLogic;
-};
-let js5ResourceProvider;
-let materialsJs5;
+import type { Js5ArchiveSettings } from '../../../js5/Js5ArchiveSettings';
+import type { Js5ResourceProvider } from '../../../js5/Js5ResourceProvider';
+
+interface MaterialSource {
+    js5ResourceProvider: typeof Js5ResourceProvider;
+    materialsJs5: Js5ArchiveSettings;
+}
+
+interface SerializedMaterials {
+    js5ResourceProvider?: undefined;
+    materialCount: number;
+    materialArrayLength: number;
+    materials: Uint32Array[];
+}
+
+function isMaterialSource(params: MaterialSource | SerializedMaterials): params is MaterialSource {
+    return params.js5ResourceProvider !== undefined;
+}
+
 const NULL_MATERIAL_ID = 65535;
-let materialRawLoader;
-let count;
-let arrayLength;
-let materials = null;
-const init = function (params) {
-    if (params.js5ResourceProvider !== undefined) {
-        js5ResourceProvider = params.js5ResourceProvider;
-        materialsJs5 = params.materialsJs5;
-        materialRawLoader = MaterialRawLoader;
-        materialRawLoader.init(js5ResourceProvider, materialsJs5);
-    } else {
+let loader: typeof MaterialRawLoader | null;
+let count: number;
+let arrayLength: number;
+let materials: Material[] | null = null;
+
+export class MaterialManager {
+    static init(params: MaterialSource | SerializedMaterials): void {
+        if (isMaterialSource(params)) {
+            loader = MaterialRawLoader;
+            loader.init(params.js5ResourceProvider, params.materialsJs5);
+            return;
+        }
         count = params.materialCount;
         arrayLength = params.materialArrayLength;
-        materials = params.materials;
+        // Workers own this sparse array after transfer and expand its material slots in place.
+        const decoded: (Material | Uint32Array)[] = params.materials;
+        for (let id = 0; id < arrayLength; id++) {
+            const packed = params.materials[id];
+            if (packed !== undefined) {
+                decoded[id] = new Material(undefined, packed);
+            }
+        }
+        const fallback = params.materials[arrayLength];
+        if (fallback !== undefined) {
+            decoded[NULL_MATERIAL_ID] = new Material(undefined, fallback);
+        }
+        materials = decoded as Material[];
+    }
+
+    static serialize(): SerializedMaterials {
+        const serialized = new Array<Uint32Array>(arrayLength + 1);
         for (let id = 0; id < arrayLength; id++) {
             if (materials[id] !== undefined) {
-                materials[id] = new Material(undefined, materials[id]);
+                serialized[id] = materials[id].serialize();
             }
         }
-        if (materials[arrayLength] !== undefined) {
-            materials[NULL_MATERIAL_ID] = new Material(undefined, materials[arrayLength]);
+        if (materials[NULL_MATERIAL_ID] !== undefined) {
+            serialized[arrayLength] = materials[NULL_MATERIAL_ID].serialize();
         }
+        return {
+            materialCount: count,
+            materialArrayLength: arrayLength,
+            materials: serialized
+        };
     }
-};
-MaterialManager.init = init;
-const serialize = function () {
-    const serializedMaterials = new Array(arrayLength + 1);
-    for (let id = 0; id < arrayLength; id++) {
-        if (materials[id] !== undefined) {
-            serializedMaterials[id] = materials[id].serialize();
+
+    static getMaterialCount(): number {
+        return count;
+    }
+
+    static getMaterials(): Material[] | null {
+        return materials;
+    }
+
+    static hasMaterials(): boolean {
+        return materials !== null;
+    }
+
+    static getMaterial(id: number): Material | undefined {
+        if (materials === null) {
+            throw new Error('1826 ');
         }
+        return materials[id];
     }
-    if (materials[NULL_MATERIAL_ID] !== undefined) {
-        serializedMaterials[arrayLength] = materials[NULL_MATERIAL_ID].serialize();
-    }
-    return {
-        materialCount: count,
-        materialArrayLength: arrayLength,
-        materials: serializedMaterials
-    };
-};
-MaterialManager.serialize = serialize;
-const getMaterialCount = function () {
-    return count;
-};
-MaterialManager.getMaterialCount = getMaterialCount;
-const getMaterials = function () {
-    return materials;
-};
-MaterialManager.getMaterials = getMaterials;
-const hasMaterials = function () {
-    return materials !== null;
-};
-MaterialManager.hasMaterials = hasMaterials;
-const getMaterial = function (id) {
-    if (materials === null) {
-        throw new Error('1826 ');
-    }
-    return materials[id];
-};
-MaterialManager.getMaterial = getMaterial;
-const mainLogic = function () {
-    if (materials === null) {
-        const loaded = materialRawLoader.service();
-        if (loaded) {
-            arrayLength = materialRawLoader.getMaterialArrayLength();
-            count = materialRawLoader.getMaterialCount();
-            const materialRaws = materialRawLoader.getMaterialRaws();
-            materials = new Array(arrayLength);
-            for (let id = 0; id < arrayLength; id++) {
-                if (materialRaws[id] !== undefined) {
-                    materials[id] = new Material(materialRaws[id]);
-                } else {
-                    materialRaws[id] = null;
-                }
+
+    static mainLogic(): void {
+        if (materials !== null || !loader.service()) {
+            return;
+        }
+        arrayLength = loader.getMaterialArrayLength();
+        count = loader.getMaterialCount();
+        const raw = loader.getMaterialRaws();
+        materials = new Array<Material>(arrayLength);
+        for (let id = 0; id < arrayLength; id++) {
+            if (raw[id] !== undefined) {
+                materials[id] = new Material(raw[id]);
+            } else {
+                raw[id] = null;
             }
-            materials[NULL_MATERIAL_ID] = new Material(materialRawLoader.getNullMaterialRaw());
-            materialRawLoader.destroy();
-            materialRawLoader = null;
         }
+        materials[NULL_MATERIAL_ID] = new Material(loader.getNullMaterialRaw());
+        loader.destroy();
+        loader = null;
     }
-};
-MaterialManager.mainLogic = mainLogic;
+}

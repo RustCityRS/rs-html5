@@ -1,156 +1,163 @@
 // 858 bootstrap.bvq (module 577)
+import type { Client } from '../../../../../Client';
+import type { Vector } from '../Camera';
+import type { Packet } from '../../../../bytepacking/Packet';
 import { SplineMovement } from '../SplineMovement';
 import { GameShell } from '../../../../framework/baseapp/GameShell';
 import { BSplineCubic } from '../spline/BSplineCubic';
-export function PositionSpline(q) {
-    const b = {} as {
-        member8799: (r?: any, s?: any) => void;
-        member8800: (s?: any, r?: any) => void;
-        update: (t?: any, x?: any, u?: any) => void;
-        ready: () => boolean;
-        member8801: () => number;
-        member8873: () => boolean;
-        getPosition: (r?: any) => void;
-        member8811: (r?: any) => void;
-        member6102: (u?: any, s?: any) => void;
-    };
-    let j = false;
-    const n = [];
-    const d = [];
-    let m = 0;
-    let g = 0;
-    let c = 0;
-    let k = SplineMovement.member8794;
-    const e = [];
-    const i = [];
-    const h = [];
-    b.member8799 = function (r, s) {
-        j = true;
-        n.push(r);
+
+export class PositionSpline {
+    private initialized: boolean = false;
+
+    private readonly paths: BSplineCubic[] = [];
+    private readonly delays: number[] = [];
+
+    private distance: number = 0;
+    private parameter: number = 0;
+    private speed: number = 0;
+
+    private readonly movementMode: number;
+
+    private readonly startSpeeds: number[] = [];
+    private readonly endSpeeds: number[] = [];
+    private readonly durations: number[] = [];
+
+    constructor(options: { movementMode: number }) {
+        this.movementMode = SplineMovement.TIMED;
+        this.movementMode = options.movementMode;
+    }
+
+    addPath(r: BSplineCubic, s?: number) {
+        this.initialized = true;
+        this.paths.push(r);
         if (s !== undefined) {
-            d.push(s);
+            this.delays.push(s);
         } else {
-            d.push(0);
+            this.delays.push(0);
         }
-    };
-    const o = function () {
-        n.length = 0;
-        d.length = 0;
-        e.length = 0;
-        i.length = 0;
-        h.length = 0;
-        m = 0;
-        g = 0;
-        c = 0;
-    };
-    b.member8800 = function (s, r) {
-        if (k !== SplineMovement.member8796) {
+    }
+
+    setSpeeds(s: number, r: number) {
+        if (this.movementMode !== SplineMovement.PARAMETRIC) {
             throw new Error('882 ');
         }
-        e.push(s);
-        i.push(r);
-    };
-    b.update = function (t, x, u) {
-        let y = n[0];
-        if (d[0] > 0) {
-            if (d[0] >= t) {
-                d[0] -= t;
+        this.startSpeeds.push(s);
+        this.endSpeeds.push(r);
+    }
+
+    update(t: number, x: Vector, u: Vector) {
+        let y = this.paths[0];
+        if (this.delays[0] > 0) {
+            if (this.delays[0] >= t) {
+                this.delays[0] -= t;
                 return;
             } else {
-                t -= d[0];
-                d[0] = 0;
+                t -= this.delays[0];
+                this.delays[0] = 0;
             }
         }
         let worldDistance = y.getWorldDistance();
-        if (m >= worldDistance) {
-            if (n.length === 1) {
+        if (this.distance >= worldDistance) {
+            if (this.paths.length === 1) {
                 return;
             }
-            if (d[1] >= t) {
-                d[1] -= t;
+            if (this.delays[1] >= t) {
+                this.delays[1] -= t;
                 return;
             } else {
-                t -= d[1];
-                d[1] = 0;
-                n.shift();
-                d.shift();
-                e.shift();
-                i.shift();
-                h.shift();
-                m = 0;
-                g = 0;
-                c = 0;
-                y = n[0];
+                t -= this.delays[1];
+                this.delays[1] = 0;
+                this.paths.shift();
+                this.delays.shift();
+                this.startSpeeds.shift();
+                this.endSpeeds.shift();
+                this.durations.shift();
+                this.distance = 0;
+                this.parameter = 0;
+                this.speed = 0;
+                y = this.paths[0];
                 worldDistance = y.getWorldDistance();
             }
         }
-        if (k === SplineMovement.member8796) {
-            const s = y.member8782();
+        if (this.movementMode === SplineMovement.PARAMETRIC) {
+            const s = y.getSegmentCount();
             while (t > 0) {
-                c = SplineMovement.member8797(g, s, e[0], i[0]);
-                g += c;
+                this.speed = SplineMovement.interpolateSpeed(this.parameter, s, this.startSpeeds[0], this.endSpeeds[0]);
+                this.parameter += this.speed;
                 t--;
             }
-            m = y.member8785(g);
+            this.distance = y.getDistanceAtParameter(this.parameter);
             return;
         }
-        if (k === SplineMovement.member8794) {
-            c = SplineMovement.member8797(m, worldDistance, e[0], i[0], h[0]) * t;
+        if (this.movementMode === SplineMovement.TIMED) {
+            this.speed =
+                SplineMovement.interpolateSpeed(this.distance, worldDistance, this.startSpeeds[0], this.endSpeeds[0], this.durations[0]) *
+                t;
         } else {
             const v = t / GameShell.member3542;
-            c = SplineMovement.member8798(m, worldDistance, v, c, x, u);
+            this.speed = SplineMovement.accelerate(this.distance, worldDistance, v, this.speed, x, u);
         }
-        m += c;
-        if (m > worldDistance) {
-            m = worldDistance;
+        this.distance += this.speed;
+        if (this.distance > worldDistance) {
+            this.distance = worldDistance;
         }
-    };
-    b.ready = function () {
-        return j && n[0] !== undefined;
-    };
-    b.member8801 = function () {
-        return g;
-    };
-    b.member8873 = function () {
-        return m >= n[0].getWorldDistance();
-    };
-    b.getPosition = function (r) {
-        n[0].getWorldPosition(m, r);
-    };
-    b.member8811 = function (r) {
-        n[0].getWorldPosition(m, r);
-    };
-    b.member6102 = function (packet, s) {
-        o();
+    }
+
+    ready() {
+        return this.initialized && this.paths[0] !== undefined;
+    }
+
+    getParameter() {
+        return this.parameter;
+    }
+
+    isSplineFinished() {
+        return this.distance >= this.paths[0].getWorldDistance();
+    }
+
+    getPosition(r: Vector) {
+        this.paths[0].getWorldPosition(this.distance, r);
+    }
+
+    getPositionAnchor(r: Vector) {
+        this.paths[0].getWorldPosition(this.distance, r);
+    }
+
+    decode(packet: Packet, s: typeof Client) {
+        this.reset();
         const t = packet.g1();
-        for (var r = 0; r < t; r++) {
-            n.push(
-                BSplineCubic({
+        for (let r = 0; r < t; r++) {
+            this.paths.push(
+                new BSplineCubic({
                     packet: packet
                 })
             );
-            d.push(packet.gFloat());
+            this.delays.push(packet.gFloat());
         }
-        if (k === SplineMovement.member8794) {
-            for (var r = 0; r < t; r++) {
-                e.push(packet.gFloat());
-                i.push(packet.gFloat());
-                h.push(packet.gFloat());
+        if (this.movementMode === SplineMovement.TIMED) {
+            for (let r = 0; r < t; r++) {
+                this.startSpeeds.push(packet.gFloat());
+                this.endSpeeds.push(packet.gFloat());
+                this.durations.push(packet.gFloat());
             }
         }
-        if (k === SplineMovement.member8796) {
-            for (var r = 0; r < t; r++) {
-                e.push(packet.gFloat());
-                i.push(packet.gFloat());
+        if (this.movementMode === SplineMovement.PARAMETRIC) {
+            for (let r = 0; r < t; r++) {
+                this.startSpeeds.push(packet.gFloat());
+                this.endSpeeds.push(packet.gFloat());
             }
         }
-        j = true;
-    };
-    if (q !== undefined && q.member8802 !== undefined) {
-        k = q.member8802;
-    } else {
-        throw new Error('883 ');
+        this.initialized = true;
     }
-    q = undefined;
-    return b;
+
+    private reset() {
+        this.paths.length = 0;
+        this.delays.length = 0;
+        this.startSpeeds.length = 0;
+        this.endSpeeds.length = 0;
+        this.durations.length = 0;
+        this.distance = 0;
+        this.parameter = 0;
+        this.speed = 0;
+    }
 }

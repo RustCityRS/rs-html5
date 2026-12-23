@@ -1,174 +1,183 @@
 // 858 bootstrap.bol (module 472)
+import type { NPCEntity } from '../../../../../client/scene/entities/NPCEntity';
+import type { PlayerEntity } from '../../../../../client/scene/entities/PlayerEntity';
+import type { Client } from '../../../../../../Client';
 import { AngleConversion } from '../../../../../math/conversion/AngleConversion';
 import { FacingMode } from './FacingMode';
 import { vec3 } from '../../../../../glMatrix/vec3';
 import { FacingRotation } from './FacingRotation';
-export function FacingController(o) {
-    const r = {} as {
-        member7615: (x?: any) => void;
-        member7616: () => boolean;
-        member7617: (x?: any) => void;
-        member7618: (x?: any) => void;
-        member7619: (y?: any, x?: any) => void;
-        member7620: (x?: any) => void;
-        member7621: (x?: any) => void;
-        member7622: (z?: any, y?: any, x?: any, A?: any) => any;
-        member7574: (x?: any) => any;
-        member7575: () => any;
-        member1999: () => any;
-        member7577: () => any;
-    };
-    if (o === undefined) {
-        throw new Error('900 ');
+
+export class FacingController {
+    private readonly client: typeof Client;
+
+    private turnSpeed = 0;
+    private mode: number | undefined;
+    private targetSlot: number | undefined;
+    private targetNPC = false;
+    private rotation: FacingRotation | null = null;
+    private pendingSlot: number | undefined;
+    private pendingNPC = false;
+
+    private readonly targetPosition = vec3.create();
+
+    private pendingPosition: number[] | undefined;
+    private pendingAngle: number | undefined;
+    private forcedAngle: number | undefined;
+
+    constructor(client: typeof Client) {
+        this.client = client;
     }
-    const t = o;
-    let k = 0;
-    r.member7615 = function (x) {
-        k = AngleConversion.member4655(x);
-    };
-    let s = undefined;
-    r.member7616 = function () {
-        return s === FacingMode.member7539;
-    };
-    let v = undefined;
-    let m = false;
-    let c = null;
-    let h = undefined;
-    let i = false;
-    const q = vec3.create();
-    r.member7617 = function (x) {
-        h = x;
-        i = false;
-    };
-    r.member7618 = function (x) {
-        h = x;
-        i = true;
-    };
-    let e = undefined;
-    r.member7619 = function (y, x) {
-        e = [y, 0, x];
-    };
-    let b = undefined;
-    r.member7620 = function (x) {
-        b = x;
-    };
-    let j = undefined;
-    r.member7621 = function (x) {
-        j = x;
-    };
-    r.member7622 = function (z, y, x, A) {
-        d(z, y, x, A);
-        return g(y, x);
-    };
-    var d = function (B, z, y, C) {
-        const A = b;
-        b = undefined;
-        if (h !== undefined) {
-            var x;
-            if (i) {
-                x = t.npcList.getNPC(h);
+
+    member7615(x: number) {
+        this.turnSpeed = AngleConversion.member4655(x);
+    }
+
+    member7616() {
+        return this.mode === FacingMode.member7539;
+    }
+
+    member7617(x: number) {
+        this.pendingSlot = x;
+        this.pendingNPC = false;
+    }
+
+    member7618(x: number) {
+        this.pendingSlot = x;
+        this.pendingNPC = true;
+    }
+
+    member7619(y: number, x: number) {
+        this.pendingPosition = [y, 0, x];
+    }
+
+    member7620(x: number) {
+        this.pendingAngle = x;
+    }
+
+    member7621(x: number) {
+        this.forcedAngle = x;
+    }
+
+    member7622(z: Float32Array, y: Float32Array, x: Float32Array, A: boolean) {
+        this.updateTarget(z, y, x, A);
+        return this.updateRotation(y, x);
+    }
+
+    member7574(x: Float32Array) {
+        if (this.rotation !== null) {
+            this.rotation.member7574(x);
+        }
+        return x;
+    }
+
+    member7575() {
+        if (this.rotation !== null) {
+            return this.rotation.member7575();
+        } else {
+            return 0;
+        }
+    }
+
+    member1999() {
+        if (this.rotation === null) {
+            return true;
+        }
+        return this.rotation.member1999();
+    }
+
+    member7577() {
+        if (this.rotation === null) {
+            return false;
+        }
+        return this.rotation.member7577();
+    }
+
+    private updateTarget(B: Float32Array, z: Float32Array, y: Float32Array, C: boolean) {
+        const A = this.pendingAngle;
+        this.pendingAngle = undefined;
+        if (this.pendingSlot !== undefined) {
+            let x: NPCEntity | PlayerEntity | undefined;
+            if (this.pendingNPC) {
+                x = this.client.npcList.getNPC(this.pendingSlot);
             } else {
-                x = t.playerList.getPlayer(h);
+                x = this.client.playerList.getPlayer(this.pendingSlot);
             }
             if (x === undefined) {
-                h = undefined;
+                this.pendingSlot = undefined;
             } else {
-                if (s !== FacingMode.member7539 || v !== h || m !== i) {
-                    x.getPosition(q);
-                    u(z, y, q);
-                    s = FacingMode.member7539;
-                    v = h;
-                    m = i;
+                if (this.mode !== FacingMode.member7539 || this.targetSlot !== this.pendingSlot || this.targetNPC !== this.pendingNPC) {
+                    x.getPosition(this.targetPosition);
+                    this.turnToPosition(z, y, this.targetPosition);
+                    this.mode = FacingMode.member7539;
+                    this.targetSlot = this.pendingSlot;
+                    this.targetNPC = this.pendingNPC;
                 }
                 return;
             }
         }
-        if (e !== undefined && !C) {
-            u(B, y, e);
-            s = FacingMode.member7540;
-            e = undefined;
+        if (this.pendingPosition !== undefined && !C) {
+            this.turnToPosition(B, y, this.pendingPosition);
+            this.mode = FacingMode.member7540;
+            this.pendingPosition = undefined;
             return;
         }
-        if (j !== undefined && !C) {
-            n(y, j);
-            s = FacingMode.member7542;
-            j = undefined;
+        if (this.forcedAngle !== undefined && !C) {
+            this.turnToAngle(y, this.forcedAngle);
+            this.mode = FacingMode.member7542;
+            this.forcedAngle = undefined;
             return;
         }
         if (A !== undefined) {
-            n(y, A);
-            s = FacingMode.member7541;
+            this.turnToAngle(y, A);
+            this.mode = FacingMode.member7541;
             return;
         }
-    };
-    var u = function (A, z, x) {
+    }
+
+    private turnToPosition(A: Float32Array, z: Float32Array, x: ArrayLike<number>) {
         const y = {
             member7582: A,
             member7580: z,
-            member7581: k,
+            member7581: this.turnSpeed,
             member7583: x
         };
-        if (c === null) {
-            c = FacingRotation(y);
+        if (this.rotation === null) {
+            this.rotation = new FacingRotation(y);
         } else {
-            c.member7579(y);
+            this.rotation.member7579(y);
         }
-    };
-    var n = function (y, z) {
+    }
+
+    private turnToAngle(y: Float32Array, z: number) {
         const x = {
             member7580: y,
-            member7581: k,
+            member7581: this.turnSpeed,
             member7584: z
         };
-        if (c === null) {
-            c = FacingRotation(x);
+        if (this.rotation === null) {
+            this.rotation = new FacingRotation(x);
         } else {
-            c.member7579(x);
+            this.rotation.member7579(x);
         }
-    };
-    var g = function (z, y) {
-        if (c === null) {
+    }
+
+    private updateRotation(z: Float32Array, y: Float32Array) {
+        if (this.rotation === null) {
             return y;
         }
-        if (s === FacingMode.member7539) {
+        if (this.mode === FacingMode.member7539) {
             let x = undefined;
-            if (i) {
-                x = t.npcList.getNPC(h);
+            if (this.pendingNPC) {
+                x = this.client.npcList.getNPC(this.pendingSlot);
             } else {
-                x = t.playerList.getPlayer(h);
+                x = this.client.playerList.getPlayer(this.pendingSlot);
             }
             if (x !== undefined) {
-                x.getPosition(q);
-                return c.member7578(q, z, y);
+                x.getPosition(this.targetPosition);
+                return this.rotation.member7578(this.targetPosition, z, y);
             }
-            return c.member7578(undefined, z, y);
+            return this.rotation.member7578(undefined, z, y);
         }
-        return c.rotate();
-    };
-    r.member7574 = function (x) {
-        if (c !== null) {
-            c.member7574(x);
-        }
-        return x;
-    };
-    r.member7575 = function () {
-        if (c !== null) {
-            return c.member7575();
-        } else {
-            return 0;
-        }
-    };
-    r.member1999 = function () {
-        if (c === null) {
-            return true;
-        }
-        return c.member1999();
-    };
-    r.member7577 = function () {
-        if (c === null) {
-            return false;
-        }
-        return c.member7577();
-    };
-    return r;
+        return this.rotation.rotate();
+    }
 }

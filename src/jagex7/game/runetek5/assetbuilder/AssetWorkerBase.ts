@@ -1,31 +1,42 @@
 // 858 bootstrap.beq (module 657)
+import type { AssetJob2 } from './AssetJob2';
+import type { TextureAtlasesInfo } from '../../../graphics/runetek7/materials/textures/TextureAtlasesInfo';
+
 export class AssetWorkerBase {
-    declare member2378: any;
-    declare member9664: number;
-    declare member9665: any;
-    constructor(c, b) {
-        this.member2378 = c;
-        this.member9664 = 0;
-        this.member9665 = b;
+    readonly workerId: number;
+
+    activeJobs: number = 0;
+
+    readonly capacity: number;
+
+    constructor(workerId: number, capacity: number) {
+        this.workerId = workerId;
+        this.capacity = capacity;
     }
-    member9666() {
-        return this.member9664;
+
+    getActiveJobCount() {
+        return this.activeJobs;
     }
-    member9667() {
-        return this.member9665;
+
+    getCapacity() {
+        return this.capacity;
     }
-    member9668(b) {
-        this.member9664++;
+
+    member9668(b: AssetJob2) {
+        this.activeJobs++;
         b.member4218();
     }
-    member9669(d, c, b?: any) {
-        this.member9664--;
+
+    member9669<Result extends object>(d: AssetJob2<Result>, c: number, b?: Result) {
+        this.activeJobs--;
         d.member4219(c, b);
     }
+
     service() {
         throw new Error('991 ');
     }
-    member2605(message: unknown) {
+
+    member2605(message: ArrayLike<number>): TextureAtlasesInfo | void {
         throw new Error('992 ');
     }
 }

@@ -38,4 +38,6 @@ export const EffectType = {
     member123: 32,
     member124: 33,
     effectCount: 34
-};
+} as const;
+
+export type EffectType = Exclude<(typeof EffectType)[keyof typeof EffectType], typeof EffectType.effectCount>;

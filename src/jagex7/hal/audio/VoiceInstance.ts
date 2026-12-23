@@ -1,370 +1,467 @@
 // 858 bootstrap.dr (module 266)
+import type { AudioBuss } from './AudioBuss';
+import type { AudioNodeList } from './AudioNodeList';
+import type { WebAudioRenderer } from './WebAudioRenderer';
 import { AudioChannelConstants } from './AudioChannelConstants';
 import { VoiceState } from './VoiceState';
 import { Packet } from '../../bytepacking/Packet';
 import { AudioNodeType } from './AudioNodeType';
 import { PlaybackState } from './PlaybackState';
-export function VoiceInstance() {
-    const bb = {} as {
-        init: typeof aH;
-        member497: typeof aY;
-        member3287: typeof ad;
-        member3288: typeof aG;
-        member3289: typeof aP;
-        start: typeof x;
-        member3290: typeof aD;
-        member3294: typeof aC;
-        member3296: typeof az;
-        member3299: typeof ao;
-        member3303: typeof ar;
-        destruct: typeof R;
-        member1999: typeof ay;
-        member3304: typeof ax;
-        member3305: typeof aw;
-        getPriority: typeof aL;
-        member3306: typeof av;
-        member3307: (bl?: any, bo?: any, bm?: any, bq?: any) => void;
-        updateData: typeof aV;
-        member3322: typeof aN;
-        hasResourceAllocator: any;
-        member3332: typeof V;
-        member3333: typeof U;
-        setPosition: typeof a9;
-        setVelocity: typeof m;
-        member3334: typeof aB;
-    };
-    const s = true;
-    var a0: any = false;
-    let am = AudioChannelConstants.member3008;
-    let aq = VoiceState.member3276;
-    let ai = undefined;
-    let aX;
-    let T;
-    let ag;
-    let h;
-    let aZ;
-    let an;
-    let N;
-    let aj;
-    let r;
-    let g;
-    let y;
-    let aO;
-    let a8;
-    let aR;
-    let Y;
-    let au;
-    let a1;
-    let bh;
-    let F;
-    let S;
-    let D;
-    let j;
-    let a6;
-    let aM;
-    let aF;
-    let pos;
-    let X;
-    let u;
-    let t;
-    let aQ;
-    let i;
-    let ap;
-    let numPacketsDecoded;
-    let aI;
-    let numPacketsDecodedOptimal;
-    let aK;
-    let a7;
-    let M;
-    let aE;
-    let al;
-    let e;
-    let aJ;
-    let at;
-    let I;
-    let a2;
-    let aa;
-    let P;
-    let H;
-    let a3;
-    let be;
-    let aT;
-    let b;
-    let aA;
-    let K;
-    let bj;
-    let A;
-    let aS;
-    let aU = 0;
-    const pausedPackets: (() => void)[] = [];
-    let o;
-    let n;
-    let G;
-    let ah = false;
-    let af = 3000;
-    let ae = 0;
-    let ab = 1;
-    const aH = function (bq, bl, bo, bm) {
-        L();
-        aM = bm;
-        am = bl;
-        aq = VoiceState.member3277;
-        ai = bo;
-        aK = bq;
-        a0 = true;
+
+// The original probe yields itself until init assigns a resource allocator.
+interface AllocatorProbe {
+    (): boolean | AllocatorProbe;
+}
+
+type VoiceNodeList = AudioNodeList;
+export interface SpatialSound {
+    nodes?: VoiceNodeList;
+    setPosition?(nodes: VoiceNodeList, position: Float32Array): void;
+    setVelocity?(nodes: VoiceNodeList, velocity: Float32Array): void;
+    setChannelGains?(nodes: VoiceNodeList, gain: number[], sound: SpatialSound, scale?: number): void;
+    highPassEnabled?: boolean | number;
+    farFrequency?: number;
+    nearFrequency?: number;
+    resonance?: number;
+    setLowPass?(nodes: VoiceNodeList, frequency: number, resonance: number, delay: number): void;
+    setHighPass?(nodes: VoiceNodeList, frequency: number, gain: number, delay: number): void;
+    usePanner?: boolean;
+    outputChannels?: number;
+}
+
+export type SpatialUpdate = (position: Float32Array, velocity: Float32Array, parameters: SpatialSound) => void;
+
+interface VoiceSource {
+    getData(group?: number): ArrayBuffer | null | undefined;
+    getDecodedBuffer?(index: number): AudioBuffer | undefined;
+    cacheDecodedBuffer?(index: number, buffer: AudioBuffer): void;
+}
+
+interface VoiceOwner {
+    getResource(): VoiceSource;
+}
+
+export class VoiceInstance {
+    readonly hasResourceAllocator: AllocatorProbe;
+
+    private allocatorState: boolean | AllocatorProbe = false;
+    private channel: number;
+    private state: number;
+    private renderer: WebAudioRenderer | undefined;
+    private soundData: ArrayBuffer | undefined;
+    private fetchGroup: ((group: number) => ArrayBuffer | undefined | null) | undefined;
+    private groupIndex: number;
+    private channelCount: number;
+    private sourceSampleRate: number;
+    private loopStartSample: number;
+    private loopEndSample: number;
+    private volume: number;
+    private fadeStartVolume: number;
+    private targetVolume: number;
+    private fadeEnd: number;
+    private fadeStart: number;
+    private buss: AudioBuss | undefined;
+    private spatial: boolean;
+    private spatialUpdate: SpatialUpdate | undefined;
+    private spatialParameters: SpatialSound | undefined;
+    private position: Float32Array | undefined;
+    private velocity: Float32Array | undefined;
+    private referenceDistance: number;
+    private maxDistance: number;
+    private playbackRate: number;
+    private sources: VoiceNodeList[];
+    private packetCount: number;
+    private packetSizes: number[];
+    private packetOffsets: number[];
+    private packetGroups: number[];
+    private queuedPackets: number;
+    private packetsRequested: number;
+    private numPacketsDecoded: number;
+    private decodedPacketIndex: number;
+    private numPacketsDecodedOptimal: number;
+    private prebufferLimit: number;
+    private decodedBuffers: AudioBuffer[] | undefined;
+    private durations: number[] | undefined;
+    private startTimes: (number | undefined)[] | undefined;
+    private writeSlot: number;
+    private packetIndex: number;
+    private packetsPlayed: number;
+    private streaming: boolean;
+    private useScriptProcessor: boolean;
+    private readSlot: number;
+    private outputOffsets: number[];
+    private sourceOffsets: number[];
+    private nextStartTime: number;
+    private decodedSamples: number;
+    private loopStartPacket: number;
+    private loopEndPacket: number;
+    private loopsDecoded: number;
+    private loopsRequested: number;
+    private looping: boolean;
+    private repeatCount: number;
+    private paused: boolean;
+    private pauseTime: number = 0;
+
+    private readonly pausedPackets: (() => void)[] = [];
+
+    private priority: number;
+    private priorityChanged: boolean;
+    private owner: VoiceOwner | undefined;
+    private highPassEnabled: boolean | number = false;
+    private farFrequency: number = 3000;
+    private nearFrequency: number = 0;
+    private resonance: number = 1;
+
+    constructor() {
+        this.channel = AudioChannelConstants.UNASSIGNED;
+        this.state = VoiceState.UNINITIALIZED;
+        this.allocatorState = () => this.allocatorState;
+        this.hasResourceAllocator = this.allocatorState;
+    }
+
+    init(prebufferLimit: number, channel: number, renderer: WebAudioRenderer, bm: boolean) {
+        this.reset();
+
+        this.channel = channel;
+        this.state = VoiceState.AVAILABLE;
+        this.renderer = renderer;
+        this.prebufferLimit = prebufferLimit;
+        this.allocatorState = true;
         return true;
-    };
-    bb.init = aH;
-    const aY = function () {
-        aX = undefined;
-        am = AudioChannelConstants.member3008;
-        aq = VoiceState.member3276;
-    };
-    bb.member497 = aY;
-    const ad = function () {
-        for (let bl = 0; bl < aF.length; bl++) {
-            const bm = aF[bl];
-            if (ai.member3286(bm)) {
+    }
+
+    shutdown() {
+        this.soundData = undefined;
+        this.channel = AudioChannelConstants.UNASSIGNED;
+        this.state = VoiceState.UNINITIALIZED;
+    }
+
+    prepare(
+        soundData: ArrayBuffer | undefined,
+        fetchGroup: ((group: number) => ArrayBuffer | null | undefined) | undefined,
+        buss: AudioBuss,
+        volume: number,
+        spatial: boolean,
+        looping: boolean,
+        repeatCount: number,
+        playbackRate: number
+    ) {
+        this.soundData = soundData;
+        if ((this.soundData === null || this.soundData === undefined) && (fetchGroup === null || fetchGroup === undefined)) {
+            return false;
+        }
+        if (this.soundData === undefined) {
+            this.fetchGroup = fetchGroup;
+        }
+        this.buss = buss;
+        this.volume = volume;
+        this.spatial = spatial;
+        this.looping = looping;
+        this.repeatCount = repeatCount;
+        this.playbackRate = playbackRate > 0 ? playbackRate : 1;
+        this.streaming = true;
+        return this.decodeHeader();
+    }
+
+    setVolume(volume: number, fadeDuration?: number) {
+        if (fadeDuration !== undefined && fadeDuration > 0) {
+            this.fadeStartVolume = this.volume;
+            this.targetVolume = volume;
+            this.fadeEnd = this.renderer.getCurrentTime() + fadeDuration;
+            this.fadeStart = this.renderer.getCurrentTime();
+        } else {
+            this.fadeStartVolume = -1;
+            this.targetVolume = -1;
+            this.fadeEnd = -1;
+            this.fadeStart = -1;
+            this.volume = volume;
+        }
+    }
+
+    start() {
+        if (this.state === VoiceState.STOPPED) {
+            if (this.sources.length > 0) {
+                this.state = VoiceState.PLAYING;
+            } else {
+                this.state = VoiceState.LOADING;
+            }
+            return;
+        }
+        if (this.state >= VoiceState.LOADING) {
+            return;
+        }
+        this.state = VoiceState.LOADING;
+        this.requestPacket();
+        if (this.numPacketsDecoded >= this.numPacketsDecodedOptimal) {
+            this.scheduleInitialBuffers();
+        }
+    }
+
+    preload() {
+        if (this.state >= VoiceState.LOADING) {
+            return;
+        }
+        this.state = VoiceState.LOADING;
+        for (let bl = this.numPacketsDecoded; bl < this.numPacketsDecodedOptimal; bl++) {
+            this.requestPacket();
+        }
+    }
+
+    pause() {
+        if (this.paused) {
+            return;
+        }
+        this.paused = true;
+        this.pauseTime = this.renderer.getCurrentTime();
+        for (let bl = 0; bl < this.sources.length; bl++) {
+            this.renderer.stopSource(this.sources[bl], 0);
+        }
+    }
+
+    resume() {
+        if (!this.paused) {
+            return;
+        }
+        this.paused = false;
+        const br = this.renderer.getCurrentTime() - this.pauseTime;
+        this.nextStartTime += br;
+        for (let index = 0; index < this.startTimes.length; index++) {
+            if (this.startTimes[index] !== undefined) {
+                this.startTimes[index] += br;
+            }
+        }
+        for (let bl = 0; bl < this.sources.length; bl++) {
+            const node = this.sources[bl].findNode(AudioNodeType.SOURCE).getNode();
+            if (!('buffer' in node)) {
+                continue;
+            }
+            if (node.endTime >= 0 && node.endTime <= this.pauseTime) {
+                this.sources.splice(bl--, 1);
+                continue;
+            }
+            const offset = (node.bufferOffset ?? 0) + Math.max(0, this.pauseTime - node.scheduledStartTime) * this.playbackRate;
+            const endTime = node.endTime < 0 ? -1 : node.endTime + br;
+            this.sources[bl] = this.scheduleBuffer(
+                node.buffer,
+                Math.max(this.pauseTime, node.scheduledStartTime) + br,
+                endTime,
+                node.loopStart,
+                node.loopEnd,
+                offset,
+                this.buss,
+                this.volume,
+                this.playbackRate
+            );
+        }
+        for (const decode of this.pausedPackets.splice(0)) {
+            decode();
+        }
+    }
+
+    resetForPlayback(owner: VoiceOwner) {
+        if (this.state >= VoiceState.ALLOCATED) {
+        }
+        this.reset();
+        this.owner = owner;
+        this.state = VoiceState.ALLOCATED;
+        return;
+    }
+
+    destruct() {
+        if (this.state < VoiceState.ALLOCATED) {
+        }
+        this.state = VoiceState.RELEASING;
+        return;
+    }
+
+    isFinished() {
+        return this.state === VoiceState.FINISHED;
+    }
+
+    isStopped() {
+        return this.state === VoiceState.STOPPED;
+    }
+
+    getOwner() {
+        return this.owner;
+    }
+
+    getPriority() {
+        return this.priority;
+    }
+
+    consumePriorityChange() {
+        const bl = this.priorityChanged;
+        this.priorityChanged = false;
+        return bl;
+    }
+
+    setHighPassFilter(highPassEnabled: boolean | number, farFrequency: number, nearFrequency: number, resonance: number) {
+        this.highPassEnabled = highPassEnabled;
+        this.farFrequency = farFrequency;
+        this.nearFrequency = nearFrequency;
+        this.resonance = resonance;
+    }
+
+    updateData() {
+        if (this.state === VoiceState.RELEASING) {
+            if (this.renderer.cancelPendingDecodes(this)) {
+                this.releaseVoice();
+            }
+            return;
+        }
+        // A game tick must not raise the gain again during a source's final release.
+        if (this.paused || this.state >= VoiceState.STOPPED) {
+            return;
+        }
+        this.updatePriority();
+        if (this.state >= VoiceState.LOADING) {
+            const requiredPackets = this.streaming ? this.numPacketsDecodedOptimal : this.packetCount;
+            if (this.numPacketsDecoded < requiredPackets) {
+                this.requestPacket();
+            } else if (this.state < VoiceState.PLAYING) {
+                this.scheduleInitialBuffers();
+            }
+        }
+        this.updatePlayback();
+    }
+
+    setSpatialUpdate(update: SpatialUpdate | undefined, parameters: SpatialSound | undefined) {
+        this.spatialUpdate = update;
+        this.spatialParameters = parameters;
+        if (parameters !== undefined && update !== undefined) {
+            parameters.setPosition = this.renderer.setSourcePosition.bind(this.renderer);
+            parameters.setVelocity = this.renderer.setSourceVelocity.bind(this.renderer);
+            parameters.setChannelGains = this.renderer.setChannelGains.bind(this.renderer);
+            parameters.setLowPass = this.renderer.setLowPass.bind(this.renderer);
+            parameters.setHighPass = this.renderer.setHighPass.bind(this.renderer);
+        }
+    }
+
+    getState() {
+        return this.state;
+    }
+
+    getChannel() {
+        return this.channel;
+    }
+
+    setPosition(position: Float32Array) {
+        this.position = position;
+    }
+
+    setVelocity(velocity: Float32Array) {
+        this.velocity = velocity;
+    }
+
+    setDistanceRange(referenceDistance: number, maxDistance: number) {
+        this.referenceDistance = referenceDistance;
+        this.maxDistance = maxDistance;
+    }
+
+    isAudible() {
+        for (let bl = 0; bl < this.sources.length; bl++) {
+            const bm = this.sources[bl];
+            if (this.renderer.isSourceAudible(bm)) {
                 return true;
             }
         }
-        return g > 0.01 && aF.length > 0;
-    };
-    bb.member3287 = ad;
-    const aG = function (br, bq, bv, bm, bo, bt, bl, bx) {
-        aX = br;
-        if (aX !== null && aX !== undefined && bq !== null && bq !== undefined) {
-        }
-        if ((aX === null || aX === undefined) && (bq === null || bq === undefined)) {
-            return false;
-        }
-        if (aX === undefined) {
-            T = bq;
-        }
-        Y = bv;
-        g = bm;
-        au = bo;
-        bj = bt;
-        A = bl;
-        a6 = bx;
-        at = true;
-        return O();
-    };
-    bb.member3288 = aG;
-    var O = function () {
-        let br;
-        if (aX !== undefined) {
-            br = aX;
-        } else if (T !== undefined) {
-            ag = 0;
-            br = T(ag);
+        return this.volume > 0.01 && this.sources.length > 0;
+    }
+
+    private decodeHeader() {
+        let br: ArrayBuffer | null | undefined;
+        if (this.soundData !== undefined) {
+            br = this.soundData;
+        } else if (this.fetchGroup !== undefined) {
+            this.groupIndex = 0;
+            br = this.fetchGroup(this.groupIndex);
         }
         if (br !== undefined && br !== null) {
             const packet = new Packet(undefined, br);
             if (packet.g1() !== 74 || packet.g1() != 65 || packet.g1() !== 71 || packet.g1() !== 65) {
                 throw new Error('1682 ');
             }
-            N = packet.g4();
-            aj = packet.g4();
-            if (aj < 0) {
-                aj = ~aj;
-                r = true;
+            this.loopStartSample = packet.g4();
+            this.loopEndSample = packet.g4s();
+            if (this.loopEndSample < 0) {
+                this.loopEndSample = ~this.loopEndSample;
             }
-            const bm = packet.g4();
-            h = packet.g4();
-            X = packet.g4();
-            numPacketsDecodedOptimal = aK > X ? X : aK;
-            for (var bl = 0; bl < X; bl++) {
-                u[bl] = packet.g4();
-                aQ[bl] = packet.g4();
+            this.sourceSampleRate = packet.g4() || 22050;
+            this.channelCount = packet.g4();
+            this.packetCount = packet.g4();
+            this.numPacketsDecodedOptimal = this.prebufferLimit > this.packetCount ? this.packetCount : this.prebufferLimit;
+            for (let bl = 0; bl < this.packetCount; bl++) {
+                this.packetSizes[bl] = packet.g4();
+                this.packetGroups[bl] = packet.g4();
             }
-            pos = packet.getPos();
-            for (var bl = 0; bl < (T === undefined ? X : 1); bl++) {
+
+            for (let bl = 0; bl < (this.fetchGroup === undefined ? this.packetCount : 1); bl++) {
                 const bq = packet.getPos();
-                const bo = bq + u[bl];
-                t[bl] = bq;
+                const bo = bq + this.packetSizes[bl];
+                this.packetOffsets[bl] = bq;
                 packet.setPos(bo);
             }
-            a7 = at ? new Array(numPacketsDecodedOptimal) : new Array(X);
-            M = new Array(a7.length);
-            aE = new Array(a7.length);
+            this.decodedBuffers = this.streaming ? new Array(this.numPacketsDecodedOptimal) : new Array(this.packetCount);
+            this.durations = new Array(this.decodedBuffers.length);
+            this.startTimes = new Array(this.decodedBuffers.length);
             return true;
         }
         return br === undefined ? undefined : false;
-    };
-    const aP = function (bl, bm) {
-        if (bm !== undefined && bm > 0) {
-            y = g;
-            aO = bl;
-            a8 = ai.member3254() + bm;
-            aR = ai.member3254();
-        } else {
-            y = -1;
-            aO = -1;
-            a8 = -1;
-            aR = -1;
-            g = bl;
-        }
-    };
-    bb.member3289 = aP;
-    const x = function () {
-        if (aq === VoiceState.member3282) {
-            if (aF.length > 0) {
-                aq = VoiceState.member3281;
-            } else {
-                aq = VoiceState.member3279;
-            }
+    }
+
+    stop(): void {
+        if (this.state >= VoiceState.STOPPED || this.state < VoiceState.ALLOCATED) {
             return;
         }
-        if (aq >= VoiceState.member3279) {
+        this.state = VoiceState.STOPPED;
+        for (const source of this.sources) {
+            if (!this.renderer.isSourceFinished(source)) {
+                this.renderer.stopSource(source, 0);
+            }
+        }
+        this.sources = this.sources.filter((source) => !this.renderer.isSourceFinished(source));
+    }
+
+    private scheduleInitialBuffers(): void {
+        if (!this.canDecode()) {
             return;
         }
-        aq = VoiceState.member3279;
-        J();
-        if (numPacketsDecoded >= numPacketsDecodedOptimal) {
-            v();
+        this.state = VoiceState.PLAYING;
+        if (!this.streaming || this.useScriptProcessor) {
+            for (let channel = 0; channel < this.channelCount; channel++) {
+                this.sourceOffsets[channel] = 0;
+            }
         }
-    };
-    bb.start = x;
-    const aD = function () {
-        if (aq >= VoiceState.member3279) {
+        if (this.streaming && this.useScriptProcessor) {
+            this.createScriptSource(1, this.channelCount, this.processAudio, this.buss, this.volume);
             return;
         }
-        aq = VoiceState.member3279;
-        for (let bl = numPacketsDecoded; bl < numPacketsDecodedOptimal; bl++) {
-            J();
+
+        const singleLoop = this.packetCount === 1 && this.looping;
+        this.nextStartTime = this.renderer.getCurrentTime();
+        for (let slot = 0; slot < this.decodedBuffers.length; slot++) {
+            const buffer = this.decodedBuffers[slot];
+            const loopStart = this.resampleOffset(this.loopStartSample, this.sourceSampleRate, buffer.sampleRate) / buffer.sampleRate;
+            const loopEnd = this.resampleOffset(this.loopEndSample, this.sourceSampleRate, buffer.sampleRate) / buffer.sampleRate;
+            const start = this.nextStartTime;
+            const duration = buffer.duration / this.playbackRate;
+            const end = this.repeatCount < 0 ? -1 : start + duration * (singleLoop ? this.repeatCount : 1);
+            this.sources.push(this.scheduleBuffer(buffer, start, end, loopStart, loopEnd, 0, this.buss, this.volume, this.playbackRate));
+            this.startTimes[slot] = start;
+            this.durations[slot] = duration;
+            this.nextStartTime = start + duration;
         }
-    };
-    bb.member3290 = aD;
-    const aC = function () {
-        if (aS) return;
-        aS = true;
-        aU = ai.member3254();
-        for (let bl = 0; bl < aF.length; bl++) {
-            ai.member3293(aF[bl], 0);
-        }
-    };
-    bb.member3294 = aC;
-    const az = function () {
-        if (!aS) return;
-        aS = false;
-        const br = ai.member3254() - aU;
-        a3 += br;
-        for (let index = 0; index < aE.length; index++) {
-            if (aE[index] !== undefined) aE[index] += br;
-        }
-        for (let bl = 0; bl < aF.length; bl++) {
-            const node = aF[bl].member3291(AudioNodeType.member3239).getNode();
-            if (node.endTime >= 0 && node.endTime <= aU) {
-                aF.splice(bl--, 1);
-                continue;
-            }
-            const offset = Math.max(0, aU - node.member3295);
-            const endTime = node.endTime < 0 ? -1 : node.endTime + br;
-            aF[bl] = d(node.buffer, node.member3295 + br, endTime, 0, 0, offset, Y, g, a6);
-        }
-        for (const decode of pausedPackets.splice(0)) decode();
-    };
-    bb.member3296 = az;
-    const ao = function () {
-        if (aq >= VoiceState.member3282 || aq < VoiceState.member3278) {
-            return;
-        }
-        aq = VoiceState.member3282;
-        for (var bm = 0; bm < aF.length; bm++) {
-            var bq = aF[bm];
-            var bo = ai.member3297(bq);
-            const bl = ai.member3298(bq);
-            if (bo === true) {
-                continue;
-            }
-            if (bl === true) {
-                ai.member3293(bq, 0);
-            } else {
-                ai.member3293(bq, 0);
-            }
-        }
-        for (var bm = 0; bm < aF.length; bm++) {
-            var bq = aF[bm];
-            var bo = ai.member3297(bq);
-            if (bo === true) {
-                aF.splice(bm, 1);
-                --bm;
-                continue;
-            }
-        }
-    };
-    bb.member3299 = ao;
-    var v = function () {
-        if (ac() === false) {
-            return;
-        }
-        if (at == true) {
-            aq = VoiceState.member3281;
-            var bC = h;
-            if (I === true) {
-                for (var bA = 0; bA < bC; bA++) {
-                    P[bA] = 0;
-                }
-                k(1, bC, aW, Y, g);
-            } else {
-                var bm = 0;
-                var bB = ai.member3254();
-                var bx = X <= 1 && bj === true;
-                for (var bA = 0; bA < a7.length; bA++) {
-                    var bt = a7[bA];
-                    bm += bt.length;
-                    var bv = c(N, aZ, bt.sampleRate);
-                    var bq = c(aj, aZ, bt.sampleRate);
-                    var bl = bv / bt.sampleRate;
-                    var bo = bq / bt.sampleRate;
-                    var br = 0;
-                    if (A >= 0) {
-                        br = bx ? bB + bt.duration * A : bB + bt.duration;
-                    } else {
-                        br = -1;
-                    }
-                    aF.push(d(bt, bB, br, bl, bo, 0, Y, g, a6));
-                    aE[bA] = bB;
-                    M[bA] = bt.duration;
-                    bB += bt.duration;
-                }
-                a3 = bB;
-            }
-        } else {
-            aq = VoiceState.member3281;
-            for (var bA = 0; bA < bC; bA++) {
-                P[bA] = 0;
-            }
-            var bC = h;
-            var bm = 0;
-            var bB = ai.member3254();
-            var bx = X <= 1 && bj === true;
-            for (var bA = 0; bA < a7.length; bA++) {
-                var bt = a7[bA];
-                bm += bt.length;
-                var bv = c(N, aZ, bt.sampleRate);
-                var bq = c(aj, aZ, bt.sampleRate);
-                var bl = bv / bt.sampleRate;
-                var bo = bq / bt.sampleRate;
-                if (A >= 0) {
-                    br = bx ? bB + bt.duration * A : bB + bt.duration;
-                } else {
-                    br = -1;
-                }
-                aF.push(d(bt, bB, br, bl, bo, 0, Y, g, a6));
-                bB += bt.duration;
-            }
-        }
-    };
-    var aW = function (bv) {
-        if (aJ < t.length) {
-            let bq = a7[a2];
-            var br: any = new Array(bv.outputBuffer.numberOfChannels);
-            const bm = new Array();
+    }
+
+    private readonly processAudio = (bv: AudioProcessingEvent) => {
+        if (this.packetsPlayed < this.packetOffsets.length) {
+            let bq = this.decodedBuffers[this.readSlot];
+            const br = new Array<Float32Array>(bv.outputBuffer.numberOfChannels);
+            const bm = new Array<Float32Array | undefined>();
             let bo = false;
-            for (var bt = 0; bt < bv.outputBuffer.numberOfChannels; bt++) {
-                aa[bt] = 0;
+            for (let bt = 0; bt < bv.outputBuffer.numberOfChannels; bt++) {
+                this.outputOffsets[bt] = 0;
                 br[bt] = bv.outputBuffer.getChannelData(bt);
                 if (bq.numberOfChannels > bt) {
                     bm[bt] = bq.getChannelData(bt);
@@ -373,536 +470,503 @@ export function VoiceInstance() {
                 }
             }
             while (bo == false) {
-                for (var bt = 0; bt < bv.outputBuffer.numberOfChannels; bt++) {
-                    for (var bl: any = aa[bt]; bl < br[bt].length; bl++) {
+                for (let bt = 0; bt < bv.outputBuffer.numberOfChannels; bt++) {
+                    for (let bl: number = this.outputOffsets[bt]; bl < br[bt].length; bl++) {
                         if (bm[bt] != undefined) {
-                            br[bt][bl] = bm[bt][P[bt]];
-                            P[bt]++;
-                            aa[bt]++;
+                            br[bt][bl] = bm[bt][this.sourceOffsets[bt]];
+                            this.sourceOffsets[bt]++;
+                            this.outputOffsets[bt]++;
                         } else {
                             br[bt][bl] = 0;
-                            aa[bt]++;
+                            this.outputOffsets[bt]++;
                         }
-                        if (bm[bt] != undefined && P[bt] >= bm[bt].length) {
+                        if (bm[bt] != undefined && this.sourceOffsets[bt] >= bm[bt].length) {
                             break;
                         }
                     }
                 }
-                if (bm[0] != undefined && P[0] >= bm[0].length) {
-                    ++aJ;
-                    if (aJ >= aI) {
-                        for (var bt = 0; bt < bv.outputBuffer.numberOfChannels; bt++) {
+                if (bm[0] != undefined && this.sourceOffsets[0] >= bm[0].length) {
+                    ++this.packetsPlayed;
+                    if (this.packetsPlayed >= this.decodedPacketIndex) {
+                        for (let bt = 0; bt < bv.outputBuffer.numberOfChannels; bt++) {
                             bm[bt] = undefined;
                         }
-                        if (numPacketsDecoded > 0) {
-                            numPacketsDecoded--;
+                        if (this.numPacketsDecoded > 0) {
+                            this.numPacketsDecoded--;
                         }
-                        if (i > 0) {
-                            --i;
+                        if (this.queuedPackets > 0) {
+                            --this.queuedPackets;
                         }
                     } else {
-                        a2++;
-                        if (aJ == aI) {
+                        this.readSlot++;
+                        if (this.packetsPlayed == this.decodedPacketIndex) {
                             console.log('===AUDIO BUFFERING STARVING!===');
                         }
-                        if (numPacketsDecoded > 0) {
-                            numPacketsDecoded--;
+                        if (this.numPacketsDecoded > 0) {
+                            this.numPacketsDecoded--;
                         }
-                        if (i > 0) {
-                            --i;
+                        if (this.queuedPackets > 0) {
+                            --this.queuedPackets;
                         }
-                        if (a2 >= a7.length) {
-                            a2 = 0;
+                        if (this.readSlot >= this.decodedBuffers.length) {
+                            this.readSlot = 0;
                         }
-                        bq = a7[a2];
-                        for (var bt = 0; bt < bv.outputBuffer.numberOfChannels; bt++) {
+                        bq = this.decodedBuffers[this.readSlot];
+                        for (let bt = 0; bt < bv.outputBuffer.numberOfChannels; bt++) {
                             if (bq.numberOfChannels > bt) {
                                 bm[bt] = bq.getChannelData(bt);
                             } else {
                                 bm[bt] = undefined;
                             }
-                            P[bt] = 0;
+                            this.sourceOffsets[bt] = 0;
                         }
                     }
                 }
-                if (aa[0] >= br[0].length) {
+                if (this.outputOffsets[0] >= br[0].length) {
                     bo = true;
                 }
             }
         } else {
-            for (var bt = 0; bt < bv.outputBuffer.numberOfChannels; bt++) {
-                var br: any = bv.outputBuffer.getChannelData(bt);
-                for (var bl: any = 0; bl < br.length; bl++) {
+            for (let bt = 0; bt < bv.outputBuffer.numberOfChannels; bt++) {
+                const br: Float32Array = bv.outputBuffer.getChannelData(bt);
+                for (let bl: number = 0; bl < br.length; bl++) {
                     br[bl] = 0;
                 }
             }
         }
     };
-    var J = function () {
-        if (ac() === false) {
+
+    private requestPacket() {
+        let bm: ArrayBuffer | null | undefined;
+        let bl: number;
+        let bo: number;
+
+        if (this.canDecode() === false) {
             return;
         }
-        if (at == true) {
-            if (numPacketsDecoded < numPacketsDecodedOptimal && i < numPacketsDecodedOptimal) {
-                let br = bj === false || (bj === true && (K < A || A < 0));
-                if ((br && ap < X) || (X > 1 && bj === true && aT >= 0)) {
-                    var bm;
-                    if (T !== undefined) {
-                        bm = T(aQ[ag]);
+        if (this.streaming == true) {
+            if (this.numPacketsDecoded < this.numPacketsDecodedOptimal && this.queuedPackets < this.numPacketsDecodedOptimal) {
+                let br =
+                    this.looping === false || (this.looping === true && (this.loopsRequested < this.repeatCount || this.repeatCount < 0));
+                if (
+                    (br && this.packetsRequested < this.packetCount) ||
+                    (this.packetCount > 1 && this.looping === true && this.loopStartPacket >= 0)
+                ) {
+                    if (this.fetchGroup !== undefined) {
+                        bm = this.fetchGroup(this.packetGroups[this.groupIndex]);
                         if (bm === null || bm === undefined) {
                             return;
                         }
                     }
-                    if (e >= t.length) {
-                        e = aT;
-                        aT = -1;
-                        ++K;
-                        if (K < A && A >= 0) {
-                            aI = 0;
-                            ap = 0;
+                    if (this.packetIndex >= this.packetCount) {
+                        this.packetIndex = this.loopStartPacket;
+                        this.loopStartPacket = -1;
+                        ++this.loopsRequested;
+                        if (this.loopsRequested < this.repeatCount && this.repeatCount >= 0) {
+                            this.decodedPacketIndex = 0;
+                            this.packetsRequested = 0;
                         }
                     }
-                    br = bj === false || (bj === true && (K < A || A < 0));
+                    br =
+                        this.looping === false ||
+                        (this.looping === true && (this.loopsRequested < this.repeatCount || this.repeatCount < 0));
                     if (br) {
-                        const bt = aT < 0;
+                        const bt = this.loopStartPacket < 0;
                         if (bm === undefined) {
-                            bm = aX.slice(t[e], t[e] + u[e]);
-                        } else if (ag === 0) {
-                            bm = bm.slice(t[0], t[0] + u[0]);
+                            bm = this.soundData.slice(
+                                this.packetOffsets[this.packetIndex],
+                                this.packetOffsets[this.packetIndex] + this.packetSizes[this.packetIndex]
+                            );
+                        } else if (this.groupIndex === 0) {
+                            bm = bm.slice(this.packetOffsets[0], this.packetOffsets[0] + this.packetSizes[0]);
+                        } else {
+                            // Chrome takes ownership of decodeAudioData input. Keep shared JS5 groups reusable.
+                            bm = bm.slice(0, this.packetSizes[this.groupIndex]);
                         }
                         if (bm === null || bm === undefined) {
                             return;
                         }
-                        ag++;
-                        if (ag >= X) {
-                            ag = 0;
+                        this.groupIndex++;
+                        if (this.groupIndex >= this.packetCount) {
+                            this.groupIndex = 0;
                         }
-                        var bl = al;
+                        bl = this.writeSlot;
                         const bv = bt;
-                        const bq = G.member3300();
-                        if (bq.member3301 === undefined || bq.member3301(e) === undefined) {
-                            ai.decodeAudioData(
-                                bb,
+                        const cached = this.owner.getResource().getDecodedBuffer?.(this.packetIndex);
+                        if (cached === undefined) {
+                            this.renderer.decodeAudioData(
+                                this,
                                 bv,
                                 bm,
-                                function (bx) {
-                                    E(bx, bl, true);
+                                (bx) => {
+                                    this.onPacketDecoded(bx, bl, true);
                                 },
-                                W
+                                this.onDecodeFailure
                             );
                         } else {
-                            E(G.member3300().member3301(e), bl, false, bv);
+                            this.onPacketDecoded(cached, bl, false, bv);
                         }
-                        ++e;
-                        ++i;
-                        ++ap;
-                        ++al;
-                        var bo = at ? numPacketsDecodedOptimal : X;
-                        if (al >= bo) {
-                            al = 0;
+                        ++this.packetIndex;
+                        ++this.queuedPackets;
+                        ++this.packetsRequested;
+                        ++this.writeSlot;
+                        bo = this.streaming ? this.numPacketsDecodedOptimal : this.packetCount;
+                        if (this.writeSlot >= bo) {
+                            this.writeSlot = 0;
                         }
                     }
                 }
             }
-        } else if (numPacketsDecoded < X && i < X && ap < X) {
-            if (e < t.length) {
-                var bm = aX.slice(t[e], t[e] + u[e]);
-                e++;
-                ++i;
-                ++ap;
-                var bl = al;
-                ai.decodeAudioData(
-                    bb,
-                    bm,
-                    function (bx) {
-                        E(bx, bl);
-                    },
-                    W
+        } else if (
+            this.numPacketsDecoded < this.packetCount &&
+            this.queuedPackets < this.packetCount &&
+            this.packetsRequested < this.packetCount
+        ) {
+            if (this.packetIndex < this.packetOffsets.length) {
+                bm = this.soundData.slice(
+                    this.packetOffsets[this.packetIndex],
+                    this.packetOffsets[this.packetIndex] + this.packetSizes[this.packetIndex]
                 );
-                ++al;
-                var bo = at ? numPacketsDecodedOptimal : X;
-                if (al >= bo) {
-                    al = 0;
+                this.packetIndex++;
+                ++this.queuedPackets;
+                ++this.packetsRequested;
+                bl = this.writeSlot;
+                this.renderer.decodeAudioData(
+                    this,
+                    false,
+                    bm,
+                    (bx) => {
+                        this.onPacketDecoded(bx, bl);
+                    },
+                    this.onDecodeFailure
+                );
+                ++this.writeSlot;
+                bo = this.streaming ? this.numPacketsDecodedOptimal : this.packetCount;
+                if (this.writeSlot >= bo) {
+                    this.writeSlot = 0;
                 }
             }
         }
-    };
-    const B = function () {
-        if (aS) {
+    }
+
+    private updatePlayback() {
+        if (this.paused) {
             return;
         }
-        const bo = ai.member3254();
-        if (aO >= 0) {
-            if (bo >= a8) {
-                g = aO;
-                y = -1;
-                aO = -1;
-                a8 = -1;
-                aR = -1;
+        const bo = this.renderer.getCurrentTime();
+        if (this.targetVolume >= 0) {
+            if (bo >= this.fadeEnd) {
+                this.volume = this.targetVolume;
+                this.fadeStartVolume = -1;
+                this.targetVolume = -1;
+                this.fadeEnd = -1;
+                this.fadeStart = -1;
             } else {
-                const br = aO - y;
-                const bE = a8 - aR;
+                const br = this.targetVolume - this.fadeStartVolume;
+                const bE = this.fadeEnd - this.fadeStart;
                 const bx = br / bE;
-                g = y + bx * (bo - aR);
-                g = Math.max(0, Math.min(1, g));
+                this.volume = this.fadeStartVolume + bx * (bo - this.fadeStart);
+                this.volume = Math.max(0, Math.min(1, this.volume));
             }
         }
-        if (aq >= VoiceState.member3281 && at === true && I === false) {
+        if (this.state >= VoiceState.PLAYING && this.streaming === true && this.useScriptProcessor === false) {
             let bA = Number.MAX_VALUE;
             let bD = 0;
-            for (var bC = 0; bC < M.length; bC++) {
-                const bv = aE[bC];
-                const bF = M[bC];
+            for (let bC = 0; bC < this.durations.length; bC++) {
+                const bv = this.startTimes[bC];
+                const bF = this.durations[bC];
                 bD += bF;
                 if (bv < bA) {
                     bA = bv;
                 }
                 // An expired slot stays empty until its replacement has actually decoded.
-                if (bv !== undefined && bv + bF <= bo && !(bj && X === 1)) {
-                    aE[bC] = undefined;
-                    if (numPacketsDecoded > 0) {
-                        numPacketsDecoded--;
+                if (bv !== undefined && bv + bF <= bo && !(this.looping && this.packetCount === 1)) {
+                    this.startTimes[bC] = undefined;
+                    if (this.numPacketsDecoded > 0) {
+                        this.numPacketsDecoded--;
                     }
-                    if (i > 0) {
-                        --i;
+                    if (this.queuedPackets > 0) {
+                        --this.queuedPackets;
                     }
                 }
             }
-            for (var bC = 0; bC < aF.length; bC++) {
-                const bl = aF[bC];
-                const bt = ai.member3297(bl);
+            for (let bC = 0; bC < this.sources.length; bC++) {
+                const bl = this.sources[bC];
+                const bt = this.renderer.isSourceFinished(bl);
                 if (bt === true) {
-                    aF.splice(bC, 1);
+                    this.sources.splice(bC, 1);
                     --bC;
                     continue;
                 }
-                ai.member3302(bl, g);
-                if (au === true) {
-                    Q(bl);
+                this.renderer.setSourceGain(bl, this.volume);
+                if (this.spatial === true) {
+                    this.updateSpatialAudio(bl);
                 }
             }
-            if (aq == VoiceState.member3281) {
-                const bB = X <= 1 && bj === true;
+            if (this.state == VoiceState.PLAYING) {
+                const bB = this.packetCount <= 1 && this.looping === true;
                 if (bB) {
-                    if (A > 0 && bA + bD * A < bo) {
-                        aq = VoiceState.member3283;
+                    if (this.repeatCount > 0 && bA + bD * this.repeatCount < bo) {
+                        this.state = VoiceState.FINISHED;
                     }
-                } else if ((bj === false || (aA >= A && A >= 0)) && aI >= X && a3 <= bo) {
-                    aq = VoiceState.member3283;
+                } else if (
+                    (this.looping === false || (this.loopsDecoded >= this.repeatCount && this.repeatCount >= 0)) &&
+                    this.decodedPacketIndex >= this.packetCount &&
+                    this.nextStartTime <= bo
+                ) {
+                    this.state = VoiceState.FINISHED;
                 }
             }
         }
-    };
-    const a5 = function () {
-        L();
-        aq = VoiceState.member3277;
-    };
-    const ar = function (bl) {
-        if (aq >= VoiceState.member3278) {
-        }
-        L();
-        G = bl;
-        aq = VoiceState.member3278;
-        return;
-    };
-    bb.member3303 = ar;
-    const R = function () {
-        if (aq < VoiceState.member3278) {
-        }
-        aq = VoiceState.member3284;
-        return;
-    };
-    bb.destruct = R;
-    const ay = function () {
-        return aq === VoiceState.member3283;
-    };
-    bb.member1999 = ay;
-    const ax = function () {
-        return aq === VoiceState.member3282;
-    };
-    bb.member3304 = ax;
-    var L = function () {
-        aX = undefined;
-        T = undefined;
-        ag = 0;
-        a7 = undefined;
-        h = 1;
-        aZ = 22050;
-        an = 0;
-        g = 1;
-        y = -1;
-        aO = -1;
-        a8 = -1;
-        aR = -1;
-        Y = undefined;
-        au = false;
-        a1 = undefined;
-        bh = {};
-        F = undefined;
-        S = undefined;
-        D = 0;
-        j = 0;
-        a6 = 1;
-        aF = [];
-        aM = false;
-        pos = 0;
-        X = 0;
-        u = new Array();
-        t = new Array();
-        aQ = new Array();
-        i = 0;
-        ap = 0;
-        numPacketsDecoded = 0;
-        aI = 0;
-        a7;
-        M;
-        aE;
-        al = 0;
-        e = 0;
-        aJ = 0;
-        at = true;
-        I = false;
-        a2 = 0;
-        aa = new Array();
-        P = new Array();
-        H = 0;
-        a3 = 0;
-        aS = false;
-        aU = 0;
-        pausedPackets.length = 0;
-        be = 0;
-        aT = -1;
-        b = -1;
-        numPacketsDecodedOptimal = 3;
-        aA = 0;
-        K = 0;
-        bj = false;
-        A = -1;
-        o = -1;
-        n = true;
-        G = undefined;
-        ah = false;
-        af = 3000;
-        ae = 0;
-        ab = 1;
-    };
-    const aw = function () {
-        return G;
-    };
-    bb.member3305 = aw;
-    const aL = function () {
-        return o;
-    };
-    bb.getPriority = aL;
-    const av = function () {
-        const bl = n;
-        n = false;
-        return bl;
-    };
-    bb.member3306 = av;
-    bb.member3307 = function (bl, bo, bm, bq) {
-        ah = bl;
-        af = bo;
-        ae = bm;
-        ab = bq;
-    };
-    const z = function () {
-        if (aq >= VoiceState.member3277 && Y != undefined) {
-            const bq = Y.member3265();
+    }
+
+    private releaseVoice() {
+        this.reset();
+        this.state = VoiceState.AVAILABLE;
+    }
+
+    private reset() {
+        this.soundData = undefined;
+        this.fetchGroup = undefined;
+        this.groupIndex = 0;
+        this.decodedBuffers = undefined;
+        this.channelCount = 1;
+        this.sourceSampleRate = 22050;
+
+        this.volume = 1;
+        this.fadeStartVolume = -1;
+        this.targetVolume = -1;
+        this.fadeEnd = -1;
+        this.fadeStart = -1;
+        this.buss = undefined;
+        this.spatial = false;
+        this.spatialUpdate = undefined;
+        this.spatialParameters = {};
+        this.position = undefined;
+        this.velocity = undefined;
+        this.referenceDistance = 0;
+        this.maxDistance = 0;
+        this.playbackRate = 1;
+        this.sources = [];
+
+        this.packetCount = 0;
+        this.packetSizes = new Array();
+        this.packetOffsets = new Array();
+        this.packetGroups = new Array();
+        this.queuedPackets = 0;
+        this.packetsRequested = 0;
+        this.numPacketsDecoded = 0;
+        this.decodedPacketIndex = 0;
+
+        this.writeSlot = 0;
+        this.packetIndex = 0;
+        this.packetsPlayed = 0;
+        this.streaming = true;
+        this.useScriptProcessor = false;
+        this.readSlot = 0;
+        this.outputOffsets = new Array();
+        this.sourceOffsets = new Array();
+
+        this.nextStartTime = 0;
+        this.paused = false;
+        this.pauseTime = 0;
+        this.pausedPackets.length = 0;
+        this.decodedSamples = 0;
+        this.loopStartPacket = -1;
+        this.loopEndPacket = -1;
+        this.numPacketsDecodedOptimal = 3;
+        this.loopsDecoded = 0;
+        this.loopsRequested = 0;
+        this.looping = false;
+        this.repeatCount = -1;
+        this.priority = -1;
+        this.priorityChanged = true;
+        this.owner = undefined;
+        this.highPassEnabled = false;
+        this.farFrequency = 3000;
+        this.nearFrequency = 0;
+        this.resonance = 1;
+    }
+
+    private updatePriority() {
+        if (this.state >= VoiceState.AVAILABLE && this.buss != undefined) {
+            const bq = this.buss.getEffectivePriority();
             let bo = bq;
-            let br = g;
-            for (let bm = 0; bm < aF.length; bm++) {
-                const bl = ai.member3308(aF[bm]);
+            let br = this.volume;
+            for (let bm = 0; bm < this.sources.length; bm++) {
+                const bl = this.renderer.getSourceGain(this.sources[bm]);
                 if (bl > br) {
                     br = bl;
                 }
             }
             bo *= br;
-            if (!ad() && aq == VoiceState.member3281 && !(at && aI < X)) {
+            if (!this.isAudible() && this.state == VoiceState.PLAYING && !(this.streaming && this.decodedPacketIndex < this.packetCount)) {
                 bo = -1;
             }
-            if (o != bo) {
-                o = bo;
-                n = true;
+            if (this.priority != bo) {
+                this.priority = bo;
+                this.priorityChanged = true;
             }
         }
-    };
-    const aV = function () {
-        if (aS && aq < VoiceState.member3282) return;
-        z();
-        if (aq >= VoiceState.member3279) {
-            if (aq == VoiceState.member3284) {
-                if (ai.member3309(bb) === true) {
-                    a5();
-                }
-            } else if (at === true) {
-                if (aq != VoiceState.member3283 && numPacketsDecoded < numPacketsDecodedOptimal) {
-                    J();
-                } else if (aq < VoiceState.member3281) {
-                    v();
-                }
-            } else if (aq != VoiceState.member3283 && numPacketsDecoded < X) {
-                J();
-            } else if (aq < VoiceState.member3281) {
-                v();
-            }
-        }
-        B();
-    };
-    bb.updateData = aV;
-    var Q = function (bl) {
-        if (au === false) {
+    }
+
+    private updateSpatialAudio(bl: AudioNodeList) {
+        if (this.spatial === false) {
             return;
         }
-        if (a1 === undefined) {
-            ai.member3310(bl, F);
-            ai.member3311(bl, S);
-            ai.member3312(bl);
-            ai.member3313(bl, D, j, 0.9);
+        if (this.spatialUpdate === undefined) {
+            this.renderer.setSourcePosition(bl, this.position);
+            this.renderer.setSourceVelocity(bl, this.velocity);
+            this.renderer.useLinearAttenuation(bl);
+            this.renderer.setDistanceParameters(bl, this.referenceDistance, this.maxDistance, 0.9);
         } else {
-            bh.member3314 = bl;
-            bh.setPosition = ai.member3310;
-            bh.setVelocity = ai.member3311;
-            bh.member3315 = ai.member3315;
-            bh.member3316 = ah;
-            bh.member3317 = af;
-            bh.member3318 = ae;
-            bh.member3319 = ab;
-            bh.member3320 = ai.member3320;
-            bh.member3321 = ai.member3321;
-            a1(F, S, bh);
-            ai.member3312(bl);
-            ai.member3313(bl, 10000, 1, 1);
+            this.spatialParameters.nodes = bl;
+            this.spatialParameters.highPassEnabled = this.highPassEnabled;
+            this.spatialParameters.farFrequency = this.farFrequency;
+            this.spatialParameters.nearFrequency = this.nearFrequency;
+            this.spatialParameters.resonance = this.resonance;
+            this.spatialUpdate(this.position, this.velocity, this.spatialParameters);
+            this.renderer.useLinearAttenuation(bl);
+            // The game attenuates from the player. The Web Audio panner only follows the camera.
+            this.renderer.setDistanceParameters(bl, 1, 10000, 0);
         }
-    };
-    const aN = function (bm, bl) {
-        a1 = bm;
-        bh = bl;
-    };
-    bb.member3322 = aN;
-    const a4 = function (bl) {
-        bl.target.member3323 = PlaybackState.FINISHED_STATE;
-    };
-    var d = function (bq, bm, bt, bA, bv, bx, bB, bC, br) {
+    }
+
+    private scheduleBuffer(
+        bq: AudioBuffer,
+        bm: number,
+        bt: number,
+        bA: number,
+        bv: number,
+        bx: number,
+        bB: AudioBuss,
+        bC: number,
+        br: number
+    ) {
         let bl = undefined;
-        const bo = bj === true && X <= 1;
-        if (a1 !== undefined && bh !== undefined && bh.member3324 !== undefined) {
-            bl = ai.member3325(bq, bm, bt, bx, bo, bo ? bA : -1, bo ? bv : -1, bB, bC, bh, br, ah, af, ae, ab);
+        const bo = this.looping === true && this.packetCount <= 1;
+        if (this.spatialUpdate !== undefined && this.spatialParameters !== undefined && this.spatialParameters.usePanner !== undefined) {
+            bl = this.renderer.createSpatialSource(
+                bq,
+                bm,
+                bt,
+                bx,
+                bo,
+                bo ? bA : -1,
+                bo ? bv : -1,
+                bB,
+                bC,
+                this.spatialParameters,
+                br,
+                this.highPassEnabled,
+                this.farFrequency,
+                this.nearFrequency,
+                this.resonance
+            );
         } else {
-            bl = ai.member3326(bq, bm, bt, bx, bo, bo ? bA : -1, bo ? bv : -1, bB, bC, au, br);
+            bl = this.renderer.createSource(bq, bm, bt, bx, bo, bo ? bA : -1, bo ? bv : -1, bB, bC, this.spatial, br);
         }
         if (bl !== undefined) {
-            bl.member3291(AudioNodeType.member3239).getNode().onended = a4;
-            bl.member3291(AudioNodeType.member3239).getNode().member3323 = PlaybackState.member3285;
+            const source = bl.findNode(AudioNodeType.SOURCE).getNode();
+            if ('buffer' in source) {
+                source.onended = () => {
+                    source.clientPlaybackState = PlaybackState.FINISHED_STATE;
+                };
+            }
+            source.clientPlaybackState = PlaybackState.PLAYING_STATE;
+            if (this.spatial) {
+                this.updateSpatialAudio(bl);
+            }
             return bl;
         }
-    };
-    var k = function (bm, bt, bq, bo, bl) {
-        const br = ai.member3328(bm, bt, bq, bo, bl, au);
-        br.member3291(AudioNodeType.member3239).getNode().member3323 = PlaybackState.member3285;
-        aF.push(br);
-    };
-    var c = function (bm, bo, bl) {
+    }
+
+    private createScriptSource(bm: number, bt: number, bq: (event: AudioProcessingEvent) => void, bo: AudioBuss, bl: number) {
+        const br = this.renderer.createScriptSource(bm, bt, bq, bo.getGainNode(), bl, this.spatial);
+        br.findNode(AudioNodeType.SOURCE).getNode().clientPlaybackState = PlaybackState.PLAYING_STATE;
+        this.sources.push(br);
+    }
+
+    private resampleOffset(bm: number, bo: number, bl: number) {
         return Math.max(Math.floor((bl / bo) * bm), 0);
-    };
-    var E = function (bJ, bH, bv?: any, bm?: any) {
-        if (aq >= VoiceState.member3282) return;
-        const bq = bv ? ai.member3329(bb) : bm;
-        if (aS) {
-            // A jingle can pause the voice while the browser is decoding a packet.
-            pausedPackets.push(() => E(bJ, bH, false, bq));
+    }
+
+    private onPacketDecoded(bJ: AudioBuffer, bH: number, bv?: boolean, bm?: boolean) {
+        if (this.state >= VoiceState.STOPPED) {
             return;
         }
-        const bF = be;
-        let br = false;
+        const bq = bv ? this.renderer.canDecodeLoop(this) : bm;
+        if (this.paused) {
+            // A jingle can pause the voice while the browser is decoding a packet.
+            this.pausedPackets.push(() => this.onPacketDecoded(bJ, bH, false, bq));
+            return;
+        }
+        const bF = this.decodedSamples;
+
         let bI = false;
         let bG = 0;
         let bL = 0;
         let bx = 0;
-        const bM = bj === true && X === 1;
+
         let bK = 0;
-        be += bJ.length;
-        const bD = c(N, aZ, bJ.sampleRate);
-        let bE = c(aj, aZ, bJ.sampleRate);
-        if (aI % X >= X - 1) {
-            if (bE > be) {
-                bE = be;
+        this.decodedSamples += bJ.length;
+        const bD = this.resampleOffset(this.loopStartSample, this.sourceSampleRate, bJ.sampleRate);
+        let bE = this.resampleOffset(this.loopEndSample, this.sourceSampleRate, bJ.sampleRate);
+        if (this.decodedPacketIndex % this.packetCount >= this.packetCount - 1) {
+            if (bE > this.decodedSamples) {
+                bE = this.decodedSamples;
             }
         }
-        if (bq === true && bj === true && aT < 0 && be >= bD) {
-            aT = aI % X;
-            br = true;
-            bx = aA > 0 ? bD - bF : 0;
+        if (bq === true && this.looping === true && this.loopStartPacket < 0 && this.decodedSamples >= bD) {
+            this.loopStartPacket = this.decodedPacketIndex % this.packetCount;
+
+            bx = this.loopsDecoded > 0 ? bD - bF : 0;
             bK = bx / bJ.sampleRate;
-            b = -1;
+            this.loopEndPacket = -1;
         }
-        if (bj === true && b < 0 && be >= bE) {
-            b = aI % X;
+        if (this.looping === true && this.loopEndPacket < 0 && this.decodedSamples >= bE) {
+            this.loopEndPacket = this.decodedPacketIndex % this.packetCount;
             bI = true;
-            const bC = be - bF;
+
             bL = (bE - bF) / bJ.sampleRate;
-            be = 0;
+            this.decodedSamples = 0;
         }
-        a7[bH] = bJ;
-        const bB = G.member3300();
-        if (bB.member3331 !== undefined) {
-            bB.member3331(aI, bJ);
-        }
-        if (at === true && aq == VoiceState.member3281 && I === false) {
+        this.decodedBuffers[bH] = bJ;
+        this.owner.getResource().cacheDecodedBuffer?.(this.decodedPacketIndex, bJ);
+        if (this.streaming === true && this.state == VoiceState.PLAYING && this.useScriptProcessor === false) {
             // Network stalls and background tabs can leave the old deadline in the past.
-            a3 = Math.max(a3, ai.member3254());
-            M[bH] = bJ.duration;
-            aE[bH] = a3;
-            bG = bI ? a3 + bL : a3 + bJ.duration;
-            aF.push(d(a7[bH], a3, bG, bK, bL, bx, Y, g, a6));
-            a3 += bJ.duration;
+            this.nextStartTime = Math.max(this.nextStartTime, this.renderer.getCurrentTime());
+            const duration = (bJ.duration - bK) / this.playbackRate;
+            this.durations[bH] = duration;
+            this.startTimes[bH] = this.nextStartTime;
+            bG = this.nextStartTime + (bI ? (bL - bK) / this.playbackRate : duration);
+            this.sources.push(
+                this.scheduleBuffer(this.decodedBuffers[bH], this.nextStartTime, bG, bK, bL, bK, this.buss, this.volume, this.playbackRate)
+            );
+            this.nextStartTime += duration;
         }
         if (bI === true) {
-            ++aA;
+            ++this.loopsDecoded;
         }
-        ++numPacketsDecoded;
-        ++aI;
-    };
-    var W = function () {
+        ++this.numPacketsDecoded;
+        ++this.decodedPacketIndex;
+    }
+
+    private readonly onDecodeFailure = () => {
         // Never leave a voice waiting forever for a packet that failed to decode.
-        ao();
+        this.stop();
     };
-    var a0: any = function () {
-        return a0;
-    };
-    bb.hasResourceAllocator = a0;
-    const V = function () {
-        return aq;
-    };
-    bb.member3332 = V;
-    const U = function () {
-        return am;
-    };
-    bb.member3333 = U;
-    var ac = function () {
-        if (aq === VoiceState.member3276 || aq === VoiceState.member3277) {
+
+    private canDecode() {
+        if (this.state === VoiceState.UNINITIALIZED || this.state === VoiceState.AVAILABLE) {
             return false;
         }
-        if (aX === undefined && T === undefined) {
+        if (this.soundData === undefined && this.fetchGroup === undefined) {
             return false;
         }
-        if (ai === undefined) {
+        if (this.renderer === undefined) {
             return false;
         }
         return true;
-    };
-    const a9 = function (bl) {
-        F = bl;
-    };
-    bb.setPosition = a9;
-    const m = function (bl) {
-        S = bl;
-    };
-    bb.setVelocity = m;
-    const aB = function (bm, bl) {
-        D = bm;
-        j = bl;
-    };
-    bb.member3334 = aB;
-    return bb;
+    }
 }

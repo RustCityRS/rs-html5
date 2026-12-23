@@ -1,96 +1,90 @@
 // 858 bootstrap.rm (module 378)
+import type { AABB } from './AABB';
 import { mat3 } from '../../glMatrix/mat3';
 import { vec3 } from '../../glMatrix/vec3';
 import { mat4 } from '../../glMatrix/mat4';
+
 const temp1Mat3 = mat3.create();
 const temp2Mat3 = mat3.create();
 const temp3Mat3 = mat3.create();
 const temp4Mat3 = mat3.create();
 const temp1Vec3 = vec3.create();
 const temp2Vec3 = vec3.create();
-export const Frustum = function (other?: any) {
-    const Frustum = {} as {
-        update: (viewMatrix?: any, projMatrix?: any) => void;
-        member4427: (p1?: any, p2?: any) => void;
-        intersectsBox: typeof intersectsBox;
-        getAABB: typeof getAABB;
-        getNearTopRightCorner: typeof getNearTopRightCorner;
-        getNearTopLeftCorner: typeof getNearTopLeftCorner;
-        getNearBottomRightCorner: typeof getNearBottomRightCorner;
-        getNearBottomLeftCorner: typeof getNearBottomLeftCorner;
-        getFarTopRightCorner: typeof getFarTopRightCorner;
-        getFarTopLeftCorner: typeof getFarTopLeftCorner;
-        getFarBottomRightCorner: typeof getFarBottomRightCorner;
-        getFarBottomLeftCorner: typeof getFarBottomLeftCorner;
-    };
-    const planes = new Array(6);
-    const distances = new Array(6);
-    for (let planeIndex = 0; planeIndex < 6; planeIndex++) {
-        planes[planeIndex] = new Array(4);
-        distances[planeIndex] = 0;
+
+export class Frustum {
+    private readonly planes: number[][];
+    private readonly distances: number[];
+    private readonly viewProjMatrix: Float32Array<ArrayBuffer>;
+
+    constructor(other?: { viewMatrix: Float32Array; projectionMatrix: Float32Array }) {
+        this.planes = new Array(6);
+        this.distances = new Array(6);
+        for (let planeIndex = 0; planeIndex < 6; planeIndex++) {
+            this.planes[planeIndex] = new Array(4);
+            this.distances[planeIndex] = 0;
+        }
+        this.viewProjMatrix = mat4.create();
+        if (other !== undefined) {
+            this.update(other.viewMatrix, other.projectionMatrix);
+        }
     }
-    const viewProjMatrix = mat4.create();
-    Frustum.update = function (viewMatrix, projMatrix) {
-        mat4.multiply(projMatrix, viewMatrix, viewProjMatrix);
-        let plane;
-        plane = planes[0];
-        plane[0] = viewProjMatrix[3] - viewProjMatrix[0];
-        plane[1] = viewProjMatrix[7] - viewProjMatrix[4];
-        plane[2] = viewProjMatrix[11] - viewProjMatrix[8];
-        plane[3] = viewProjMatrix[15] - viewProjMatrix[12];
-        normalizeVec3(plane);
-        plane = planes[1];
-        plane[0] = viewProjMatrix[3] + viewProjMatrix[0];
-        plane[1] = viewProjMatrix[7] + viewProjMatrix[4];
-        plane[2] = viewProjMatrix[11] + viewProjMatrix[8];
-        plane[3] = viewProjMatrix[15] + viewProjMatrix[12];
-        normalizeVec3(plane);
-        plane = planes[2];
-        plane[0] = viewProjMatrix[3] + viewProjMatrix[1];
-        plane[1] = viewProjMatrix[7] + viewProjMatrix[5];
-        plane[2] = viewProjMatrix[11] + viewProjMatrix[9];
-        plane[3] = viewProjMatrix[15] + viewProjMatrix[13];
-        normalizeVec3(plane);
-        plane = planes[3];
-        plane[0] = viewProjMatrix[3] - viewProjMatrix[1];
-        plane[1] = viewProjMatrix[7] - viewProjMatrix[5];
-        plane[2] = viewProjMatrix[11] - viewProjMatrix[9];
-        plane[3] = viewProjMatrix[15] - viewProjMatrix[13];
-        normalizeVec3(plane);
-        plane = planes[4];
-        plane[0] = viewProjMatrix[3] - viewProjMatrix[2];
-        plane[1] = viewProjMatrix[7] - viewProjMatrix[6];
-        plane[2] = viewProjMatrix[11] - viewProjMatrix[10];
-        plane[3] = viewProjMatrix[15] - viewProjMatrix[14];
-        normalizeVec3(plane);
-        plane = planes[5];
-        plane[0] = viewProjMatrix[3] + viewProjMatrix[2];
-        plane[1] = viewProjMatrix[7] + viewProjMatrix[6];
-        plane[2] = viewProjMatrix[11] + viewProjMatrix[10];
-        plane[3] = viewProjMatrix[15] + viewProjMatrix[14];
-        normalizeVec3(plane);
-    };
-    var normalizeVec3 = function (vec) {
-        const len = Math.sqrt(vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2]);
-        vec[0] /= len;
-        vec[1] /= len;
-        vec[2] /= len;
-        vec[3] /= len;
-    };
-    Frustum.member4427 = function (p1, p2) {
-        for (let planeIndex = 0; planeIndex < distances.length - 2; planeIndex++) {
+
+    update(viewMatrix: Float32Array, projMatrix: Float32Array) {
+        mat4.multiply(projMatrix, viewMatrix, this.viewProjMatrix);
+        let plane: number[];
+        plane = this.planes[0];
+        plane[0] = this.viewProjMatrix[3] - this.viewProjMatrix[0];
+        plane[1] = this.viewProjMatrix[7] - this.viewProjMatrix[4];
+        plane[2] = this.viewProjMatrix[11] - this.viewProjMatrix[8];
+        plane[3] = this.viewProjMatrix[15] - this.viewProjMatrix[12];
+        this.normalizeVec3(plane);
+        plane = this.planes[1];
+        plane[0] = this.viewProjMatrix[3] + this.viewProjMatrix[0];
+        plane[1] = this.viewProjMatrix[7] + this.viewProjMatrix[4];
+        plane[2] = this.viewProjMatrix[11] + this.viewProjMatrix[8];
+        plane[3] = this.viewProjMatrix[15] + this.viewProjMatrix[12];
+        this.normalizeVec3(plane);
+        plane = this.planes[2];
+        plane[0] = this.viewProjMatrix[3] + this.viewProjMatrix[1];
+        plane[1] = this.viewProjMatrix[7] + this.viewProjMatrix[5];
+        plane[2] = this.viewProjMatrix[11] + this.viewProjMatrix[9];
+        plane[3] = this.viewProjMatrix[15] + this.viewProjMatrix[13];
+        this.normalizeVec3(plane);
+        plane = this.planes[3];
+        plane[0] = this.viewProjMatrix[3] - this.viewProjMatrix[1];
+        plane[1] = this.viewProjMatrix[7] - this.viewProjMatrix[5];
+        plane[2] = this.viewProjMatrix[11] - this.viewProjMatrix[9];
+        plane[3] = this.viewProjMatrix[15] - this.viewProjMatrix[13];
+        this.normalizeVec3(plane);
+        plane = this.planes[4];
+        plane[0] = this.viewProjMatrix[3] - this.viewProjMatrix[2];
+        plane[1] = this.viewProjMatrix[7] - this.viewProjMatrix[6];
+        plane[2] = this.viewProjMatrix[11] - this.viewProjMatrix[10];
+        plane[3] = this.viewProjMatrix[15] - this.viewProjMatrix[14];
+        this.normalizeVec3(plane);
+        plane = this.planes[5];
+        plane[0] = this.viewProjMatrix[3] + this.viewProjMatrix[2];
+        plane[1] = this.viewProjMatrix[7] + this.viewProjMatrix[6];
+        plane[2] = this.viewProjMatrix[11] + this.viewProjMatrix[10];
+        plane[3] = this.viewProjMatrix[15] + this.viewProjMatrix[14];
+        this.normalizeVec3(plane);
+    }
+
+    member4427(p1: number, p2: Float32Array) {
+        for (let planeIndex = 0; planeIndex < this.distances.length - 2; planeIndex++) {
             let distance = p1;
             if (distance >= 0) {
-                temp2Vec3[0] = planes[planeIndex][0];
-                temp2Vec3[1] = planes[planeIndex][1];
-                temp2Vec3[2] = planes[planeIndex][2];
+                temp2Vec3[0] = this.planes[planeIndex][0];
+                temp2Vec3[1] = this.planes[planeIndex][1];
+                temp2Vec3[2] = this.planes[planeIndex][2];
                 const theta = vec3.dot(temp2Vec3, p2);
                 distance *= Math.abs(theta);
             }
-            distances[planeIndex] = distance;
+            this.distances[planeIndex] = distance;
         }
-    };
-    const intersectsBox = function (box) {
+    }
+
+    intersectsBox(box: AABB) {
         const minPoint = box.getMinPoint();
         const minX = minPoint[0],
             minY = minPoint[1],
@@ -100,61 +94,69 @@ export const Frustum = function (other?: any) {
             maxY = maxPoint[1],
             maxZ = maxPoint[2];
         for (let side = 0; side < 6; side++) {
-            const plane = planes[side];
+            const plane = this.planes[side];
             const planeX = plane[0],
                 planeY = plane[1],
                 planeZ = plane[2],
                 planeW = plane[3];
-            if (planeX * minX + planeY * minY + planeZ * minZ + planeW + distances[side] > 0) {
+            if (planeX * minX + planeY * minY + planeZ * minZ + planeW + this.distances[side] > 0) {
                 continue;
             }
-            if (planeX * maxX + planeY * minY + planeZ * minZ + planeW + distances[side] > 0) {
+            if (planeX * maxX + planeY * minY + planeZ * minZ + planeW + this.distances[side] > 0) {
                 continue;
             }
-            if (planeX * minX + planeY * maxY + planeZ * minZ + planeW + distances[side] > 0) {
+            if (planeX * minX + planeY * maxY + planeZ * minZ + planeW + this.distances[side] > 0) {
                 continue;
             }
-            if (planeX * maxX + planeY * maxY + planeZ * minZ + planeW + distances[side] > 0) {
+            if (planeX * maxX + planeY * maxY + planeZ * minZ + planeW + this.distances[side] > 0) {
                 continue;
             }
-            if (planeX * minX + planeY * minY + planeZ * maxZ + planeW + distances[side] > 0) {
+            if (planeX * minX + planeY * minY + planeZ * maxZ + planeW + this.distances[side] > 0) {
                 continue;
             }
-            if (planeX * maxX + planeY * minY + planeZ * maxZ + planeW + distances[side] > 0) {
+            if (planeX * maxX + planeY * minY + planeZ * maxZ + planeW + this.distances[side] > 0) {
                 continue;
             }
-            if (planeX * minX + planeY * maxY + planeZ * maxZ + planeW + distances[side] > 0) {
+            if (planeX * minX + planeY * maxY + planeZ * maxZ + planeW + this.distances[side] > 0) {
                 continue;
             }
-            if (planeX * maxX + planeY * maxY + planeZ * maxZ + planeW + distances[side] > 0) {
+            if (planeX * maxX + planeY * maxY + planeZ * maxZ + planeW + this.distances[side] > 0) {
                 continue;
             }
             return false;
         }
         return true;
-    };
-    Frustum.intersectsBox = intersectsBox;
-    const getAABB = function (box) {
+    }
+
+    getAABB(box: AABB) {
         box.reset();
-        getNearTopRightCorner(temp2Vec3);
+        this.getNearTopRightCorner(temp2Vec3);
         box.addPoint(temp2Vec3);
-        getNearTopLeftCorner(temp2Vec3);
+        this.getNearTopLeftCorner(temp2Vec3);
         box.addPoint(temp2Vec3);
-        getNearBottomRightCorner(temp2Vec3);
+        this.getNearBottomRightCorner(temp2Vec3);
         box.addPoint(temp2Vec3);
-        getNearBottomLeftCorner(temp2Vec3);
+        this.getNearBottomLeftCorner(temp2Vec3);
         box.addPoint(temp2Vec3);
-        getFarTopRightCorner(temp2Vec3);
+        this.getFarTopRightCorner(temp2Vec3);
         box.addPoint(temp2Vec3);
-        getFarTopLeftCorner(temp2Vec3);
+        this.getFarTopLeftCorner(temp2Vec3);
         box.addPoint(temp2Vec3);
-        getFarBottomRightCorner(temp2Vec3);
+        this.getFarBottomRightCorner(temp2Vec3);
         box.addPoint(temp2Vec3);
-        getFarBottomLeftCorner(temp2Vec3);
+        this.getFarBottomLeftCorner(temp2Vec3);
         box.addPoint(temp2Vec3);
-    };
-    Frustum.getAABB = getAABB;
-    const getFrustumCorner = function (p1, p2, p3, dest) {
+    }
+
+    private normalizeVec3(vec: number[]) {
+        const len = Math.sqrt(vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2]);
+        vec[0] /= len;
+        vec[1] /= len;
+        vec[2] /= len;
+        vec[3] /= len;
+    }
+
+    private getFrustumCorner(p1: number[], p2: number[], p3: number[], dest: Float32Array) {
         temp1Mat3[0] = p1[0];
         temp1Mat3[1] = p1[1];
         temp1Mat3[2] = p1[2];
@@ -204,42 +206,37 @@ export const Frustum = function (other?: any) {
         dest[0] = x;
         dest[1] = y;
         dest[2] = z;
-    };
-    var getNearTopRightCorner = function (dest) {
-        getFrustumCorner(planes[5], planes[3], planes[1], dest);
-    };
-    Frustum.getNearTopRightCorner = getNearTopRightCorner;
-    var getNearTopLeftCorner = function (dest) {
-        getFrustumCorner(planes[5], planes[3], planes[0], dest);
-    };
-    Frustum.getNearTopLeftCorner = getNearTopLeftCorner;
-    var getNearBottomRightCorner = function (dest) {
-        getFrustumCorner(planes[5], planes[2], planes[1], dest);
-    };
-    Frustum.getNearBottomRightCorner = getNearBottomRightCorner;
-    var getNearBottomLeftCorner = function (dest) {
-        getFrustumCorner(planes[5], planes[2], planes[0], dest);
-    };
-    Frustum.getNearBottomLeftCorner = getNearBottomLeftCorner;
-    var getFarTopRightCorner = function (dest) {
-        getFrustumCorner(planes[4], planes[3], planes[1], dest);
-    };
-    Frustum.getFarTopRightCorner = getFarTopRightCorner;
-    var getFarTopLeftCorner = function (dest) {
-        getFrustumCorner(planes[4], planes[3], planes[0], dest);
-    };
-    Frustum.getFarTopLeftCorner = getFarTopLeftCorner;
-    var getFarBottomRightCorner = function (dest) {
-        getFrustumCorner(planes[4], planes[2], planes[1], dest);
-    };
-    Frustum.getFarBottomRightCorner = getFarBottomRightCorner;
-    var getFarBottomLeftCorner = function (dest) {
-        getFrustumCorner(planes[4], planes[2], planes[0], dest);
-    };
-    Frustum.getFarBottomLeftCorner = getFarBottomLeftCorner;
-    if (other !== undefined && other.viewMatrix !== undefined && other.projectionMatrix !== undefined) {
-        Frustum.update(other.viewMatrix, other.projectionMatrix);
     }
-    other = undefined;
-    return Frustum;
-};
+
+    getNearTopRightCorner(dest: Float32Array) {
+        this.getFrustumCorner(this.planes[5], this.planes[3], this.planes[1], dest);
+    }
+
+    getNearTopLeftCorner(dest: Float32Array) {
+        this.getFrustumCorner(this.planes[5], this.planes[3], this.planes[0], dest);
+    }
+
+    getNearBottomRightCorner(dest: Float32Array) {
+        this.getFrustumCorner(this.planes[5], this.planes[2], this.planes[1], dest);
+    }
+
+    getNearBottomLeftCorner(dest: Float32Array) {
+        this.getFrustumCorner(this.planes[5], this.planes[2], this.planes[0], dest);
+    }
+
+    getFarTopRightCorner(dest: Float32Array) {
+        this.getFrustumCorner(this.planes[4], this.planes[3], this.planes[1], dest);
+    }
+
+    getFarTopLeftCorner(dest: Float32Array) {
+        this.getFrustumCorner(this.planes[4], this.planes[3], this.planes[0], dest);
+    }
+
+    getFarBottomRightCorner(dest: Float32Array) {
+        this.getFrustumCorner(this.planes[4], this.planes[2], this.planes[1], dest);
+    }
+
+    getFarBottomLeftCorner(dest: Float32Array) {
+        this.getFrustumCorner(this.planes[4], this.planes[2], this.planes[0], dest);
+    }
+}

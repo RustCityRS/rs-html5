@@ -1,4 +1,15 @@
 // 858 bootstrap.qr (module 398)
+import type { LightSource } from './LightSource';
+import type { DrawableQueueManager } from '../../../../graphics/runetek7/renderer/DrawableQueueManager';
+import type { RT7Core } from '../../../../graphics/runetek7/RT7Core';
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
+import type { ConfigProvider } from '../../../../client/config/ConfigProvider';
+import type { AssetBuilder } from '../../assetbuilder/AssetBuilder';
+import type { World, WorldMapLighting } from '../World';
+import type { ViewTransforms } from '../../../../graphics/view/ViewTransforms';
+import type { GraphNode } from '../../../../graphics/runetek7/scenegraph/GraphNode';
+import type { CompositeMap, MapSquare } from './MapSquare';
+import type { WaterPatch } from '../../../../graphics/runetek7/water/WaterPatch';
 import { CoordFine } from '../../../shared/movement/CoordFine';
 import { PointLightConstants } from '../../../../graphics/runetek7/lighting/PointLightConstants';
 import { PointLightList } from '../../../../graphics/runetek7/lighting/PointLightList';
@@ -15,87 +26,94 @@ import { mat4 } from '../../../../glMatrix/mat4';
 import { EffectManager } from '../../../../graphics/runetek7/effects/EffectManager';
 import { EffectId } from '../../../../graphics/runetek7/effects/EffectId';
 import { DrawableSortFlags } from '../../../../graphics/runetek7/renderer/DrawableSortFlags';
-const c = new Float32Array(16);
+
 const coordFine = new CoordFine();
-const a = new Array(PointLightConstants.MAX_TERRAIN_POINTLIGHTS);
+const terrainLights = new Array<LightSource>(PointLightConstants.MAX_TERRAIN_POINTLIGHTS);
 const e = new PointLightList(undefined, PointLightConstants.MAX_TERRAIN_POINTLIGHTS);
+
 export class Terrain extends Entity {
-    declare squareX: any;
-    declare squareZ: any;
-    declare member1644: any;
-    declare member1566: any;
-    declare terrainWorker: BuildTerrainMain;
-    declare member4638: any;
-    declare member4639: any[];
-    declare member4640: boolean;
-    declare heightMap: any[];
-    declare member4642: any[];
-    declare underwaterHeightMap: any[];
-    declare member4644: any[];
-    declare member1611: any;
-    declare member4181: number;
-    declare member4645: any;
-    declare member1612: Float32Array;
-    constructor(node, parent, world, squareX, squareZ, waterPatches, m) {
+    readonly squareX: number | undefined;
+    readonly squareZ: number | undefined;
+    readonly compositeMap: CompositeMap | undefined;
+    readonly waterPatches: WaterPatch[] | null;
+
+    terrainWorker: BuildTerrainMain | null = null;
+    member4638: number;
+    member4639: TerrainPatch[] | null = null;
+    member4640: boolean = false;
+    heightMap: Float32Array[][] | null = null;
+    member4642: Int32Array[][] | undefined;
+    underwaterHeightMap: Float32Array[] | null = null;
+    member4644: Float32Array[][] | null = null;
+
+    readonly member1611: Float32Array;
+
+    member4181: number = 0;
+    member4645: typeof ShaderType.TERRAIN | typeof ShaderType.member405;
+    member1612: Float32Array | undefined;
+
+    constructor(
+        node: GraphNode,
+        parent: MapSquare,
+        world: World,
+        squareX: number,
+        squareZ: number,
+        waterPatches: WaterPatch[],
+        compositeMap: CompositeMap | undefined
+    ) {
         super();
-        this.squareX = undefined;
-        this.squareZ = undefined;
-        this.member1644 = undefined;
-        this.member1566 = null;
-        this.terrainWorker = null;
         this.member4638 = LODLevel.NONE;
-        this.member4639 = null;
-        this.member4640 = false;
-        this.heightMap = null;
-        this.member4642 = undefined;
-        this.underwaterHeightMap = null;
-        this.member4644 = null;
         this.member1611 = mat3.create();
-        this.member4181 = 0;
         this.member4645 = ShaderType.TERRAIN;
         this.member1612 = new Float32Array(4);
-        if (
-            node !== undefined &&
-            parent !== undefined &&
-            world !== undefined &&
-            squareX !== undefined &&
-            squareZ !== undefined &&
-            waterPatches !== undefined
-        ) {
-            this.initEntity(node, parent, world, EntityType.TERRAIN, -1);
-            this.squareX = squareX;
-            this.squareZ = squareZ;
-            this.member1644 = m;
-            this.member1566 = waterPatches;
-            this.member1612[3] = -1;
-        } else {
-            throw new Error('1195 ');
-        }
+        this.initEntity(node, parent, world, EntityType.TERRAIN, -1);
+        this.squareX = squareX;
+        this.squareZ = squareZ;
+        this.compositeMap = compositeMap;
+        this.waterPatches = waterPatches;
+        this.member1612[3] = -1;
     }
-    build(k, rt7Core, z, y, r, m, q) {
-        const t = this.member4058();
+
+    build(
+        visibilityCycle: number,
+        rt7Core: typeof RT7Core,
+        z: typeof Js5ResourceProvider,
+        y: typeof ConfigProvider,
+        assetBuilder: typeof AssetBuilder,
+        m: number,
+        lighting: WorldMapLighting
+    ) {
+        const builtLod = this.getBuiltLOD();
         const lod = this.getLOD();
-        if (lod <= LODLevel.HIGH && t <= LODLevel.HIGH) {
-            this.member4059(lod);
+        if (lod <= LODLevel.HIGH && builtLod <= LODLevel.HIGH) {
+            this.setBuiltLOD(lod);
             return;
         }
         if (lod !== LODLevel.NONE) {
             if (this.terrainWorker === null) {
-                let v = AssetPriority.TERRAIN;
-                if (this.getNode().getVisibilityTestCycle() === k) {
-                    v += AssetPriority.member4294;
+                let priority = AssetPriority.TERRAIN;
+                if (this.getNode().getVisibilityTestCycle() === visibilityCycle) {
+                    priority += AssetPriority.member4294;
                 }
                 if (m <= 1) {
-                    v += AssetPriority.member4295;
+                    priority += AssetPriority.member4295;
                 } else if (m <= 3) {
-                    v += AssetPriority.member4296;
+                    priority += AssetPriority.member4296;
                 }
-                if (!LODLevel.isWorldMapLOD(lod) && lod > t) {
-                    v += AssetPriority.member4297;
+                if (!LODLevel.isWorldMapLOD(lod) && lod > builtLod) {
+                    priority += AssetPriority.member4297;
                 }
-                this.terrainWorker = new BuildTerrainMain(v, this.squareX, this.squareZ, lod, this.member1644, this.member1566, q);
+                this.terrainWorker = new BuildTerrainMain(
+                    priority,
+                    this.squareX,
+                    this.squareZ,
+                    lod,
+                    this.compositeMap,
+                    this.waterPatches,
+                    lighting
+                );
                 this.member4638 = lod;
-                if (!r.member2913(this.terrainWorker)) {
+                if (!assetBuilder.member2913(this.terrainWorker)) {
                     this.terrainWorker = null;
                 }
                 return;
@@ -126,18 +144,19 @@ export class Terrain extends Entity {
                         }
                         this.member4644[level] = o[level].tileLinks;
                     } else {
-                        const g = (this.heightMap[level] = new Array(MapConstants.TILES_PER_SQUARE + 2));
+                        const g = new Array<Float32Array>(MapConstants.TILES_PER_SQUARE + 2);
+                        this.heightMap[level] = g;
                         if (level === 0) {
                             this.underwaterHeightMap = new Array(MapConstants.TILES_PER_SQUARE + 2);
                         }
-                        for (var u = 0; u < MapConstants.TILES_PER_SQUARE + 2; u++) {
+                        for (let u = 0; u < MapConstants.TILES_PER_SQUARE + 2; u++) {
                             g[u] = new Float32Array(MapConstants.TILES_PER_SQUARE + 2);
                             if (level === 0) {
                                 this.underwaterHeightMap[u] = new Float32Array(MapConstants.TILES_PER_SQUARE + 2);
                             }
                         }
                         if (level > 0) {
-                            for (var u = 0; u < MapConstants.TILES_PER_SQUARE; u++) {
+                            for (let u = 0; u < MapConstants.TILES_PER_SQUARE; u++) {
                                 for (let j = 0; j < MapConstants.TILES_PER_SQUARE; j++) {
                                     g[u + 1][j + 1] = this.member4646(level - 1, u, j, true) + 240 * 4;
                                 }
@@ -157,16 +176,19 @@ export class Terrain extends Entity {
         } else {
             this.destroy();
         }
-        this.member4059(lod);
+        this.setBuiltLOD(lod);
     }
-    member4647(g) {
+
+    member4647(g: boolean) {
         this.member4645 = g === true ? ShaderType.member405 : ShaderType.TERRAIN;
     }
+
     member4648() {
         if (this.member1612 !== undefined) {
             this.member1612[3] = 0;
         }
     }
+
     destroy() {
         if (this.member4639 !== null) {
             for (let g = 0; g < MapConstants.LEVELS; g++) {
@@ -180,7 +202,8 @@ export class Terrain extends Entity {
         this.underwaterHeightMap = null;
         this.member4644 = null;
     }
-    member3408(g, i, j, k, h) {
+
+    member3408(g: number, i: Float32Array, j: Float32Array, k: Float32Array, h: number) {
         if (this.member4074(g)) {
             if (this.member4639 === null) {
                 this.member4076(false);
@@ -200,17 +223,18 @@ export class Terrain extends Entity {
         }
         this.member4078(true);
     }
-    gatherDrawCommands(i, z, x, v, u) {
+
+    gatherDrawCommands(i: DrawableQueueManager, z: ViewTransforms, x: Float32Array, v: number, u: number) {
         const effectState = EffectManager.getEffectState();
         const world = this.getWorld();
-        let t = world.member4196();
-        const q = world.member4198();
-        const j = world.member4649();
+        let t: number = world.getLevelCount();
+        const q = world.getFocusLevel();
+        const j = world.getWorldOrigin();
         const r = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
         const y = !r && effect.isEnabled();
         if (
-            this.member4058() >= LODLevel.LOW ||
+            this.getBuiltLOD() >= LODLevel.LOW ||
             this.squareX < j[0] - 1 ||
             this.squareX > j[0] + 1 ||
             this.squareZ < j[1] - 1 ||
@@ -223,10 +247,10 @@ export class Terrain extends Entity {
                 const B = new PointLightList(undefined, PointLightConstants.MAX_TERRAIN_POINTLIGHTS);
                 if (y) {
                     coordFine.level = level;
-                    const m = world.member4374(coordFine, a, true);
+                    const m = world.collectPointLights(coordFine, terrainLights, true);
                     if (m > 0) {
                         for (let k = 0; k < m; k++) {
-                            const o = a[k];
+                            const o = terrainLights[k];
                             o.update(v, false);
                             B.member3618(o);
                         }
@@ -244,17 +268,18 @@ export class Terrain extends Entity {
             effect.member991();
         }
     }
-    mainDraw(k, z, y, x) {
+
+    mainDraw(k: ViewTransforms, z: Float32Array, y: number, x: number) {
         const effectState = EffectManager.getEffectState();
         const world = this.getWorld();
-        let t = world.member4196();
-        const u = world.member4198();
-        const n = world.member4649();
+        let t: number = world.getLevelCount();
+        const u = world.getFocusLevel();
+        const n = world.getWorldOrigin();
         const j = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
         const o = !j && effect.isEnabled();
         if (
-            this.member4058() >= LODLevel.LOW ||
+            this.getBuiltLOD() >= LODLevel.LOW ||
             this.squareX < n[0] - 1 ||
             this.squareX > n[0] + 1 ||
             this.squareZ < n[1] - 1 ||
@@ -267,10 +292,10 @@ export class Terrain extends Entity {
                 if (o) {
                     coordFine.level = level;
                     e.member3619();
-                    const r = world.member4374(coordFine, a, true);
+                    const r = world.collectPointLights(coordFine, terrainLights, true);
                     if (r > 0) {
                         for (let m = 0; m < r; m++) {
-                            const v = a[m];
+                            const v = terrainLights[m];
                             v.update(y, false);
                             e.member3618(v);
                         }
@@ -288,6 +313,7 @@ export class Terrain extends Entity {
             effect.member991();
         }
     }
+
     member4073() {
         if (this.member1612 !== undefined && this.member1612[3] < 0) {
             this.member4072(DrawableSortFlags.FLAG_ALPHA_FIRST);
@@ -295,7 +321,8 @@ export class Terrain extends Entity {
             this.member4072(DrawableSortFlags.FLAG_OPAQUE);
         }
     }
-    member4201(i, h, k) {
+
+    member4201(i: ViewTransforms, h: Float32Array, k: number) {
         if (this.member4639 !== null) {
             mat4.member334(h, this.member1611);
             let j = k;
@@ -311,7 +338,8 @@ export class Terrain extends Entity {
             }
         }
     }
-    member4133(h, g, q, i, k, n) {
+
+    member4133(h: number, g: number, q: number, i: number, k: number, n: number) {
         if (n === 0) {
             return;
         }
@@ -322,20 +350,21 @@ export class Terrain extends Entity {
         if (m === undefined) {
             m = new Array(MapConstants.TILES_PER_SQUARE);
             this.member4642[h] = m;
-            for (var o: any = 0; o < MapConstants.TILES_PER_SQUARE; o++) {
+            for (let o: number = 0; o < MapConstants.TILES_PER_SQUARE; o++) {
                 m[o] = new Int32Array(MapConstants.TILES_PER_SQUARE);
-                for (var j: any = 0; j < MapConstants.TILES_PER_SQUARE; j++) {
+                for (let j: number = 0; j < MapConstants.TILES_PER_SQUARE; j++) {
                     m[o][j] = 0;
                 }
             }
         }
-        for (var o: any = g; o < g + i && o < MapConstants.TILES_PER_SQUARE; o++) {
-            for (var j: any = q; j < q + k && j < MapConstants.TILES_PER_SQUARE; j++) {
+        for (let o: number = g; o < g + i && o < MapConstants.TILES_PER_SQUARE; o++) {
+            for (let j: number = q; j < q + k && j < MapConstants.TILES_PER_SQUARE; j++) {
                 m[o][j] += n;
             }
         }
     }
-    member4134(h, g, q, i, k, n) {
+
+    member4134(h: number, g: number, q: number, i: number, k: number, n: number) {
         if (n === 0) {
             return;
         }
@@ -346,27 +375,28 @@ export class Terrain extends Entity {
         if (m === undefined) {
             m = new Array(MapConstants.TILES_PER_SQUARE);
             this.member4642[h] = m;
-            for (var o: any = 0; o < MapConstants.TILES_PER_SQUARE; o++) {
+            for (let o: number = 0; o < MapConstants.TILES_PER_SQUARE; o++) {
                 m[o] = new Int32Array(MapConstants.TILES_PER_SQUARE);
-                for (var j: any = 0; j < MapConstants.TILES_PER_SQUARE; j++) {
+                for (let j: number = 0; j < MapConstants.TILES_PER_SQUARE; j++) {
                     m[o][j] = 0;
                 }
             }
         }
-        for (var o: any = g; o < g + i && o < MapConstants.TILES_PER_SQUARE; o++) {
-            for (var j: any = q; j < q + k && j < MapConstants.TILES_PER_SQUARE; j++) {
+        for (let o: number = g; o < g + i && o < MapConstants.TILES_PER_SQUARE; o++) {
+            for (let j: number = q; j < q + k && j < MapConstants.TILES_PER_SQUARE; j++) {
                 m[o][j] -= n;
             }
         }
     }
-    member4646(m, k, j, i, h?: any) {
+
+    member4646(m: number, k: number, j: number, i: boolean, h?: boolean) {
         if (this.member4640) {
             return 0;
         }
         if (this.heightMap === null || this.heightMap[m] === undefined) {
             return -1;
         } else {
-            var g;
+            let g: number;
             if (i && m === 0) {
                 g = this.underwaterHeightMap[k + 1][j + 1];
                 if (h) {
@@ -381,10 +411,12 @@ export class Terrain extends Entity {
             return g;
         }
     }
+
     member4650() {
         return this.member4640;
     }
-    member4651(j, i, g) {
+
+    member4651(j: number, i: number, g: number) {
         const h = this.member4642 && this.member4642[j];
         if (h !== undefined) {
             return h[Math.max(0, Math.min(MapConstants.TILES_PER_SQUARE - 1, i))][
@@ -393,7 +425,8 @@ export class Terrain extends Entity {
         }
         return 0;
     }
-    member4086(h, m, k, v, t) {
+
+    member4086(h: number, m: number, k: number, v: boolean, t: boolean) {
         if (this.member4640) {
             return 0;
         }
@@ -405,7 +438,7 @@ export class Terrain extends Entity {
             const u = Math.floor(k / q) + 1;
             const j = m & (q - 1);
             const i = k & (q - 1);
-            var r;
+            let r: Float32Array[] | null;
             if (v && h === 0) {
                 r = this.underwaterHeightMap;
             } else {
@@ -432,7 +465,8 @@ export class Terrain extends Entity {
             return s;
         }
     }
-    getFineWaterDepth(level, x, z) {
+
+    getFineWaterDepth(level: number, x: number, z: number) {
         if (this.member4640) {
             return 0;
         }
@@ -457,14 +491,16 @@ export class Terrain extends Entity {
             return (h * (finePerTile - localZ) + v * localZ) / finePerTile;
         }
     }
-    getTileLink(i, h, g) {
+
+    getTileLink(i: number, h: number, g: number) {
         if (this.member4644 === null || this.member4644[i] === undefined) {
             return -1;
         } else {
             return this.member4644[i][h + 1][g + 1];
         }
     }
-    getHeightMap(g) {
+
+    getHeightMap(g: number) {
         if (this.heightMap === null || this.heightMap[g] === undefined) {
             return null;
         } else {

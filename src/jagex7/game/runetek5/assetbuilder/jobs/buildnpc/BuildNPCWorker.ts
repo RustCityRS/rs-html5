@@ -1,4 +1,5 @@
 // 858 f.dnl (module 196)
+import type { WorkerResources, TerrainMaterial } from '../../AssetWorkerMessage';
 import { Packet } from '../../../../../bytepacking/Packet';
 import { HillChange } from '../../../../../graphics/runetek7/model/HillChange';
 import { Model } from '../../../../../graphics/runetek5/model/Model';
@@ -6,65 +7,92 @@ import { ModelRaw } from '../../../../../graphics/runetek7/model/ModelRaw';
 import { BillboardManager } from '../../../../../graphics/runetek7/model/billboards/BillboardManager';
 import { TextureAtlasesInfo } from '../../../../../graphics/runetek7/materials/textures/TextureAtlasesInfo';
 import { ModelRT7 } from '../../../../../graphics/runetek7/model/ModelRT7';
-import type { BuildNPCMain } from './BuildNPCMain';
+import type { BuildNPCRequest } from './BuildNPCMain';
 
-type BuildNPCRequest = NonNullable<ReturnType<BuildNPCMain['runFirst']>>['member2865'];
+export class BuildNPCWorker {
+    readonly name: string;
 
-export function BuildNPCWorker({ request }: { request: BuildNPCRequest }) {
-    const m = {} as {
-        name: string;
-        receiveConfigList: (v?: any, x?: any, u?: any) => void;
-        member1648: (u?: any, v?: any) => void;
-        service: (F?: any, D?: any) => any;
-    };
-    const {
-        member2597: models,
-        member8479: scales,
-        member8480: rotations,
-        member8481: translations,
-        recol_s: recolourFrom,
-        recol_d: recolourTo,
-        member2601: retextureFrom,
-        member2602: retextureTo,
-        resize,
-        member2165: ambient
-    } = request;
-    let model = null;
-    let k = false;
-    let textureAtlasesInfo = null;
-    if (models === undefined) throw new Error('1842 ');
-    m.name = '';
-    m.receiveConfigList = function (v, x, u) {};
-    const b = m.receiveConfigList;
-    m.member1648 = function (u, v) {
-        textureAtlasesInfo = u;
-        k = false;
-    };
-    const s = m.member1648;
-    m.service = function (F, D) {
-        if (model === null) {
-            const z = new Array(0);
-            for (let B = 0; B < models.length; B++) {
-                const packet = new Packet(undefined, models[B]);
+    private readonly models: ArrayBuffer[];
+    private readonly scales: number[];
+    private readonly rotations: number[][];
+    private readonly translations: number[][];
+    private readonly recolourFrom: number[];
+    private readonly recolourTo: number[];
+    private readonly retextureFrom: number[];
+    private readonly retextureTo: number[];
+    private readonly resize: Float32Array<ArrayBufferLike>;
+    private readonly ambient: number;
+
+    private model: Model | ModelRaw | null;
+    private k: boolean;
+    private textureAtlasesInfo: TextureAtlasesInfo | null;
+
+    constructor({ request }: { request: BuildNPCRequest }) {
+        const {
+            member2597: models,
+            member8479: scales,
+            member8480: rotations,
+            member8481: translations,
+            recol_s: recolourFrom,
+            recol_d: recolourTo,
+            member2601: retextureFrom,
+            member2602: retextureTo,
+            resize,
+            member2165: ambient
+        } = request;
+        this.models = models;
+        this.scales = scales;
+        this.rotations = rotations;
+        this.translations = translations;
+        this.recolourFrom = recolourFrom;
+        this.recolourTo = recolourTo;
+        this.retextureFrom = retextureFrom;
+        this.retextureTo = retextureTo;
+        this.resize = resize;
+        this.ambient = ambient;
+        this.model = null;
+        this.k = false;
+        this.textureAtlasesInfo = null;
+        if (this.models === undefined) {
+            throw new Error('1842 ');
+        }
+        this.name = '';
+    }
+
+    receiveConfigList(v: WorkerResources, x: number, u: TerrainMaterial[]) {}
+
+    member1648(u: TextureAtlasesInfo, v?: number) {
+        this.textureAtlasesInfo = u;
+        this.k = false;
+    }
+
+    service(F: WorkerResources, D: number) {
+        let v: Model | ModelRaw;
+        let G: ModelRT7;
+
+        if (this.model === null) {
+            const z: (Model | ModelRaw)[] = [];
+            for (let B = 0; B < this.models.length; B++) {
+                const packet = new Packet(undefined, this.models[B]);
                 const u = packet.g1();
                 packet.setPos(0);
-                var v;
+
                 if (u === HillChange.member1859) {
                     v = new Model(packet);
-                    if (v.member2197() < 13) {
-                        v.member2226(2);
+                    if (v.getModelVersion() < 13) {
+                        v.scaleByPowerOfTwo(2);
                     }
-                    if (scales !== undefined && scales[B] !== undefined && scales[B] !== 0) {
-                        v.scale(scales[B], scales[B], scales[B]);
+                    if (this.scales !== undefined && this.scales[B] !== undefined && this.scales[B] !== 0) {
+                        v.scale(this.scales[B], this.scales[B], this.scales[B]);
                     }
-                    if (rotations !== undefined && rotations[B] !== undefined) {
-                        v.rotate(rotations[B]);
+                    if (this.rotations !== undefined && this.rotations[B] !== undefined) {
+                        v.rotate(this.rotations[B]);
                     }
-                    if (translations !== undefined && translations[B] !== undefined) {
-                        v.translate(translations[B]);
+                    if (this.translations !== undefined && this.translations[B] !== undefined) {
+                        v.translate(this.translations[B]);
                     }
                 } else if (u === HillChange.member1860) {
-                    v = ModelRaw({
+                    v = new ModelRaw({
                         data: packet
                     });
                 } else {
@@ -73,56 +101,54 @@ export function BuildNPCWorker({ request }: { request: BuildNPCRequest }) {
                 z.push(v);
             }
             if (z.length === 1) {
-                model = z[0];
-            } else if (z[0].member1886() === HillChange.member1859) {
-                model = new Model(undefined, z);
+                this.model = z[0];
+            } else if (z.every((part): part is Model => part instanceof Model)) {
+                this.model = new Model(undefined, z);
             } else {
-                model = ModelRaw({
+                this.model = new ModelRaw({
                     member1876: z
                 });
             }
-            if (recolourFrom !== undefined && recolourFrom !== null) {
-                model.member2228(recolourFrom, recolourTo);
+            if (this.model instanceof Model && this.recolourFrom !== undefined && this.recolourFrom !== null) {
+                this.model.recolourAll(this.recolourFrom, this.recolourTo);
             }
-            if (retextureFrom !== undefined && retextureFrom !== null) {
-                model.member2230(retextureFrom, retextureTo);
+            if (this.model instanceof Model && this.retextureFrom !== undefined && this.retextureFrom !== null) {
+                this.model.retextureAll(this.retextureFrom, this.retextureTo);
             }
-            if (resize !== undefined && resize !== null) {
-                model.scale(resize[0] / 128, resize[1] / 128, resize[2] / 128);
+            if (this.model instanceof Model && this.resize !== undefined && this.resize !== null) {
+                this.model.scale(this.resize[0] / 128, this.resize[1] / 128, this.resize[2] / 128);
             }
-            if (ambient !== undefined) {
-                model.member2232(ambient);
+            if (this.model instanceof Model && this.ambient !== undefined) {
+                this.model.applyAmbient(this.ambient);
             }
         }
-        if (textureAtlasesInfo === null) {
-            const E = model.member1885(BillboardManager);
+        if (this.textureAtlasesInfo === null) {
+            const E = this.model.member1885(BillboardManager);
             if (E.length > 0) {
-                if (!k) {
+                if (!this.k) {
                     F.member1654(E, D);
-                    k = true;
+                    this.k = true;
                 }
                 return null;
             } else {
-                textureAtlasesInfo = new TextureAtlasesInfo({
+                this.textureAtlasesInfo = new TextureAtlasesInfo({
                     empty: true
                 });
             }
         }
-        if (model.member1886() === HillChange.member1859) {
-            var G = new ModelRT7(model, undefined, undefined, textureAtlasesInfo);
+        if (this.model.member1886() === HillChange.member1859) {
+            G = new ModelRT7(this.model, undefined, undefined, this.textureAtlasesInfo);
         } else {
-            var G = new ModelRT7(undefined, model, undefined, textureAtlasesInfo);
+            G = new ModelRT7(undefined, this.model, undefined, this.textureAtlasesInfo);
         }
-        const x = new Array(0);
+        const x: ArrayBuffer[] = [];
         const y = {
             member680: G.serialize(false, x),
-            member2603: model.serialize(false, x)
+            member2603: this.model instanceof Model ? this.model.serialize(false, x) : undefined
         };
         return {
             member1658: y,
             member1659: x
         };
-    };
-    const o = m.service;
-    return m;
+    }
 }

@@ -1,50 +1,65 @@
 // 858 bootstrap.su (module 685)
+import type { AssetJob2 } from './AssetJob2';
+import type { Js5ResourceProvider } from '../../../js5/Js5ResourceProvider';
+import type { ConfigProvider } from '../../../client/config/ConfigProvider';
 import { ThreadedAssetWorker } from './ThreadedAssetWorker';
 import { LocalAssetWorker } from './LocalAssetWorker';
 import { PriorityList } from '../../../datastructure/PriorityList';
 import { AssetJobResult } from './AssetJobResult';
 import { AssetJobStatus2 } from './AssetJobStatus2';
+
 export class AssetBuilder2 {
-    declare js5ResourceProvider: any;
-    declare configProvider: any;
-    declare threadedWorkerCount: any;
-    declare localWorkerCount: any;
-    declare member9806: any;
-    declare workers: any[];
-    declare member9664: any;
-    declare member9808: any;
-    constructor(js5ResourceProvider, configProvider, threadedWorkerCount, localWorkerCount, c, e) {
+    readonly js5ResourceProvider: typeof Js5ResourceProvider;
+    readonly configProvider: typeof ConfigProvider;
+    readonly threadedWorkerCount: number;
+    readonly localWorkerCount: number;
+    readonly workerCapacity: number;
+    readonly workers: (ThreadedAssetWorker | LocalAssetWorker)[];
+    readonly queueCapacity: number;
+    readonly pendingJobs: PriorityList<AssetJob2>;
+
+    constructor(
+        js5ResourceProvider: typeof Js5ResourceProvider,
+        configProvider: typeof ConfigProvider,
+        threadedWorkerCount: number,
+        localWorkerCount: number,
+        workerCapacity: number,
+        queueCapacity: number
+    ) {
         this.js5ResourceProvider = js5ResourceProvider;
         this.configProvider = configProvider;
         this.threadedWorkerCount = threadedWorkerCount;
         this.localWorkerCount = localWorkerCount;
-        this.member9806 = c;
+        this.workerCapacity = workerCapacity;
         this.workers = new Array(this.threadedWorkerCount + this.localWorkerCount);
-        for (var b: any = 0; b < this.threadedWorkerCount; b++) {
-            this.workers[b] = new ThreadedAssetWorker(b, this.member9806);
+        for (let b = 0; b < this.threadedWorkerCount; b++) {
+            this.workers[b] = new ThreadedAssetWorker(b, this.workerCapacity);
         }
-        for (var b: any = this.threadedWorkerCount; b < this.threadedWorkerCount + this.localWorkerCount; b++) {
-            this.workers[b] = new LocalAssetWorker(b, this.member9806);
+        for (let b = this.threadedWorkerCount; b < this.threadedWorkerCount + this.localWorkerCount; b++) {
+            this.workers[b] = new LocalAssetWorker(b, this.workerCapacity);
         }
-        this.member9664 = e;
-        this.member9808 = PriorityList({
-            member2734: this.member9664,
-            member2733: 2
+        this.queueCapacity = queueCapacity;
+        this.pendingJobs = new PriorityList<AssetJob2>({
+            capacity: this.queueCapacity,
+            link: 2
         });
     }
-    member4477(b) {
-        return this.member9808.member2737(b);
+
+    canAddJob(priority: number) {
+        return this.pendingJobs.canAdd(priority);
     }
-    member4478(c) {
-        const b = this.member9808.add(c, c.getPriority());
+
+    addJob(job: AssetJob2) {
+        const b = this.pendingJobs.add(job, job.getPriority());
         if (!b) {
-            c.member4219(AssetJobResult.CANCELLED);
+            job.member4219(AssetJobResult.CANCELLED);
         } else {
-            c.member4216();
+            job.member4216();
         }
     }
+
     service() {
-        for (let d = this.member9808.getFirst(); d !== null; d = this.member9808.getNext()) {
+        for (let d = this.pendingJobs.getFirst(); d !== null; d = this.pendingJobs.getNext()) {
             let status = d.getStatus();
             if (status === AssetJobStatus2.member2835) {
                 const c = d.runFirst(this.js5ResourceProvider, this.configProvider);
@@ -61,9 +76,9 @@ export class AssetBuilder2 {
             if (status === AssetJobStatus2.member4205) {
                 let b = undefined,
                     g = Number.MAX_VALUE;
-                for (var i = 0; i < this.workers.length; i++) {
-                    const h = this.workers[i].member9666();
-                    if (h < g && h < this.workers[i].member9667()) {
+                for (let i = 0; i < this.workers.length; i++) {
+                    const h = this.workers[i].getActiveJobCount();
+                    if (h < g && h < this.workers[i].getCapacity()) {
                         b = i;
                         g = h;
                     }
@@ -77,12 +92,12 @@ export class AssetBuilder2 {
                 continue;
             }
             if (status === AssetJobStatus2.FINISHED) {
-                d.unlink2();
+                d.unlink2!();
                 continue;
             }
             throw new Error('1181 ' + status);
         }
-        for (var i = 0; i < this.workers.length; i++) {
+        for (let i = 0; i < this.workers.length; i++) {
             this.workers[i].service();
         }
     }

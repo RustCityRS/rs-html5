@@ -1,16 +1,20 @@
 // 858 bootstrap.qq (module 797)
+import type { Client } from '../../../../Client';
 import { HTTPRequest } from '../../../hal/http/HTTPRequest';
+
 export class ClientError {
-    static member2984(h) {
+    static member2984(h: string) {
         d = h;
     }
-    static init(k, h, j, i) {
+
+    static init(k: typeof Client, h: number, j: number, i: string) {
         a = k;
         b = h;
         e = j;
         c = i;
     }
-    static reportError(i, k) {
+
+    static reportError(i: { member3463?: string; stack?: string }, k: string) {
         let h = '';
         if (i.member3463 !== undefined && (i.stack === undefined || i.stack.indexOf(i.member3463) === -1)) {
             h += i.member3463 + '\n';
@@ -32,8 +36,8 @@ export class ClientError {
         HTTPRequest.get(a.worldSwitcher.member7024().getHTTPURL() + '/clienterror.ws', j);
     }
 }
-var a;
-var d = '';
-var b = '';
-var e = '';
-var c = '';
+let a: typeof Client;
+let d = '';
+let b: number | string = '';
+let e: number | string = '';
+let c = '';

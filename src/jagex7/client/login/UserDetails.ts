@@ -1,303 +1,307 @@
 // 858 bootstrap.io (module 487)
+import type { Client } from '../../../Client';
+import type { PacketLong } from '../../bytepacking/Packet';
+import type { AttackOption } from '../minimenu/AttackOption';
 import { PlayerEntity } from '../scene/entities/PlayerEntity';
 import { GraphNode } from '../../graphics/runetek7/scenegraph/GraphNode';
-export function UserDetails(j) {
-    const v = {} as {
-        member7909: () => number;
-        setStaffModLevel: (K?: any) => void;
-        member8055: () => number;
-        setPlayerModLevel: (K?: any) => void;
-        member8057: () => boolean;
-        member8058: () => boolean;
-        setUnder13$0: (K?: any) => void;
-        member8060: () => number;
-        setDOB: (K?: any) => void;
-        member8062: () => boolean;
-        member8063: (K?: any) => void;
-        member8064: () => boolean;
-        setQuickChat: (K?: any) => void;
-        member8066: () => boolean;
-        setSiteMembers: (K?: any) => void;
-        getLobbyRecoveryDay: () => number;
-        setLobbyRecoveryDay: (K?: any) => void;
-        getLobbyUnreadMessages: () => number;
-        setLobbyUnreadMessages: (K?: any) => void;
-        member8072: () => number;
-        setLobbyEmailStatus: (K?: any) => void;
-        isPlayerMember: () => boolean;
-        setPlayerMember: (K?: any) => void;
-        getActiveSubscription: () => boolean;
-        setActiveSubscription: (K?: any) => void;
-        getSubscriptionExpiry: () => any;
-        setSubscriptionExpiry: (K?: any) => void;
-        member8080: () => number;
-        setLobbyCCExpiry: (K?: any) => void;
-        getLobbyGraceExpiry: () => number;
-        setLobbyGraceExpiry: (K?: any) => void;
-        member8084: () => void;
-        setLobbyJCoinsBalance: (K?: any) => void;
-        member8086: () => number;
-        setLobbyLoyaltyBalance: (K?: any) => void;
-        getSlotID: () => number;
-        setSlotID: (K?: any) => void;
-        member8089: () => void;
-        member8090: () => void;
-        getPlayer: () => any;
-        getLobbyLastLoginDay: () => number;
-        setLobbyLastLoginDay: (K?: any) => void;
-        member8093: (K?: any) => void;
-        member8094: () => number;
-        getDisplayName: () => any;
-        member2984: (K?: any) => void;
-        member8096: () => number;
-        member8097: (K?: any) => void;
-        member8098: () => number;
-        member8099: (K?: any) => void;
-        getGender: () => number;
-        setGender: (K?: any) => void;
-        member8102: () => number;
-        member8103: (K?: any) => void;
-        member7928: () => number;
-        member8104: (K?: any) => void;
-        member7729: (K?: any) => void;
-        member7726: () => boolean;
-        member8105: (K?: any) => void;
-        member8106: () => boolean;
-    };
-    let C;
-    let o = -1;
-    v.member7909 = function () {
-        return o;
-    };
-    v.setStaffModLevel = function (K) {
-        o = K;
-    };
-    let g = -1;
-    v.member8055 = function () {
-        return g;
-    };
-    v.setPlayerModLevel = function (K) {
-        g = K;
-    };
-    v.member8057 = function () {
-        return g >= 5 && g <= 9;
-    };
-    let m = false;
-    v.member8058 = function () {
-        return m;
-    };
-    v.setUnder13$0 = function (K) {
-        m = K;
-    };
-    let B = -1;
-    v.member8060 = function () {
-        return B;
-    };
-    v.setDOB = function (K) {
-        B = K;
-    };
-    let k = false;
-    v.member8062 = function () {
-        return k;
-    };
-    v.member8063 = function (K) {
-        k = K;
-    };
-    let r = false;
-    v.member8064 = function () {
-        return r;
-    };
-    v.setQuickChat = function (K) {
-        r = K;
-    };
-    let J = false;
-    v.member8066 = function () {
-        return J;
-    };
-    v.setSiteMembers = function (K) {
-        J = K;
-    };
-    let E = -1;
-    v.getLobbyRecoveryDay = function () {
-        return E;
-    };
-    v.setLobbyRecoveryDay = function (K) {
-        E = K;
-    };
-    let n = -1;
-    v.getLobbyUnreadMessages = function () {
-        return n;
-    };
-    v.setLobbyUnreadMessages = function (K) {
-        n = K;
-    };
-    let D = -1;
-    v.member8072 = function () {
-        return D;
-    };
-    v.setLobbyEmailStatus = function (K) {
-        D = K;
-    };
-    let s = false;
-    v.isPlayerMember = function () {
-        return s;
-    };
-    v.setPlayerMember = function (K) {
-        s = K;
-    };
-    let q = false;
-    v.getActiveSubscription = function () {
-        return q;
-    };
-    v.setActiveSubscription = function (K) {
-        q = K;
-    };
-    let i = undefined;
-    v.getSubscriptionExpiry = function () {
-        if (i === undefined) {
+
+export class UserDetails {
+    private staffModLevel = -1;
+    private playerModLevel = -1;
+    private under13 = false;
+    private dateOfBirth = -1;
+    private k = false;
+    private quickChat = false;
+    private siteMembers = false;
+    private lobbyRecoveryDay = -1;
+    private lobbyUnreadMessages = -1;
+    private lobbyEmailStatus = -1;
+    private playerMember = false;
+    private activeSubscription = false;
+    private subscriptionExpiry: PacketLong | undefined;
+    private lobbyCCExpiry = -1;
+    private lobbyGraceExpiry = -1;
+    private jCoinsBalance = -1;
+    private lobbyLoyaltyBalance = -1;
+    private slotId = -1;
+    private playerEntity: PlayerEntity | undefined;
+    private lobbyLastLoginDay = -1;
+    private a = -1;
+    private displayName = '';
+    private A = -1;
+    private y = 0;
+    private gender = -1;
+    private serverClockOffset = -1;
+    private e = -1;
+
+    private readonly client: typeof Client;
+
+    private c = false;
+    private attackOption: AttackOption | boolean | undefined = true;
+
+    constructor(options: { client: typeof Client }) {
+        this.client = options.client;
+        if (this.client === undefined) {
+            throw new Error('1151 ');
+        }
+    }
+
+    member7909() {
+        return this.staffModLevel;
+    }
+
+    setStaffModLevel(value: number) {
+        this.staffModLevel = value;
+    }
+
+    member8055() {
+        return this.playerModLevel;
+    }
+
+    setPlayerModLevel(value: number) {
+        this.playerModLevel = value;
+    }
+
+    member8057() {
+        return this.playerModLevel >= 5 && this.playerModLevel <= 9;
+    }
+
+    member8058() {
+        return this.under13;
+    }
+
+    setUnder13$0(value: boolean) {
+        this.under13 = value;
+    }
+
+    member8060() {
+        return this.dateOfBirth;
+    }
+
+    setDOB(value: number) {
+        this.dateOfBirth = value;
+    }
+
+    member8062() {
+        return this.k;
+    }
+
+    member8063(value: boolean) {
+        this.k = value;
+    }
+
+    member8064() {
+        return this.quickChat;
+    }
+
+    setQuickChat(value: boolean) {
+        this.quickChat = value;
+    }
+
+    member8066() {
+        return this.siteMembers;
+    }
+
+    setSiteMembers(value: boolean) {
+        this.siteMembers = value;
+    }
+
+    getLobbyRecoveryDay() {
+        return this.lobbyRecoveryDay;
+    }
+
+    setLobbyRecoveryDay(value: number) {
+        this.lobbyRecoveryDay = value;
+    }
+
+    getLobbyUnreadMessages() {
+        return this.lobbyUnreadMessages;
+    }
+
+    setLobbyUnreadMessages(value: number) {
+        this.lobbyUnreadMessages = value;
+    }
+
+    member8072() {
+        return this.lobbyEmailStatus;
+    }
+
+    setLobbyEmailStatus(value: number) {
+        this.lobbyEmailStatus = value;
+    }
+
+    isPlayerMember() {
+        return this.playerMember;
+    }
+
+    setPlayerMember(value: boolean) {
+        this.playerMember = value;
+    }
+
+    getActiveSubscription() {
+        return this.activeSubscription;
+    }
+
+    setActiveSubscription(value: boolean) {
+        this.activeSubscription = value;
+    }
+
+    getSubscriptionExpiry() {
+        if (this.subscriptionExpiry === undefined) {
             return 0;
         } else {
-            return i.low + i.high * Math.pow(2, 32);
+            return this.subscriptionExpiry.low + this.subscriptionExpiry.high * Math.pow(2, 32);
         }
-    };
-    v.setSubscriptionExpiry = function (K) {
-        i = K;
-    };
-    let I = -1;
-    v.member8080 = function () {
-        return I;
-    };
-    v.setLobbyCCExpiry = function (K) {
-        I = K;
-    };
-    let H = -1;
-    v.getLobbyGraceExpiry = function () {
-        return H;
-    };
-    v.setLobbyGraceExpiry = function (K) {
-        H = K;
-    };
-    let d = -1;
-    v.member8084 = function () {
-        d;
-    };
-    v.setLobbyJCoinsBalance = function (K) {
-        d = K;
-    };
-    let b = -1;
-    v.member8086 = function () {
-        return b;
-    };
-    v.setLobbyLoyaltyBalance = function (K) {
-        b = K;
-    };
-    let F = -1;
-    v.getSlotID = function () {
-        return F;
-    };
-    v.setSlotID = function (K) {
-        F = K;
-    };
-    let playerEntity;
-    v.member8089 = function () {
-        playerEntity = new PlayerEntity({
+    }
+
+    setSubscriptionExpiry(value: PacketLong) {
+        this.subscriptionExpiry = value;
+    }
+
+    member8080() {
+        return this.lobbyCCExpiry;
+    }
+
+    setLobbyCCExpiry(value: number) {
+        this.lobbyCCExpiry = value;
+    }
+
+    getLobbyGraceExpiry() {
+        return this.lobbyGraceExpiry;
+    }
+
+    setLobbyGraceExpiry(value: number) {
+        this.lobbyGraceExpiry = value;
+    }
+
+    getLobbyJCoinsBalance(): number {
+        return this.jCoinsBalance;
+    }
+
+    setLobbyJCoinsBalance(balance: number) {
+        this.jCoinsBalance = balance;
+    }
+
+    member8086() {
+        return this.lobbyLoyaltyBalance;
+    }
+
+    setLobbyLoyaltyBalance(value: number) {
+        this.lobbyLoyaltyBalance = value;
+    }
+
+    getSlotID() {
+        return this.slotId;
+    }
+
+    setSlotID(value: number) {
+        this.slotId = value;
+    }
+
+    member8089() {
+        this.playerEntity = new PlayerEntity({
             node: new GraphNode(),
             parent: null,
             world: null,
             level: 0,
-            client: C,
-            slotID: F
+            client: this.client,
+            slotID: this.slotId
         });
-    };
-    v.member8090 = function () {
-        playerEntity = undefined;
-    };
-    v.getPlayer = function () {
-        if (playerEntity !== undefined) {
-            return playerEntity;
+    }
+
+    member8090() {
+        this.playerEntity = undefined;
+    }
+
+    getPlayer() {
+        if (this.playerEntity !== undefined) {
+            return this.playerEntity;
         }
-        return C.playerList.getPlayer(F);
-    };
-    let h = -1;
-    v.getLobbyLastLoginDay = function () {
-        return h;
-    };
-    v.setLobbyLastLoginDay = function (K) {
-        h = K;
-    };
-    let a = -1;
-    v.member8093 = function (K) {
-        a = K;
-    };
-    v.member8094 = function () {
-        return a;
-    };
-    let t = '';
-    v.getDisplayName = function () {
-        const player = C.playerList.getPlayer(F);
+        return this.client.playerList.getPlayer(this.slotId);
+    }
+
+    getLobbyLastLoginDay() {
+        return this.lobbyLastLoginDay;
+    }
+
+    setLobbyLastLoginDay(value: number) {
+        this.lobbyLastLoginDay = value;
+    }
+
+    member8093(value: number) {
+        this.a = value;
+    }
+
+    member8094() {
+        return this.a;
+    }
+
+    getDisplayName() {
+        const player = this.client.playerList.getPlayer(this.slotId);
         if (player !== undefined) {
             return player.member7670();
         }
-        return t;
-    };
-    v.member2984 = function (K) {
-        t = K;
-        C.clientError.member2984(t);
-    };
-    let A = -1;
-    v.member8096 = function () {
-        return A;
-    };
-    v.member8097 = function (K) {
-        A = K;
-    };
-    let y = 0;
-    v.member8098 = function () {
-        return y;
-    };
-    v.member8099 = function (K) {
-        y = K;
-    };
-    let G = -1;
-    v.getGender = function () {
-        return G;
-    };
-    v.setGender = function (K) {
-        G = K;
-    };
-    let z = -1;
-    v.member8102 = function () {
-        return z;
-    };
-    v.member8103 = function (K) {
-        z = K;
-    };
-    let e = -1;
-    v.member7928 = function () {
-        return e;
-    };
-    v.member8104 = function (K) {
-        e = K;
-    };
-    if (j.client !== undefined) {
-        C = j.client;
-    } else {
-        throw new Error('1151 ');
+        return this.displayName;
     }
-    let c = false;
-    v.member7729 = function (K) {
-        c = K;
-    };
-    v.member7726 = function () {
-        return c;
-    };
-    let x = true;
-    v.member8105 = function (K) {
-        x = K;
-    };
-    v.member8106 = function () {
-        return x;
-    };
-    j = undefined;
-    return v;
+
+    member2984(value: string) {
+        this.displayName = value;
+        this.client.clientError.member2984(this.displayName);
+    }
+
+    member8096() {
+        return this.A;
+    }
+
+    member8097(value: number) {
+        this.A = value;
+    }
+
+    member8098() {
+        return this.y;
+    }
+
+    member8099(value: number) {
+        this.y = value;
+    }
+
+    getGender() {
+        return this.gender;
+    }
+
+    setGender(value: number) {
+        this.gender = value;
+    }
+
+    member8102() {
+        return this.serverClockOffset;
+    }
+
+    member8103(value: number) {
+        this.serverClockOffset = value;
+    }
+
+    member7928() {
+        return this.e;
+    }
+
+    member8104(value: number) {
+        this.e = value;
+    }
+
+    member7729(value: boolean) {
+        this.c = value;
+    }
+
+    member7726() {
+        return this.c;
+    }
+
+    member8105(option: AttackOption | undefined) {
+        this.attackOption = option;
+    }
+
+    member8106() {
+        return this.attackOption;
+    }
 }

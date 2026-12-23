@@ -1,4 +1,5 @@
 // 858 f.dpp, g.fpu, bootstrap.bnr (module 63)
+import type { ShaderDefinition } from './ShaderManager';
 import { EffectList } from '../../effects/EffectList';
 import { EffectType } from '../../effects/EffectType';
 import { ModelGeometryVS } from './basic/model/geometry/ModelGeometryVS';
@@ -43,6 +44,7 @@ import { SSAOCompositeFS } from './effects/ssao/SSAOCompositeFS';
 import { SSAOFS } from './effects/ssao/SSAOFS';
 import { DepthOfFieldFS } from '../../../postprocess/shaders/DepthOfFieldFS';
 import { WobbleFS } from '../../../postprocess/shaders/WobbleFS';
+
 const atlasEffectList = new EffectList([EffectType.TEXTURE_ATLAS]);
 const ShaderTypeEntries = {
     MODEL_GEOMETRY: {
@@ -207,21 +209,24 @@ const ShaderTypeEntries = {
         fragmentShader: WobbleFS
     }
 };
-export const ShaderType = ShaderTypeEntries as typeof ShaderTypeEntries & { member417: () => number; getById: (h?: any) => any };
-let b = -1;
-const a = {} as Record<string, any>;
-for (let d in ShaderType) {
-    const e = ShaderType[d];
-    if (e !== undefined && e.id !== undefined) {
-        a[e.id] = e;
-        if (e.id > b) {
-            b = e.id;
+
+let maxShaderId = -1;
+const definitionsById: Record<number, ShaderDefinition> = {};
+for (const definition of Object.values(ShaderTypeEntries)) {
+    if (definition !== undefined && definition.id !== undefined) {
+        definitionsById[definition.id] = definition;
+        if (definition.id > maxShaderId) {
+            maxShaderId = definition.id;
         }
     }
 }
-ShaderType.member417 = function () {
-    return b;
-};
-ShaderType.getById = function (h) {
-    return a[h];
+
+export const ShaderType = {
+    ...ShaderTypeEntries,
+    member417(): number {
+        return maxShaderId;
+    },
+    getById(id: number): ShaderDefinition | undefined {
+        return definitionsById[id];
+    }
 };

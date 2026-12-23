@@ -1,62 +1,67 @@
 // 858 bootstrap.gg (module 263)
+import type { BussVolume } from '../../audio/SoundManager';
+import type { WebAudioRenderer } from './WebAudioRenderer';
 import { AudioBuss } from './AudioBuss';
-export function AudioMixer() {
-    const c = {} as {
-        hasResourceAllocator: () => boolean;
-        member3253: () => any;
-        init: (h?: any) => boolean;
-        updateData: () => void;
-        addBuss: (h?: any, j?: any, m?: any, k?: any) => any;
-        member3274: (h?: any) => boolean;
-        member3275: typeof e;
-    };
-    let b = false;
-    c.hasResourceAllocator = function () {
-        return b;
-    };
-    const g = new Array(0);
-    let d;
-    c.member3253 = function () {
-        return d;
-    };
-    c.init = function (h) {
-        d = h;
-        b = true;
+
+export class AudioMixer {
+    private initialized: boolean = false;
+
+    private readonly busses: AudioBuss[];
+
+    private renderer: WebAudioRenderer | undefined;
+
+    constructor() {
+        this.busses = new Array(0);
+    }
+
+    isInitialized() {
+        return this.initialized;
+    }
+
+    getRenderer() {
+        return this.renderer;
+    }
+
+    init(renderer: WebAudioRenderer) {
+        this.renderer = renderer;
+        this.initialized = true;
         return true;
-    };
-    c.updateData = function () {
-        for (let h = 0; h < g.length; h++) {
-            const i = g[h];
-            i.updateData();
+    }
+
+    updateData() {
+        for (let index = 0; index < this.busses.length; index++) {
+            const buss = this.busses[index];
+            buss.updateData();
         }
-    };
-    c.addBuss = function (h, j, m, k) {
-        if (e(h) !== undefined) {
-            console.log('Audio Mixer Error: Attempting to add a buss with Id: ' + h + ' but a buss with this Id already exists!');
+    }
+
+    addBuss(id: number, parentId: number | undefined, priority: number, volumeSource?: BussVolume) {
+        if (this.getBuss(id) !== undefined) {
+            console.log('Audio Mixer Error: Attempting to add a buss with Id: ' + id + ' but a buss with this Id already exists!');
             return null;
         }
-        let n = undefined;
-        if (j !== undefined) {
-            n = e(j);
+        let parent = undefined;
+        if (parentId !== undefined) {
+            parent = this.getBuss(parentId);
         }
-        const o = AudioBuss();
-        const i = d.member3273(n);
-        o.init(h, m, i, c, k, n);
-        g.push(o);
-        return o;
-    };
-    c.member3274 = function (h) {
+        const buss = new AudioBuss();
+        const nodes = this.renderer.createBussNodes(parent);
+        buss.init(id, priority, nodes, this, volumeSource, parent);
+        this.busses.push(buss);
+        return buss;
+    }
+
+    member3274(h: number) {
         return false;
-    };
-    var e = function (i) {
-        for (let h = 0; h < g.length; h++) {
-            const j = g[h];
-            if (j.getID() === i) {
-                return g[h];
+    }
+
+    getBuss(id: number) {
+        for (let index = 0; index < this.busses.length; index++) {
+            const buss = this.busses[index];
+            if (buss.getID() === id) {
+                return this.busses[index];
             }
         }
         return undefined;
-    };
-    c.member3275 = e;
-    return c;
+    }
 }

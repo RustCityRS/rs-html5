@@ -1,87 +1,102 @@
 // 858 f.dqn, g.ezv, bootstrap.bve (module 183)
+import type { Packet } from '../../bytepacking/Packet';
+import type { Js5ArchiveSettings } from '../../js5/Js5ArchiveSettings';
+import type { Js5ResourceProvider } from '../../js5/Js5ResourceProvider';
 import { Js5FetchPriority } from '../../constants/Js5FetchPriority';
 import { ParticleEmitterRaw } from './ParticleEmitterRaw';
 import { ParticleEffectorRaw } from './ParticleEffectorRaw';
+
 export class ParticleRawLoader {
     static member2039() {
-        return h;
+        return emitterCount;
     }
+
     static member2040() {
         return groupFileArrayLength;
     }
+
     static member2041() {
-        return e;
+        return emitters;
     }
+
     static member2042() {
-        return b;
+        return effectorGroupLength;
     }
+
     static member2043() {
-        return a;
+        return effectors;
     }
-    static init(r, o, q, n) {
-        m = r;
-        k = o;
-        j = q;
-        i = n;
+
+    static init(provider: typeof Js5ResourceProvider, settings: Js5ArchiveSettings, emitterGroupId: number, effectorGroupId: number) {
+        resources = provider;
+        archive = settings;
+        emitterGroup = emitterGroupId;
+        effectorGroup = effectorGroupId;
     }
+
     static destroy() {
-        h = 0;
+        emitterCount = 0;
         groupFileArrayLength = 0;
-        e = null;
-        c = 0;
-        b = 0;
-        a = null;
+        emitters = null;
+        effectorCount = 0;
+        effectorGroupLength = 0;
+        effectors = null;
     }
-    static member2044(n) {
-        return e[n];
+
+    static member2044(id: number) {
+        return emitters[id];
     }
+
     static service() {
-        if (!m.indexReady(k)) {
+        let groupReady: boolean | undefined;
+        let file: Packet | undefined | null;
+
+        if (!resources.indexReady(archive)) {
             return false;
         }
-        let r = true;
-        if (e === null) {
-            var q = m.groupReady(k, j);
-            if (q) {
-                groupFileArrayLength = m.getIndex(k).getGroupFileArrayLength(j);
-                e = new Array(groupFileArrayLength + 1);
-                for (var o = 0; o < groupFileArrayLength; o++) {
-                    var n = m.getFile(k, j, o, Js5FetchPriority.member841);
-                    if (n !== undefined) {
-                        e[o] = new ParticleEmitterRaw(n);
-                        h++;
+        let ready = true;
+        if (emitters === null) {
+            groupReady = resources.groupReady(archive, emitterGroup);
+            if (groupReady) {
+                groupFileArrayLength = resources.getIndex(archive).getGroupFileArrayLength(emitterGroup);
+                emitters = new Array(groupFileArrayLength + 1);
+                for (let o = 0; o < groupFileArrayLength; o++) {
+                    file = resources.getFile(archive, emitterGroup, o, Js5FetchPriority.COPY);
+                    if (file !== undefined) {
+                        emitters[o] = new ParticleEmitterRaw(file);
+                        emitterCount++;
                     }
                 }
             } else {
-                r = false;
+                ready = false;
             }
         }
-        if (a === null) {
-            var q = m.groupReady(k, i);
-            if (q) {
-                b = m.getIndex(k).getGroupFileArrayLength(i);
-                a = new Array(b + 1);
-                for (var o = 0; o < b; o++) {
-                    var n = m.getFile(k, i, o, Js5FetchPriority.member841);
-                    if (n !== undefined) {
-                        a[o] = new ParticleEffectorRaw(n);
-                        c++;
+        if (effectors === null) {
+            groupReady = resources.groupReady(archive, effectorGroup);
+            if (groupReady) {
+                effectorGroupLength = resources.getIndex(archive).getGroupFileArrayLength(effectorGroup);
+                effectors = new Array(effectorGroupLength + 1);
+                for (let o = 0; o < effectorGroupLength; o++) {
+                    file = resources.getFile(archive, effectorGroup, o, Js5FetchPriority.COPY);
+                    if (file !== undefined) {
+                        effectors[o] = new ParticleEffectorRaw(file);
+                        effectorCount++;
                     }
                 }
             } else {
-                r = false;
+                ready = false;
             }
         }
-        return r;
+        return ready;
     }
 }
-var m;
-var k;
-var j;
-var i;
-var h = 0;
-var groupFileArrayLength = 0;
-var e = null;
-var c = 0;
-var b = 0;
-var a = null;
+let resources: typeof Js5ResourceProvider;
+let archive: Js5ArchiveSettings;
+let emitterGroup: number;
+let effectorGroup: number;
+let emitterCount = 0;
+let groupFileArrayLength = 0;
+let emitters: (ParticleEmitterRaw | undefined)[] | null = null;
+let effectorCount = 0;
+let effectorGroupLength = 0;
+let effectors: (ParticleEffectorRaw | undefined)[] | null = null;

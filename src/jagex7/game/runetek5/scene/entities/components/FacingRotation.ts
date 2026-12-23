@@ -2,45 +2,120 @@
 import { quat4 } from '../../../../../glMatrix/quat4';
 import { AngleUtils } from '../../../../../math/AngleUtils';
 import { vec3 } from '../../../../../glMatrix/vec3';
-export function FacingRotation(m) {
-    const v = {} as {
-        member7574: (y?: any) => void;
-        member7575: () => number;
-        member7576: () => number;
-        member7577: () => boolean;
-        member7578: (y?: any, A?: any, z?: any) => any;
-        rotate: () => any;
-        member1999: () => boolean;
-        member7579: (y?: any) => any;
-    };
-    const n = quat4.create();
-    const s = quat4.create();
-    v.member7574 = function (y) {
-        quat4.set(s, y);
-    };
-    v.member7575 = function () {
-        quat4.multiplyVec3(s, t, u);
-        return AngleUtils.member4432(u[0], u[2]);
-    };
-    let o = 0;
-    let i = 0;
-    v.member7576 = function () {
-        return i;
-    };
-    let e = 0;
-    let c = true;
-    v.member7577 = function () {
-        return c;
-    };
-    const g = vec3.create();
-    const q = vec3.create();
-    const h = quat4.create();
-    const b = vec3.create([0, 1, 0]);
-    var t = vec3.create([0, 0, -1]);
-    var u = vec3.create();
-    const d = function (A, _arg1?: unknown) {
-        quat4.multiplyVec3(n, t, u);
-        const y = AngleUtils.member4432(u[0], u[2]);
+
+interface FacingTarget {
+    member7580: Float32Array;
+    member7581: number;
+    member7582?: ArrayLike<number>;
+    member7583?: ArrayLike<number>;
+    member7584?: number;
+}
+
+export class FacingRotation {
+    private readonly startRotation = quat4.create();
+    private readonly targetRotation = quat4.create();
+
+    private duration = 0;
+    private elapsed = 0;
+    private speed = 0;
+    private turningLeft = true;
+
+    private readonly origin = vec3.create();
+    private readonly target = vec3.create();
+    private readonly interpolated = quat4.create();
+    private readonly up = vec3.create([0, 1, 0]);
+    private readonly forward = vec3.create([0, 0, -1]);
+    private readonly direction = vec3.create();
+
+    constructor(target: FacingTarget) {
+        this.member7579(target);
+    }
+
+    member7574(y: Float32Array) {
+        quat4.set(this.targetRotation, y);
+    }
+
+    member7575() {
+        quat4.multiplyVec3(this.targetRotation, this.forward, this.direction);
+        return AngleUtils.member4432(this.direction[0], this.direction[2]);
+    }
+
+    member7576() {
+        return this.elapsed;
+    }
+
+    member7577() {
+        return this.turningLeft;
+    }
+
+    member7578(y: Float32Array | undefined, A: Float32Array, z: Float32Array) {
+        if (this.speed > 0) {
+            let C = false;
+            if (y !== undefined) {
+                if (this.target[0] - this.origin[0] !== y[0] - A[0] || this.target[2] - this.origin[2] !== y[2] - A[2]) {
+                    vec3.set(y, this.target);
+                    vec3.set(A, this.origin);
+                    C = true;
+                }
+            } else if (this.origin[0] !== A[0] || this.origin[2] !== A[2]) {
+                vec3.set(A, this.origin);
+                C = true;
+            }
+            if (C) {
+                if (this.target[0] !== this.origin[0] || this.target[2] !== this.origin[2]) {
+                    quat4.set(z, this.startRotation);
+                    const B = AngleUtils.member4432(this.target[0] - this.origin[0], this.target[2] - this.origin[2]);
+                    this.turnTo(B);
+                }
+            }
+        }
+        return this.rotate();
+    }
+
+    rotate() {
+        if (this.member1999()) {
+            return this.targetRotation;
+        }
+        this.elapsed++;
+        const y = this.elapsed / this.duration;
+        if (y > 1) {
+            return this.targetRotation;
+        }
+        quat4.slerp(this.startRotation, this.targetRotation, y, this.interpolated);
+        return this.interpolated;
+    }
+
+    member1999() {
+        return this.elapsed >= this.duration;
+    }
+
+    member7579(y: FacingTarget) {
+        quat4.set(y.member7580, this.startRotation);
+        this.speed = y.member7581;
+        if (this.speed <= 0) {
+            quat4.set(y.member7580, this.targetRotation);
+            this.speed = 0;
+            return this;
+        }
+        if (y.member7582 !== undefined && y.member7583 !== undefined) {
+            vec3.set(y.member7583, this.target);
+            vec3.set(y.member7582, this.origin);
+            if (this.target[0] === this.origin[0] && this.target[2] === this.origin[2]) {
+                quat4.set(y.member7580, this.targetRotation);
+                return;
+            }
+            y.member7584 = AngleUtils.member4432(this.target[0] - this.origin[0], this.target[2] - this.origin[2]);
+        }
+        if (y.member7584 !== undefined) {
+            this.turnTo(y.member7584, this.speed);
+        } else {
+            throw new Error('1714 ');
+        }
+    }
+
+    private turnTo(A: number, _speed?: number) {
+        quat4.multiplyVec3(this.startRotation, this.forward, this.direction);
+        const y = AngleUtils.member4432(this.direction[0], this.direction[2]);
         let z = A - y;
         while (z > Math.PI) {
             z -= Math.PI * 2;
@@ -48,84 +123,10 @@ export function FacingRotation(m) {
         while (z <= -Math.PI) {
             z += Math.PI * 2;
         }
-        quat4.fromAngleAxis(b, z, s);
-        quat4.multiply(s, n);
-        c = z < 0;
-        o = Math.abs(z / e);
-        i = 0;
-    };
-    v.member7578 = function (y, A, z) {
-        if (A === undefined && z === undefined) {
-            throw new Error('1712 ');
-        }
-        if (e > 0) {
-            let C = false;
-            if (y !== undefined) {
-                if (q[0] - g[0] !== y[0] - A[0] || q[2] - g[2] !== y[2] - A[2]) {
-                    vec3.set(y, q);
-                    vec3.set(A, g);
-                    C = true;
-                }
-            } else if (g[0] !== A[0] || g[2] !== A[2]) {
-                vec3.set(A, g);
-                C = true;
-            }
-            if (C) {
-                if (q[0] !== g[0] || q[2] !== g[2]) {
-                    quat4.set(z, n);
-                    const B = AngleUtils.member4432(q[0] - g[0], q[2] - g[2]);
-                    d(B);
-                }
-            }
-        }
-        return x();
-    };
-    const k = v.member7578;
-    v.rotate = function () {
-        if (r()) {
-            return s;
-        }
-        i++;
-        const y = i / o;
-        if (y > 1) {
-            return s;
-        }
-        quat4.slerp(n, s, y, h);
-        return h;
-    };
-    var x = v.rotate;
-    v.member1999 = function () {
-        return i >= o;
-    };
-    var r = v.member1999;
-    v.member7579 = function (y) {
-        if (y.member7580 === undefined || y.member7581 === undefined) {
-            throw new Error('1713 ');
-        }
-        quat4.set(y.member7580, n);
-        e = y.member7581;
-        if (e <= 0) {
-            quat4.set(y.member7580, s);
-            e = 0;
-            return v;
-        }
-        if (y.member7582 !== undefined && y.member7583 !== undefined) {
-            vec3.set(y.member7583, q);
-            vec3.set(y.member7582, g);
-            if (q[0] === g[0] && q[2] === g[2]) {
-                quat4.set(y.member7580, s);
-                return;
-            }
-            y.member7584 = AngleUtils.member4432(q[0] - g[0], q[2] - g[2]);
-        }
-        if (y.member7584 !== undefined) {
-            d(y.member7584, e);
-        } else {
-            throw new Error('1714 ');
-        }
-    };
-    const j = v.member7579;
-    j(m);
-    m = undefined;
-    return v;
+        quat4.fromAngleAxis(this.up, z, this.targetRotation);
+        quat4.multiply(this.targetRotation, this.startRotation);
+        this.turningLeft = z < 0;
+        this.duration = Math.abs(z / this.speed);
+        this.elapsed = 0;
+    }
 }

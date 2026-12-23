@@ -1,269 +1,246 @@
 // 858 bootstrap.bys (module 729)
-import { Packet } from '../../../bytepacking/Packet';
+import type { ServerProt } from './protocol/ServerProt';
+import type { ClientProt } from './protocol/ClientProt';
+import type { OutgoingMessage } from './OutgoingMessage';
+import { Packet, type PacketCipher } from '../../../bytepacking/Packet';
 import { ClientSocket } from '../../../hal/network/ClientSocket';
 import { TcpConnectionMessage } from './TcpConnectionMessage';
-export function ServerConnection(j) {
-    const ServerConnection = {} as {
-        setTimeout: (L?: any) => void;
-        member10077: () => number;
-        member8167: () => any;
-        getSentBytes: () => number;
-        getReceivedBytes: () => number;
-        member8150: typeof B;
-        setCiphers: typeof setCiphers;
-        isConnected: typeof z;
-        member8121: () => boolean;
-        member8164: typeof y;
-        member8165: typeof x;
-        member10081: typeof s;
-        member2583: typeof o;
-        member8137: typeof k;
-        member10082: () => void;
-        createGameMessage: typeof createGameMessage;
-        sendClientMessage: typeof sendClientMessage;
-        flush: typeof e;
-        member8154: typeof d;
-    };
-    let E;
-    let I = undefined;
-    let timeout = 0;
-    ServerConnection.setTimeout = function (L) {
-        timeout = L;
-    };
-    let G = 0;
-    let C = undefined;
-    let J = -1;
-    let m = true;
-    let H = false;
-    let clientCipher = undefined;
-    const a = new Array(100);
-    let D = 0;
-    let i = 0;
-    ServerConnection.member10077 = function () {
-        return i;
-    };
-    let serverCipher = undefined;
-    const packet = new Packet(15000);
-    ServerConnection.member8167 = function () {
-        return packet;
-    };
-    let c = undefined;
-    let b = 0,
-        q = 0;
-    ServerConnection.getSentBytes = function () {
-        return b;
-    };
-    ServerConnection.getReceivedBytes = function () {
-        return q;
-    };
-    const K = 0,
-        t = 0;
-    if (j.member10080 !== undefined) {
-        E = j.member10080;
-    } else {
-        throw new Error('971 ');
+
+export class ServerConnection {
+    private socket: ClientSocket | undefined;
+    private currentMessage: ServerProt | undefined;
+    private messageSize = -1;
+    private readOpcode = true;
+    private payloadReady = false;
+    private clientCipher: PacketCipher | undefined;
+
+    private readonly queue = new Array<OutgoingMessage>(100);
+
+    private queueSize = 0;
+    private queuedBytes = 0;
+    private serverCipher: PacketCipher | undefined;
+
+    private readonly packet = new Packet(15000);
+
+    private lastOpcode: number | undefined;
+    private sentBytes = 0;
+    private receivedBytes = 0;
+
+    member10412?: number;
+
+    constructor(private readonly protocol: typeof ServerProt) {}
+
+    member10077() {
+        return this.queuedBytes;
     }
-    const B = function (L, N, M) {
-        if (I !== undefined) {
+
+    member8167() {
+        return this.packet;
+    }
+
+    getSentBytes() {
+        return this.sentBytes;
+    }
+
+    getReceivedBytes() {
+        return this.receivedBytes;
+    }
+
+    member8150(L: string, N: number, M: boolean) {
+        if (this.socket !== undefined) {
             throw new Error('972 ');
         }
-        I = ClientSocket({
+        this.socket = new ClientSocket({
             inBufferSize: 1000000,
             outBufferSize: 100000,
             bufferWrites: true,
             url: (M ? 'wss://' : 'ws://') + L + ':' + N,
             protocol: 'jagex'
         });
-    };
-    ServerConnection.member8150 = B;
-    const setCiphers = function (_clientCipher, _serverCipher) {
-        clientCipher = _clientCipher;
-        serverCipher = _serverCipher;
-        packet.setCipher(serverCipher);
-    };
-    ServerConnection.setCiphers = setCiphers;
-    const z = function () {
-        if (I === undefined) {
+    }
+
+    setCiphers(_clientCipher: PacketCipher | undefined, _serverCipher: PacketCipher | undefined) {
+        this.clientCipher = _clientCipher;
+        this.serverCipher = _serverCipher;
+        this.packet.setCipher(this.serverCipher);
+    }
+
+    isConnected() {
+        if (this.socket === undefined) {
             return false;
         } else {
-            return I.getStatus() === I.OPEN;
+            return this.socket.getStatus() === this.socket.OPEN;
         }
-    };
-    ServerConnection.isConnected = z;
-    ServerConnection.member8121 = function () {
-        if (I === undefined) {
+    }
+
+    member8121() {
+        if (this.socket === undefined) {
             return false;
         } else {
-            return I.getStatus() === I.CONNECTING;
+            return this.socket.getStatus() === this.socket.CONNECTING;
         }
-    };
-    const y = function () {
-        if (I === undefined) {
+    }
+
+    member8164() {
+        if (this.socket === undefined) {
             return -1;
         } else {
-            return I.available();
+            return this.socket.available();
         }
-    };
-    ServerConnection.member8164 = y;
-    const x = function (M) {
-        packet.setPos(0);
-        const L = I.read(packet, M);
+    }
+
+    member8165(M: number) {
+        this.packet.setPos(0);
+        const L = this.socket.read(this.packet, M);
         if (L < M) {
             throw new Error('973 ');
         } else {
-            packet.setPos(0);
-            return packet;
+            this.packet.setPos(0);
+            return this.packet;
         }
-    };
-    ServerConnection.member8165 = x;
-    const s = function () {
-        if (I === undefined) {
+    }
+
+    member10081() {
+        if (this.socket === undefined) {
             return null;
         }
-        if (!H) {
-            if (C === undefined) {
-                if (m) {
-                    if (I.available() < 1) {
+        if (!this.payloadReady) {
+            if (this.currentMessage === undefined) {
+                if (this.readOpcode) {
+                    if (this.socket.available() < 1) {
                         return null;
                     }
-                    packet.setPos(0);
-                    I.read(packet, 1);
-                    q++;
-                    timeout = 0;
-                    m = false;
+                    this.packet.setPos(0);
+                    this.socket.read(this.packet, 1);
+                    this.receivedBytes++;
+
+                    this.readOpcode = false;
                 }
-                packet.setPos(0);
-                var L;
-                if (serverCipher !== undefined) {
-                    if (packet.checkSmart1or2enc()) {
-                        if (I.available() < 1) {
+                this.packet.setPos(0);
+                let L: number;
+                if (this.serverCipher !== undefined) {
+                    if (this.packet.checkSmart1or2enc()) {
+                        if (this.socket.available() < 1) {
                             return null;
                         }
-                        packet.setPos(1);
-                        I.read(packet, 1);
-                        q++;
-                        timeout = 0;
+                        this.packet.setPos(1);
+                        this.socket.read(this.packet, 1);
+                        this.receivedBytes++;
                     }
-                    m = true;
-                    packet.setPos(0);
-                    L = packet.gSmart1or2enc();
+                    this.readOpcode = true;
+                    this.packet.setPos(0);
+                    L = this.packet.gSmart1or2enc();
                 } else {
-                    if (packet.checkSmart1or2()) {
-                        if (I.available() < 1) {
+                    if (this.packet.checkSmart1or2()) {
+                        if (this.socket.available() < 1) {
                             return null;
                         }
-                        packet.setPos(1);
-                        I.read(packet, 1);
-                        q++;
-                        timeout = 0;
+                        this.packet.setPos(1);
+                        this.socket.read(this.packet, 1);
+                        this.receivedBytes++;
                     }
-                    m = true;
-                    packet.setPos(0);
-                    L = packet.gSmart1or2();
+                    this.readOpcode = true;
+                    this.packet.setPos(0);
+                    L = this.packet.gSmart1or2();
                 }
-                C = E.byId[L];
-                if (C === undefined) {
-                    throw new Error('974 ' + L + '974 ' + c);
+                this.currentMessage = this.protocol.byId[L];
+                if (this.currentMessage === undefined) {
+                    throw new Error('974 ' + L + '974 ' + this.lastOpcode);
                 }
-                J = C.protSize;
+                this.messageSize = this.currentMessage.protSize;
             }
-            if (J === -1) {
-                if (I.available() < 1) {
+            if (this.messageSize === -1) {
+                if (this.socket.available() < 1) {
                     return null;
                 }
-                packet.setPos(0);
-                I.read(packet, 1);
-                packet.setPos(0);
-                J = packet.g1();
-                q++;
-                timeout = 0;
+                this.packet.setPos(0);
+                this.socket.read(this.packet, 1);
+                this.packet.setPos(0);
+                this.messageSize = this.packet.g1();
+                this.receivedBytes++;
             }
-            if (J === -2) {
-                if (I.available() < 2) {
+            if (this.messageSize === -2) {
+                if (this.socket.available() < 2) {
                     return null;
                 }
-                packet.setPos(0);
-                I.read(packet, 2);
-                packet.setPos(0);
-                J = packet.g2();
-                q++;
-                timeout = 0;
+                this.packet.setPos(0);
+                this.socket.read(this.packet, 2);
+                this.packet.setPos(0);
+                this.messageSize = this.packet.g2();
+                this.receivedBytes++;
             }
-            if (J > 0) {
-                if (I.available() < J) {
+            if (this.messageSize > 0) {
+                if (this.socket.available() < this.messageSize) {
                     return null;
                 }
-                packet.setPos(0);
-                I.read(packet, J);
-                packet.setPos(0);
-                q += J;
-                timeout = 0;
-                H = true;
+                this.packet.setPos(0);
+                this.socket.read(this.packet, this.messageSize);
+                this.packet.setPos(0);
+                this.receivedBytes += this.messageSize;
+
+                this.payloadReady = true;
             }
         } else {
-            packet.setPos(0);
+            this.packet.setPos(0);
         }
         return {
-            protID: C,
-            protSize: J
+            protID: this.currentMessage,
+            protSize: this.messageSize
         };
-    };
-    ServerConnection.member10081 = s;
-    const o = function () {
-        if (C !== undefined) {
-            c = C.protID;
+    }
+
+    member2583() {
+        if (this.currentMessage !== undefined) {
+            this.lastOpcode = this.currentMessage.protID;
         }
-        C = undefined;
-        H = false;
-    };
-    ServerConnection.member2583 = o;
-    const k = function () {
-        if (I !== undefined) {
-            e();
-            I.close();
-            I = undefined;
+        this.currentMessage = undefined;
+        this.payloadReady = false;
+    }
+
+    member8137() {
+        if (this.socket !== undefined) {
+            this.flush();
+            this.socket.close();
+            this.socket = undefined;
         }
-        b = 0;
-        q = 0;
-    };
-    ServerConnection.member8137 = k;
-    ServerConnection.member10082 = function () {
-        if (I !== undefined) {
-            I.detach();
+        this.sentBytes = 0;
+        this.receivedBytes = 0;
+    }
+
+    member10082() {
+        if (this.socket !== undefined) {
+            this.socket.detach();
         }
-    };
-    const createGameMessage = function (prot) {
-        return TcpConnectionMessage.createClientMessage(prot.protID, prot.protSize, clientCipher);
-    };
-    ServerConnection.createGameMessage = createGameMessage;
-    const sendClientMessage = function (L) {
-        a[D++] = L;
+    }
+
+    createGameMessage(prot: ClientProt) {
+        return TcpConnectionMessage.createClientMessage(prot.protID, prot.protSize, this.clientCipher);
+    }
+
+    sendClientMessage(L: OutgoingMessage) {
+        this.queue[this.queueSize++] = L;
         const pos = L.packet.getPos();
         L.member4752(pos);
         L.packet.setPos(0);
-        i += pos;
-    };
-    ServerConnection.sendClientMessage = sendClientMessage;
-    var e = function () {
-        if (I !== undefined && D > 0) {
-            for (let L = 0; L < D; L++) {
-                const M = a[L];
-                I.writeBytes(M.packet.getData(), M.member4751());
+        this.queuedBytes += pos;
+    }
+
+    member8154() {
+        this.queueSize = 0;
+        this.queuedBytes = 0;
+    }
+
+    flush(): void {
+        if (this.socket !== undefined && this.queueSize > 0) {
+            for (let L = 0; L < this.queueSize; L++) {
+                const M = this.queue[L];
+                this.socket.writeBytes(M.packet.getData(), M.member4751());
                 M.recycle();
             }
-            I.flush();
-            b += i;
-            D = 0;
-            i = 0;
-            G = 0;
+            this.socket.flush();
+            this.sentBytes += this.queuedBytes;
+            this.queueSize = 0;
+            this.queuedBytes = 0;
         }
-    };
-    ServerConnection.flush = e;
-    const d = function () {
-        D = 0;
-        i = 0;
-    };
-    ServerConnection.member8154 = d;
-    j = undefined;
-    return ServerConnection;
+    }
 }

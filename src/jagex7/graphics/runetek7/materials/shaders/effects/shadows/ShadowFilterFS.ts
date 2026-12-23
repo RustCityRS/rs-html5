@@ -1,11 +1,15 @@
 // 858 f.dly, g.fts, bootstrap.dm (module 59)
+import type { ShaderInput } from '../../../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../../../effects/EffectList';
 import { EffectType } from '../../../../effects/EffectType';
 import { ShaderElement } from '../../ShaderElement';
+
 export class ShadowFilterFS {
     static member283() {
         return '';
     }
-    static getSource(b) {
+
+    static getSource(b: EffectList) {
         let c = `precision mediump float;
 
 uniform sampler2D uColorTexture;
@@ -60,8 +64,9 @@ void main() {
 `;
         return c;
     }
-    static getShaderConstants(b) {
-        const c = new Array(0);
+
+    static getShaderConstants(b: EffectList): ShaderInput[] {
+        const c = new Array<ShaderInput>(0);
         c.push(ShaderElement.uColorTexture);
         c.push(ShaderElement.member222);
         return c;

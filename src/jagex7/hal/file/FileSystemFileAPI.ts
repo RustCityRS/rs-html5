@@ -1,35 +1,222 @@
 // 858 bootstrap.bni (module 330)
-import { BrowserRuntime } from '../../core/platform/BrowserRuntime';
+import type { FileSuccess, FileFailure, ListSuccess, ReadSuccess } from './CacheStorage';
+import type { LegacyFile, LegacyFileWriter, LegacyDirectory, LegacyFileSystem } from './LegacyStorage';
+import { BrowserRuntime, type QuotaCallback, type QuotaErrorCallback } from '../../core/platform/BrowserRuntime';
 import { WebGLSupportQuery } from '../render/WebGLSupportQuery';
-const c = false;
+
 const a = {
     create: true
 };
-const b = [undefined];
-export function FileSystemFileAPI(s, h) {
-    const u = {} as {
-        member3238: () => string;
-        member3560: any;
-        member3558: () => void;
-        ready: () => boolean;
-        writeFile: (B?: any, F?: any, C?: any, H?: any, G?: any) => void;
-        readFile: (A?: any, F?: any, D?: any) => void;
-        deleteFile: (A?: any, F?: any, E?: any) => void;
-        reset: (B?: any, A?: any) => void;
-        listFiles: (G?: any, F?: any) => void;
-    };
-    let v = null;
-    let o = null;
-    let e = null;
-    const y = false;
-    let k = false;
-    let x;
-    let q = 'Wait...';
-    u.member3238 = function () {
-        return q;
-    };
-    u.member3560 = undefined;
-    const g = function (B, A?: any) {
+const b: (Uint8Array<ArrayBuffer> | undefined)[] = [undefined];
+
+export class FileSystemFileAPI {
+    member3560: (() => void) | undefined;
+
+    private fileSystem: LegacyFileSystem | null = null;
+
+    private readonly directoryName: string | null;
+
+    private directory: LegacyDirectory | null = null;
+    private loaded = false;
+
+    private readonly quota: number;
+
+    private status = 'Wait...';
+
+    constructor(directoryName: string, quota: number) {
+        this.directoryName = directoryName;
+        this.quota = quota;
+        this.queryUsage(this.onQuota.bind(this), this.quotaError.bind(this));
+    }
+
+    member3238() {
+        return this.status;
+    }
+
+    member3558() {
+        this.queryUsage((B: number, A) => {
+            const C = Math.floor(B / (1024 * 1024));
+            this.status = 'Disk:' + C + 'M';
+        });
+    }
+
+    ready() {
+        return this.loaded;
+    }
+
+    writeFile(B: string, F: ArrayBuffer, C: boolean, H?: FileSuccess, G?: FileFailure) {
+        if (!this.loaded) {
+            throw new Error('1386 ');
+        }
+
+        function onerror() {
+            if (G !== undefined) {
+                G(B, '');
+            }
+        }
+        const D = (J: LegacyFileWriter) => {
+            J.onwriteend = () => {
+                if (H !== undefined) {
+                    H(B);
+                }
+            };
+
+            J.onerror = onerror;
+            const K = this.createBlob(F);
+            if (C) {
+                J.seek(J.length);
+            }
+            J.write(K, 'application/octet-stream');
+        };
+        function E(J: LegacyFileWriter) {
+            if (C) {
+                D(J);
+            } else {
+                J.onwriteend = () => {
+                    D(J);
+                };
+
+                J.onerror = onerror;
+                J.truncate(0);
+            }
+        }
+
+        this.directory.getFile(
+            B,
+            a,
+            (J) => {
+                J.createWriter(E, onerror);
+            },
+            onerror
+        );
+    }
+
+    readFile(A: string, F?: ReadSuccess, D?: FileFailure) {
+        if (!this.loaded) {
+            throw new Error('1387 ');
+        }
+
+        function B() {
+            if (D !== undefined) {
+                D(A, '');
+            }
+        }
+        function E(H: File) {
+            const fileReader = new FileReader();
+            fileReader.onloadend = (I) => {
+                if (F !== undefined) {
+                    const bytes = I.target.result;
+                    if (typeof bytes !== 'string') {
+                        F(A, bytes);
+                    }
+                }
+            };
+            fileReader.readAsArrayBuffer(H);
+        }
+
+        this.directory.getFile(
+            A,
+            {},
+            (G) => {
+                G.file(E, B);
+            },
+            B
+        );
+    }
+
+    deleteFile(A: string, F?: FileSuccess, E?: FileFailure) {
+        if (!this.loaded) {
+            throw new Error('1388 ');
+        }
+
+        function B() {
+            if (E !== undefined) {
+                E(A, '');
+            }
+        }
+        function D() {
+            if (F !== undefined) {
+                F(A);
+            }
+        }
+
+        this.directory.getFile(
+            A,
+            {},
+            (G) => {
+                G.remove(D, B);
+            },
+            B
+        );
+    }
+
+    reset(B?: () => void, A?: () => void) {
+        if (!this.loaded) {
+            throw new Error('1389 ');
+        }
+        this.loaded = false;
+        this.directory.removeRecursively(() => {
+            this.directory = null;
+            this.openDirectory();
+            if (B !== undefined) {
+                B();
+            }
+        }, A);
+    }
+
+    listFiles(G: ListSuccess, F?: FileFailure) {
+        if (!this.loaded) {
+            throw new Error('1390 ');
+        }
+        const E = this.directory.createReader();
+        const D: Record<string, { name: string; member3781?: Date; size?: number }> = {};
+        let C = 0;
+        let B = false;
+        function A(I: LegacyFile[]) {
+            let H: number;
+
+            if (I.length === 0) {
+                B = true;
+                if (C === 0) {
+                    G(D);
+                }
+                return;
+            }
+            for (H = 0; H < I.length; H++) {
+                const J: { name: string; member3781?: Date; size?: number } = {
+                    name: I[H].name
+                };
+                D[I[H].name] = J;
+                (function (K: { name: string; member3781?: Date; size?: number }) {
+                    I[H].getMetadata(
+                        (L) => {
+                            K.member3781 = L.modificationTime;
+                            K.size = L.size;
+                            C--;
+                            if (B && C === 0) {
+                                G(D);
+                                return;
+                            }
+                        },
+                        () => {
+                            K.member3781 = new Date();
+                            K.size = 0;
+                            C--;
+                            if (B && C === 0) {
+                                G(D);
+                                return;
+                            }
+                        }
+                    );
+                })(J);
+                C++;
+            }
+            E.readEntries(A, F === undefined ? undefined : () => F('', ''));
+        }
+        E.readEntries(A, F === undefined ? undefined : () => F('', ''));
+    }
+
+    private queryUsage(B: QuotaCallback, A?: QuotaErrorCallback) {
         if (BrowserRuntime.getPrefixedProperty(navigator, 'persistentStorage') !== undefined) {
             BrowserRuntime.getPrefixedProperty(navigator, 'persistentStorage').queryUsageAndQuota(B, A);
         } else if (BrowserRuntime.getPrefixedProperty(window, 'storageInfo') !== undefined) {
@@ -41,76 +228,78 @@ export function FileSystemFileAPI(s, h) {
         } else {
             throw new Error('1382 ');
         }
-    };
-    u.member3558 = function () {
-        g(function (B, A) {
-            const C = Math.floor(B / (1024 * 1024));
-            q = 'Disk:' + C + 'M';
-        });
-    };
-    const j = function () {
-        n(o.split('/'), v.root);
-    };
-    const i = function (A) {
-        v = A;
-        j();
-    };
-    const r = function (A) {
+    }
+
+    private openDirectory() {
+        this.createDirectories(this.directoryName.split('/'), this.fileSystem.root);
+    }
+
+    private onFileSystem(A: LegacyFileSystem) {
+        this.fileSystem = A;
+        this.openDirectory();
+    }
+
+    private onError(A: DOMException) {
         throw new Error('1383 ' + A.code);
-    };
-    var n = function (C, B) {
+    }
+
+    private createDirectories(C: string[], B: LegacyDirectory) {
         const A = C.shift();
         B.getDirectory(
             A,
             a,
-            function (D) {
+            (D) => {
                 if (C.length > 0) {
-                    n(C, D);
+                    this.createDirectories(C, D);
                 } else {
-                    e = D;
-                    k = true;
-                    if (u.member3560 !== undefined) {
-                        u.member3560();
+                    this.directory = D;
+                    this.loaded = true;
+                    if (this.member3560 !== undefined) {
+                        this.member3560();
                     }
                 }
             },
-            function (D) {
+            (D) => {
                 console.log('FileSystemFileAPI: Error creating directory.');
                 console.log(D);
             }
         );
-    };
-    if (s === undefined || h === undefined) {
-        throw new Error('1384 ');
     }
-    o = s;
-    x = h;
-    const t = function (D, B) {
-        if (B >= x) {
-            BrowserRuntime.getPrefixedProperty(window, 'requestFileSystem')(window.PERSISTENT, B, i, r);
+
+    private onQuota(D: number, B: number) {
+        if (B >= this.quota) {
+            BrowserRuntime.getPrefixedProperty(window, 'requestFileSystem')(
+                window.PERSISTENT,
+                B,
+                this.onFileSystem.bind(this),
+                this.onError.bind(this)
+            );
         } else {
-            const A = function (E) {
-                BrowserRuntime.getPrefixedProperty(window, 'requestFileSystem')(window.PERSISTENT, E, i, r);
+            const A = (E: number) => {
+                BrowserRuntime.getPrefixedProperty(window, 'requestFileSystem')(
+                    window.PERSISTENT,
+                    E,
+                    this.onFileSystem.bind(this),
+                    this.onError.bind(this)
+                );
             };
-            const C = function (E) {};
+            function C() {}
             if (BrowserRuntime.getPrefixedProperty(navigator, 'persistentStorage') !== undefined) {
-                BrowserRuntime.getPrefixedProperty(navigator, 'persistentStorage').requestQuota(x, A, C);
+                BrowserRuntime.getPrefixedProperty(navigator, 'persistentStorage').requestQuota(this.quota, A, C);
             } else {
                 BrowserRuntime.getPrefixedProperty(window, 'storageInfo').requestQuota(
                     BrowserRuntime.getPrefixedProperty(window, 'storageInfo').PERSISTENT,
-                    x,
+                    this.quota,
                     A,
                     C
                 );
             }
         }
-    };
-    const z = function (A) {};
-    g(t, z);
-    u.ready = function () {
-        return k;
-    };
-    const m = function (B) {
+    }
+
+    private quotaError() {}
+
+    private createBlob(B: ArrayBuffer) {
         if (WebGLSupportQuery.isBlobSupported()) {
             const prefixedProperty = BrowserRuntime.getPrefixedProperty(window, 'Blob');
             b[0] = new Uint8Array(B);
@@ -124,172 +313,7 @@ export function FileSystemFileAPI(s, h) {
             return C.getBlob('application/octet-binary');
         }
         throw new Error('1385 ');
-    };
-    u.writeFile = function (B, F, C, H, G) {
-        if (!k) {
-            throw new Error('1386 ');
-        }
-        let A = 'Write error';
-        const onerror = function (J) {
-            if (G !== undefined) {
-                G(B, '');
-            }
-        };
-        const D = function (J) {
-            J.onwriteend = function (L) {
-                if (H !== undefined) {
-                    H(B);
-                }
-            };
-            A = 'Write error';
-            J.onerror = onerror;
-            const K = m(F);
-            if (C) {
-                J.seek(J.length);
-            }
-            J.write(K, 'application/octet-stream');
-        };
-        const E = function (J) {
-            if (C) {
-                D(J);
-            } else {
-                J.onwriteend = function (K) {
-                    D(J);
-                };
-                A = 'Truncate error';
-                J.onerror = onerror;
-                J.truncate(0);
-            }
-        };
-        A = 'File not found';
-        e.getFile(
-            B,
-            a,
-            function (J) {
-                A = 'File writer creation error';
-                J.createWriter(E, onerror);
-            },
-            onerror
-        );
-    };
-    u.readFile = function (A, F, D) {
-        if (!k) {
-            throw new Error('1387 ');
-        }
-        let C;
-        const B = function (G) {
-            if (D !== undefined) {
-                D(A, '');
-            }
-        };
-        const E = function (H) {
-            const fileReader = new FileReader();
-            fileReader.onloadend = function (I) {
-                if (F !== undefined) {
-                    F(A, I.target.result);
-                }
-            };
-            fileReader.readAsArrayBuffer(H);
-        };
-        C = 'File not found';
-        e.getFile(
-            A,
-            {},
-            function (G) {
-                C = 'Read failed';
-                G.file(E, B);
-            },
-            B
-        );
-    };
-    u.deleteFile = function (A, F, E) {
-        if (!k) {
-            throw new Error('1388 ');
-        }
-        let C;
-        const B = function (G) {
-            if (E !== undefined) {
-                E(A, '');
-            }
-        };
-        const D = function (G) {
-            if (F !== undefined) {
-                F(A);
-            }
-        };
-        C = 'Error deleting file';
-        e.getFile(
-            A,
-            {},
-            function (G) {
-                C = 'Delete failed';
-                G.remove(D, B);
-            },
-            B
-        );
-    };
-    u.reset = function (B, A) {
-        if (!k) {
-            throw new Error('1389 ');
-        }
-        k = false;
-        e.removeRecursively(function () {
-            e = null;
-            j();
-            if (B !== undefined) {
-                B();
-            }
-        }, A);
-    };
-    u.listFiles = function (G, F) {
-        if (!k) {
-            throw new Error('1390 ');
-        }
-        const E = e.createReader();
-        const D = {} as Record<string, any>;
-        let C = 0;
-        let B = false;
-        var A = function (I) {
-            if (I.length === 0) {
-                B = true;
-                if (C === 0) {
-                    G(D);
-                }
-                return;
-            }
-            for (var H = 0; H < I.length; H++) {
-                const J: { name: string; member3781?: Date; size?: number } = {
-                    name: I[H].name
-                };
-                D[I[H].name] = J;
-                (function (K) {
-                    I[H].getMetadata(
-                        function (L) {
-                            K.member3781 = L.modificationTime;
-                            K.size = L.size;
-                            C--;
-                            if (B && C === 0) {
-                                G(D);
-                                return;
-                            }
-                        },
-                        function () {
-                            K.member3781 = new Date();
-                            K.size = 0;
-                            C--;
-                            if (B && C === 0) {
-                                G(D);
-                                return;
-                            }
-                        }
-                    );
-                })(J);
-                C++;
-            }
-            E.readEntries(A, F);
-        };
-        E.readEntries(A, F);
-    };
-    return u;
+    }
 }
+
 window.requestFileSystem = BrowserRuntime.getPrefixedProperty(window, 'requestFileSystem');

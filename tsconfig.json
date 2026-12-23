@@ -9,6 +9,8 @@
         "verbatimModuleSyntax": true,
         "skipLibCheck": true,
         "noEmit": true,
+        "noImplicitAny": true,
+        "noImplicitThis": true,
         "forceConsistentCasingInFileNames": true
     },
     "include": ["src/**/*.ts"]

@@ -7,7 +7,7 @@ const requestEvent = {} as { data: Js5WorkerRequest };
 const responseEvent = {} as { data: Js5WorkerResponse };
 
 export class LocalJs5Worker {
-    declare static onmessage: ((event: typeof responseEvent) => void) | undefined;
+    static onmessage: ((event: typeof responseEvent) => void) | undefined;
 
     static postMessage(message: Js5WorkerRequest, _transfer?: ArrayBuffer[]): void {
         requestEvent.data = message;

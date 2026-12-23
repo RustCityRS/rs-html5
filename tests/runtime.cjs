@@ -11,11 +11,91 @@ describe('HTML5 runtime', () => {
         ({ api, context } = await loadClient('src', 'boot.ts'));
     });
 
+    test('858 particle emitter decodes signed rotations, skipped lists and optional targets', () => {
+        const packet = new api.Packet(64);
+        packet.p1(1);
+        for (const angle of [0, 256, 512, 1024]) {
+            packet.p2(angle);
+        }
+        packet.p1(9);
+        packet.p1(1);
+        packet.p2(999);
+        packet.p1(10);
+        packet.p1(2);
+        packet.p2(12);
+        packet.p2(300);
+        packet.p1(22);
+        packet.p4(-1);
+        packet.p1(29);
+        packet.p1(0);
+        packet.p2(-512);
+        packet.p1(35);
+        packet.p1(1);
+        packet.p2(-256);
+        packet.p2(256);
+        packet.p1(4);
+        packet.p1(36);
+        packet.p1(0);
+        const end = packet.getPos();
+        packet.setPos(0);
+        const emitter = new api.ParticleEmitterRaw(packet);
+        assert.equal(packet.getPos(), end);
+        assert.equal(emitter.getMaxPitch(), Math.PI);
+        assert.equal(emitter.getMinAngularVelocity(), -Math.PI / 2);
+        assert.equal(emitter.getMaxAngularVelocity(), -Math.PI / 2);
+        assert.equal(emitter.getMinAngle(), -Math.PI / 4);
+        assert.equal(emitter.getMaxAngle(), Math.PI / 4);
+        assert.equal(emitter.getAngleSteps(), 4);
+        assert.deepEqual(Array.from(emitter.getGlobalEffectorIds()), [12, 300]);
+        assert.equal(emitter.getSpeedTarget(), undefined);
+        assert.equal(emitter.getSizeTarget(), undefined);
+        assert.equal(emitter.getSpeedRampPercent(), 100);
+        assert.equal(emitter.hidesFace(), true);
+    });
+
+    test('858 material keeps texture flags, optional colour slots and signed texture speeds', () => {
+        const packet = new api.Packet(48);
+        packet.p1(2);
+        packet.p4(1 | 2 | 8 | 16);
+        packet.p1(2 | (1 << 3));
+        packet.p4(1 | 2 | 16 | 32 | 512);
+        packet.pFloat(0.5);
+        packet.pFloat(1.5);
+        packet.p4(0x10203040);
+        packet.p4(0x22334455);
+        for (const value of [1, 0, 1, 1, 96, 3, -64, 32, 0]) {
+            packet.p1(value);
+        }
+        const end = packet.getPos();
+        packet.setPos(0);
+        const material = new api.MaterialRaw(42, packet);
+        assert.equal(packet.getPos(), end);
+        assert.equal(material.getSize(), 256);
+        assert.equal(material.hasDiffuseMap(), true);
+        assert.equal(material.hasSpecularMap(), true);
+        assert.equal(material.hasBloomMap(), true);
+        assert.equal(material.hasCubemap(), true);
+        assert.equal(material.getRepeatS(), 2);
+        assert.equal(material.getRepeatT(), 1);
+        assert.equal(material.getSpecularParam2(), 1.5);
+        assert.equal(material.getColourSlot0(), 0x10203040);
+        assert.equal(material.getColourSlot1(), 0);
+        assert.equal(material.getColourSlot4(), 0x22334455);
+        assert.equal(material.getAlphaThreshold(), 96);
+        assert.equal(material.getSpeedU(), -64);
+        assert.equal(material.getSpeedV(), 32);
+        assert.equal(new api.MaterialRaw(-1, null).getAlphaThreshold(), 255);
+    });
+
     test('interface rectangle decodes key rates, cursor overrides, parameters and script hooks', () => {
         const packet = new api.Packet(256);
         const events = 1 | (1 << 3) | (5 << 11) | (3 << 18) | (1 << 21);
-        for (const value of [72, -5, 17, 100, 45]) packet.p2(value);
-        for (const mode of [0, 1, 2, -1]) packet.p1(mode);
+        for (const value of [72, -5, 17, 100, 45]) {
+            packet.p2(value);
+        }
+        for (const mode of [0, 1, 2, -1]) {
+            packet.p1(mode);
+        }
         packet.p2(0xffff);
         packet.p1(3);
         packet.p4(0x336699);
@@ -23,7 +103,9 @@ describe('HTML5 runtime', () => {
         packet.p1(8);
         packet.p3(events);
         // Operation 1 has a repeat rate of 300. The target key uses the no-repeat sentinel.
-        for (const byte of [0x11, 0x2c, 32, 2, 0xbf, 0xff, 65, 1, 0]) packet.p1(byte);
+        for (const byte of [0x11, 0x2c, 32, 2, 0xbf, 0xff, 65, 1, 0]) {
+            packet.p1(byte);
+        }
         packet.pjstr('Chest');
         packet.p1(0x22);
         packet.pjstr('Open');
@@ -33,9 +115,13 @@ describe('HTML5 runtime', () => {
         packet.p1(0);
         packet.p2(72);
         packet.pjstr('');
-        for (const value of [5, 7, 1]) packet.p1(value);
+        for (const value of [5, 7, 1]) {
+            packet.p1(value);
+        }
         packet.pjstr('Use');
-        for (const id of [43, 12, 0xffff, 55]) packet.p2(id);
+        for (const id of [43, 12, 0xffff, 55]) {
+            packet.p2(id);
+        }
         packet.p1(1);
         packet.p3(84);
         packet.p4(-15);
@@ -51,10 +137,14 @@ describe('HTML5 runtime', () => {
         packet.p4(-44);
         packet.p1(1);
         packet.pjstr('ready');
-        for (let i = 1; i < 21; i++) packet.p1(0);
+        for (let i = 1; i < 21; i++) {
+            packet.p1(0);
+        }
         packet.p1(1);
         packet.p4(93);
-        for (let i = 1; i < 5; i++) packet.p1(0);
+        for (let i = 1; i < 5; i++) {
+            packet.p1(0);
+        }
         const size = packet.getPos();
         packet.setPos(0);
         const scripts = [];
@@ -116,7 +206,9 @@ describe('HTML5 runtime', () => {
         const first = pool.get(1, 2);
         const second = pool.get(3, 4);
         const overflow = pool.get(5, 6);
-        for (const item of [first, second, overflow]) pool.destruct(item);
+        for (const item of [first, second, overflow]) {
+            pool.destruct(item);
+        }
         assert.deepEqual(released, [1, 2]);
         assert.equal(pool.get(10, 11), second);
         assert.equal(pool.get(12, 13), first);
@@ -125,17 +217,17 @@ describe('HTML5 runtime', () => {
     });
 
     test('recycled bounding boxes recompute their size', () => {
-        const box = api.AABB({ minPoint: [0, 0, 0], maxPoint: [3, 4, 0] });
+        const box = api.AABB.acquire({ minPoint: [0, 0, 0], maxPoint: [3, 4, 0] });
         assert.equal(box.member1801(), 5);
         box.recycle();
-        const reused = api.AABB({ minPoint: [0, 0, 0], maxPoint: [0, 5, 12] });
+        const reused = api.AABB.acquire({ minPoint: [0, 0, 0], maxPoint: [0, 5, 12] });
         assert.equal(reused, box);
         assert.equal(reused.member1801(), 13);
     });
 
     test('projectiles can release and reuse their vector, quaternion and matrix buffers', () => {
         const world = {
-            member4082: () => ({ isLinkBelow: () => false }),
+            getLinkMap: () => ({ isLinkBelow: () => false }),
             getHeightMap: () => ({ member4086: () => 80 })
         };
         const client = { gameStateManager: { getGameCycle: () => 0 } };
@@ -143,7 +235,7 @@ describe('HTML5 runtime', () => {
             const node = new api.GraphNode();
             const parent = new api.GraphNode();
             parent.addChild(node);
-            const projectile = api.ProjectileAnimation({
+            const projectile = new api.ProjectileAnimation({
                 node,
                 parent,
                 world,
@@ -181,7 +273,7 @@ describe('HTML5 runtime', () => {
             member4531: () => 2,
             member4540: () => 0.5
         };
-        const light = new api.LightSource(node, {}, { member4537: () => 7 }, {}, source);
+        const light = new api.LightSource(node, {}, { allocateLightId: () => 7 }, {}, source);
         assert.deepEqual(Array.from(light.getWorldPosition()), [4, 5, 6]);
         assert.equal(light.getRadius(), 512);
         assert.equal(api.DynamicPointLightManager.get(2).getLength(), 1);
@@ -204,7 +296,7 @@ describe('HTML5 runtime', () => {
         assert.equal(terrain.member4646(0, 0, 0, false, false), 200);
 
         const water = Object.create(api.WaterContainer.prototype);
-        water.member4512 = [
+        water.patches = [
             { rotation: [0, 0, 0, 1], origin: [0, 1, 0] },
             { rotation: [1, 0, 0, 0], origin: [0, 2, 0] }
         ];
@@ -215,16 +307,16 @@ describe('HTML5 runtime', () => {
     test('quest opcode 10, sequence masks, skill thresholds, varbits and quick chat IDs', () => {
         const quest = new api.QuestType(4, {});
         quest.decodeNext({ g1: () => 1, g4: () => 42 }, 10);
-        assert.deepEqual(Array.from(quest.member10356()), [42]);
+        assert.deepEqual(Array.from(quest.opcode10Ids), [42]);
         const sequence = new api.SeqType(2, {});
         assert.equal(sequence.member2894(), undefined);
         const mask = Float32Array.of(0.2);
         sequence.member2872 = { member2894: () => mask };
         assert.equal(sequence.member2894(), mask);
-        const xp = api.PlayerSkillXPTable();
-        assert.equal(xp.member2957(1), 830);
-        assert.equal(xp.member2964(829), 0);
-        assert.equal(xp.member2964(830), 1);
+        const xp = new api.PlayerSkillXPTable();
+        assert.equal(xp.getFineXPFromLevel(1), 830);
+        assert.equal(xp.getLevelFromFineXP(829), 0);
+        assert.equal(xp.getLevelFromFineXP(830), 1);
         assert.equal(api.VarBitTypeEncodingKey.getByID(2), api.VarBitTypeEncodingKey.BITS);
         const category = new api.QuickChatCatType(16, { member8612: () => 10 });
         category.member8620 = Uint16Array.of(3, 1);
@@ -241,21 +333,21 @@ describe('HTML5 runtime', () => {
         const identity = mat4.identity(mat4.create());
         const center = vec3.member332([10, 5, 0.5], identity, identity, [0, 0, 20, 10]);
         assert.deepEqual(Array.from(center), [0, 0, 0]);
-        const spline = api.BSplineCubic({
-            member8778: [
+        const spline = new api.BSplineCubic({
+            controlPoints: [
                 [0, 0, 0],
                 [1, 0, 0],
                 [2, 0, 0],
                 [3, 0, 0]
             ],
-            member8792: 1,
-            member8793: 2
+            startAngle: 1,
+            endAngle: 2
         });
-        spline.member8779([6, 0, 0], [5, 0, 0], 3);
-        const copy = spline.member8789(0);
-        assert.equal(copy.member8782(), 2);
+        spline.appendSegment([6, 0, 0], [5, 0, 0], 3);
+        const copy = spline.slice(0);
+        assert.equal(copy.getSegmentCount(), 2);
         assert.deepEqual(
-            [0, 1, 2].map((index) => copy.member8781(index)),
+            [0, 1, 2].map((index) => copy.getAngle(index)),
             [1, 2, 3]
         );
     });
@@ -404,25 +496,25 @@ describe('HTML5 runtime', () => {
             member3221: (_, target, clear, scale, src, dst) => resolved.push([src, dst])
         };
         const effects = {
-            getEffect: () => ({ member929: noop, isEnabled: () => false }),
+            getEffect: () => ({ setFrameParity: noop, isEnabled: () => false }),
             isEffectEnabled: () => false,
             member1027: () => (postProcess ? [{ perform: (_, target, src, dst) => resolved.push([src, dst]) }] : [])
         };
         t.mock.method(api.EffectManager, 'member1267', noop);
-        const world = api.World({
+        const world = new api.World({
             sceneManager: {},
             rt7Core: renderer,
             js5ResourceProvider: {},
             configProvider: {},
             assetBuilder: {},
-            member8247: { getBounds: () => ({ displayMinX: 0, displayMinZ: 0, displayMaxX: 63, displayMaxZ: 63 }) },
-            member953: effects,
+            worldMapArea: { getBounds: () => ({ displayMinX: 0, displayMinZ: 0, displayMaxX: 63, displayMaxZ: 63 }) },
+            effectState: effects,
             rebuildType: 0
         });
         const camera = {
             getViewMatrix: (m) => api.mat4.identity(m),
-            member3621: noop,
-            member3620: noop,
+            getCameraPosition: noop,
+            getViewDirection: noop,
             getNear: () => 1,
             getDistanceForLOD: () => 10000,
             getFieldOfView: () => 90,
@@ -438,7 +530,7 @@ describe('HTML5 runtime', () => {
                 { x: 21, y: 12, w: 801, h: 601 },
                 { left: 5, top: 13, right: 23, bottom: 9 }
             );
-            assert.deepEqual(structuredClone(world.member4137()), { width: 801, height: 601 });
+            assert.deepEqual(structuredClone(world.getViewportSize()), { width: 801, height: 601 });
             assert.deepEqual(viewports.pop(), [0, 0, 1602, 1202]);
             assert.deepEqual(clips.pop(), [0, 0, 1602, 1202]);
             assert.deepEqual(structuredClone(resolved.pop()), [
@@ -524,7 +616,9 @@ describe('HTML5 runtime', () => {
             texImage2D() {},
             texSubImage2D() {},
             texParameteri(target, key, value) {
-                if (key === this.TEXTURE_MIN_FILTER) minFilters.push(value);
+                if (key === this.TEXTURE_MIN_FILTER) {
+                    minFilters.push(value);
+                }
             },
             hint() {},
             generateMipmap() {
@@ -538,7 +632,9 @@ describe('HTML5 runtime', () => {
         atlas.uploadState();
         icon.uploadState();
         assert.deepEqual(minFilters, [gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR]);
-        for (const texture of [atlas, atlas, icon]) texture.updateRegion(0, 0, 16, 16, false, pixels);
+        for (const texture of [atlas, atlas, icon]) {
+            texture.updateRegion(0, 0, 16, 16, false, pixels);
+        }
         assert.equal(builds, 1);
         assert.equal(atlas.isMipmapsDirty(), true);
         assert.equal(icon.isMipmapsDirty(), false);
@@ -550,7 +646,7 @@ describe('HTML5 runtime', () => {
 
     test('reserved white atlas slots have valid owners before and after worker serialization', () => {
         api.TextureAtlasSettings.configureOptions(api.TextureAtlasSettings.LOW, 128);
-        const atlas = api.TextureAtlas({ member1348: { id: 7, floatTexels: false, texturesReferences: {} } });
+        const atlas = new api.TextureAtlas({ member1348: { id: 7, floatTexels: false, texturesReferences: {} } });
         assert.equal(atlas.isTextureAtlasUsed(), false);
         const snapshot = atlas.createSubTextureAtlas();
         const owners = Array.from(snapshot.slotMetaDatas).filter((_, index) => index % 3 === 0);
@@ -561,7 +657,7 @@ describe('HTML5 runtime', () => {
         atlas.serializeTextureReferences(packet);
         const end = packet.getPos();
         packet.setPos(0);
-        const restored = api.TextureAtlas({ serialisedAtlas: packet });
+        const restored = new api.TextureAtlas({ serialisedAtlas: packet });
         assert.equal(packet.getPos(), end);
         assert.equal(restored.getID(), 7);
         assert.equal(restored.isTextureAtlasUsed(), false);
@@ -603,13 +699,13 @@ describe('HTML5 runtime', () => {
         t.mock.method(api.ShaderManager, 'getShader', () => ({ getUniformLocation: noop, getAttributeLocation: noop }));
         t.mock.method(api.ShaderManager, 'bindShader', noop);
         const texture = { getTextureId: () => 1, getWidth: () => 240, getHeight: () => 120 };
-        const shadows = api.SunLightShadows({ rt7Core });
+        const shadows = new api.SunLightShadows({ rt7Core });
         shadows.member986(rt7Core, texture, 1, 0, 0, 0, 0);
         shadows.member986(rt7Core, texture, 1, 0, 0, 0, 0);
         shadows.clearInner();
         assert.deepEqual(draws, [6, 6]);
         assert.deepEqual(released, [1, 2]);
-        api.LightScatteringEffect({ rt7Core }).clearInner();
+        new api.LightScatteringEffect({ rt7Core }).clearInner();
 
         const js5ResourceProvider = {
             getFile: (_, spriteId) => {
@@ -617,7 +713,7 @@ describe('HTML5 runtime', () => {
                 return null;
             }
         };
-        const effect = api.ColourCorrectionEffect({ rt7Core, js5ResourceProvider });
+        const effect = new api.ColourCorrectionEffect({ rt7Core, js5ResourceProvider });
         function check(time, expected, ids) {
             requested.length = 0;
             effect.mainLogic(time);
@@ -626,18 +722,18 @@ describe('HTML5 runtime', () => {
             expected.forEach((value, index) => assert.ok(Math.abs(weights[index] - value) < 1e-5));
             assert.deepEqual(requested, ids);
         }
-        effect.member996([1, 2, -1], [0.5, 0.3, 0], 100);
+        effect.setColourRemaps([1, 2, -1], [0.5, 0.3, 0], 100);
         check(25, [0.8, 0.125, 0.075, 0], [1, 2]);
         check(75, [0.4, 0.375, 0.225, 0], [1, 2]);
         check(101, [0.2, 0.5, 0.3, 0], [1, 2]);
-        effect.member996([1, 3, 4], [0.1, 0.4, 0.3], 100);
+        effect.setColourRemaps([1, 3, 4], [0.1, 0.4, 0.3], 100);
         const scale = 0.8 / 0.65;
         check(151, [0.2, 0.3 * scale, 0.2 * scale, 0.15 * scale], [1, 3, 2]);
         check(201, [0.2, 0.1, 0.4, 0.3], [1, 3, 4]);
-        effect.member996([-1, -1, -1], [0, 0, 0], 100);
+        effect.setColourRemaps([-1, -1, -1], [0, 0, 0], 100);
         check(251, [0.6, 0.05, 0.2, 0.15], [1, 3, 4]);
         check(301, [1, 0, 0, 0], []);
-        assert.equal(effect.member517(), true);
+        assert.equal(effect.isNeutralInner(), true);
     });
 });
 
@@ -650,7 +746,7 @@ test('all five volume sliders default to 50% and keep saved choices, including z
         [options.soundVolume, options.backgroundSoundVolume, options.speechVolume, options.musicVolume, options.loginVolume].map((v) =>
             v.getValue()
         );
-    const options = api.ClientOptions();
+    const options = new api.ClientOptions();
     const defaults = slots.map(() => 128);
     assert.deepEqual(levels(options), defaults);
     assert.deepEqual(Array.from(options.encode().arr.slice(36, 41)), defaults);
@@ -663,7 +759,7 @@ test('all five volume sliders default to 50% and keep saved choices, including z
     options.loginVolume.setValue(null, null, 76);
     options.savePreferences();
     delete storage['jagex.0.client.co.13'];
-    assert.deepEqual(levels(api.ClientOptions()), [128, 128, 128, 0, 76]);
+    assert.deepEqual(levels(new api.ClientOptions()), [128, 128, 128, 0, 76]);
 });
 
 test('858 preferences preserve all 29 storage slots and their separate login packet format', async () => {
@@ -671,8 +767,10 @@ test('858 preferences preserve all 29 storage slots and their separate login pac
     api.LocalStoragePath.init({ id: 0 }, 'client');
     const prefix = 'jagex.0.client.co.';
     const storage = (context.localStorage = {});
-    for (let index = 1; index <= 29; index++) storage[prefix + index] = String(index);
-    const options = api.ClientOptions();
+    for (let index = 1; index <= 29; index++) {
+        storage[prefix + index] = String(index);
+    }
+    const options = new api.ClientOptions();
     assert.equal(options.bloom.getValue(), 3);
     assert.equal(options.musicVolume.getValue(), 15);
     assert.equal(options.backgroundSoundVolume.getValue(), 13);
@@ -695,10 +793,12 @@ test('858 preferences preserve all 29 storage slots and their separate login pac
     const original = { ...storage };
     // Slot 26 clamps out-of-range texture atlas settings to the default.
     original[prefix + 26] = String(api.TextureAtlasOption.MEDIUM);
-    for (const key of Object.keys(storage)) delete storage[key];
+    for (const key of Object.keys(storage)) {
+        delete storage[key];
+    }
     options.savePreferences();
     assert.deepEqual(storage, original);
-    assert.deepEqual(Array.from(api.ClientOptions().encode().arr), Array.from(encoded.arr));
+    assert.deepEqual(Array.from(new api.ClientOptions().encode().arr), Array.from(encoded.arr));
 });
 
 test('HTML5 graphics edits survive startup without disabling explicit presets', async () => {
@@ -706,14 +806,15 @@ test('HTML5 graphics edits survive startup without disabling explicit presets', 
     api.LocalStoragePath.init({ id: 0 }, 'client');
     const prefix = 'jagex.0.client.co.';
     const storage = (context.localStorage = {});
-    let options = api.ClientOptions();
+    let options = new api.ClientOptions();
     const effects = {
         enableEffect() {},
         disableEffect() {},
-        getEffect: () => ({ member915() {}, member927() {}, member973() {} })
+        getEffect: () => ({ setQuality() {}, member973() {} })
     };
     const bindOptions = () =>
-        api.DetailOptions.init({
+        api.ScriptRunner.init({
+            interfaceManager: { member7628: () => ({}) },
             getOptions: () => options,
             rt7Core: { gl: {} },
             mainLogicManager: { member5985: () => effects, member8962() {} },
@@ -734,7 +835,7 @@ test('HTML5 graphics edits survive startup without disabling explicit presets', 
         ['medium', 3]
     ]) {
         run('_autosetup_set' + name);
-        options = api.ClientOptions();
+        options = new api.ClientOptions();
         bindOptions();
         assert.equal(run('_autosetup_getlevel'), level);
     }
@@ -750,7 +851,7 @@ test('HTML5 graphics edits survive startup without disabling explicit presets', 
     for (const level of [0, 3]) {
         // Older builds left the auto-detected level behind after the same edits.
         storage[prefix + 17] = String(level);
-        options = api.ClientOptions();
+        options = new api.ClientOptions();
         bindOptions();
         assert.equal(run('_autosetup_getlevel'), 0);
         assert.equal(options.bloom.getValue(), 0);
@@ -766,20 +867,21 @@ test('muting the game mixer while area music loads does not discard the song on 
     const { api, context } = await loadClient('src', 'boot.ts');
     api.LocalStoragePath.init({ id: 0 }, 'client');
     context.localStorage = {};
-    const options = api.ClientOptions();
+    const options = new api.ClientOptions();
     const ended = [];
     let gain = 0;
     let voiceRequests = 0;
     const renderer = {
-        member3347() {
+        acquireVoice() {
             voiceRequests++;
             return undefined; // Busy until the login track releases its voice.
         }
     };
-    api.SoundManager.member3987 = () => true;
+    api.SoundManager.init = () => true;
     api.SoundManager.addBuss = () => {};
-    api.SoundManager.member3275 = () => ({ member3252() {}, member3266: () => gain });
-    api.SoundManager.member3991 = (provider, archive, id, ready) => api.StreamingSoundResource(provider, archive, id, renderer, ready);
+    api.SoundManager.getBuss = () => ({ setVolume() {}, getEffectiveVolume: () => gain });
+    api.SoundManager.createResource = (provider, archive, id, ready) =>
+        new api.StreamingSoundResource(provider, archive, id, renderer, ready);
     api.SoundSystem.init(100, 4096, options, undefined, (id) => ended.push(id));
     api.SoundSystem.playSong(37990);
     const tick = () => api.SoundSystem.service({ ready: () => false }, {});
@@ -799,19 +901,21 @@ test('returning to a fading area song starts a fresh instance without a stale so
     context.localStorage = {};
     const ended = [];
     const started = [];
-    api.SoundManager.member3987 = () => true;
+    api.SoundManager.init = () => true;
     api.SoundManager.addBuss = () => {};
-    api.SoundManager.member3275 = () => ({ member3252() {} });
-    api.SoundManager.member3991 = (provider, archive, id, ready) =>
-        api.StreamingSoundResource(provider, archive, id, { member3347: () => undefined }, ready);
+    api.SoundManager.getBuss = () => ({ setVolume() {} });
+    api.SoundManager.createResource = (provider, archive, id, ready) =>
+        new api.StreamingSoundResource(provider, archive, id, { acquireVoice: () => undefined }, ready);
     api.SoundSystem.init(
         100,
         4096,
-        api.ClientOptions(),
+        new api.ClientOptions(),
         (id) => started.push(id),
         (id) => ended.push(id)
     );
-    for (const id of [36067, 37990, 36067, 36067]) api.SoundSystem.playSong(id);
+    for (const id of [36067, 37990, 36067, 36067]) {
+        api.SoundSystem.playSong(id);
+    }
     api.SoundSystem.service({ ready: () => false }, {});
     assert.deepEqual(started, [36067, 37990, 36067]);
     assert.deepEqual(ended, []);
@@ -830,22 +934,24 @@ test('config lists split ids, retry pending files and cache missing defaults', a
             return responses.shift();
         }
     };
-    const config = api.ConfigTypeList({
-        modeGame: {},
-        language: {},
-        js5ResourceProvider: resources,
-        group: { groupId: 1, priority: 0, fileBits: 4 },
-        configTypeConstructor: ({ myID }) => ({
-            id: myID,
-            value: 0,
-            decode(packet) {
-                this.value = packet.g1();
-            }
-        })
-    });
+    class TestConfig {
+        value = 0;
+
+        constructor(id, list) {
+            this.id = id;
+            this.list = list;
+        }
+
+        decode(packet) {
+            this.value = packet.g1();
+        }
+    }
+    const config = new api.ConfigTypeList(resources, { groupId: 1, priority: 0, fileBits: 4 }, TestConfig);
     assert.equal(config.getCapacity(), 54);
     assert.equal(config.list(49), null);
     const first = config.list(49);
+    assert.equal(first.id, 49);
+    assert.equal(first.list, config);
     assert.equal(first.value, 84);
     assert.equal(config.list(49), first);
     const missing = config.list(50);
@@ -860,7 +966,7 @@ test('config lists split ids, retry pending files and cache missing defaults', a
     assert.notEqual(config.list(49), first);
 });
 
-test('NPC builds preserve geometry and recolours across the asset worker boundary', async () => {
+test('NPC builds preserve geometry and recolours across the asset worker boundary', async (t) => {
     const { api: main } = await loadClient('src', 'boot.ts');
     const { api: worker } = await loadClient('src', 'workers/AssetWorker.ts', { worker: true });
     worker.MaterialManager.init({ materialCount: 0, materialArrayLength: 0, materials: [] });
@@ -871,37 +977,49 @@ test('NPC builds preserve geometry and recolours across the asset worker boundar
     bytes.p1(1);
     bytes.p1(0);
     bytes.p1(13);
-    for (const flag of [0, 1, 3]) bytes.p1(flag);
+    for (const flag of [0, 1, 3]) {
+        bytes.p1(flag);
+    }
     bytes.p1(1); // Three new indices
-    for (const indexDelta of [0, 1, 1]) bytes.p1(64 + indexDelta);
+    for (const indexDelta of [0, 1, 1]) {
+        bytes.p1(64 + indexDelta);
+    }
     bytes.p2(23);
-    for (const delta of [10, -10, -10]) bytes.p1(64 + delta);
+    for (const delta of [10, -10, -10]) {
+        bytes.p1(64 + delta);
+    }
     // Footer with vertex, face and texture counts, flags and encoded section sizes.
-    for (const count of [3, 1, 0]) bytes.p2(count);
-    for (let i = 0; i < 6; i++) bytes.p1(0);
-    for (const size of [2, 1, 0, 3, 0, 0, 0]) bytes.p2(size);
+    for (const count of [3, 1, 0]) {
+        bytes.p2(count);
+    }
+    for (let i = 0; i < 6; i++) {
+        bytes.p1(0);
+    }
+    for (const size of [2, 1, 0, 3, 0, 0, 0]) {
+        bytes.p2(size);
+    }
 
     const models = new main.LRUCache({ cacheSize: 1 });
     const pending = new main.LRUCache({ cacheSize: 1 });
-    const npc = new main.NPCType(1, { member8572: () => models, member8573: () => pending }, []);
+    const npc = new main.NPCType(1, { getBodyModelCache: () => models, getBodyJobCache: () => pending }, []);
     npc.models = [42];
-    npc.recol_s = [23];
-    npc.recol_d = [24];
+    npc.recolourSource = [23];
+    npc.recolourDest = [24];
     npc.resize = [256, 128, 128];
     npc.ambient = 128;
     const job = new main.BuildNPCMain(1, npc);
-    pending.put(job, 1, npc.myID);
+    pending.put(job, 1, npc.id);
 
     const work = job.runFirst({ fileReady: () => true, getFile: () => bytes });
     const request = structuredClone(work.member2865, { transfer: work.member2866 });
-    const reply = worker.BuildNPCWorker({ request }).service();
+    const reply = new worker.BuildNPCWorker({ request }).service();
     job.member2867(structuredClone(reply.member1658, { transfer: reply.member1659 }));
     job.member2851(main.AssetJobStatus.FINISHED);
 
     // Decode the real worker response in NPCType, stopping before WebGL.
-    main.ModelRT7.prototype.uploadState = () => {};
-    const model = npc.member7429();
+    t.mock.method(main.ModelRT7.prototype, 'uploadState', () => {});
+    const model = npc.getBodyModel();
     assert.deepEqual(Array.from(model.vertexX), [0, 20, 0]);
     assert.deepEqual(Array.from(model.faceColour), [24]);
-    assert.equal(npc.member7428().member2106(), 1);
+    assert.equal(npc.getBodyModelRT7().member2106(), 1);
 });

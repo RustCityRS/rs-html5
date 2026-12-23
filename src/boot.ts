@@ -791,6 +791,15 @@ import { Client } from './Client';
 import { loadClientConfig } from './host/ClientConfig';
 
 async function start(): Promise<void> {
+    const loading = document.getElementById('loadingImage');
+    if (loading) {
+        loading.style.backgroundColor = '#000';
+        const splash = new Image();
+        splash.alt = 'RuneScape';
+        splash.src = import.meta.clientImages['img/game/splash6.gif'];
+        splash.style.cssText = 'display:block;max-width:100%;height:auto;margin:0 auto 1rem';
+        loading.replaceChildren(splash, loading.textContent.trim());
+    }
     await loadClientConfig();
     BufferHeap.init(10 * 1024 * 1024);
     GameShell.init(
@@ -808,8 +817,10 @@ async function start(): Promise<void> {
     );
 }
 
-start().catch((error) => {
+start().catch((error: unknown) => {
     const loading = document.getElementById('loadingImage');
-    if (loading) loading.textContent = error.message;
+    if (loading) {
+        loading.textContent = error instanceof Error ? error.message : String(error);
+    }
     throw error;
 });

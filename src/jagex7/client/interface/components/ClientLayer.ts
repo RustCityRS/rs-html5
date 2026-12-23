@@ -1,10 +1,10 @@
 // 858 bootstrap.btx (module 583)
+import type { InterfaceManager } from '../InterfaceManager';
+import type { Client } from '../../../../Client';
 import { Layer } from '../../../game/runetek5/config/iftype/components/Layer';
+
 export class ClientLayer extends Layer {
-    constructor(e, d, m, n, g, h, i, b, k, c, j) {
-        super(e, d, m, n, g, h, i, b, k, c, j);
-    }
-    drawComponent(j, c, b, i) {
+    drawComponent(j: typeof InterfaceManager, c: typeof Client, b: number, i: number) {
         const e = b - this.getScrollX();
         const d = i - this.getScrollY();
         const staticComponents = this.getStaticChildrenWithOptionalRenderOrder();

@@ -1,7 +1,12 @@
 // 858 bootstrap.bhx (module 755)
+import type { DrawableQueueManager } from '../../../graphics/runetek7/renderer/DrawableQueueManager';
+import type { ViewTransforms } from '../../../graphics/view/ViewTransforms';
+import type { World } from '../../../game/runetek5/scene/World';
+import type { CoordFine } from '../../../game/shared/movement/CoordFine';
+import type { Client } from '../../../../Client';
 import { mat3 } from '../../../glMatrix/mat3';
-import { vec3 } from '../../../glMatrix/vec3';
 import { Entity } from '../../../game/runetek5/scene/Entity';
+import type { GraphNode } from '../../../graphics/runetek7/scenegraph/GraphNode';
 import { EntityType } from '../../../game/runetek5/scene/EntityType';
 import { HintArrowType } from '../HintArrowType';
 import { mat4 } from '../../../glMatrix/mat4';
@@ -13,50 +18,59 @@ import { Model } from '../../../graphics/runetek5/model/Model';
 import { MapConstants } from '../../../constants/MapConstants';
 import { ModelRT7 } from '../../../graphics/runetek7/model/ModelRT7';
 import { DrawableSortFlags } from '../../../graphics/runetek7/renderer/DrawableSortFlags';
+
 const b = mat3.create();
-const d = vec3.create();
-const c = vec3.create();
-export class HintArrowPointer extends Entity {
-    declare member2375: ModelRT7;
-    declare member10268: any;
-    declare member8460: boolean;
-    declare client: any;
-    declare member3672: any;
-    declare model$1: any;
-    declare member8459: any;
-    declare fine: any;
-    declare member3270: any;
-    constructor(client, node, parent, o, h, g, e, k, fine, m) {
+
+export class HintArrowPointer extends Entity<GraphNode> {
+    member2375: ModelRT7 | null = null;
+
+    readonly targetNode: GraphNode | undefined;
+    readonly member8460: boolean = false;
+    readonly client: typeof Client;
+    readonly targetType: number;
+    readonly modelId: number;
+    readonly targetId: number | undefined;
+    readonly fine: CoordFine | undefined;
+    readonly range: number | undefined;
+
+    constructor(
+        client: typeof Client,
+        node: GraphNode,
+        parent: GraphNode,
+        world: World,
+        level: number,
+        targetType: number,
+        modelId: number,
+        targetId: number | undefined,
+        fine: CoordFine | undefined,
+        range: number | undefined
+    ) {
         super();
-        this.member2375 = null;
-        this.member10268 = undefined;
-        this.member8460 = false;
-        if (node !== undefined && parent !== undefined && o !== undefined && h !== undefined) {
-            this.initEntity(node, parent, o, EntityType.HINTARROW, h);
-            this.client = client;
-            this.member3672 = g;
-            this.model$1 = e;
-            this.member8459 = k;
-            this.fine = fine;
-            this.member3270 = m;
-            if (this.member3672 === HintArrowType.TARGET_NPC) {
-                this.member10268 = this.client.npcList.getNPC(this.member8459).node;
-            }
-            if (this.member3672 === HintArrowType.TARGET_PLAYER) {
-                this.member10268 = this.client.playerList.getPlayer(this.member8459).node;
-            }
-        } else {
-            throw new Error('903 ');
+        this.initEntity(node, parent, world, EntityType.HINTARROW, level);
+        this.client = client;
+        this.targetType = targetType;
+        this.modelId = modelId;
+        this.targetId = targetId;
+        this.fine = fine;
+        this.range = range;
+        if (this.targetType === HintArrowType.TARGET_NPC) {
+            this.targetNode = this.client.npcList.getNPC(this.targetId).node;
+        }
+        if (this.targetType === HintArrowType.TARGET_PLAYER) {
+            this.targetNode = this.client.playerList.getPlayer(this.targetId).node;
         }
     }
-    member10269() {
-        return this.model$1;
+
+    getModelId() {
+        return this.modelId;
     }
-    gatherDrawCommands(j, i, h, g, e) {
+
+    gatherDrawCommands(j: DrawableQueueManager, i: ViewTransforms, h: Float32Array, g: number, e: number) {
         mat4.member334(h, b);
         this.member2375.gatherDrawCommands(j, g, i, h, b, undefined, false, e, undefined);
     }
-    member3408(g, j, k, n, i) {
+
+    member3408(g: number, j: Float32Array, k: Float32Array, n: Float32Array, i: number) {
         if (this.member4074(g)) {
             if (this.member2375 === null || this.member2375.member2106() === 0) {
                 this.member4076(false);
@@ -74,10 +88,10 @@ export class HintArrowPointer extends Entity {
             return;
         }
         const worldTranslation = this.getNode().getWorldTranslation();
-        if (this.member3672 === HintArrowType.TARGET_COORD) {
-            if (this.member3270 !== -1) {
+        if (this.targetType === HintArrowType.TARGET_COORD) {
+            if (this.range !== -1) {
                 if (
-                    (this.member3270 << 9) * (this.member3270 << 9) <
+                    (this.range << 9) * (this.range << 9) <
                     (worldTranslation[0] - this.fine.position[0]) * (worldTranslation[0] - this.fine.position[0]) +
                         (worldTranslation[2] - this.fine.position[2]) * (worldTranslation[2] - this.fine.position[2])
                 ) {
@@ -86,8 +100,8 @@ export class HintArrowPointer extends Entity {
                 }
             }
         }
-        if (this.member3672 === HintArrowType.TARGET_NPC || this.member3672 === HintArrowType.TARGET_PLAYER) {
-            const e = this.member10268.getWorldTranslation();
+        if (this.targetType === HintArrowType.TARGET_NPC || this.targetType === HintArrowType.TARGET_PLAYER) {
+            const e = this.targetNode.getWorldTranslation();
             if (
                 600 * 600 >
                 (worldTranslation[0] - e[0]) * (worldTranslation[0] - e[0]) + (worldTranslation[2] - e[2]) * (worldTranslation[2] - e[2])
@@ -98,36 +112,40 @@ export class HintArrowPointer extends Entity {
         }
         this.member4078(true);
     }
-    mainDraw(i, h, g, e) {
+
+    mainDraw(i: ViewTransforms, h: Float32Array, g: number, e: number) {
         mat4.member334(h, b);
         this.member2375.member1630(g, i, h, b, undefined, false, e, undefined);
     }
+
     member9792() {
         const worldTranslation = this.getNode().getWorldTranslation();
         let yaw = this.getParent().getYaw();
-        if (this.member3672 === HintArrowType.TARGET_COORD) {
+        if (this.targetType === HintArrowType.TARGET_COORD) {
             yaw += Math.atan2(this.fine.position[0] - worldTranslation[0], this.fine.position[2] - worldTranslation[2]);
-        } else if (this.member3672 === HintArrowType.TARGET_NPC || this.member3672 === HintArrowType.TARGET_PLAYER) {
-            const e = this.member10268.getWorldTranslation();
+        } else if (this.targetType === HintArrowType.TARGET_NPC || this.targetType === HintArrowType.TARGET_PLAYER) {
+            const e = this.targetNode.getWorldTranslation();
             yaw += Math.atan2(e[0] - worldTranslation[0], e[2] - worldTranslation[2]);
         }
         this.node.setRotationAngle(yaw);
     }
-    build() {
+
+    build(): void {
         if (this.member2375 !== null) {
             return;
         }
-        const file = this.client.js5ResourceProvider.getFile(Js5Archive.JS5_MODELS, this.model$1, 0, Js5FetchPriority.member841);
+        const file = this.client.js5ResourceProvider.getFile(Js5Archive.JS5_MODELS, this.modelId, 0, Js5FetchPriority.COPY);
         if (file === null) {
             return null;
         }
         const model = new Model(file);
-        if (model.member2197() < 13) {
-            model.member2226(MapConstants.TILE_BITS_SCALE);
+        if (model.getModelVersion() < 13) {
+            model.scaleByPowerOfTwo(MapConstants.TILE_BITS_SCALE);
         }
         this.member2375 = new ModelRT7(model, undefined, this.client.rt7Core);
         this.member2375.incRefCount();
     }
+
     destroy() {
         if (this.member2375 !== null) {
             this.member2375.decRefCount();
@@ -135,8 +153,9 @@ export class HintArrowPointer extends Entity {
         }
         this.getNode().removeFromParent();
     }
+
     member4073() {
-        let e;
+        let e = 0;
         if (this.member2375 !== null) {
             if (this.member2375.member2121()) {
                 e |= DrawableSortFlags.FLAG_ALPHA_LAST;

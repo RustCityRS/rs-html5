@@ -1,41 +1,45 @@
 // 858 bootstrap.us (module 447)
+import type { Packet, PacketLong } from '../../../../bytepacking/Packet';
 import { CoordFine } from '../../../shared/movement/CoordFine';
-const BaseVarTypeEntries = {
+
+export interface BaseVarType {
+    readonly serialID: number;
+    decode(packet: Packet): number | string | PacketLong | CoordFine;
+}
+
+export const BaseVarType = {
     INTEGER: {
         serialID: 0,
-        decode: function (packet) {
+        decode(packet: Packet) {
             return packet.g4s();
         }
     },
     LONG: {
         serialID: 1,
-        decode: function (packet) {
+        decode(packet: Packet) {
             return packet.g8();
         }
     },
     STRING: {
         serialID: 2,
-        decode: function (packet) {
+        decode(packet: Packet) {
             return packet.gjstr(true);
         }
     },
     COORDFINE: {
         serialID: 3,
-        decode: function (packet) {
+        decode(packet: Packet) {
             return new CoordFine({
                 packet: packet
             });
         }
-    }
-};
-export const BaseVarType = BaseVarTypeEntries as typeof BaseVarTypeEntries & { getByID: (e?: any) => any };
-BaseVarType.getByID = function (e) {
-    for (let c in BaseVarType) {
-        const d = BaseVarType[c];
-        if (d.serialID === e) {
-            return d;
+    },
+    getByID(id: number): BaseVarType | null {
+        for (const entry of Object.values(BaseVarType)) {
+            if (typeof entry === 'object' && entry.serialID === id) {
+                return entry;
+            }
         }
+        return null;
     }
-    return null;
-};
-const b = BaseVarType.getByID;
+} as const;

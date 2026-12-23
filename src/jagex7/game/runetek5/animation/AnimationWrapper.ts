@@ -1,4 +1,11 @@
 // 858 bootstrap.bks (module 371)
+import type { ConfigProvider } from '../../../client/config/ConfigProvider';
+import type { AssetBuilder } from '../assetbuilder/AssetBuilder';
+import type { AnimationDependencies } from '../scene/entities/AnimationDependencies';
+import type { Model } from '../../../graphics/runetek5/model/Model';
+import type { AnimationBlender } from './AnimationBlender';
+import type { SeqType } from '../config/seqtype/SeqType';
+import type { Animation } from '../../../graphics/runetek7/animation/Animation';
 import { AnimationConstants } from '../../../graphics/runetek7/animation/AnimationConstants';
 import { Js5ConfigGroup } from '../config/Js5ConfigGroup';
 import { SequencePlayback } from './SequencePlayback';
@@ -8,101 +15,133 @@ import { SoundSystem } from '../audio/SoundSystem';
 import { SoundType } from '../audio/SoundType';
 import { SubBussType } from '../audio/SubBussType';
 import { SoundShape } from '../audio/SoundShape';
+
+export type AnimationSound = (
+    soundId: number,
+    loops: number,
+    volume: number,
+    scale: number,
+    radius: number,
+    wrapper: AnimationWrapper,
+    animation: Animation,
+    playback: SequencePlayback,
+    rate: number
+) => void;
+export interface AnimationSoundSource {
+    member4274?: AnimationSound;
+    member4279?(): boolean;
+}
+interface WrapperOptions {
+    id: number;
+    configProvider: typeof ConfigProvider;
+    member4272?: number;
+    member4233?: number;
+    member4236?: boolean;
+    member4239?: boolean;
+    member4259?: AnimationDependencies;
+    member4224?: number;
+    member4274?: AnimationSound;
+    member4276?: AnimationSoundSource;
+}
+
 export class AnimationWrapper {
-    member4248: SequenceRequest = undefined;
+    member4248: SequenceRequest;
     seq: number = -1;
-    member4250: any = null;
-    declare member4233: any;
-    declare member4234: number;
-    declare member4236: boolean;
-    declare member4239: boolean;
-    declare member4251: any;
-    declare member4252: any;
-    declare member4253: boolean;
-    declare member4254: boolean;
-    declare member4255: number;
-    declare member4256: any;
-    declare member4258: any;
-    declare member4259: any;
-    constructor(b) {
+    member4250: SeqType | null = null;
+    member4233: number;
+    member4234: number = 0;
+    member4236: boolean = false;
+    member4239: boolean = false;
+    member4251: Animation | null = null;
+    member4252: SequencePlayback | null = null;
+    member4253: boolean = false;
+    member4254: boolean = false;
+    member4255: number = -1;
+    member4256: AnimationSound;
+    member4258?: AnimationSoundSource;
+    member4259?: AnimationDependencies;
+
+    constructor(options: WrapperOptions) {
         this.member4233 = AnimationConstants.member368;
-        this.member4234 = 0;
-        this.member4236 = false;
-        this.member4239 = false;
-        this.member4251 = null;
-        this.member4252 = null;
-        this.member4253 = false;
-        this.member4254 = false;
-        this.member4255 = -1;
-        this.member4256 = AnimationWrapper.prototype.member4257;
+        this.member4256 = this.member4257;
         this.member4258 = undefined;
         this.member4259 = undefined;
-        this.member4260(b);
+        this.member4260(options);
     }
+
     member4261() {
         return this.seq;
     }
+
     member4262() {
         return this.member4250;
     }
-    member4263(b) {
-        this.member4253 = b;
+
+    member4263(enabled: boolean) {
+        this.member4253 = enabled;
     }
+
     member4264() {
         return this.member4253;
     }
+
     isLoaded() {
         if (this.member4259 !== undefined) {
             return this.member4259.member4265(this);
         }
         return this.member4266();
     }
+
     member4266() {
         return this.member4250 !== null && this.member4251 !== null && this.member4252 !== null;
     }
+
     member4267() {
         if (this.member4259 !== undefined) {
             this.member4259.member4268(this);
             this.member4259 = undefined;
         }
     }
-    build(g, j, b, i, d, h) {
+
+    build(configs: typeof ConfigProvider, builder: typeof AssetBuilder, priority: number, key: number, model: Model, cycle: number) {
         if (!this.member4266()) {
             if (this.member4250 === null) {
-                this.member4270(g);
+                this.member4270(configs);
                 if (this.member4250 === null) {
                     return false;
                 }
             }
-            const e = this.member4250.member2888();
-            if (e !== undefined) {
-                const c = e.member2894();
-                if (c === null) {
+            const group = this.member4250.member2888();
+            if (group !== undefined) {
+                const weights = group.member2894();
+                if (weights === null) {
                     return false;
                 }
-                this.member4248.member4227(c);
+                this.member4248.member4227(weights);
             }
-            this.member4271(j, b, i, d, h);
+            this.member4271(builder, priority, key, model, cycle);
         }
         return this.isLoaded();
     }
-    member4270(b) {
-        this.member4250 = b.getConfigType(Js5ConfigGroup.SEQTYPE.groupId, this.seq);
+
+    member4270(configs: typeof ConfigProvider) {
+        this.member4250 = configs.getConfigType(Js5ConfigGroup.SEQTYPE.groupId, this.seq);
     }
-    member4271(g, b, e, c, d) {
+
+    member4271(builder: typeof AssetBuilder, priority: number, key: number, model: Model, cycle: number) {
         if (this.member4251 !== null && this.member4252 !== null) {
             return;
         }
-        this.member4251 = this.member4250.member2910(g, b, e, c);
+        this.member4251 = this.member4250.member2910(builder, priority, key, model);
         if (this.member4251 === null) {
             return;
         }
         if (this.member4252 === null) {
-            this.member4252 = SequencePlayback({
+            this.member4252 = new SequencePlayback({
                 member4232: this.member4251.member2004(),
                 member4233: this.member4233,
                 member4234: this.member4234,
-                member4235: d,
+                member4235: cycle,
                 member4236: this.member4236,
                 member4237: this.member4250.member2897(),
                 member4238: this.member4250.member2900(),
@@ -110,12 +149,14 @@ export class AnimationWrapper {
             });
         }
     }
+
     member2902() {
         if (this.member4250 === null) {
             return -1;
         }
         return this.member4250.member2902();
     }
+
     member1999() {
         if (this.member4254) {
             return true;
@@ -125,174 +166,207 @@ export class AnimationWrapper {
         }
         return this.member4252.member1999();
     }
-    reset(c, b) {
+
+    reset(cycle: number, delay?: number) {
         if (this.member4252 !== null) {
-            this.member4252.reset(c, b);
+            this.member4252.reset(cycle, delay);
         }
     }
+
     member4240() {
         this.member4252.member4240();
     }
+
     member4230() {
         return this.member4252.member4230();
     }
-    member4231(b) {
-        this.member4252.member4231(b);
+
+    member4231(delay: number) {
+        this.member4252.member4231(delay);
     }
+
     isModifiesAlpha() {
         if (this.member4251 === null) {
             return false;
         }
         return this.member4251.isModifiesAlpha();
     }
-    member4260(b) {
-        if (b.member4272 === undefined) {
-            b.member4272 = 0;
+
+    member4260(options: WrapperOptions) {
+        if (options.member4272 === undefined) {
+            options.member4272 = 0;
         }
-        if (b.member4233 === undefined) {
-            b.member4233 = AnimationConstants.member368;
+        if (options.member4233 === undefined) {
+            options.member4233 = AnimationConstants.member368;
         }
-        if (b.member4236 === undefined) {
-            b.member4236 = false;
+        if (options.member4236 === undefined) {
+            options.member4236 = false;
         }
-        if (b.member4239 === undefined) {
-            b.member4239 = false;
+        if (options.member4239 === undefined) {
+            options.member4239 = false;
         }
-        if (b.id !== this.seq) {
-            this.seq = b.id;
-            this.member4270(b.configProvider);
-            this.member4234 = b.member4272;
-            this.member4233 = b.member4233;
-            this.member4239 = b.member4239;
-            this.member4236 = b.member4236;
+        if (options.id !== this.seq) {
+            this.seq = options.id;
+            this.member4270(options.configProvider);
+            this.member4234 = options.member4272;
+            this.member4233 = options.member4233;
+            this.member4239 = options.member4239;
+            this.member4236 = options.member4236;
             this.member4267();
-            if (b.member4259 !== undefined) {
-                this.member4259 = b.member4259;
+            if (options.member4259 !== undefined) {
+                this.member4259 = options.member4259;
                 this.member4259.member4273(this);
             }
         }
-        let c = 0;
-        if (b.member4224 !== undefined) {
-            c = b.member4224;
+        let layer = 0;
+        if (options.member4224 !== undefined) {
+            layer = options.member4224;
         }
-        this.member4248 = new SequenceRequest(c, undefined);
-        if (b.member4274 !== undefined) {
-            this.member4275(b.member4274, b.member4276);
+        this.member4248 = new SequenceRequest(layer, undefined);
+        if (options.member4274 !== undefined) {
+            this.member4275(options.member4274, options.member4276);
         }
     }
-    member4277(d, c, b) {
+
+    member4277(cycle: number, delay?: number, dependencies?: AnimationDependencies) {
         if (this.member4251 === null) {
             return;
         }
-        this.reset(d, c);
+        this.reset(cycle, delay);
         this.member4267();
-        if (b !== undefined) {
-            this.member4259 = b;
+        if (dependencies !== undefined) {
+            this.member4259 = dependencies;
             this.member4259.member4273(this);
         }
     }
-    update(c, b) {
+
+    update(cycle: number, steps?: number) {
         if (this.member4252 === null) {
             return;
         }
         if (this.member4250.member2901() === SequenceConstants.member2819) {
-            if (b > 0) {
+            if (steps > 0) {
                 this.member4254 = true;
                 return;
             }
         }
         if (this.member4250.member2901() === SequenceConstants.member2817) {
-            if (b > 0) {
-                this.member4252.member4241(c);
+            if (steps > 0) {
+                this.member4252.member4241(cycle);
             } else {
                 this.member4252.member4231(0);
             }
         }
-        this.member4252.update(c);
+        this.member4252.update(cycle);
         if (!this.member4252.member2000()) {
             this.member4278();
         }
     }
+
     member4278() {
-        const e = this.member4252.member2001();
-        if (e !== this.member4255) {
-            let b = this.member4255;
-            let o = false;
-            while (!o) {
-                ++b;
-                if (b >= e) {
-                    o = true;
+        const frame = this.member4252.member2001();
+        if (frame !== this.member4255) {
+            let index = this.member4255;
+            let done = false;
+            while (!done) {
+                ++index;
+                if (index >= frame) {
+                    done = true;
                 }
-                const g = this.member4250.member2896();
-                if (this.member4250 === null || g === null || b >= g.length || g[b] === undefined) {
+                const sounds = this.member4250.member2896();
+                if (this.member4250 === null || sounds === null || index >= sounds.length || sounds[index] === undefined) {
                     continue;
                 }
-                const n = g[b][0];
-                let d = n >> 8;
-                const m = (n >> 5) & 7;
-                const c = n & 31;
-                if (g[b].length > 1) {
-                    const j = Math.floor(Math.random() * g[b].length);
-                    if (j > 0) {
-                        d = g[b][j];
+                const packed = sounds[index][0];
+                let soundId = packed >> 8;
+                const loops = (packed >> 5) & 7;
+                const radius = packed & 31;
+                if (sounds[index].length > 1) {
+                    const choice = Math.floor(Math.random() * sounds[index].length);
+                    if (choice > 0) {
+                        soundId = sounds[index][choice];
                     }
                 }
-                const k = this.member4250.member2904();
-                const h = k === null ? 255 : k[b];
-                const i = this.member4250.member2905(b);
+                const volumes = this.member4250.member2904();
+                const volume = volumes === null ? 255 : volumes[index];
+                const rate = this.member4250.member2905(index);
                 if (this.member4258 !== undefined) {
                     if (this.member4258.member4279 === undefined || this.member4258.member4279()) {
                         this.member4256.call(
                             this.member4258,
-                            d,
-                            m,
-                            h,
+                            soundId,
+                            loops,
+                            volume,
                             this.member4250.member2906(),
-                            c,
+                            radius,
                             this,
                             this.member4251,
                             this.member4252,
-                            i
+                            rate
                         );
                     }
                 } else {
-                    this.member4256(d, m, h, this.member4250.member2906(), c, this, this.member4251, this.member4252, i);
+                    this.member4256(
+                        soundId,
+                        loops,
+                        volume,
+                        this.member4250.member2906(),
+                        radius,
+                        this,
+                        this.member4251,
+                        this.member4252,
+                        rate
+                    );
                 }
             }
         }
-        this.member4255 = e;
+        this.member4255 = frame;
     }
-    member4257(k, c, g, e, m, d, b, i, h) {
-        const j = e != -1 ? (g * e) / 100 : g;
+
+    member4257(
+        soundId: number,
+        loops: number,
+        volume: number,
+        scale: number,
+        _radius: number,
+        _wrapper: AnimationWrapper,
+        _animation: Animation,
+        _playback: SequencePlayback,
+        rate: number
+    ) {
+        const level = scale != -1 ? (volume * scale) / 100 : volume;
         SoundSystem.playSound(
             SoundType.member3755,
-            k,
-            c,
-            j,
+            soundId,
+            loops,
+            level,
             SubBussType.GENERAL_ANIMATION_SUB,
             SoundShape.member3893,
             undefined,
             null,
             0,
-            h
+            rate
         );
     }
-    member4275(b, c) {
-        this.member4256 = b;
-        this.member4258 = c;
+
+    member4275(handler: AnimationSound, source?: AnimationSoundSource) {
+        this.member4256 = handler;
+        this.member4258 = source;
     }
-    member1998(c, b) {
+
+    member1998(blender: AnimationBlender, weighted: boolean) {
         if (!this.isLoaded()) {
             throw new Error('890 ');
         }
-        this.member4248.member4228(b);
-        this.member4251.member1998(this.member4252, c, this.member4248);
+        this.member4248.member4228(weighted);
+        this.member4251.member1998(this.member4252, blender, this.member4248);
     }
-    member4280(b) {
+
+    member4280(steps: number) {
         if (this.isLoaded() && !this.member4252.member2000()) {
             return true;
         }
-        if (b > 0) {
+        if (steps > 0) {
             if (this.member4250.member2901() === SequenceConstants.member2816) {
                 return false;
             }
@@ -301,6 +375,7 @@ export class AnimationWrapper {
         }
         return true;
     }
+
     member4281() {
         if (this.member4250 === null) {
             return false;

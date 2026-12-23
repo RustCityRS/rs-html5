@@ -1,90 +1,139 @@
 // 858 f.egv, g.eqq, bootstrap.fu (module 67)
+import type { ViewTransforms } from '../../../graphics/view/ViewTransforms';
+import type { EffectList } from '../../../graphics/runetek7/effects/EffectList';
+import type { RT7Core } from '../../../graphics/runetek7/RT7Core';
 import { GLType } from '../GLType';
-const b = false;
+import type { ShaderDefinition } from '../../../graphics/runetek7/materials/shaders/ShaderManager';
+
+interface ProgramOptions extends ShaderDefinition {
+    rt7Core: typeof RT7Core;
+    effectList$0: EffectList;
+}
+
+interface GLValueType {
+    id: number;
+    member127(): Float32Array | Int32Array | undefined;
+    member128(storage: Float32Array | Int32Array | undefined, value: number | ArrayLike<number>): void;
+    member129(storage: Float32Array | Int32Array | undefined, value: number | ArrayLike<number>): boolean;
+}
+
+export interface ShaderInput {
+    id: number;
+    name: string;
+    isAttribute?: boolean;
+    type?: GLValueType;
+}
+
+interface UniformBinding {
+    uniformLocation: WebGLUniformLocation | null;
+    glType: GLValueType;
+    setter:
+        | ((location: WebGLUniformLocation | null, value: number) => void)
+        | ((location: WebGLUniformLocation | null, value: Float32List) => void)
+        | ((location: WebGLUniformLocation | null, value: Int32List) => void)
+        | ((location: WebGLUniformLocation | null, transpose: boolean, value: Float32List) => void);
+    member464: boolean;
+    member466: Float32Array | Int32Array | undefined;
+}
+
 export class GLProgram {
     private vertexSource: string;
     private fragmentSource: string;
+
     member426: number = 0;
     member437: number = 0;
     member438: number = 0;
-    uniforms: any[] = new Array(0);
-    member441: any = undefined;
-    attribLocations: any[] = new Array(0);
+
+    readonly uniforms: (UniformBinding | undefined)[] = [];
+
+    member441: ViewTransforms | undefined;
+
+    readonly attribLocations: number[] = new Array(0);
+
     highestAttributeLocation: number = -1;
-    declare id: any;
-    declare rt7Core: any;
-    declare effectList$0: any;
-    declare member436: any;
-    constructor(c) {
-        if (
-            c.id !== undefined &&
-            c.rt7Core !== undefined &&
-            c.vertexShader !== undefined &&
-            c.fragmentShader !== undefined &&
-            c.effectList$0 !== undefined
-        ) {
-            this.init(c);
-        } else {
-            throw new Error('1670 ');
-        }
+    id: number;
+    rt7Core: typeof RT7Core;
+    effectList$0: EffectList;
+    member436: WebGLProgram;
+
+    constructor(options: ProgramOptions) {
+        this.init(options);
     }
+
     getID() {
         return this.id;
     }
+
     getEffectList() {
         return this.effectList$0;
     }
+
     member446() {
         return this.member436;
     }
+
     member447() {
         return this.vertexSource;
     }
+
     member448() {
         return this.fragmentSource;
     }
+
     member449() {
         this.member426 = Date.now();
     }
-    member450(c) {
+
+    member450(c: number) {
         this.member426 = c;
     }
+
     member451() {
         return this.member426;
     }
+
     member452() {
         this.member437 = 0;
         this.member438 = 0;
     }
+
     member453() {
         return this.member437;
     }
+
     member454() {
         this.member437++;
     }
+
     member455() {
         return this.member438;
     }
+
     member456() {
         this.member438++;
     }
-    getUniformLocation(c) {
+
+    getUniformLocation(c: number) {
         if (this.uniforms[c] === undefined) {
             return undefined;
         } else {
             return this.uniforms[c].uniformLocation;
         }
     }
+
     getAttributeLocations() {
         return this.attribLocations;
     }
-    getAttributeLocation(c) {
+
+    getAttributeLocation(c: number) {
         return this.attribLocations[c];
     }
+
     member460() {
         return this.highestAttributeLocation;
     }
-    init(s) {
+
+    init(s: ProgramOptions) {
         this.id = s.id;
         this.rt7Core = s.rt7Core;
         const t = s.vertexShader;
@@ -109,7 +158,7 @@ export class GLProgram {
         for (let j = 0; j < shaderConstants.length; j++) {
             const attribute = shaderConstants[j];
             if (!attribute.isAttribute) {
-                var location = gl.getUniformLocation(this.member436, attribute.name);
+                const location = gl.getUniformLocation(this.member436, attribute.name);
                 if (location === undefined) {
                     throw new Error('1674 ' + attribute.name + '1674 ' + t.member283());
                 }
@@ -121,7 +170,7 @@ export class GLProgram {
                     member466: attribute.type !== undefined ? attribute.type.member127() : undefined
                 };
             } else {
-                var location = gl.getAttribLocation(this.member436, attribute.name);
+                const location = gl.getAttribLocation(this.member436, attribute.name);
                 if (location === -1) {
                     throw new Error('1675 ' + attribute.name + '1675 ' + t.member283());
                 }
@@ -156,7 +205,8 @@ export class GLProgram {
             }
         }
     }
-    getSetterForType(c) {
+
+    getSetterForType(c: ShaderInput) {
         if (c.type === GLType.MAT3 || c.type === GLType.member130) {
             return this.rt7Core.gl.uniformMatrix3fv;
         }
@@ -182,7 +232,8 @@ export class GLProgram {
             return this.rt7Core.gl.uniform1iv;
         }
     }
-    isMatrixType(c) {
+
+    isMatrixType(c: ShaderInput) {
         if (c.type === GLType.MAT3 || c.type === GLType.MAT4) {
             return true;
         }
@@ -192,7 +243,8 @@ export class GLProgram {
             return false;
         }
     }
-    setUniform(name, value) {
+
+    setUniform(name: { id: number }, value: number | ArrayLike<number>) {
         const uniform = this.uniforms[name.id];
         if (uniform === undefined || uniform.uniformLocation === null) {
             return;
@@ -207,7 +259,8 @@ export class GLProgram {
         }
         this.rt7Core.member468();
     }
-    member469(name, value) {
+
+    member469(name: { id: number }, value: number | ArrayLike<number>) {
         const uniform = this.uniforms[name.id];
         if (uniform === undefined || uniform.uniformLocation === null) {
             return;

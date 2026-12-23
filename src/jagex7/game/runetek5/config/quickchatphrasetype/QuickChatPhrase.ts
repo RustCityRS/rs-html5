@@ -1,32 +1,24 @@
 // 858 bootstrap.ow (module 525)
-export function QuickChatPhrase(b) {
-    const e = {} as { member8467: () => any; member8468: () => any; member8469: () => any; setDynamicValue: (h?: any, i?: any) => void };
-    let g;
-    e.member8467 = function () {
-        return g;
-    };
-    let d;
-    e.member8468 = function () {
-        return d;
-    };
-    let c;
-    e.member8469 = function () {
-        return c;
-    };
-    e.setDynamicValue = function (h, i) {
-        c[h] = i;
-    };
-    if (b !== undefined && b.member8471 !== undefined && b.member8472 !== undefined) {
-        g = b.member8471;
-        d = b.member8472;
-        if (b.member8473 !== undefined) {
-            c = b.member8473;
-        } else {
-            c = [];
-        }
-    } else {
-        throw new Error('1593 ');
+import type { QuickChatPhraseType } from './QuickChatPhraseType';
+import type { Packet } from '../../../../bytepacking/Packet';
+
+export class QuickChatPhrase {
+    readonly id: number;
+    readonly type: QuickChatPhraseType;
+    readonly dynamicValues: number[];
+
+    constructor(id: number, type: QuickChatPhraseType) {
+        this.id = id;
+        this.type = type;
+        this.dynamicValues = new Array<number>(type.commandCount());
     }
-    b = undefined;
-    return e;
+
+    setDynamicValue(index: number, value: number): void {
+        this.dynamicValues[index] = value;
+    }
+
+    encode(packet: Packet): void {
+        packet.p2(this.id);
+        this.type.packTransmitValues(packet, this.dynamicValues);
+    }
 }

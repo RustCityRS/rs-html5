@@ -1,34 +1,89 @@
 // 858 bootstrap.brc (module 798)
+import type { MiniMap } from '../../game/runetek5/scene/minimap/MiniMap';
+import type { CoordFine } from '../../game/shared/movement/CoordFine';
+import type { HintArrow } from '../scene/entities/HintArrow';
+import type { PlayerEntity } from '../scene/entities/PlayerEntity';
+import type { NPCEntity } from '../scene/entities/NPCEntity';
+import type { Client } from '../../../Client';
 import { MapConstants } from '../../constants/MapConstants';
 import { HardCodedSprites } from './HardCodedSprites';
 import { PlayerGroupMembershipStatus } from '../../game/runetek5/group/PlayerGroupMembershipStatus';
+
 export class MinimapOverlay {
-    declare static init: typeof A;
-    declare static changeMainState: typeof G;
-    declare static member9060: typeof t;
+    static init(gameClient: typeof Client) {
+        client = gameClient;
+    }
+
+    static changeMainState(J: number, I: number) {
+        g = y;
+        n = -1;
+        k = -1;
+        h = false;
+    }
+
+    static member9060(I: MiniMap, M: CoordFine) {
+        b = I;
+        m = M;
+        a();
+        client.npcList.iterateNPCs(drawNPCSprite);
+        client.playerList.iteratePlayers(drawPlayerSprite);
+        client.hintArrowList.forEachHintArrow(drawHintArrowSprite);
+        if (n !== -1) {
+            const player = client.getUserDetails().getPlayer();
+            if (player !== null) {
+                player.getPosition(c);
+                if (Math.abs(c[0] - n) < MapConstants.FINE_PER_TILE && Math.abs(c[2] - k) < MapConstants.FINE_PER_TILE) {
+                    MinimapOverlay.member10417();
+                    client.delayedStateChange.member9416(false);
+                }
+            }
+            if (n !== -1) {
+                const O = HardCodedSprites.member6013(HardCodedSprites.member5998.member5992);
+                if (O !== null) {
+                    const graphicsDefaults = client.gameStateManager.getGraphicsDefaults();
+                    let mapFlagOffsetX: number | undefined, mapFlagOffsetY: number | undefined;
+                    if (graphicsDefaults !== null) {
+                        mapFlagOffsetX = graphicsDefaults.mapFlagOffsetX;
+                        mapFlagOffsetY = graphicsDefaults.mapFlagOffsetY;
+                    }
+                    if (h) {
+                        b.drawSprite(O[1].member3577, n, k, mapFlagOffsetX, mapFlagOffsetY);
+                    } else {
+                        b.drawSprite(O[0].member3577, n, k, mapFlagOffsetX, mapFlagOffsetY);
+                    }
+                }
+            }
+        }
+    }
+
     static member10416() {
         return g;
     }
+
     static member9055() {
         return g !== r;
     }
+
     static member9061() {
         return g !== y;
     }
-    static member9881(I) {
+
+    static member9881(I: number) {
         g = I;
     }
-    static member9415(J, I, K) {
+
+    static member9415(J: number, I: number, K: boolean) {
         n = J;
         k = I;
         h = K;
     }
+
     static member10417() {
         n = k = -1;
         h = false;
     }
 }
-let client;
+let client: typeof Client;
 const c = new Float32Array(3);
 const DOT_OBJECT = 0;
 const DOT_NPC = 1;
@@ -39,87 +94,41 @@ const DOT_CLAN_MEMBER = 5;
 const DOT_PLAYER_GROUP_TEAM_MEMBER = 6;
 const DOT_FRIEND_CHAT_MEMBER = 7;
 const DOT_PLAYER_GROUP_MEMBER = 8;
-var y = 0;
-const e = 1;
-var r = 2;
-var g = y;
+const y = 0;
+
+const r = 2;
+let g = y;
 let n = -1,
     k = -1;
 let h = false;
-let b;
-let m;
-const A = function (I) {
-    client = I;
-};
-MinimapOverlay.init = A;
-const G = function (J, I) {
-    g = y;
-    n = -1;
-    k = -1;
-    h = false;
-};
-MinimapOverlay.changeMainState = G;
-const v = MinimapOverlay.member10417;
-const t = function (I, M) {
-    b = I;
-    m = M;
-    a();
-    client.npcList.iterateNPCs(drawNPCSprite);
-    client.playerList.iteratePlayers(drawPlayerSprite);
-    client.hintArrowList.forEachHintArrow(drawHintArrowSprite);
-    if (n !== -1) {
-        const player = client.getUserDetails().getPlayer();
-        if (player !== null) {
-            player.getPosition(c);
-            if (Math.abs(c[0] - n) < MapConstants.FINE_PER_TILE && Math.abs(c[2] - k) < MapConstants.FINE_PER_TILE) {
-                v();
-                client.delayedStateChange.member9416(false);
-            }
-        }
-        if (n !== -1) {
-            const O = HardCodedSprites.member6013(HardCodedSprites.member5998.member5992);
-            if (O !== null) {
-                const graphicsDefaults = client.gameStateManager.getGraphicsDefaults();
-                var mapFlagOffsetX, mapFlagOffsetY;
-                if (graphicsDefaults !== null) {
-                    mapFlagOffsetX = graphicsDefaults.getMapFlagOffsetX();
-                    mapFlagOffsetY = graphicsDefaults.getMapFlagOffsetY();
-                }
-                if (h) {
-                    b.member9009(O[1].member3577, n, k, mapFlagOffsetX, mapFlagOffsetY);
-                } else {
-                    b.member9009(O[0].member3577, n, k, mapFlagOffsetX, mapFlagOffsetY);
-                }
-            }
-        }
-    }
-};
-MinimapOverlay.member9060 = t;
-const drawDot = function (dot, I) {
+let b: MiniMap;
+let m: CoordFine;
+
+function drawDot(dot: number, I: Float32Array) {
     const dotSprites = HardCodedSprites.member6013(HardCodedSprites.member5998.member5993);
     if (dotSprites !== null) {
-        b.member9009(dotSprites[dot].member3577, I[0], I[2]);
+        b.drawSprite(dotSprites[dot].member3577, I[0], I[2]);
     }
-};
-var drawHintArrowSprite = function (J) {
+}
+function drawHintArrowSprite(J: HintArrow) {
     if (client.gameStateManager.getGameCycle() % 20 > 10) {
         return;
     }
     const worldTranslation = J.getNode().getWorldTranslation();
     const L = Math.atan2(worldTranslation[0] - m.position[0], worldTranslation[2] - m.position[2]);
-    if (!b.member9017(worldTranslation, L)) {
+    if (!b.containsPosition(worldTranslation, L)) {
         const I = HardCodedSprites.member6013(HardCodedSprites.member5998.member5997);
         if (I !== null) {
-            b.member9015(L, I[J.member8457].member3577, I[J.member8457].width, I[J.member8457].height, worldTranslation);
+            b.drawEdgeArrow(L, I[J.spriteIndex].member3577, I[J.spriteIndex].width, I[J.spriteIndex].height, worldTranslation);
         }
     } else {
         const K = HardCodedSprites.member6013(HardCodedSprites.member5998.member5996);
         if (K !== null) {
-            b.member9009(K[J.member8463()].member3577, worldTranslation[0], worldTranslation[2]);
+            b.drawSprite(K[J.getSpriteIndex()].member3577, worldTranslation[0], worldTranslation[2]);
         }
     }
-};
-var a = function () {
+}
+function a() {
     for (let I = client.objStackManager.getFirst(); I !== undefined; I = client.objStackManager.getNext()) {
         if (I.getLevel() !== m.level) {
             continue;
@@ -127,8 +136,8 @@ var a = function () {
         I.getPosition(c);
         drawDot(DOT_OBJECT, c);
     }
-};
-var drawNPCSprite = function (K) {
+}
+function drawNPCSprite(K: NPCEntity) {
     const J = K.member9510();
     if (J === null || J === undefined) {
         return;
@@ -139,12 +148,12 @@ var drawNPCSprite = function (K) {
     K.getPosition(c);
     const mapElement = J.getMapElement();
     if (mapElement !== -1) {
-        b.member9001(mapElement, c[0], c[2]);
+        b.drawMapElement(mapElement, c[0], c[2]);
     } else {
         drawDot(DOT_NPC, c);
     }
-};
-var drawPlayerSprite = function (player) {
+}
+function drawPlayerSprite(player: PlayerEntity) {
     if (player.getLevel() !== m.level) {
         return;
     }
@@ -160,7 +169,7 @@ var drawPlayerSprite = function (player) {
     let dot = DOT_PLAYER;
     if (player !== client.getUserDetails().getPlayer()) {
         const J = player.member7903();
-        if (J !== undefined && J !== null && J.member8568()) {
+        if (J !== undefined && J !== null && J.disguisesPlayerAsNPC()) {
             dot = DOT_NPC;
         } else if (player.isPlayerGroupMember() == PlayerGroupMembershipStatus.YES) {
             dot = DOT_PLAYER_GROUP_MEMBER;
@@ -178,4 +187,4 @@ var drawPlayerSprite = function (player) {
     }
     player.getPosition(c);
     drawDot(dot, c);
-};
+}

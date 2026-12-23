@@ -1,108 +1,109 @@
 // 858 f.ees, g.fpz, bootstrap.byr (module 85)
-import { BufferHeap } from '../../../core/memory/BufferHeap';
+import { BufferHeap, type HeapBlock, type PackedField } from '../../../core/memory/BufferHeap';
 import { ParticleConstants } from './ParticleConstants';
+
 const d = {
     myID: {
         type: BufferHeap.member13,
         member38: BufferHeap.UINT32_MAX
     },
-    member626: {
+    minYaw: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member627: {
+    maxYaw: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member628: {
+    minPitch: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member629: {
+    maxPitch: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member630: {
+    minEmitRate: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member631: {
+    maxEmitRate: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member632: {
+    prewarmSteps: {
         type: BufferHeap.member13,
         member38: 0
     },
-    member633: {
+    minLifetime: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member634: {
+    maxLifetime: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member635: {
+    minSpeed: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member636: {
+    maxSpeed: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member637: {
+    speedTarget: {
         type: BufferHeap.member10,
         member38: BufferHeap.FLOAT32_MIN
     },
-    member638: {
+    speedRampDuration: {
         type: BufferHeap.member10,
         member38: BufferHeap.FLOAT32_MIN
     },
-    member639: {
+    dragMode: {
         type: BufferHeap.member10,
         member38: ParticleConstants.member620
     },
-    member640: {
+    dragStrength: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member641: {
+    minSize: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member642: {
+    maxSize: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member643: {
-        type: BufferHeap.member10,
-        member38: BufferHeap.FLOAT32_MIN
-    },
-    member644: {
+    sizeTarget: {
         type: BufferHeap.member10,
         member38: BufferHeap.FLOAT32_MIN
     },
-    member645: {
+    sizeRampDuration: {
+        type: BufferHeap.member10,
+        member38: BufferHeap.FLOAT32_MIN
+    },
+    minColour: {
         type: BufferHeap.member13,
         member38: 0
     },
-    member646: {
+    maxColour: {
         type: BufferHeap.member13,
         member38: 0
     },
-    member647: {
+    sharedColourRandom: {
         type: BufferHeap.member13,
         member38: BufferHeap.BOOLEAN_TRUE
     },
-    member648: {
+    colourTarget: {
         type: BufferHeap.member13,
         member38: BufferHeap.UINT32_MIN
     },
-    member649: {
+    colourRampDuration: {
         type: BufferHeap.member10,
         member38: BufferHeap.FLOAT32_MIN
     },
-    member650: {
+    alphaRampDuration: {
         type: BufferHeap.member10,
         member38: BufferHeap.FLOAT32_MIN
     },
@@ -110,357 +111,419 @@ const d = {
         type: BufferHeap.member12,
         member38: -1
     },
-    member652: {
+    delayInverted: {
         type: BufferHeap.member13,
         member38: BufferHeap.BOOLEAN_TRUE
     },
-    member653: {
+    drawFlagA: {
         type: BufferHeap.member13,
         member38: BufferHeap.BOOLEAN_TRUE
     },
-    member654: {
+    hideFace: {
         type: BufferHeap.member13,
         member38: BufferHeap.BOOLEAN_FALSE
     },
-    member655: {
+    minAngularVelocity: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member656: {
+    maxAngularVelocity: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member657: {
+    minAngle: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member658: {
+    maxAngle: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member659: {
+    angleSteps: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member660: {
+    minRed: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member661: {
+    maxRed: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member662: {
+    redRange: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member663: {
+    minGreen: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member664: {
+    maxGreen: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member665: {
+    greenRange: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member666: {
+    minBlue: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member667: {
+    maxBlue: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member668: {
+    blueRange: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member669: {
+    minAlpha: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member670: {
+    maxAlpha: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member671: {
+    alphaRange: {
         type: BufferHeap.member10,
         member38: 0
     },
-    member672: {
+    redRate: {
         type: BufferHeap.member10,
         member38: BufferHeap.FLOAT32_MIN
     },
-    member673: {
+    greenRate: {
         type: BufferHeap.member10,
         member38: BufferHeap.FLOAT32_MIN
     },
-    member674: {
+    blueRate: {
         type: BufferHeap.member10,
         member38: BufferHeap.FLOAT32_MIN
     },
-    member675: {
+    alphaRate: {
         type: BufferHeap.member10,
         member38: BufferHeap.FLOAT32_MIN
     },
-    member676: {
+    speedRate: {
         type: BufferHeap.member10,
         member38: BufferHeap.FLOAT32_MIN
     },
-    member677: {
+    sizeRate: {
         type: BufferHeap.member10,
         member38: 0
     }
 };
 // BufferHeap.member39 fills in the array offsets and typed data view.
-interface EmitterArrayLayout {
-    type: typeof BufferHeap.member12;
-    member38: number;
-    member40?: number;
-    member41?: number;
-    member42?: number;
-    member36?: number;
-    buffer?: Int32Array;
-}
-const c: { member678: EmitterArrayLayout } = {
-    member678: {
+const c: { globalEffectorIds: PackedField; member35?: number } = {
+    globalEffectorIds: {
         type: BufferHeap.member12,
         member38: -1,
         member40: undefined
     }
 };
-let a = undefined;
+
+interface EmitterData {
+    myID: number;
+    minYaw: number;
+    maxYaw: number;
+    minPitch: number;
+    maxPitch: number;
+    minEmitRate: number;
+    maxEmitRate: number;
+    prewarmSteps: number;
+    minLifetime: number;
+    maxLifetime: number;
+    minSpeed: number;
+    maxSpeed: number;
+    speedTarget?: number;
+    speedRampDuration?: number;
+    dragMode: number;
+    dragStrength?: number;
+    minSize: number;
+    maxSize: number;
+    sizeTarget?: number;
+    sizeRampDuration?: number;
+    minColour: number;
+    maxColour: number;
+    sharedColourRandom: boolean;
+    colourTarget?: number;
+    colourRampDuration?: number;
+    alphaRampDuration?: number;
+    textureID: number;
+    delayInverted: boolean;
+    drawFlagA: boolean;
+    hideFace: boolean;
+    minAngularVelocity: number;
+    maxAngularVelocity: number;
+    minAngle: number;
+    maxAngle: number;
+    angleSteps: number;
+    globalEffectorIds?: number[];
+}
+
+let a: number | undefined;
+
 export class ParticleEmitterTemplate {
-    declare member679: any;
-    constructor(e) {
+    readonly member679: HeapBlock;
+
+    constructor(options: Partial<EmitterData> & { member680?: Uint32Array }) {
         if (a === undefined) {
             BufferHeap.member39(c);
             a = BufferHeap.member34(d, c);
         }
-        if (e.myID !== undefined) {
-            c.member678.member36 = 0;
-            if (e.member678 !== undefined) {
-                c.member678.member36 = e.member678.length;
+        if (options.myID !== undefined) {
+            c.globalEffectorIds.member36 = 0;
+            if (options.globalEffectorIds !== undefined) {
+                c.globalEffectorIds.member36 = options.globalEffectorIds.length;
             }
             this.member679 = BufferHeap.member43(a, c);
             BufferHeap.member37(d, this.member679);
             BufferHeap.member44(c, this.member679);
-            this.init(e);
-        } else if (e.member680 !== undefined) {
-            this.member679 = BufferHeap.allocate(e.member680.byteLength);
-            BufferHeap.uints.set(e.member680, this.member679.wordOffset);
+            this.init(options);
+        } else if (options.member680 !== undefined) {
+            this.member679 = BufferHeap.allocate(options.member680.byteLength);
+            BufferHeap.uints.set(options.member680, this.member679.wordOffset);
         } else {
-            throw new Error('1617 ' + e.myID);
+            throw new Error('1617 ' + options.myID);
         }
     }
-    set(g, e) {
+
+    set(g: PackedField, e: number) {
         g.buffer[this.member679.wordOffset + g.wordOffset] = e;
     }
-    get(e) {
+
+    get(e: PackedField) {
         return e.buffer[this.member679.wordOffset + e.wordOffset];
     }
-    init(g) {
+
+    init(g: Partial<EmitterData>) {
         this.set(d.myID, g.myID);
-        this.set(d.member626, g.member626);
-        this.set(d.member627, g.member627);
-        this.set(d.member628, g.member628);
-        this.set(d.member629, g.member629);
-        this.set(d.member630, g.member630);
-        this.set(d.member631, g.member631);
-        this.set(d.member632, g.member632);
-        this.set(d.member633, g.member633);
-        this.set(d.member634, g.member634);
-        this.set(d.member635, g.member635);
-        this.set(d.member636, g.member636);
-        if (g.member637 !== undefined) {
-            this.set(d.member637, g.member637);
+        this.set(d.minYaw, g.minYaw);
+        this.set(d.maxYaw, g.maxYaw);
+        this.set(d.minPitch, g.minPitch);
+        this.set(d.maxPitch, g.maxPitch);
+        this.set(d.minEmitRate, g.minEmitRate);
+        this.set(d.maxEmitRate, g.maxEmitRate);
+        this.set(d.prewarmSteps, g.prewarmSteps);
+        this.set(d.minLifetime, g.minLifetime);
+        this.set(d.maxLifetime, g.maxLifetime);
+        this.set(d.minSpeed, g.minSpeed);
+        this.set(d.maxSpeed, g.maxSpeed);
+        if (g.speedTarget !== undefined) {
+            this.set(d.speedTarget, g.speedTarget);
         } else {
-            this.set(d.member637, d.member637.member38);
+            this.set(d.speedTarget, d.speedTarget.member38);
         }
-        if (g.member638 !== undefined) {
-            this.set(d.member638, g.member638 / 50);
+        if (g.speedRampDuration !== undefined) {
+            this.set(d.speedRampDuration, g.speedRampDuration / 50);
         } else {
-            this.set(d.member638, d.member638.member38 / 50);
+            this.set(d.speedRampDuration, d.speedRampDuration.member38 / 50);
         }
-        this.set(d.member639, g.member639);
-        this.set(d.member640, g.member640);
-        this.set(d.member641, g.member641);
-        this.set(d.member642, g.member642);
-        if (g.member643 !== undefined) {
-            this.set(d.member643, g.member643);
+        this.set(d.dragMode, g.dragMode);
+        this.set(d.dragStrength, g.dragStrength);
+        this.set(d.minSize, g.minSize);
+        this.set(d.maxSize, g.maxSize);
+        if (g.sizeTarget !== undefined) {
+            this.set(d.sizeTarget, g.sizeTarget);
         } else {
-            this.set(d.member643, d.member643.member38);
+            this.set(d.sizeTarget, d.sizeTarget.member38);
         }
-        if (g.member644 !== undefined) {
-            this.set(d.member644, g.member644);
+        if (g.sizeRampDuration !== undefined) {
+            this.set(d.sizeRampDuration, g.sizeRampDuration);
         } else {
-            this.set(d.member644, d.member644.member38);
+            this.set(d.sizeRampDuration, d.sizeRampDuration.member38);
         }
-        this.set(d.member645, g.member645);
-        this.set(d.member646, g.member646);
-        this.set(d.member647, g.member647 ? 1 : 0);
-        if (g.member648 !== undefined) {
-            this.set(d.member648, g.member648);
+        this.set(d.minColour, g.minColour);
+        this.set(d.maxColour, g.maxColour);
+        this.set(d.sharedColourRandom, g.sharedColourRandom ? 1 : 0);
+        if (g.colourTarget !== undefined) {
+            this.set(d.colourTarget, g.colourTarget);
         } else {
-            this.set(d.member648, d.member648.member38);
+            this.set(d.colourTarget, d.colourTarget.member38);
         }
-        if (g.member649 !== undefined) {
-            this.set(d.member649, g.member649);
+        if (g.colourRampDuration !== undefined) {
+            this.set(d.colourRampDuration, g.colourRampDuration);
         } else {
-            this.set(d.member649, d.member649.member38);
+            this.set(d.colourRampDuration, d.colourRampDuration.member38);
         }
-        if (g.member650 !== undefined) {
-            this.set(d.member650, g.member650);
+        if (g.alphaRampDuration !== undefined) {
+            this.set(d.alphaRampDuration, g.alphaRampDuration);
         } else {
-            this.set(d.member650, d.member650.member38);
+            this.set(d.alphaRampDuration, d.alphaRampDuration.member38);
         }
         this.set(d.textureID, g.textureID);
-        this.set(d.member652, g.member652 ? 1 : 0);
-        this.set(d.member653, g.member653 ? 1 : 0);
-        this.set(d.member654, g.member654 ? 1 : 0);
-        this.set(d.member655, g.member655);
-        this.set(d.member656, g.member656);
-        this.set(d.member657, g.member657);
-        this.set(d.member658, g.member658);
-        this.set(d.member659, g.member659);
-        if (g.member678 !== undefined) {
-            const h = BufferHeap.uints[this.member679.wordOffset + c.member678.member41];
-            for (let e = 0; e < g.member678.length; e++) {
-                c.member678.buffer[this.member679.wordOffset + h + e] = g.member678[e];
+        this.set(d.delayInverted, g.delayInverted ? 1 : 0);
+        this.set(d.drawFlagA, g.drawFlagA ? 1 : 0);
+        this.set(d.hideFace, g.hideFace ? 1 : 0);
+        this.set(d.minAngularVelocity, g.minAngularVelocity);
+        this.set(d.maxAngularVelocity, g.maxAngularVelocity);
+        this.set(d.minAngle, g.minAngle);
+        this.set(d.maxAngle, g.maxAngle);
+        this.set(d.angleSteps, g.angleSteps);
+        if (g.globalEffectorIds !== undefined) {
+            const h = BufferHeap.uints[this.member679.wordOffset + c.globalEffectorIds.member41];
+            for (let e = 0; e < g.globalEffectorIds.length; e++) {
+                c.globalEffectorIds.buffer[this.member679.wordOffset + h + e] = g.globalEffectorIds[e];
             }
         }
-        this.set(d.member660, (g.member645 >> 24) & 255);
-        this.set(d.member661, (g.member646 >> 24) & 255);
-        this.set(d.member662, this.get(d.member661) - this.get(d.member660));
-        this.set(d.member663, (g.member645 >> 16) & 255);
-        this.set(d.member664, (g.member646 >> 16) & 255);
-        this.set(d.member665, this.get(d.member664) - this.get(d.member663));
-        this.set(d.member666, (g.member645 >> 8) & 255);
-        this.set(d.member667, (g.member646 >> 8) & 255);
-        this.set(d.member668, this.get(d.member667) - this.get(d.member666));
-        this.set(d.member669, (g.member645 >> 0) & 255);
-        this.set(d.member670, (g.member646 >> 0) & 255);
-        this.set(d.member671, this.get(d.member670) - this.get(d.member669));
-        if (g.member648 !== undefined) {
-            if (g.member648 === g.member645 && g.member648 === g.member646) {
-                this.set(d.member648, d.member648.member38);
+        this.set(d.minRed, (g.minColour >> 24) & 255);
+        this.set(d.maxRed, (g.maxColour >> 24) & 255);
+        this.set(d.redRange, this.get(d.maxRed) - this.get(d.minRed));
+        this.set(d.minGreen, (g.minColour >> 16) & 255);
+        this.set(d.maxGreen, (g.maxColour >> 16) & 255);
+        this.set(d.greenRange, this.get(d.maxGreen) - this.get(d.minGreen));
+        this.set(d.minBlue, (g.minColour >> 8) & 255);
+        this.set(d.maxBlue, (g.maxColour >> 8) & 255);
+        this.set(d.blueRange, this.get(d.maxBlue) - this.get(d.minBlue));
+        this.set(d.minAlpha, (g.minColour >> 0) & 255);
+        this.set(d.maxAlpha, (g.maxColour >> 0) & 255);
+        this.set(d.alphaRange, this.get(d.maxAlpha) - this.get(d.minAlpha));
+        if (g.colourTarget !== undefined) {
+            if (g.colourTarget === g.minColour && g.colourTarget === g.maxColour) {
+                this.set(d.colourTarget, d.colourTarget.member38);
             } else {
                 this.set(
-                    d.member672,
-                    ((((g.member648 >> 24) & 255) - (this.get(d.member660) + this.get(d.member662) / 2)) / g.member649) * 50
+                    d.redRate,
+                    ((((g.colourTarget >> 24) & 255) - (this.get(d.minRed) + this.get(d.redRange) / 2)) / g.colourRampDuration) * 50
                 );
                 this.set(
-                    d.member673,
-                    ((((g.member648 >> 16) & 255) - (this.get(d.member663) + this.get(d.member665) / 2)) / g.member649) * 50
+                    d.greenRate,
+                    ((((g.colourTarget >> 16) & 255) - (this.get(d.minGreen) + this.get(d.greenRange) / 2)) / g.colourRampDuration) * 50
                 );
                 this.set(
-                    d.member674,
-                    ((((g.member648 >> 8) & 255) - (this.get(d.member666) + this.get(d.member668) / 2)) / g.member649) * 50
+                    d.blueRate,
+                    ((((g.colourTarget >> 8) & 255) - (this.get(d.minBlue) + this.get(d.blueRange) / 2)) / g.colourRampDuration) * 50
                 );
                 this.set(
-                    d.member675,
-                    ((((g.member648 >> 0) & 255) - (this.get(d.member669) + this.get(d.member671) / 2)) / g.member650) * 50
+                    d.alphaRate,
+                    ((((g.colourTarget >> 0) & 255) - (this.get(d.minAlpha) + this.get(d.alphaRange) / 2)) / g.alphaRampDuration) * 50
                 );
             }
         }
-        if (g.member637 !== undefined) {
-            this.set(d.member676, ((g.member637 - (g.member635 + (g.member636 - g.member635) / 2)) / g.member638) * 50);
+        if (g.speedTarget !== undefined) {
+            this.set(d.speedRate, ((g.speedTarget - (g.minSpeed + (g.maxSpeed - g.minSpeed) / 2)) / g.speedRampDuration) * 50);
         } else {
-            this.set(d.member676, d.member676.member38);
+            this.set(d.speedRate, d.speedRate.member38);
         }
-        if (g.member643 !== undefined) {
-            this.set(d.member677, ((g.member643 - (g.member641 + (g.member642 - g.member641) / 2)) / g.member644) * 50);
+        if (g.sizeTarget !== undefined) {
+            this.set(d.sizeRate, ((g.sizeTarget - (g.minSize + (g.maxSize - g.minSize) / 2)) / g.sizeRampDuration) * 50);
         } else {
-            this.set(d.member677, d.member677.member38);
+            this.set(d.sizeRate, d.sizeRate.member38);
         }
     }
+
     serialize() {
         return new Uint32Array(
             BufferHeap.buffer.slice(this.member679.wordOffset * 4, this.member679.wordOffset * 4 + this.member679.byteLength)
         );
     }
-    member682() {
+
+    getID() {
         return this.get(d.myID);
     }
-    member683() {
-        return this.get(d.member626);
+
+    getMinYaw() {
+        return this.get(d.minYaw);
     }
-    member684() {
-        return this.get(d.member627);
+
+    getMaxYaw() {
+        return this.get(d.maxYaw);
     }
-    member685() {
-        return this.get(d.member628);
+
+    getMinPitch() {
+        return this.get(d.minPitch);
     }
-    member686() {
-        return this.get(d.member629);
+
+    getMaxPitch() {
+        return this.get(d.maxPitch);
     }
-    member687() {
-        return this.get(d.member630) + Math.random() * (this.get(d.member631) - this.get(d.member630));
+
+    sampleEmitRate() {
+        return this.get(d.minEmitRate) + Math.random() * (this.get(d.maxEmitRate) - this.get(d.minEmitRate));
     }
-    member688() {
-        return this.get(d.member632);
+
+    getPrewarmSteps() {
+        return this.get(d.prewarmSteps);
     }
-    member689() {
-        return this.get(d.member633) + Math.random() * (this.get(d.member634) - this.get(d.member633));
+
+    sampleLifetime() {
+        return this.get(d.minLifetime) + Math.random() * (this.get(d.maxLifetime) - this.get(d.minLifetime));
     }
-    member690() {
-        return this.get(d.member635) + Math.random() * (this.get(d.member636) - this.get(d.member635));
+
+    sampleSpeed() {
+        return this.get(d.minSpeed) + Math.random() * (this.get(d.maxSpeed) - this.get(d.minSpeed));
     }
-    member691() {
-        return this.get(d.member637);
+
+    getSpeedTarget() {
+        return this.get(d.speedTarget);
     }
-    member692() {
-        return this.get(d.member638);
+
+    getSpeedRampDuration() {
+        return this.get(d.speedRampDuration);
     }
-    member693() {
-        return this.get(d.member639);
+
+    getDragMode() {
+        return this.get(d.dragMode);
     }
-    member694() {
-        return this.get(d.member640);
+
+    getDragStrength() {
+        return this.get(d.dragStrength);
     }
-    member695() {
-        return this.get(d.member641) + Math.random() * (this.get(d.member642) - this.get(d.member641));
+
+    sampleSize() {
+        return this.get(d.minSize) + Math.random() * (this.get(d.maxSize) - this.get(d.minSize));
     }
-    member696() {
-        return this.get(d.member643);
+
+    getSizeTarget() {
+        return this.get(d.sizeTarget);
     }
-    member697() {
-        return this.get(d.member644);
+
+    getSizeRampDuration() {
+        return this.get(d.sizeRampDuration);
     }
-    member698() {
-        return this.get(d.member641);
+
+    getMinSize() {
+        return this.get(d.minSize);
     }
-    member699() {
-        return this.get(d.member642);
+
+    getMaxSize() {
+        return this.get(d.maxSize);
     }
-    member700() {
-        return this.get(d.member647) === 1;
+
+    usesSharedColourRandom() {
+        return this.get(d.sharedColourRandom) === 1;
     }
+
     getMaterialID() {
         return this.get(d.textureID);
     }
-    member702() {
-        return this.get(d.member654) === 1;
+
+    hidesFace() {
+        return this.get(d.hideFace) === 1;
     }
-    member703() {
-        return this.get(d.member649);
+
+    getColourRampDuration() {
+        return this.get(d.colourRampDuration);
     }
-    member704() {
-        return this.get(d.member650);
+
+    getAlphaRampDuration() {
+        return this.get(d.alphaRampDuration);
     }
-    member705() {
-        return this.get(d.member655) + Math.random() * (this.get(d.member656) - this.get(d.member655));
+
+    sampleAngularVelocity() {
+        return this.get(d.minAngularVelocity) + Math.random() * (this.get(d.maxAngularVelocity) - this.get(d.minAngularVelocity));
     }
-    member706() {
-        const e = this.get(d.member657);
-        const h = this.get(d.member658);
+
+    sampleAngle() {
+        const e = this.get(d.minAngle);
+        const h = this.get(d.maxAngle);
         if (e === h) {
             return e;
         } else {
-            const g = this.get(d.member659);
+            const g = this.get(d.angleSteps);
             if (g === 0) {
                 return e + Math.random() * (h - e);
             } else {
@@ -468,46 +531,57 @@ export class ParticleEmitterTemplate {
             }
         }
     }
-    member707() {
-        return BufferHeap.uints[this.member679.wordOffset + c.member678.member42];
+
+    getGlobalEffectorCount() {
+        return BufferHeap.uints[this.member679.wordOffset + c.globalEffectorIds.member42];
     }
-    member708(e) {
-        return c.member678.buffer[BufferHeap.uints[this.member679.wordOffset + c.member678.member41] + this.member679.wordOffset + e];
+
+    getGlobalEffectorId(e: number) {
+        return c.globalEffectorIds.buffer[
+            BufferHeap.uints[this.member679.wordOffset + c.globalEffectorIds.member41] + this.member679.wordOffset + e
+        ];
     }
-    member709() {
-        if (this.get(d.member647)) {
+
+    sampleColour() {
+        if (this.get(d.sharedColourRandom)) {
             const e = Math.random();
             return (
-                ((this.get(d.member660) + Math.floor(e * this.get(d.member662))) << 24) |
-                ((this.get(d.member663) + Math.floor(e * this.get(d.member665))) << 16) |
-                ((this.get(d.member666) + Math.floor(e * this.get(d.member668))) << 8) |
-                ((this.get(d.member669) + Math.floor(e * this.get(d.member671))) << 0)
+                ((this.get(d.minRed) + Math.floor(e * this.get(d.redRange))) << 24) |
+                ((this.get(d.minGreen) + Math.floor(e * this.get(d.greenRange))) << 16) |
+                ((this.get(d.minBlue) + Math.floor(e * this.get(d.blueRange))) << 8) |
+                ((this.get(d.minAlpha) + Math.floor(e * this.get(d.alphaRange))) << 0)
             );
         } else {
             return (
-                ((this.get(d.member660) + Math.floor(Math.random() * this.get(d.member662))) << 24) |
-                ((this.get(d.member663) + Math.floor(Math.random() * this.get(d.member665))) << 16) |
-                ((this.get(d.member666) + Math.floor(Math.random() * this.get(d.member668))) << 8) |
-                ((this.get(d.member669) + Math.floor(Math.random() * this.get(d.member671))) << 0)
+                ((this.get(d.minRed) + Math.floor(Math.random() * this.get(d.redRange))) << 24) |
+                ((this.get(d.minGreen) + Math.floor(Math.random() * this.get(d.greenRange))) << 16) |
+                ((this.get(d.minBlue) + Math.floor(Math.random() * this.get(d.blueRange))) << 8) |
+                ((this.get(d.minAlpha) + Math.floor(Math.random() * this.get(d.alphaRange))) << 0)
             );
         }
     }
-    member710() {
-        return this.get(d.member672);
+
+    getRedRate() {
+        return this.get(d.redRate);
     }
-    member711() {
-        return this.get(d.member673);
+
+    getGreenRate() {
+        return this.get(d.greenRate);
     }
-    member712() {
-        return this.get(d.member674);
+
+    getBlueRate() {
+        return this.get(d.blueRate);
     }
-    member713() {
-        return this.get(d.member675);
+
+    getAlphaRate() {
+        return this.get(d.alphaRate);
     }
-    member714() {
-        return this.get(d.member676);
+
+    getSpeedRate() {
+        return this.get(d.speedRate);
     }
-    member715() {
-        return this.get(d.member677);
+
+    getSizeRate() {
+        return this.get(d.sizeRate);
     }
 }

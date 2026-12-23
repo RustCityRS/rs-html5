@@ -1,188 +1,182 @@
 // 858 bootstrap.boy (module 451)
+import type { VarType } from '../config/vartype/VarType';
+import type { VarBitType } from '../config/vartype/bit/VarBitType';
+import type { Packet, PacketLong } from '../../../bytepacking/Packet';
 import { ClientScriptOpCode } from './ClientScriptOpCode';
 import { VarDomainType } from '../config/vartype/constants/VarDomainType';
 import { BaseVarType } from '../config/vartype/BaseVarType';
-class ClientScriptInstance {
-    member6033: any = null;
-    instructions: any[] = null;
-    intOperands: Int32Array = null;
-    objectOperands: any[] = null;
-    intLocalCount: number = 0;
-    stringLocalCount: number = 0;
-    longLocalCount: number = 0;
-    intParameterCount: number = 0;
-    stringParameterCount: number = 0;
-    longParameterCount: number = 0;
-    switchTables: any[] = null;
-    declare member7275: any;
-    declare scriptID: any;
-    constructor(b) {
-        this.member7275 = this.load(b);
-    }
-    load(h) {
-        let j = true;
-        if (h.scriptID !== undefined && h.data !== undefined && h.configProvider !== undefined) {
-            this.scriptID = h.scriptID;
-            const packet = h.data;
-            const configProvider = h.configProvider;
-            packet.setPos(packet.getSize() - 2);
-            const q = packet.g2();
-            const r = packet.getSize() - 2 - q - 16;
-            packet.setPos(r);
-            const g = packet.g4();
-            this.intLocalCount = packet.g2();
-            this.stringLocalCount = packet.g2();
-            this.longLocalCount = packet.g2();
-            this.intParameterCount = packet.g2();
-            this.stringParameterCount = packet.g2();
-            this.longParameterCount = packet.g2();
-            const o = packet.g1();
-            if (o > 0) {
-                this.switchTables = new Array(o);
-                for (let v = 0; v < o; v++) {
-                    let n = packet.g2();
-                    const s = {} as Record<string, any>;
-                    this.switchTables[v] = s;
-                    while (n-- > 0) {
-                        const z = packet.g4s();
-                        const y = packet.g4s();
-                        s[z] = y;
-                    }
-                }
-            }
-            packet.setPos(0);
-            this.member6033 = packet.gjstr();
-            this.instructions = new Array(g);
-            let d = 0;
-            while (packet.getPos() < r) {
-                const i = packet.g2();
-                if (i < 0 || i > ClientScriptOpCode.maxOpcode) {
-                    throw new Error('873 ' + i + '873 ' + this.member6033);
-                }
-                let b = ClientScriptOpCode.byId[i];
-                if (b === ClientScriptOpCode._push_var || b === ClientScriptOpCode._pop_var) {
-                    const byID = VarDomainType.getByID(packet.g1());
-                    if (byID === null) {
-                        throw new Error('874 ');
-                    }
-                    var u = packet.g2();
-                    if (this.objectOperands === null) {
-                        this.objectOperands = new Array(g);
-                    }
-                    const varType = configProvider.getVarType(byID, u);
-                    if (varType === null) {
-                        j = false;
-                    }
-                    this.objectOperands[d] = varType;
-                    if (this.intOperands === null) {
-                        this.intOperands = new Int32Array(g);
-                    }
-                    this.intOperands[d] = packet.g1();
-                } else if (b === ClientScriptOpCode._push_constant_string) {
-                    const t = BaseVarType.getByID(packet.g1());
-                    if (t === null) {
-                        throw new Error('875 ');
-                    }
-                    if (t === BaseVarType.INTEGER) {
-                        if (this.intOperands === null) {
-                            this.intOperands = new Int32Array(g);
-                        }
-                        b = ClientScriptOpCode._push_constant_int;
-                        this.intOperands[d] = packet.g4s();
-                    } else if (t === BaseVarType.LONG) {
-                        if (this.objectOperands === null) {
-                            this.objectOperands = new Array(g);
-                        }
-                        b = ClientScriptOpCode._push_long_constant;
-                        this.objectOperands[d] = packet.g8();
-                    } else if (t === BaseVarType.STRING) {
-                        if (this.objectOperands === null) {
-                            this.objectOperands = new Array(g);
-                        }
-                        this.objectOperands[d] = packet.gjstr();
-                    } else if (t === BaseVarType.COORDFINE) {
-                        if (this.objectOperands === null) {
-                            this.objectOperands = new Array(g);
-                        }
-                        throw new Error('876 ');
-                    }
-                } else if (b === ClientScriptOpCode._push_varbit || b === ClientScriptOpCode._pop_varbit) {
-                    var u = packet.g2();
-                    if (this.objectOperands === null) {
-                        this.objectOperands = new Array(g);
-                    }
-                    const varBitType = configProvider.getVarBitType(u);
-                    if (varBitType === null) {
-                        j = false;
-                    }
-                    this.objectOperands[d] = varBitType;
-                    if (this.intOperands === null) {
-                        this.intOperands = new Int32Array(g);
-                    }
-                    this.intOperands[d] = packet.g1();
-                } else {
-                    if (this.intOperands === null) {
-                        this.intOperands = new Int32Array(g);
-                    }
-                    if (b.largeOperand) {
-                        this.intOperands[d] = packet.g4s();
-                    } else {
-                        this.intOperands[d] = packet.g1();
-                    }
-                }
-                if (b.onDecode !== undefined) {
-                    b.onDecode(d, this.intOperands);
-                }
-                this.instructions[d] = b;
-                d++;
-            }
-        } else {
+import type { ConfigProvider } from '../../../client/config/ConfigProvider';
+
+export type ScriptOperand = string | PacketLong | VarType | VarBitType;
+
+type ScriptConfigProvider = Pick<typeof ConfigProvider, 'getVarType' | 'getVarBitType'>;
+
+interface ScriptSource {
+    scriptID: number;
+    data: Packet;
+    configProvider: ScriptConfigProvider;
+}
+
+export class ClientScript {
+    name: string | null = null;
+    instructions: ClientScriptOpCode[] | null = null;
+    intOperands: Int32Array | null = null;
+    objectOperands: ScriptOperand[] | null = null;
+    switchTables: Record<number, number>[] | null = null;
+    intLocalCount = 0;
+    stringLocalCount = 0;
+    longLocalCount = 0;
+    intParameterCount = 0;
+    stringParameterCount = 0;
+    longParameterCount = 0;
+
+    constructor(readonly scriptID: number) {}
+
+    static decode({ scriptID, data, configProvider }: ScriptSource): ClientScript | null {
+        if (scriptID === undefined || data === undefined || configProvider === undefined) {
             throw new Error('877 ');
         }
-        return j;
+        const script = new ClientScript(scriptID);
+        return script.load(data, configProvider) ? script : null;
     }
+
+    load(packet: Packet, configs: ScriptConfigProvider): boolean {
+        // The final short counts the switch table bytes after the fixed 16-byte footer.
+        packet.setPos(packet.getSize() - 2);
+        const switchBytes = packet.g2();
+        const codeEnd = packet.getSize() - 2 - switchBytes - 16;
+        packet.setPos(codeEnd);
+        const count = packet.g4();
+        this.intLocalCount = packet.g2();
+        this.stringLocalCount = packet.g2();
+        this.longLocalCount = packet.g2();
+        this.intParameterCount = packet.g2();
+        this.stringParameterCount = packet.g2();
+        this.longParameterCount = packet.g2();
+        const tableCount = packet.g1();
+        if (tableCount > 0) {
+            this.switchTables = new Array(tableCount);
+            for (let i = 0; i < tableCount; i++) {
+                const table: Record<number, number> = {};
+                const cases = packet.g2();
+                for (let j = 0; j < cases; j++) {
+                    const key = packet.g4s();
+                    table[key] = packet.g4s();
+                }
+                this.switchTables[i] = table;
+            }
+        }
+
+        packet.setPos(0);
+        this.name = packet.gjstr();
+        this.instructions = new Array(count);
+        let ready = true;
+        for (let index = 0; packet.getPos() < codeEnd; index++) {
+            const opcode = packet.g2();
+            if (opcode < 0 || opcode > ClientScriptOpCode.maxOpcode) {
+                throw new Error('873 ' + opcode + '873 ' + this.name);
+            }
+            let command = ClientScriptOpCode.byId[opcode];
+            if (command === ClientScriptOpCode._push_var || command === ClientScriptOpCode._pop_var) {
+                const domain = VarDomainType.getByID(packet.g1());
+                if (domain === null) {
+                    throw new Error('874 ');
+                }
+                const variable = configs.getVarType(domain, packet.g2());
+                this.objectOperands ??= new Array(count);
+                if (variable === null) {
+                    ready = false;
+                } else {
+                    this.objectOperands[index] = variable;
+                }
+                this.intOperands ??= new Int32Array(count);
+                this.intOperands[index] = packet.g1();
+            } else if (command === ClientScriptOpCode._push_constant_string) {
+                const type = BaseVarType.getByID(packet.g1());
+                if (type === null) {
+                    throw new Error('875 ');
+                }
+                if (type === BaseVarType.INTEGER) {
+                    this.intOperands ??= new Int32Array(count);
+                    command = ClientScriptOpCode._push_constant_int;
+                    this.intOperands[index] = packet.g4s();
+                } else if (type === BaseVarType.LONG) {
+                    this.objectOperands ??= new Array(count);
+                    command = ClientScriptOpCode._push_long_constant;
+                    this.objectOperands[index] = packet.g8();
+                } else if (type === BaseVarType.STRING) {
+                    this.objectOperands ??= new Array(count);
+                    this.objectOperands[index] = packet.gjstr();
+                } else if (type === BaseVarType.COORDFINE) {
+                    throw new Error('876 ');
+                }
+            } else if (command === ClientScriptOpCode._push_varbit || command === ClientScriptOpCode._pop_varbit) {
+                const variable = configs.getVarBitType(packet.g2());
+                this.objectOperands ??= new Array(count);
+                if (variable === null) {
+                    ready = false;
+                } else {
+                    this.objectOperands[index] = variable;
+                }
+                this.intOperands ??= new Int32Array(count);
+                this.intOperands[index] = packet.g1();
+            } else {
+                this.intOperands ??= new Int32Array(count);
+                this.intOperands[index] = command.largeOperand ? packet.g4s() : packet.g1();
+            }
+            if (command.onDecode && this.intOperands !== null) {
+                command.onDecode(index, this.intOperands);
+            }
+            this.instructions[index] = command;
+        }
+        return ready;
+    }
+
     getScriptID() {
         return this.scriptID;
     }
+
     getName() {
-        return this.member6033;
+        return this.name;
     }
+
     getInstructions() {
         return this.instructions;
     }
+
     getIntOperands() {
         return this.intOperands;
     }
+
     getObjectOperands() {
         return this.objectOperands;
     }
+
     getIntLocalCount() {
         return this.intLocalCount;
     }
+
     getStringLocalCount() {
         return this.stringLocalCount;
     }
+
     getLongLocalCount() {
         return this.longLocalCount;
     }
+
     getIntParameterCount() {
         return this.intParameterCount;
     }
+
     getStringParameterCount() {
         return this.stringParameterCount;
     }
+
     getLongParameterCount() {
         return this.longParameterCount;
     }
+
     getSwitchTables() {
         return this.switchTables;
     }
 }
-export const ClientScript = function (b) {
-    const clientScriptInstance = new ClientScriptInstance(b);
-    if (clientScriptInstance.member7275) {
-        return clientScriptInstance;
-    } else {
-        return null;
-    }
-};

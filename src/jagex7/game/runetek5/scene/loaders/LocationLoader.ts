@@ -1,4 +1,9 @@
 // 858 bootstrap.qn (module 384)
+import type { ConfigProvider } from '../../../../client/config/ConfigProvider';
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
+import type { LinkMap } from '../LinkMap';
+import type { LocType } from '../../config/loctype/LocType';
+import type { CompositeMap } from '../entities/MapSquare';
 import { Js5ConfigGroup } from '../../config/Js5ConfigGroup';
 import { MapConstants } from '../../../../constants/MapConstants';
 import { RegionRotate } from '../regions/RegionRotate';
@@ -6,54 +11,59 @@ import { Js5Archive } from '../../config/Js5Archive';
 import { MapFileType } from '../../map/MapFileType';
 import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
 import { LocShape } from '../../config/loctype/LocShape';
+
 export class LocationLoader {
-    member1644: any = undefined;
-    member2547: any[] = null;
-    member4503: any[] = null;
-    member4504: any = null;
-    declare member4505: any;
-    declare squareX: any;
-    declare squareZ: any;
-    constructor(options) {
-        this.member4505 = [];
-        if (options.squareX !== undefined && options.squareZ !== undefined) {
-            this.squareX = options.squareX;
-            this.squareZ = options.squareZ;
-            this.member1644 = options.member1644;
-        } else {
-            throw new Error('1408 ');
-        }
+    readonly member1644: CompositeMap | undefined;
+
+    locations: LoadedLocation[] | null = null;
+    loadedSquares: (LoadedLocation[] | null | undefined)[] | null = null;
+    wallsByTile: Record<number, LoadedLocation | undefined> | null = null;
+
+    readonly wallDecorations: LoadedLocation[] = [];
+    readonly squareX: number;
+    readonly squareZ: number;
+
+    constructor(options: { squareX: number; squareZ: number; member1644?: CompositeMap }) {
+        this.squareX = options.squareX;
+        this.squareZ = options.squareZ;
+        this.member1644 = options.member1644;
     }
-    member4506() {
-        return this.member2547;
+
+    getLocations() {
+        return this.locations;
     }
+
     member3224() {
-        return this.member2547 !== null;
+        return this.locations !== null;
     }
-    load(B, h, g) {
+
+    load(B: typeof Js5ResourceProvider, h: typeof ConfigProvider, g: LinkMap) {
+        let C;
+        let c;
+
         let z = 1;
         if (this.member1644 !== undefined) {
             z = this.member1644.squareList.length;
         }
-        if (this.member4503 === null) {
-            this.member4503 = new Array(z);
+        if (this.loadedSquares === null) {
+            this.loadedSquares = new Array(z);
         }
-        if (this.member4504 === null) {
-            this.member4504 = {};
+        if (this.wallsByTile === null) {
+            this.wallsByTile = {};
         }
         let s = true;
         if (this.member1644 === undefined) {
-            this.member4503[0] = this.member4507(B, g, this.squareX, this.squareZ);
-            if (this.member4503[0] === null) {
+            this.loadedSquares[0] = this.loadSquare(B, g, this.squareX, this.squareZ);
+            if (this.loadedSquares[0] === null) {
                 s = false;
             }
         } else {
-            for (var J = 0; J < this.member1644.squareList.length; J++) {
-                if (this.member4503[J] !== null && this.member4503[J] !== undefined) {
+            for (let J = 0; J < this.member1644.squareList.length; J++) {
+                if (this.loadedSquares[J] !== null && this.loadedSquares[J] !== undefined) {
                     continue;
                 }
-                this.member4503[J] = this.member4507(B, g, this.member1644.squareList[J].squareX, this.member1644.squareList[J].squareZ);
-                if (this.member4503[J] === null) {
+                this.loadedSquares[J] = this.loadSquare(B, g, this.member1644.squareList[J].squareX, this.member1644.squareList[J].squareZ);
+                if (this.loadedSquares[J] === null) {
                     s = false;
                 }
             }
@@ -62,10 +72,10 @@ export class LocationLoader {
             return false;
         }
         let e = true;
-        for (var o = 0; o < this.member4503.length; o++) {
-            var C = this.member4503[o];
-            for (var J = 0; J < C.length; J++) {
-                var c = C[J];
+        for (let o = 0; o < this.loadedSquares.length; o++) {
+            C = this.loadedSquares[o];
+            for (let J = 0; J < C.length; J++) {
+                c = C[J];
                 if (c.config === undefined || c.config === null) {
                     c.config = h.getConfigType(Js5ConfigGroup.LOCTYPE.groupId, c.type);
                     if (c.config === undefined || c.config === null) {
@@ -77,35 +87,35 @@ export class LocationLoader {
         if (!e) {
             return false;
         }
-        for (var J = 0; J < this.member4505.length; J++) {
-            const I = this.member4505[J];
-            const G = this.member4504[I.x * MapConstants.TILES_Z + I.z];
+        for (let J = 0; J < this.wallDecorations.length; J++) {
+            const I = this.wallDecorations[J];
+            const G = this.wallsByTile[I.x * MapConstants.TILES_Z + I.z];
             if (G === null || G === undefined) {
                 continue;
             }
-            I.member2519 = G.config.getWallWidth();
+            I.wallWidth = G.config.getWallWidth();
         }
-        this.member4504 = null;
-        this.member4505.length = 0;
-        for (var o = 0; o < this.member4503.length; o++) {
-            var C = this.member4503[o];
-            for (var J = 0; J < C.length; J++) {
-                var c = C[J];
+        this.wallsByTile = null;
+        this.wallDecorations.length = 0;
+        for (let o = 0; o < this.loadedSquares.length; o++) {
+            C = this.loadedSquares[o];
+            for (let J = 0; J < C.length; J++) {
+                c = C[J];
                 const q = this.squareX * MapConstants.TILES_PER_SQUARE + c.x;
                 const m = this.squareZ * MapConstants.TILES_PER_SQUARE + c.z;
-                c.member2511 = c.config.member4373(g, c.level, q, m, c.angle);
+                c.roofRemovalLevel = c.config.getRoofRemovalLevel(g, c.level, q, m, c.angle);
             }
         }
         if (this.member1644 === undefined) {
-            this.member2547 = this.member4503[0];
-            for (var J = 0; J < this.member2547.length; J++) {
-                var c = this.member2547[J];
+            this.locations = this.loadedSquares[0];
+            for (let J = 0; J < this.locations.length; J++) {
+                c = this.locations[J];
                 if (g.isLinkBelow(this.squareX * MapConstants.TILES_PER_SQUARE + c.x, this.squareZ * MapConstants.TILES_PER_SQUARE + c.z)) {
                     c.level--;
                 }
             }
         } else {
-            this.member2547 = new Array(0);
+            this.locations = new Array(0);
             for (let d = 0; d < MapConstants.LEVELS; d++) {
                 for (let j = 0; j < MapConstants.ZONES_PER_SQUARE; j++) {
                     for (let i = 0; i < MapConstants.ZONES_PER_SQUARE; i++) {
@@ -115,9 +125,9 @@ export class LocationLoader {
                             const y = r + (MapConstants.TILES_PER_ZONE - 1);
                             const n = (k.zoneZ % MapConstants.ZONES_PER_SQUARE) * MapConstants.TILES_PER_ZONE;
                             const v = n + (MapConstants.TILES_PER_ZONE - 1);
-                            var C = this.member4503[k.squareIndex];
+                            C = this.loadedSquares[k.squareIndex];
                             for (let u = 0; u < C.length; u++) {
-                                var c = C[u];
+                                c = C[u];
                                 if (c.level === k.level && c.x >= r && c.x <= y && c.z >= n && c.z <= v) {
                                     const H = c.x % MapConstants.TILES_PER_ZONE;
                                     const F = c.z % MapConstants.TILES_PER_ZONE;
@@ -148,19 +158,19 @@ export class LocationLoader {
                                     ) {
                                         t--;
                                     }
-                                    this.member2547.push({
+                                    this.locations.push({
                                         level: t,
                                         x: E,
                                         z: D,
                                         type: c.type,
                                         shape: c.shape,
                                         angle: (c.angle + k.zoneAngle) & 3,
-                                        member2515: c.member2515,
-                                        member2509: c.member2509,
-                                        member2511: c.member2511,
+                                        mirror: c.mirror,
+                                        surface: c.surface,
+                                        roofRemovalLevel: c.roofRemovalLevel,
                                         config: c.config,
-                                        member2519: c.member2519,
-                                        member2520: c.member2520
+                                        wallWidth: c.wallWidth,
+                                        offsetDiagonal: c.offsetDiagonal
                                     });
                                 }
                             }
@@ -169,14 +179,21 @@ export class LocationLoader {
                 }
             }
         }
-        this.member4503 = null;
+        this.loadedSquares = null;
         return true;
     }
+
     destroy() {
-        this.member2547 = null;
-        this.member4503 = null;
+        this.locations = null;
+        this.loadedSquares = null;
     }
-    member4507(resourceProvider, c, squareX, squareZ) {
+
+    private loadSquare(
+        resourceProvider: typeof Js5ResourceProvider,
+        c: LinkMap,
+        squareX: number,
+        squareZ: number
+    ): LoadedLocation[] | null {
         const squareID = squareX | (squareZ << 7);
         let i = true;
         if (resourceProvider.fileReady(Js5Archive.JS5_MAPS, squareID, MapFileType.LOCATIONS) === false) {
@@ -188,69 +205,93 @@ export class LocationLoader {
         if (!i) {
             return null;
         } else {
-            const result = new Array(0);
-            this.member4509(resourceProvider, c, squareID, MapFileType.LOCATIONS, result, false);
-            this.member4509(resourceProvider, c, squareID, MapFileType.LOCATIONS_UNDERWATER, result, true);
+            const result: LoadedLocation[] = [];
+            this.decodeLocations(resourceProvider, c, squareID, MapFileType.LOCATIONS, result, false);
+            this.decodeLocations(resourceProvider, c, squareID, MapFileType.LOCATIONS_UNDERWATER, result, true);
             return result;
         }
     }
-    member4509(s, e, g, r, result, d) {
-        const packet = s.getFile(Js5Archive.JS5_MAPS, g, r, Js5FetchPriority.member841);
+
+    decodeLocations(
+        resourceProvider: typeof Js5ResourceProvider,
+        _linkMap: LinkMap,
+        squareId: number,
+        fileType: number,
+        result: LoadedLocation[],
+        underwater: boolean
+    ) {
+        const packet = resourceProvider.getFile(Js5Archive.JS5_MAPS, squareId, fileType, Js5FetchPriority.COPY);
         if (packet === undefined) {
             return;
         }
-        let q = -1;
+        let type = -1;
         while (true) {
-            let k = 0;
-            let v = packet.gSmart1or2();
-            while (v === 32767) {
-                k += v;
-                v = packet.gSmart1or2();
+            let typeDelta = 0;
+            let delta = packet.gSmart1or2();
+            while (delta === 32767) {
+                typeDelta += delta;
+                delta = packet.gSmart1or2();
             }
-            k += v;
-            if (k === 0) {
+            typeDelta += delta;
+            if (typeDelta === 0) {
                 break;
             }
-            q += k;
-            let z = 0;
+            type += typeDelta;
+            let position = 0;
             while (true) {
-                const c = packet.gSmart1or2();
-                if (c === 0) {
+                const positionDelta = packet.gSmart1or2();
+                if (positionDelta === 0) {
                     break;
                 }
-                z += c - 1;
-                const j = z & 63,
-                    n = (z >> 6) & 63,
-                    m = z >> 12;
-                const u = packet.g1();
-                const o = u >> 2;
-                const i = new Location(m, n, j, q, o, u & 3, o === LocShape.WALL_L, !d, o === LocShape.WALLDECOR_DIAGONAL_BOTH);
-                result.push(i);
-                if (LocShape.isWall(o)) {
-                    this.member4504[n * MapConstants.TILES_Z + j] = i;
+                position += positionDelta - 1;
+                const tileZ = position & 63,
+                    tileX = (position >> 6) & 63,
+                    level = position >> 12;
+                const attributes = packet.g1();
+                const shape = attributes >> 2;
+                const location = new LoadedLocation(
+                    level,
+                    tileX,
+                    tileZ,
+                    type,
+                    shape,
+                    attributes & 3,
+                    shape === LocShape.WALL_L,
+                    !underwater,
+                    shape === LocShape.WALLDECOR_DIAGONAL_BOTH
+                );
+                result.push(location);
+                if (LocShape.isWall(shape)) {
+                    this.wallsByTile[tileX * MapConstants.TILES_Z + tileZ] = location;
                 }
-                if (LocShape.isWallDecorOffset(o) || i.member2520) {
-                    this.member4505.push(i);
+                if (LocShape.isWallDecorOffset(shape) || location.offsetDiagonal) {
+                    this.wallDecorations.push(location);
                 }
-                if (o === LocShape.WALL_L) {
-                    result.push(new Location(m, n, j, q, o, (u + 1) & 3, false, !d, false));
-                } else if (o === LocShape.WALLDECOR_DIAGONAL_BOTH) {
-                    result.push(new Location(m, n, j, q, o, (u + 2) & 3, false, !d, false));
+                if (shape === LocShape.WALL_L) {
+                    result.push(new LoadedLocation(level, tileX, tileZ, type, shape, (attributes + 1) & 3, false, !underwater, false));
+                } else if (shape === LocShape.WALLDECOR_DIAGONAL_BOTH) {
+                    result.push(new LoadedLocation(level, tileX, tileZ, type, shape, (attributes + 2) & 3, false, !underwater, false));
                 }
             }
         }
     }
 }
-var Location = function (level, x, z, type, shape, angle, g, h, i) {
-    this.level = level;
-    this.x = x;
-    this.z = z;
-    this.type = type;
-    this.shape = shape;
-    this.angle = angle;
-    this.member2515 = g;
-    this.member2509 = h;
-    this.member2520 = i;
-    this.config = null;
-    this.member2519 = undefined;
-};
+
+export class LoadedLocation {
+    config: LocType | null | undefined = null;
+    wallWidth: number | undefined;
+    roofRemovalLevel?: number;
+    locationLod?: number;
+
+    constructor(
+        public level: number,
+        public x: number,
+        public z: number,
+        public type: number,
+        public shape: number,
+        public angle: number,
+        public mirror: boolean,
+        public surface: boolean,
+        public offsetDiagonal: boolean
+    ) {}
+}

@@ -1,14 +1,11 @@
 // 858 bootstrap.iu (module 722)
+import type { PlayerEntity } from '../../scene/entities/PlayerEntity';
+import { client } from '../PacketContext';
 import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
 import { StringTools } from '../../../core/stringtools/StringTools';
-export const Friends = {} as { init: typeof init };
-let a;
-const init = function (e) {
-    a = e;
-};
-Friends.init = init;
-ServerProt.UPDATE_FRIENDLIST.handler = function (packet, size) {
-    const A = a.relationshipManager;
+
+ServerProt.UPDATE_FRIENDLIST.handler = (packet, size) => {
+    const A = client.relationshipManager;
     while (packet.getPos() < size) {
         let z = true;
         const C = packet.g1() === 1;
@@ -90,20 +87,20 @@ ServerProt.UPDATE_FRIENDLIST.handler = function (packet, size) {
         }
     }
     A.member7134(A.member7132);
-    a.transmissionManager.member7144();
+    client.transmissionManager.member7144();
     A.member7114();
-    a.playerList.iteratePlayers(b);
+    client.playerList.iteratePlayers(refreshPlayer);
     A.member7138();
 };
-var b = function (e) {
-    e.member7911();
-};
-ServerProt.FRIENDLIST_LOADED.handler = function (packet, size) {
-    const g = a.relationshipManager;
+function refreshPlayer(player: PlayerEntity): void {
+    player.member7911();
+}
+ServerProt.FRIENDLIST_LOADED.handler = (packet, size) => {
+    const g = client.relationshipManager;
     g.member7134(g.member7131);
-    a.transmissionManager.member7144();
+    client.transmissionManager.member7144();
     g.member7138();
 };
-ServerProt.CHAT_FILTER_SETTINGS_PRIVATECHAT.handler = function (packet, size) {
-    a.relationshipManager.setPrivateChatFilter(packet.g1());
+ServerProt.CHAT_FILTER_SETTINGS_PRIVATECHAT.handler = (packet, size) => {
+    client.relationshipManager.setPrivateChatFilter(packet.g1());
 };

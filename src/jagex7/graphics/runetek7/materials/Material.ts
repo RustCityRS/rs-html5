@@ -1,6 +1,8 @@
 // 858 f.dys, g.fhv, bootstrap.hc (module 146)
-import { BufferHeap } from '../../../core/memory/BufferHeap';
+import type { MaterialRaw } from '../../runetek5/MaterialRaw';
+import { BufferHeap, type HeapBlock, type PackedField } from '../../../core/memory/BufferHeap';
 import { ColourUtils } from '../../../math/colour/ColourUtils';
+
 const c = {
     materialID: {
         type: BufferHeap.member12,
@@ -139,170 +141,211 @@ const c = {
         member38: 0
     }
 };
-let a = undefined;
+
+let a: number | undefined;
+
 export class Material {
-    declare member679: any;
-    constructor(e, d?: any) {
+    readonly member679: HeapBlock;
+
+    constructor(raw: MaterialRaw | undefined, data?: Uint32Array) {
         if (a === undefined) {
             a = BufferHeap.member34(c);
         }
-        if (e !== undefined) {
+        if (raw !== undefined) {
             this.member679 = BufferHeap.allocate(a);
             BufferHeap.member37(c, this.member679);
-            this.init(e);
-        } else if (d !== undefined) {
-            this.member679 = BufferHeap.allocate(d.byteLength);
-            BufferHeap.uints.set(d, this.member679.wordOffset);
+            this.init(raw);
+        } else if (data !== undefined) {
+            this.member679 = BufferHeap.allocate(data.byteLength);
+            BufferHeap.uints.set(data, this.member679.wordOffset);
         } else {
             throw new Error('1288 ');
         }
     }
-    set(e, d) {
+
+    set(e: PackedField, d: number) {
         e.buffer[this.member679.wordOffset + e.wordOffset] = d;
     }
-    get(d) {
+
+    get(d: PackedField) {
         return d.buffer[this.member679.wordOffset + d.wordOffset];
     }
-    init(d) {
+
+    init(d: MaterialRaw) {
         this.set(c.materialID, d.getID());
         this.set(c.size, d.getSize());
-        this.set(c.member1361, d.member1398() ? 1 : 0);
-        this.set(c.member1362, d.member1399() ? 1 : 0);
-        this.set(c.member1363, d.member1400() ? 1 : 0);
-        this.set(c.member1364, d.member1401() ? 1 : 0);
-        this.set(c.isCubemap, d.member1402() ? 1 : 0);
-        this.set(c.speedU, d.member1404() / 64);
-        this.set(c.speedV, d.member1405() / 64);
-        this.set(c.member1366, d.member1406() ? 1 : 0);
-        this.set(c.member1367, d.member1407() ? 1 : 0);
-        this.set(c.member1384, d.member1408() ? 1 : 0);
-        this.set(c.member1385, d.member1409() ? 1 : 0);
+        this.set(c.member1361, d.hasDiffuseMap() ? 1 : 0);
+        this.set(c.member1362, d.hasSpecularMap() ? 1 : 0);
+        this.set(c.member1363, d.hasTextureFlag4() ? 1 : 0);
+        this.set(c.member1364, d.hasBloomMap() ? 1 : 0);
+        this.set(c.isCubemap, d.hasCubemap() ? 1 : 0);
+        this.set(c.speedU, d.getSpeedU() / 64);
+        this.set(c.speedV, d.getSpeedV() / 64);
+        this.set(c.member1366, d.isUnlit() ? 1 : 0);
+        this.set(c.member1367, d.isEnvironmentMapped() ? 1 : 0);
+        this.set(c.member1384, d.hasMaterialFlag4() ? 1 : 0);
+        this.set(c.member1385, d.hasMaterialFlag8() ? 1 : 0);
         this.set(c.hdr, d.isHDR() ? 1 : 0);
-        this.set(c.member1370, d.member1411());
-        this.set(c.member1371, d.member1412());
-        this.set(c.member1455, ((d.member1413() & 16777215) << 8) | ((d.member1413() >> 24) & 255));
-        this.set(c.member1458, ((d.member1014() & 16777215) << 8) | ((d.member1014() >> 24) & 255));
-        this.set(c.member1459, ((d.member1015() & 16777215) << 8) | ((d.member1015() >> 24) & 255));
-        this.set(c.member1460, ((d.member1013() & 16777215) << 8) | ((d.member1013() >> 24) & 255));
-        this.set(c.member1461, ((d.member1414() & 16777215) << 8) | ((d.member1414() >> 24) & 255));
+        this.set(c.member1370, d.getSpecularParam1());
+        this.set(c.member1371, d.getSpecularParam2());
+        this.set(c.member1455, ((d.getColourSlot0() & 16777215) << 8) | ((d.getColourSlot0() >> 24) & 255));
+        this.set(c.member1458, ((d.getColourSlot1() & 16777215) << 8) | ((d.getColourSlot1() >> 24) & 255));
+        this.set(c.member1459, ((d.getColourSlot2() & 16777215) << 8) | ((d.getColourSlot2() >> 24) & 255));
+        this.set(c.member1460, ((d.getColourSlot3() & 16777215) << 8) | ((d.getColourSlot3() >> 24) & 255));
+        this.set(c.member1461, ((d.getColourSlot4() & 16777215) << 8) | ((d.getColourSlot4() >> 24) & 255));
         this.set(c.facetMode, d.getFacetMode());
         this.set(c.blendMode, d.getBlendMode());
         this.set(c.alphaMode, d.getAlphaMode());
-        this.set(c.member1381, d.member1418());
+        this.set(c.member1381, d.getAlphaThreshold());
         this.set(c.repeatS, d.getRepeatS());
         this.set(c.repeatT, d.getRepeatT());
         this.set(c.member1456, d.isHighDetail() ? 0 : 1);
         this.set(c.member1457, 0);
-        this.set(c.member1462, d.member1421() ? 1 : 0);
+        this.set(c.member1462, d.hasLegacyMaterial() ? 1 : 0);
         this.set(c.member1463, (ColourUtils.member1441(d.getAverageColour()) << 8) | 255);
         this.set(c.legacyWhiteness, d.getSaturation());
         this.set(c.legacyBrightness, d.getLightness());
         this.set(c.member1464, d.isLowDetail() ? 1 : 0);
     }
+
     serialize() {
         return new Uint32Array(
             BufferHeap.buffer.slice(this.member679.wordOffset * 4, this.member679.wordOffset * 4 + this.member679.byteLength)
         );
     }
+
     getID() {
         return this.get(c.materialID);
     }
+
     getSize() {
         return this.get(c.size);
     }
+
     member1361() {
         return this.get(c.member1361) === 1;
     }
+
     member1362() {
         return this.get(c.member1362) === 1;
     }
+
     member1363() {
         return this.get(c.member1363) === 1;
     }
+
     member1364() {
         return this.get(c.member1364) === 1;
     }
+
     isCubemap() {
         return this.get(c.isCubemap) === 1;
     }
+
     member1404() {
         return this.get(c.speedU);
     }
+
     member1405() {
         return this.get(c.speedV);
     }
+
     member1465() {
         return this.get(c.member1366) === 1;
     }
+
     member1466() {
         return this.get(c.member1367) === 1;
     }
+
     member1467() {
         return this.get(c.member1384) === 1;
     }
+
     member1468() {
         return this.get(c.member1385) === 1;
     }
+
     isHdr() {
         return this.get(c.hdr) === 1;
     }
+
     member1411() {
         return this.get(c.member1370);
     }
+
     member1412() {
         return this.get(c.member1371);
     }
+
     member1470() {
         return this.get(c.member1455);
     }
+
     member1471() {
         return this.get(c.member1458);
     }
+
     member1472() {
         return this.get(c.member1459);
     }
+
     member1473() {
         return this.get(c.member1460);
     }
+
     member1474() {
         return this.get(c.member1461);
     }
+
     getFacetMode() {
         return this.get(c.facetMode);
     }
+
     getBlendMode() {
         return this.get(c.blendMode);
     }
+
     getAlphaMode() {
         return this.get(c.alphaMode);
     }
+
     member1418() {
         return this.get(c.member1381);
     }
+
     getRepeatS() {
         return this.get(c.repeatS);
     }
+
     getRepeatT() {
         return this.get(c.repeatT);
     }
+
     member1337() {
         return this.get(c.member1456) === 1;
     }
+
     member1475() {
         return this.get(c.member1457) === 1;
     }
+
     isLegacyMaterial() {
         return this.get(c.member1462) === 1;
     }
+
     member1476() {
         return this.get(c.member1463);
     }
+
     getSaturation() {
         return this.get(c.legacyWhiteness);
     }
+
     getLightness() {
         return this.get(c.legacyBrightness);
     }
+
     member1477() {
         return this.get(c.member1464) === 1;
     }

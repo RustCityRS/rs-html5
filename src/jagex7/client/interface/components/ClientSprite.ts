@@ -1,4 +1,6 @@
 // 858 bootstrap.cav (module 434)
+import type { InterfaceManager } from '../InterfaceManager';
+import type { Client } from '../../../../Client';
 import { Sprite } from '../../../game/runetek5/config/iftype/components/Sprite';
 import { PNG } from '../../../image/PNG';
 import { Texture2D } from '../../../hal/render/textures/Texture2D';
@@ -6,20 +8,19 @@ import { HardCodedSprites } from '../../draw/HardCodedSprites';
 import { HTTPRequest } from '../../../hal/http/HTTPRequest';
 import { ComponentDrag } from '../ComponentDrag';
 import { DragRenderBehaviour } from '../../../game/runetek5/config/iftype/DragRenderBehaviour';
+
 export class ClientSprite extends Sprite {
-    constructor(g, e, n, o, h, i, j, c, m, d, k) {
-        super(g, e, n, o, h, i, j, c, m, d, k);
-    }
     member7015() {}
-    member7016(c) {
+
+    member7016(c: typeof Client) {
         const d = this;
-        return function (e) {
+        return (e: XMLHttpRequest) => {
             if (e.status === 200) {
-                const h = PNG({
+                const h = new PNG({
                     data: e.response,
                     member2728: false
                 });
-                const texture2D = new Texture2D(c.rt7Core, h.getWidth(), h.getHeight(), h.getPixels(), false);
+                const texture2D = new Texture2D(c.rt7Core, h.getWidth(), h.getHeight(), h.getPixels().buffer, false);
                 texture2D.uploadState();
                 d.member6950({
                     texture: texture2D,
@@ -37,7 +38,10 @@ export class ClientSprite extends Sprite {
             }
         };
     }
-    member7017(client, d, c) {
+
+    member7017(client: typeof Client, d: number, c: number) {
+        let z: number;
+
         let A = undefined;
         let o = undefined;
         if (this.getObjId() !== -1) {
@@ -98,8 +102,8 @@ export class ClientSprite extends Sprite {
                 s = 0,
                 r = 0,
                 n = 0;
-            var q, m, j, h;
-            var texture;
+            let q: number | undefined, m: number | undefined, j: number | undefined, h: number | undefined;
+            let texture: Texture2D | undefined;
             if (o !== undefined && o !== null) {
                 const x = o.member1539();
                 const v = x.member1285(o.member1494());
@@ -124,18 +128,18 @@ export class ClientSprite extends Sprite {
                 texture = A.texture;
             }
             if (this.member6921()) {
-                var z: any = q;
+                z = q;
                 q = j;
                 j = z;
-                var z: any = u;
+                z = u;
                 u = s;
                 s = z;
             }
             if (this.member6919()) {
-                var z: any = m;
+                z = m;
                 m = h;
                 h = z;
-                var z: any = r;
+                z = r;
                 r = n;
                 n = z;
             }
@@ -161,7 +165,8 @@ export class ClientSprite extends Sprite {
             }
         }
     }
-    drawComponent(g, d, c, e) {
+
+    drawComponent(g: typeof InterfaceManager, d: typeof Client, c: number, e: number) {
         if (this.member6933() !== -1) {
             this.member7015();
         } else {
@@ -169,4 +174,4 @@ export class ClientSprite extends Sprite {
         }
     }
 }
-var b = -0.5;
+const b = -0.5;

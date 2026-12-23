@@ -1,7 +1,21 @@
 // 858 bootstrap.dw (module 664)
+import type { QuestType } from '../../game/runetek5/config/questtype/QuestType';
+import type { MapElementType } from '../../game/runetek5/config/meltype/MapElementType';
+import type { InputEventBinding } from '../../game/shared/framework/input/event/InputEventFactory';
+import type { Entity } from '../../game/runetek5/scene/Entity';
+import type { PlayerEntity } from '../scene/entities/PlayerEntity';
+import type { NPCEntity } from '../scene/entities/NPCEntity';
+import type { ObjStackEntity } from '../scene/entities/ObjStackEntity';
+import type { Location } from '../../game/runetek5/scene/entities/Location';
+import type { CombinedLocationSection } from '../../game/runetek5/scene/entities/CombinedLocationSection';
+import type { Component } from '../../game/runetek5/config/iftype/Component';
+import type { BitmapFont } from '../../graphics/runetek7/fonts/BitmapFont';
+import type { World } from '../../game/runetek5/scene/World';
+import type { Client } from '../../../Client';
+import type { SpriteAtlasReference } from '../../graphics/runetek7/materials/sprites/SpriteAtlasReference';
 import { LinkedList } from '../../datastructure/LinkedList';
 import { MiniMenuGroupRenderer } from './MiniMenuGroupRenderer';
-import { MiniMenuAction } from './MiniMenuAction';
+import { type MenuAction, MiniMenuAction } from './MiniMenuAction';
 import { mat4 } from '../../glMatrix/mat4';
 import { vec3 } from '../../glMatrix/vec3';
 import { MiniMenuInterfaceActions } from './MiniMenuInterfaceActions';
@@ -22,7 +36,7 @@ import { Js5FetchPriority } from '../../constants/Js5FetchPriority';
 import { Priority } from '../../constants/Priority';
 import { RAWDecoder } from '../../image/RAWDecoder';
 import { RGBAImage } from '../../image/RGBAImage';
-import { HardCodedSprites } from '../draw/HardCodedSprites';
+import { type HeadIconSprite, HardCodedSprites } from '../draw/HardCodedSprites';
 import { Js5ConfigGroup } from '../../game/runetek5/config/Js5ConfigGroup';
 import { TargetMask } from '../../game/runetek5/config/iftype/componentproperties/TargetMask';
 import { MapConstants } from '../../constants/MapConstants';
@@ -31,76 +45,276 @@ import { AttackOption } from './AttackOption';
 import { MiniMenuGroup } from './MiniMenuGroup';
 import { MiniMenuPriority } from './MiniMenuPriority';
 import { ComponentType } from '../../game/runetek5/config/iftype/ComponentType';
+
+let ao: string;
+let an: string;
+let al: string;
+let aj: string;
+let ai: string;
+
+interface MenuPoint {
+    x: number;
+    y: number;
+}
+
 export class MiniMenu {
-    declare static member6829: typeof ao;
-    declare static CANCEL: typeof an;
-    declare static member9718: typeof al;
-    declare static member6830: typeof aj;
-    declare static member6712: typeof ai;
-    declare static member6833: typeof ag;
-    declare static SELF: typeof af;
-    declare static member6828: typeof ad;
-    declare static SKILL: typeof Z;
-    declare static member9720: typeof S;
-    declare static mainLogic: typeof aZ;
+    static member6829: typeof ao;
+    static CANCEL: typeof an;
+    static member9718: typeof al;
+    static member6830: typeof aj;
+    static member6712: typeof ai;
+    static member6833: typeof ag;
+    static SELF: typeof af;
+    static member6828: typeof ad;
+    static SKILL: typeof Z;
+    static member9720: typeof S;
+
+    static mainLogic() {
+        let bl: number;
+        let bB: number;
+
+        lruCache.clean(200);
+        const miniMenuDefaults = client.gameStateManager.getMiniMenuDefaults();
+        b.mainLogic();
+        i = 0;
+        d = 0;
+        a2.length = aL;
+        let a8 = aL;
+        for (let bD = 0; bD < a8; bD++) {
+            const a7 = a2[bD];
+            const bb = a7.member9697();
+            if (bb.id < 1000) {
+                a2.splice(bD, 1);
+                bD--;
+                a8--;
+                if (
+                    bb === MiniMenuAction.TGT_GROUND ||
+                    bb === MiniMenuAction.TGT_LOC ||
+                    bb === MiniMenuAction.TGT_NPC ||
+                    bb === MiniMenuAction.TGT_OBJ ||
+                    bb === MiniMenuAction.TGT_PLAYER ||
+                    bb === MiniMenuAction.TGT_SELF ||
+                    bb === MiniMenuAction.IF_BUTTONT
+                ) {
+                    Q[d++] = a7;
+                } else {
+                    ax[i++] = a7;
+                }
+            }
+        }
+        a2.length = a8;
+        ax.length = i;
+        a2.push.apply(a2, ax);
+        Q.length = d;
+        a2.push.apply(a2, Q);
+        const bE = a2;
+        if (aQ > 0) {
+            a2 = a;
+            aL = aQ;
+        }
+        if (aL > 1) {
+            const a6 = aT;
+            aT = a2[aL - 1];
+            if (aK.length === 0 || (a6 !== undefined && !a6.member9705(aT.member9684()))) {
+                aA();
+            }
+            a0 = a2[aL - 1];
+            if (aL > 2) {
+                k = a2[aL - 2];
+            } else {
+                k = undefined;
+            }
+        } else {
+            aT = undefined;
+            a0 = undefined;
+            k = undefined;
+        }
+        const bj = am.member3610();
+        if (bj === null) {
+            return;
+        }
+        bj.member3569();
+        if (!ae) {
+            aE = (D !== -1 && aL >= D) || am.member9671() * aL + am.member9678() > client.rt7Core.getCanvasHeight();
+        }
+        let position;
+        const bv = Mouse.member3530();
+        if (bv !== undefined) {
+            position = bv.position;
+        } else {
+            position = Mouse.member3529();
+        }
+        if (ae) {
+            if (au(miniMenuDefaults.confirmBinding, bv)) {
+                if (C !== undefined && ar(position, O, N, E, h)) {
+                    bl = MiniMenu.member9699(position, C.member9696(), N);
+                    if (bl !== -1) {
+                        bB = C.member9694.getLength();
+                        for (let bx = C.member9694.getFirst(); bx !== null; bx = C.member9694.getNext()) {
+                            if (bl === --bB) {
+                                aB(bx, position);
+                            }
+                        }
+                    }
+                    MiniMenu.member9427();
+                } else if (ar(position, I, G, aI, aJ)) {
+                    if (!aE) {
+                        bl = MiniMenu.member9699(position, aL, G);
+                        if (bl !== -1) {
+                            aB(a2[bl], position);
+                        }
+                        MiniMenu.member9427();
+                    } else {
+                        bl = MiniMenu.member9699(position, aq, G);
+                        if (bl !== -1) {
+                            bB = y.getLength();
+                            for (let bq = y.getFirst(); bq !== null; bq = y.getNext()) {
+                                if (bl === --bB) {
+                                    aB(bq.member9694.getFirst(), position);
+                                    MiniMenu.member9427();
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                let bm = false;
+                if (C !== undefined) {
+                    if (!ar(position, O, N, E, h, 10)) {
+                        Y();
+                    } else {
+                        bm = true;
+                    }
+                }
+                if (!bm) {
+                    if (!ar(position, I, G, aI, aJ, 10)) {
+                        MiniMenu.member9427();
+                    } else if (aE) {
+                        bl = MiniMenu.member9699(position, aq, G);
+                        const be = G + am.member9680() + (aq - bl) * am.member9671();
+                        bB = y.getLength();
+                        if (bl !== -1) {
+                            for (let bq = y.getFirst(); bq !== null; bq = y.getNext()) {
+                                if (bl === --bB && bq.member9696() > 1) {
+                                    MiniMenu.member9724(bq, be);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            const a9 = au(miniMenuDefaults.selectTopBinding, bv);
+            const br = au(miniMenuDefaults.selectSecondBinding, bv);
+            let bC = au(miniMenuDefaults.openMenuBinding, bv);
+            if (a9 || br) {
+                if ((client.getOptions().isSingleButtonMode() && aL > 2) || MiniMenu.member9729()) {
+                    bC = true;
+                }
+            }
+            const bo = ComponentDrag.member6988() !== null || client.interfaceManager.member9109();
+            if (bC && aL > 0) {
+                if (!bo) {
+                    open(position);
+                } else {
+                    q = aS;
+                }
+            } else if (br) {
+                if (k !== undefined) {
+                    aB(k, position);
+                }
+            } else if (a9) {
+                if (aT != undefined) {
+                    if (bo) {
+                        q = aU;
+                        aM = aT;
+                    } else {
+                        aB(aT, position);
+                    }
+                } else if (client.interfaceManager.member8734()) {
+                    client.interfaceManager.member7523();
+                }
+            }
+            if (!bo) {
+                q = ac;
+                aM = undefined;
+            }
+        }
+        aQ = 0;
+        a2 = bE;
+    }
+
     static isOpen() {
         return ae;
     }
+
     static member2949() {
         return aL;
     }
+
     static member9426() {
         return aq;
     }
+
     static member9719() {
         return D;
     }
-    static member9444(a6) {
+
+    static member9444(a6: number) {
         D = a6;
     }
+
     static member9424() {
         return aT;
     }
+
     static member9425() {
         return k;
     }
+
     static member9083() {
         return aK;
     }
+
     static member9429() {
         return az;
     }
-    static member9442(a6) {
+
+    static member9442(a6: boolean) {
         if (a6) {
             am = az;
         } else {
             am = aY;
         }
     }
+
     static member9428() {
         const a6 = am === az;
-        az = MiniMenuGroupRenderer(client);
+        az = new MiniMenuGroupRenderer(client);
         if (a6) {
             am = az;
         }
     }
-    static member9721(a6, a8, a7, a9) {
+
+    static member9721(a6: number, a8: string, a7: number, a9: boolean) {
         ah[a6 - 1] = a8;
         aX[a6 - 1] = a7;
         V[a6 - 1] = a9;
     }
-    static member9722(a7, a6) {
+
+    static member9722(a7: string, a6: number) {
         L = a7;
         m = a6;
     }
-    static init(a7) {
-        client = a7;
+
+    static init(gameClient: typeof Client) {
+        client = gameClient;
         MiniMenuInterfaceActions.init(client);
         MiniMenuActionsThreeDView.init(client);
-        b = Cross();
-        aY = MiniMenuRenderer(client);
-        az = MiniMenuGroupRenderer(client);
-        W(false);
+        b = new Cross();
+        aY = new MiniMenuRenderer(client);
+        az = new MiniMenuGroupRenderer(client);
+        MiniMenu.member9442(false);
         const a6 = client.clientParameters.LANG.value.id;
         MiniMenu.member6829 = ao = LocalisedText.member6829[a6];
         MiniMenu.CANCEL = an = LocalisedText.CANCEL[a6];
@@ -112,7 +326,7 @@ export class MiniMenu {
         MiniMenu.member6828 = ad = LocalisedText.member6828[a6];
         MiniMenu.SKILL = Z = LocalisedText.SKILL[a6];
         L = LocalisedText.WALK_HERE[a6];
-        g = MiniMenuEntry({
+        g = new MiniMenuEntry({
             opbase: '',
             option: an,
             optype: MiniMenuAction.CANCEL,
@@ -128,10 +342,12 @@ export class MiniMenu {
             member9717: null
         });
     }
-    static changeMainState(a7, a6) {
-        U();
+
+    static changeMainState(_from: number, _to: number) {
+        MiniMenu.reset();
     }
-    static member9699(a9, a6, a8) {
+
+    static member9699(a9: MenuPoint, a6: number, a8: number) {
         a8 += am.member9680();
         for (let a7 = 0; a7 < a6; a7++) {
             if (a9.y > a8 - am.member9672() && a9.y < a8 + am.member9674()) {
@@ -141,7 +357,8 @@ export class MiniMenu {
         }
         return -1;
     }
-    static member9111(a6) {
+
+    static member9111(a6: MenuPoint) {
         if (q === aU) {
             aB(aM, a6);
         } else if (q === aS) {
@@ -150,7 +367,8 @@ export class MiniMenu {
         q = ac;
         aM = undefined;
     }
-    static member9724(a9, a6) {
+
+    static member9724(a9: MiniMenuGroup, a6: number) {
         if (!ae) {
             return;
         }
@@ -187,13 +405,15 @@ export class MiniMenu {
         E = a7;
         C = a9;
     }
+
     static member9427() {
         Y();
         ae = false;
         aT = undefined;
         k = undefined;
     }
-    static member9685(a6) {
+
+    static member9685(a6: MiniMenuEntry) {
         let a7 = a6.member9421();
         if (a6.member9422() !== null && a6.member9422().length > 0) {
             a7 = a7.concat(al, a6.member9422());
@@ -203,10 +423,11 @@ export class MiniMenu {
         }
         return a7;
     }
-    static member9687(bb) {
+
+    static member9687(bb: number) {
         let a9 = lruCache.find(bb);
         if (a9 === null) {
-            const file = client.js5ResourceProvider.getFile(Js5Archive.JS5_SPRITES, bb, 0, Js5FetchPriority.member840, Priority.HIGH);
+            const file = client.js5ResourceProvider.getFile(Js5Archive.JS5_SPRITES, bb, 0, Js5FetchPriority.SHARED, Priority.HIGH);
             if (file === null || file === undefined) {
                 return null;
             }
@@ -223,6 +444,7 @@ export class MiniMenu {
         }
         return a9;
     }
+
     static member9729() {
         if (a0 === undefined) {
             return false;
@@ -232,6 +454,7 @@ export class MiniMenu {
         }
         return false;
     }
+
     static member9082() {
         let a8 = '';
         let a9 = 0;
@@ -254,7 +477,11 @@ export class MiniMenu {
         }
         return a8;
     }
+
     static member9148() {
+        let a8: number;
+        let a6: number;
+
         if (ComponentDrag.member6988() !== null) {
             return -1;
         }
@@ -267,14 +494,14 @@ export class MiniMenu {
         } else {
             const bb = Mouse.member3529();
             if (!aE) {
-                var a8 = H(bb, aL, G);
+                a8 = MiniMenu.member9699(bb, aL, G);
                 if (a8 !== -1) {
                     return a2[a8].member9148();
                 }
             } else if (C !== undefined && ar(bb, O, N, E, h)) {
-                var a8 = H(bb, C.member9696(), N);
+                a8 = MiniMenu.member9699(bb, C.member9696(), N);
                 if (a8 !== -1) {
-                    var a6: any = C.member9696();
+                    a6 = C.member9696();
                     for (let a9 = C.member9694.getFirst(); a9 !== null; a9 = C.member9694.getNext()) {
                         if (a8 === --a6) {
                             return a9.member9148();
@@ -282,9 +509,9 @@ export class MiniMenu {
                     }
                 }
             } else {
-                var a8 = H(bb, aq, G);
+                a8 = MiniMenu.member9699(bb, aq, G);
                 if (a8 !== -1 && ar(bb, I, G, aI, aJ)) {
-                    var a6: any = y.getLength();
+                    a6 = y.getLength();
                     for (let a7 = y.getFirst(); a7 !== null; a7 = y.getNext()) {
                         if (a8 === --a6) {
                             return a7.member9694.getFirst().member9148();
@@ -295,6 +522,7 @@ export class MiniMenu {
             return -1;
         }
     }
+
     static reset() {
         ae = false;
         J = {};
@@ -308,7 +536,10 @@ export class MiniMenu {
             T[a6] = undefined;
         }
     }
-    static member9162(bj) {
+
+    static member9162(bj: Component) {
+        let a8: string | null;
+
         let be = null;
         if (bj.getObjId() > 0) {
             const configType = client.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, bj.getObjId());
@@ -341,8 +572,8 @@ export class MiniMenu {
                 );
             }
         }
-        for (var a6 = 9; a6 >= 5; a6--) {
-            var a8 = o(bj, a6);
+        for (let a6 = 9; a6 >= 5; a6--) {
+            a8 = o(bj, a6);
             if (a8 !== null) {
                 addEntry(
                     a8,
@@ -379,8 +610,8 @@ export class MiniMenu {
                 be
             );
         }
-        for (var a6 = 4; a6 >= 0; a6--) {
-            var a8 = o(bj, a6);
+        for (let a6 = 4; a6 >= 0; a6--) {
+            a8 = o(bj, a6);
             if (a8 !== null) {
                 addEntry(
                     a8,
@@ -435,14 +666,16 @@ export class MiniMenu {
             }
         }
     }
-    static member9730(a7) {
+
+    static member9730(a7: NPCEntity) {
         const level = client.getUserDetails().getPlayer().getLevel();
         const a6 = a7.getLevel();
         B(a7, a6, level, true);
     }
-    static member9731(a7) {
+
+    static member9731(a7: MapElementType) {
         const a8 = a7.member9228();
-        const a6 = a7.member682();
+        const a6 = a7.getID();
         if (a8 !== undefined) {
             if (a8[4] !== undefined) {
                 addEntry(
@@ -531,22 +764,23 @@ export class MiniMenu {
             }
         }
     }
-    static member9100(bj, bh, bq, br) {
+
+    static member9100(bj: number, bh: number, bq: number, br: number) {
         const activeWorld = client.sceneManager.getActiveWorld();
         if (activeWorld === null) {
             return;
         }
-        if (activeWorld.member4719()) {
-            T.length = 0;
-            if (client.mapOverlayManager.member9302(bj, bh, T)) {
-                for (var bA = 0; bA < T.length; bA++) {
-                    e(T[bA]);
+        if (activeWorld.isWorldMap3DView()) {
+            const mapElements: MapElementType[] = [];
+            if (client.mapOverlayManager.member9302(bj, bh, mapElements)) {
+                for (let bA = 0; bA < mapElements.length; bA++) {
+                    MiniMenu.member9731(mapElements[bA]);
                 }
             }
             return;
         }
-        mat4.set(activeWorld.member8221(), aN);
-        mat4.multiply(activeWorld.member8236(), aN, aN);
+        mat4.set(activeWorld.getViewMatrix(), aN);
+        mat4.multiply(activeWorld.getProjectionMatrix(), aN, aN);
         const a8 = mat4.inverse(aN);
         if (a8 !== null) {
             a1[0] = (2 * bj) / bq - 1;
@@ -576,8 +810,8 @@ export class MiniMenu {
                 const a9 = a1[0] + (ap[0] - a1[0]) * a6;
                 const a7 = a1[2] + (ap[2] - a1[2]) * a6;
                 const player = client.getUserDetails().getPlayer();
-                bv = Math.floor((a9 + ((player.member7678() - 1) * MapConstants.FINE_PER_TILE) / 2) / MapConstants.FINE_PER_TILE);
-                bt = Math.floor((a7 + ((player.member7678() - 1) * MapConstants.FINE_PER_TILE) / 2) / MapConstants.FINE_PER_TILE);
+                bv = Math.floor((a9 + ((player.getSize() - 1) * MapConstants.FINE_PER_TILE) / 2) / MapConstants.FINE_PER_TILE);
+                bt = Math.floor((a7 + ((player.getSize() - 1) * MapConstants.FINE_PER_TILE) / 2) / MapConstants.FINE_PER_TILE);
             }
             if (bv !== -1 && bt !== -1) {
                 if (client.interfaceManager.member8734() && (client.interfaceManager.member9063() & TargetMask.GROUND) !== 0) {
@@ -603,35 +837,37 @@ export class MiniMenu {
                         );
                     }
                 } else {
-                    a5(bv, bt, MiniMenuActionType.NONE);
+                    MiniMenu.member9064(bv, bt, MiniMenuActionType.NONE);
                 }
             }
         }
         T.length = 0;
-        activeWorld.member8264(bj, br - bh, T);
+        activeWorld.pickEntities(bj, br - bh, T);
         if (T.length > 0) {
             T.sort(x);
         }
         const level = client.getUserDetails().getPlayer().getLevel();
-        for (var bA = 0; bA < T.length; bA++) {
+        for (let bA = 0; bA < T.length; bA++) {
             const bx = T[bA];
             const entityType = bx.getEntityType();
             const bo = bx.getLevel();
             if (entityType === EntityType.NPC) {
-                B(bx, bo, level, false);
+                B(bx as NPCEntity, bo, level, false);
             } else if (entityType === EntityType.PLAYER) {
-                aH(bx, bo, level);
+                aH(bx as PlayerEntity, bo, level);
             } else if (entityType === EntityType.OBJECT) {
-                X(bx, bo, level);
+                X(bx as ObjStackEntity, bo, level);
             } else if (entityType === EntityType.LOCATION || entityType === EntityType.COMBINEDLOCATIONSECTION) {
-                R(bx, bo, level);
+                R(bx as Location | CombinedLocationSection, bo, level);
             }
         }
     }
-    static member9064(a6, a8, a7) {
+
+    static member9064(a6: number, a8: number, a7: number) {
         addEntry(L, '', m, MiniMenuAction.WALK, -1, a7, a6, a8, true, false, (a6 << 16) | a8, false, null);
     }
-    static member9154(a7) {
+
+    static member9154(a7: number) {
         for (let a8 = a2.length - 1; a8 >= 0; a8--) {
             const a6 = a2[a8];
             if (a6.member9697().type === MiniMenuActionType.INTERFACE && a6.member9413() >> 16 === a7) {
@@ -640,7 +876,8 @@ export class MiniMenu {
             }
         }
     }
-    static member9734(a7) {
+
+    static member9734(a7: number) {
         for (let a6 = 0; a6 < aL; a6++) {
             const a8 = a2[a6];
             if (a8.member9697().type === MiniMenuActionType.NPC && a8.member2776() === a7) {
@@ -649,6 +886,7 @@ export class MiniMenu {
         }
         return false;
     }
+
     static mainDraw() {
         b.mainDraw(client.rt7Core.member3611);
         if (!ae) {
@@ -660,14 +898,18 @@ export class MiniMenu {
             am.member9689(I, G, aI, aJ, a2, aL, aE, O, N, E, h, C, y, aq);
         }
     }
+
     static member9698() {
         if (!ae) {
             return;
         }
-        A();
+        MiniMenu.member9427();
         open({ x: I + aI / 2, y: G });
     }
-    static member9443(be, a8) {
+
+    static member9443(be: number, a8: number) {
+        let bb: MiniMenuEntry;
+
         const a7 = client.interfaceManager.member7628();
         if (!ae || a7 === undefined) {
             return false;
@@ -677,8 +919,8 @@ export class MiniMenu {
             return false;
         }
         if (a8 !== -1 || bj.member2776() !== ComponentType.LAYER) {
-            for (var a6 = 0; a6 < aL; a6++) {
-                var bb = a2[a6];
+            for (let a6 = 0; a6 < aL; a6++) {
+                bb = a2[a6];
                 if (
                     bb.member9412() === a8 &&
                     bb.member9413() === bj.getParentLayerID() &&
@@ -688,8 +930,8 @@ export class MiniMenu {
                 }
             }
         } else {
-            for (var a6 = 0; a6 < aL; a6++) {
-                var bb = a2[a6];
+            for (let a6 = 0; a6 < aL; a6++) {
+                bb = a2[a6];
                 if (bb.member9697().type === MiniMenuActionType.INTERFACE) {
                     let staticComponent = a7.getStaticComponent(bb.member9413());
                     while (staticComponent !== null && staticComponent !== undefined) {
@@ -705,60 +947,60 @@ export class MiniMenu {
         return false;
     }
 }
-var client;
+let client: typeof Client;
+const disabledAction: MenuAction = { id: -1 };
 const s = 500;
 const aD = 400;
-var ao;
+
 MiniMenu.member6829 = ao;
-var an;
+
 MiniMenu.CANCEL = an;
-var al;
+
 MiniMenu.member9718 = al;
-var aj;
+
 MiniMenu.member6830 = aj;
-var ai;
+
 MiniMenu.member6712 = ai;
-let ag;
+let ag: string;
 MiniMenu.member6833 = ag;
-let af;
+let af: string;
 MiniMenu.SELF = af;
-let ad;
+let ad: string;
 MiniMenu.member6828 = ad;
-let Z;
+let Z: string;
 MiniMenu.SKILL = Z;
-var ae = false;
-var aE = false;
-var C = undefined;
-var g;
-var aL = 0;
-var a2 = new Array(s);
-var aQ = 0;
-var a = new Array(s);
+let ae = false;
+let aE = false;
+let C: MiniMenuGroup | undefined = undefined;
+let g: MiniMenuEntry;
+let aL = 0;
+let a2 = new Array<MiniMenuEntry>(s);
+let aQ = 0;
+const a = new Array<MiniMenuEntry>(s);
 let i = 0;
-const ax = new Array(s);
+const ax = new Array<MiniMenuEntry>(s);
 let d = 0;
-const Q = new Array(s);
-var aq = 0;
-let J = {} as Record<string, any>;
-var y = new LinkedList();
-var D = -1;
-var I, G, aI, aJ;
-var O, N, E, h;
-var aT = undefined;
-var a0 = undefined;
-var k = undefined;
-var aK = new Array(0);
-var ac = 0;
-var aU = 1;
-var aS = 2;
-var q = ac;
-var aM = undefined;
-var b;
-var az;
-var aY;
-var am = undefined;
-var W = MiniMenu.member9442;
-const K = 0;
+const Q = new Array<MiniMenuEntry>(s);
+let aq = 0;
+let J: Record<string, Record<string, MiniMenuGroup>> = {};
+const y = new LinkedList<MiniMenuGroup>();
+let D = -1;
+let I: number, G: number, aI: number, aJ: number;
+let O: number, N: number, E: number, h: number;
+let aT: MiniMenuEntry | undefined;
+let a0: MiniMenuEntry | undefined;
+let k: MiniMenuEntry | undefined;
+const aK: HeadIconSprite[] = [];
+const ac = 0;
+const aU = 1;
+const aS = 2;
+let q = ac;
+let aM: MiniMenuEntry | undefined;
+let b: Cross;
+let az: MiniMenuGroupRenderer;
+let aY: MiniMenuRenderer;
+let am: MiniMenuGroupRenderer | MiniMenuRenderer | undefined;
+
 const S = 8;
 MiniMenu.member9720 = S;
 const ak = [
@@ -783,203 +1025,31 @@ const ak = [
     MiniMenuAction.OP_PLAYER9_LOWPRIORITY,
     MiniMenuAction.OP_PLAYER10_LOWPRIORITY
 ];
-var ah = new Array(S);
-var aX = new Array(S);
-var V = new Array(S);
-var L;
-var m = -1;
-var aN = mat4.create();
-var a1 = new Float32Array(4);
-var ap = new Float32Array(4);
+const ah = new Array<string>(S);
+const aX = new Array<number>(S);
+const V = new Array<boolean>(S);
+let L: string;
+let m = -1;
+const aN = mat4.create();
+const a1 = new Float32Array(4);
+const ap = new Float32Array(4);
 const aR = vec3.create();
-var T = [];
-const aC = MiniMenu.init;
-const aW = MiniMenu.changeMainState;
-var ar = function (bh, a7, be, bb, a6, a8?: any) {
+const T: Entity[] = [];
+
+function ar(bh: MenuPoint, a7: number, be: number, bb: number, a6: number, a8?: number) {
     let a9 = 0;
     if (a8 !== undefined) {
         a9 = a8;
     }
     return bh.x >= a7 - a9 && bh.x <= a7 + bb + a9 && bh.y >= be - a9 && bh.y <= be + a6 + a9;
-};
-const au = function (a7, a6) {
-    return a7 !== undefined && a7.eventOccurred(a6, client.interfaceManager.member9117(), client.interfaceManager.member9118());
-};
-var H = MiniMenu.member9699;
-const aZ = function () {
-    lruCache.clean(200);
-    const miniMenuDefaults = client.gameStateManager.getMiniMenuDefaults();
-    b.mainLogic();
-    i = 0;
-    d = 0;
-    a2.length = aL;
-    let a8 = aL;
-    for (let bD = 0; bD < a8; bD++) {
-        const a7 = a2[bD];
-        const bb = a7.member9697();
-        if (bb.id < 1000) {
-            a2.splice(bD, 1);
-            bD--;
-            a8--;
-            if (
-                bb === MiniMenuAction.TGT_GROUND ||
-                bb === MiniMenuAction.TGT_LOC ||
-                bb === MiniMenuAction.TGT_NPC ||
-                bb === MiniMenuAction.TGT_OBJ ||
-                bb === MiniMenuAction.TGT_PLAYER ||
-                bb === MiniMenuAction.TGT_SELF ||
-                bb === MiniMenuAction.IF_BUTTONT
-            ) {
-                Q[d++] = a7;
-            } else {
-                ax[i++] = a7;
-            }
-        }
-    }
-    a2.length = a8;
-    ax.length = i;
-    a2.push.apply(a2, ax);
-    Q.length = d;
-    a2.push.apply(a2, Q);
-    const bE = a2;
-    if (aQ > 0) {
-        a2 = a;
-        aL = aQ;
-    }
-    if (aL > 1) {
-        const a6 = aT;
-        aT = a2[aL - 1];
-        if (aK.length === 0 || (a6 !== undefined && !a6.member9705(aT.member9684()))) {
-            aA();
-        }
-        a0 = a2[aL - 1];
-        if (aL > 2) {
-            k = a2[aL - 2];
-        } else {
-            k = undefined;
-        }
-    } else {
-        aT = undefined;
-        a0 = undefined;
-        k = undefined;
-    }
-    const bj = am.member3610();
-    if (bj === null) {
-        return;
-    }
-    const bt = bj.member3569();
-    if (!ae) {
-        aE = (D !== -1 && aL >= D) || am.member9671() * aL + am.member9678() > client.rt7Core.getCanvasHeight();
-    }
-    let position;
-    const bv = Mouse.member3530();
-    if (bv !== undefined) {
-        position = bv.position;
-    } else {
-        position = Mouse.member3529();
-    }
-    if (ae) {
-        if (au(miniMenuDefaults.member9723(), bv)) {
-            if (C !== undefined && ar(position, O, N, E, h)) {
-                var bl = H(position, C.member9696(), N);
-                if (bl !== -1) {
-                    var bB: any = C.member9694.getLength();
-                    for (let bx = C.member9694.getFirst(); bx !== null; bx = C.member9694.getNext()) {
-                        if (bl === --bB) {
-                            aB(bx, position);
-                        }
-                    }
-                }
-                A();
-            } else if (ar(position, I, G, aI, aJ)) {
-                if (!aE) {
-                    var bl = H(position, aL, G);
-                    if (bl !== -1) {
-                        aB(a2[bl], position);
-                    }
-                    A();
-                } else {
-                    var bl = H(position, aq, G);
-                    if (bl !== -1) {
-                        var bB: any = y.getLength();
-                        for (var bq = y.getFirst(); bq !== null; bq = y.getNext()) {
-                            if (bl === --bB) {
-                                aB(bq.member9694.getFirst(), position);
-                                A();
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            let bm = false;
-            if (C !== undefined) {
-                if (!ar(position, O, N, E, h, 10)) {
-                    Y();
-                } else {
-                    bm = true;
-                }
-            }
-            if (!bm) {
-                if (!ar(position, I, G, aI, aJ, 10)) {
-                    A();
-                } else if (aE) {
-                    var bl = H(position, aq, G);
-                    const be = G + am.member9680() + (aq - bl) * am.member9671();
-                    var bB: any = y.getLength();
-                    if (bl !== -1) {
-                        for (var bq = y.getFirst(); bq !== null; bq = y.getNext()) {
-                            if (bl === --bB && bq.member9696() > 1) {
-                                MiniMenu.member9724(bq, be);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    } else {
-        const a9 = au(miniMenuDefaults.member9725(), bv);
-        const br = au(miniMenuDefaults.member9726(), bv);
-        let bC = au(miniMenuDefaults.member9727(), bv);
-        if (a9 || br) {
-            if ((client.getOptions().isSingleButtonMode() && aL > 2) || t()) {
-                bC = true;
-            }
-        }
-        const bo = ComponentDrag.member6988() !== null || client.interfaceManager.member9109();
-        if (bC && aL > 0) {
-            if (!bo) {
-                open(position);
-            } else {
-                q = aS;
-            }
-        } else if (br) {
-            if (k !== undefined) {
-                aB(k, position);
-            }
-        } else if (a9) {
-            if (aT != undefined) {
-                if (bo) {
-                    q = aU;
-                    aM = aT;
-                } else {
-                    aB(aT, position);
-                }
-            } else if (client.interfaceManager.member8734()) {
-                client.interfaceManager.member7523();
-            }
-        }
-        if (!bo) {
-            q = ac;
-            aM = undefined;
-        }
-    }
-    aQ = 0;
-    a2 = bE;
-};
-MiniMenu.mainLogic = aZ;
-const F = MiniMenu.member9111;
-var aB = function (a6, a8) {
+}
+function au(a7: InputEventBinding | undefined, a6: { button: number } | undefined) {
+    return (
+        a7 !== undefined && a7.eventOccurred(a6, client.interfaceManager.getKeyPressEvents(), client.interfaceManager.getKeyPressCount())
+    );
+}
+
+function aB(a6: MiniMenuEntry, a8: MenuPoint) {
     if (client.getMainState() === ClientState.LOADING) {
         return;
     }
@@ -1007,9 +1077,11 @@ var aB = function (a6, a8) {
     if (client.interfaceManager.member8734()) {
         client.interfaceManager.member7523();
     }
-};
-var open = function (bo) {
-    if (!client.gameStateManager.getGraphicsDefaults().member8655()) {
+}
+function open(bo: MenuPoint) {
+    let a8: number;
+
+    if (!client.gameStateManager.getGraphicsDefaults().hideFaceHere) {
         if (aL === 1) {
             return;
         }
@@ -1019,9 +1091,8 @@ var open = function (bo) {
         return;
     }
     let a6 = FontRenderer.member3580(ao, a7);
-    let bm;
+    let bm: number;
     if (!aE) {
-        var a8: any;
         for (let bb = 0; bb < aL; bb++) {
             a8 = ab(a2[bb], a7);
             if (a8 > a6) {
@@ -1040,7 +1111,7 @@ var open = function (bo) {
             } else {
                 bl += '  >';
             }
-            var a8: any = FontRenderer.member3580(bl, a7);
+            a8 = FontRenderer.member3580(bl, a7);
             if (a8 > a6) {
                 a6 = a8;
             }
@@ -1068,32 +1139,38 @@ var open = function (bo) {
     G = be;
     aI = a6;
     ae = true;
-};
-var A = MiniMenu.member9427;
-var Y = function () {
+}
+function Y() {
     if (C === undefined) {
         return;
     }
     C = undefined;
-};
-const z = MiniMenu.member9685;
-var lruCache = new LRUCache({
+}
+interface MenuSprite {
+    member9728: boolean;
+    member3577: SpriteAtlasReference | undefined;
+    width: number;
+    height: number;
+    member1295: { left: number; right: number; top: number; bottom: number };
+}
+
+const lruCache = new LRUCache<MenuSprite>({
     cacheSize: 10,
-    cacheAddListener: function (a6) {},
-    cacheRemoveListener: function (a6) {
+    cacheAddListener(a6) {},
+    cacheRemoveListener(a6) {
         a6.member3577.destroy();
         a6.member3577 = undefined;
     }
 });
-const u = MiniMenu.member9687;
-var ab = function (be, a8) {
-    const bj = z(be);
+
+function ab(be: MiniMenuEntry, a8: BitmapFont) {
+    const bj = MiniMenu.member9685(be);
     let a9 = FontRenderer.member3580(bj, a8);
     const bh = be.member9684();
     if (bh !== null) {
-        var bb;
+        let bb: MenuSprite | null;
         for (let a7 = 0; a7 < bh.length; a7++) {
-            bb = u(bh[a7]);
+            bb = MiniMenu.member9687(bh[a7]);
             if (bb !== null) {
                 a9 += bb.member1295.left + bb.width + bb.member1295.right;
             }
@@ -1106,56 +1183,49 @@ var ab = function (be, a8) {
         }
     }
     return a9;
-};
-var t = MiniMenu.member9729;
-const r = MiniMenu.member9082;
-var aA = function () {
+}
+function aA() {
     aK.length = 0;
     if (aT !== undefined && aT.member9684() !== null) {
         const a7 = HardCodedSprites.member6013(HardCodedSprites.member5998.modicon);
         if (a7 !== null) {
-            aK = aK.concat(a7);
+            aK.push(...a7);
         }
         const a9 = aT.member9684();
-        var a8;
+        let a8: MenuSprite | null;
         for (let a6 = 0; a6 < a9.length; a6++) {
-            a8 = u(a9[a6]);
+            a8 = MiniMenu.member9687(a9[a6]);
             if (a8 !== null) {
                 aK.push(a8);
             }
         }
     }
-};
-var U = MiniMenu.reset;
-var a3 = function (bb) {
+}
+function a3(bb: { getQuests(): ArrayLike<number> | null }) {
     let a6 = null;
     const quests = bb.getQuests();
     if (quests !== null && quests.length > 0) {
-        a6 = new Array(0);
-        var configType;
+        a6 = new Array<number>();
+        let configType: QuestType | null;
         for (let a9 = 0; a9 < quests.length; a9++) {
             configType = client.configProvider.getConfigType(Js5ConfigGroup.QUESTTYPE.groupId, quests[a9]);
             if (configType === null) {
                 continue;
             }
-            a6.push(configType.getIcon());
+            a6.push(configType.icon);
         }
     }
     return a6;
-};
-const n = MiniMenu.member9162;
-var o = function (a8, a6) {
+}
+function o(a8: Component, a6: number) {
     const hooks = a8.getHooks();
     if (!client.interfaceManager.getServerActiveProperties(a8).isOpEnabled(a6) && hooks !== undefined && hooks.getOnOp() === null) {
         return null;
     } else {
         return a8.getOp(a6);
     }
-};
-const j = MiniMenu.member9730;
-var e = MiniMenu.member9731;
-const c = MiniMenu.member9100;
-var x = function (a7, a6) {
+}
+function x(a7: Entity & { member7695?(): number }, a6: Entity & { member7695?(): number }) {
     if (a7.member7695 !== undefined || a6.member7695 !== undefined) {
         const worldTranslation = a7.node.getWorldTranslation();
         const a9 = a6.node.getWorldTranslation();
@@ -1173,15 +1243,15 @@ var x = function (a7, a6) {
         }
     }
     return a7.getNode().getEyeDepth() - a6.getNode().getEyeDepth();
-};
-var a5 = MiniMenu.member9064;
+}
 const aG = 0.001;
 const ay = new Float32Array(3),
     at = new Float32Array(3);
-var av = function (bb, a9, bl, bj) {
+
+function av(bb: World, a9: Float32Array, bl: Float32Array, bj: number): number {
     const bm = vec3.subtract(bl, a9, aR);
     const level = client.getUserDetails().getPlayer().getLevel();
-    const bo = bb.member4082();
+    const bo = bb.getLinkMap();
     const heightMap = bb.getHeightMap();
     for (let a7 = 0; a7 < 1 + aG * bj; a7 += aG * bj) {
         vec3.scale(bm, a7, ay);
@@ -1206,8 +1276,8 @@ var av = function (bb, a9, bl, bj) {
         vec3.set(ay, at);
     }
     return -1;
-};
-var aH = function (bC, bB, bm) {
+}
+function aH(bC: PlayerEntity, bB: number, bm: number) {
     if (aL >= aD) {
         return;
     }
@@ -1260,7 +1330,7 @@ var aH = function (bC, bB, bm) {
     const be = bC.member7903();
     let bt = false;
     let bj = 'ffffff';
-    if (be !== undefined && be !== null && be.member8568()) {
+    if (be !== undefined && be !== null && be.disguisesPlayerAsNPC()) {
         bt = true;
         const visLevel = be.getVisLevel();
         a9 = be.getName();
@@ -1278,7 +1348,7 @@ var aH = function (bC, bB, bm) {
         const br = bv !== -1 ? client.configProvider.getConfigType(Js5ConfigGroup.PARAMTYPE.groupId, bv) : null;
         if (
             (client.interfaceManager.member9063() & TargetMask.PLAYER) !== 0 &&
-            (br === null || br.getParam(bv, br.getDefaultInt()) !== br.getDefaultInt())
+            (br === null || (be != null && be.getParam(bv, br.getDefaultInt()) !== br.getDefaultInt()))
         ) {
             addEntry(
                 client.interfaceManager.member9125(),
@@ -1299,7 +1369,7 @@ var aH = function (bC, bB, bm) {
     }
     const bx = client.getUserDetails().member8106();
     if (bB === bm) {
-        for (var bD = S - 1; bD >= 0; bD--) {
+        for (let bD = S - 1; bD >= 0; bD--) {
             if (ah[bD] !== undefined && ah[bD] !== null) {
                 let bA = 0;
                 if (ah[bD] === ad) {
@@ -1338,18 +1408,18 @@ var aH = function (bC, bB, bm) {
             }
         }
     } else if (!bt) {
-        addEntry('<col=cccccc>' + a9, '', -1, -1, -1, bC.getSlotID(), 0, 0, true, false, bC.getSlotID(), false, null);
+        addEntry('<col=cccccc>' + a9, '', -1, disabledAction, -1, bC.getSlotID(), 0, 0, true, false, bC.getSlotID(), false, null);
     }
     if (bB === bm && !bt) {
-        for (var bD = 0; bD < aL; bD++) {
+        for (let bD = 0; bD < aL; bD++) {
             if (a2[bD].member9697() === MiniMenuAction.WALK) {
                 a2[bD].member9703('<col=ffffff>' + a9);
                 break;
             }
         }
     }
-};
-var P = function (a6, a7) {
+}
+function P(a6: number, a7: number) {
     const a8 = a7 - a6;
     if (a8 < -9) {
         return '<col=0xff0000>';
@@ -1376,8 +1446,10 @@ var P = function (a6, a7) {
         return '<col=0xc0ff00>';
     }
     return '<col=0xffff00>';
-};
-var B = function (bj, bA, bh, a8) {
+}
+function B(bj: NPCEntity, bA: number, bh: number, a8: boolean) {
+    let bo: MenuAction | undefined;
+
     if (aL >= aD) {
         return;
     }
@@ -1407,7 +1479,7 @@ var B = function (bj, bA, bh, a8) {
         const bv = bx !== -1 ? client.configProvider.getConfigType(Js5ConfigGroup.PARAMTYPE.groupId, bx) : null;
         if (
             (client.interfaceManager.member9063() & TargetMask.NPC) !== 0 &&
-            (bv === null || bv.getParam(bx, bv.getDefaultInt()) !== bv.getDefaultInt())
+            (bv === null || bq.getParam(bx, bv.getDefaultInt()) !== bv.getDefaultInt())
         ) {
             addEntry(
                 client.interfaceManager.member9125(),
@@ -1436,7 +1508,7 @@ var B = function (bj, bA, bh, a8) {
             if (ops[bm] === undefined || ops[bm] === null || (bl & (1 << bm)) !== 0) {
                 continue;
             }
-            var bo;
+
             if (bm === 0) {
                 bo = MiniMenuAction.OP_NPC1;
             } else if (bm === 1) {
@@ -1453,7 +1525,7 @@ var B = function (bj, bA, bh, a8) {
             if (
                 bj.member9510().getReprioritiseAttackOp() === 1 &&
                 (ops[bm] === LocalisedText.member6828[client.clientParameters.LANG.value.id] ||
-                    ops[bm] === LocalisedText.member6827[client.clientParameters.LANG.value.id]) &&
+                    ops[bm] === LocalisedText.EXAMINE[client.clientParameters.LANG.value.id]) &&
                 bj.getVisLevel() > client.getUserDetails().getPlayer().member7899()
             ) {
                 bo = bo.member9411;
@@ -1480,8 +1552,10 @@ var B = function (bj, bA, bh, a8) {
             );
         }
     }
-};
-var R = function (location, bt, bb) {
+}
+function R(location: Location | CombinedLocationSection, bt: number, bb: number) {
+    let optype: MenuAction;
+
     const config = location.getConfig();
     const a8 = location.member4123();
     if (bt !== bb) {
@@ -1498,7 +1572,7 @@ var R = function (location, bt, bb) {
         const bq = br !== -1 ? client.configProvider.getConfigType(Js5ConfigGroup.PARAMTYPE.groupId, br) : null;
         if (
             (client.interfaceManager.member9063() & TargetMask.LOCATION) !== 0 &&
-            (bq === null || bq.getParam(br, bq.getDefaultInt()) !== bq.getDefaultInt())
+            (bq === null || config.getParam(br, bq.getDefaultInt()) !== bq.getDefaultInt())
         ) {
             addEntry(
                 client.interfaceManager.member9125(),
@@ -1506,7 +1580,7 @@ var R = function (location, bt, bb) {
                 client.interfaceManager.member9129(),
                 MiniMenuAction.TGT_LOC,
                 -1,
-                a8.member682(),
+                a8.getID(),
                 coord.x,
                 coord.z,
                 true,
@@ -1525,7 +1599,7 @@ var R = function (location, bt, bb) {
             if (ops[opindex] === undefined || ops[opindex] === null) {
                 continue;
             }
-            var optype;
+
             if (opindex === 0) {
                 optype = MiniMenuAction.OP_LOC1;
             } else if (opindex === 1) {
@@ -1549,7 +1623,7 @@ var R = function (location, bt, bb) {
                 opcursor,
                 optype,
                 -1,
-                a8.member682(),
+                a8.getID(),
                 coord.x,
                 coord.z,
                 true,
@@ -1560,8 +1634,11 @@ var R = function (location, bt, bb) {
             );
         }
     }
-};
-var X = function (bB, bA, bq) {
+}
+function X(bB: ObjStackEntity, bA: number, bq: number) {
+    let minimenuColour: number | undefined | null;
+    let bh: MenuAction;
+
     if (bA !== bq) {
         return;
     }
@@ -1576,13 +1653,13 @@ var X = function (bB, bA, bq) {
             return;
         }
         const miniMenuDefaults = client.gameStateManager.getMiniMenuDefaults();
-        var minimenuColour;
+
         if (configType.hasMinimenuColourOverride()) {
             minimenuColour = configType.getMinimenuColour();
         } else if (configType.isMembers()) {
-            minimenuColour = miniMenuDefaults.member9473();
+            minimenuColour = miniMenuDefaults.membersObjColour;
         } else {
-            minimenuColour = miniMenuDefaults.member9474();
+            minimenuColour = miniMenuDefaults.freeObjColour;
         }
         const a8 = a3(configType);
         const bj = client.interfaceManager;
@@ -1590,13 +1667,11 @@ var X = function (bB, bA, bq) {
             const a7 = Math.floor(bB.member8376().position[0] / MapConstants.FINE_PER_TILE);
             const a6 = Math.floor(bB.member8376().position[2] / MapConstants.FINE_PER_TILE);
             if (bj.member8734()) {
-                let bm = null;
-                if (bj.member9124() !== -1) {
-                    bm = client.configProvider.getConfigType(Js5ConfigGroup.PARAMTYPE.groupId, bj.getTargetParam());
-                }
+                const targetParam = bj.member9124();
+                const bm = targetParam === -1 ? null : client.configProvider.getConfigType(Js5ConfigGroup.PARAMTYPE.groupId, targetParam);
                 if (
                     (bj.member9063() & TargetMask.OBJECT) !== 0 &&
-                    (bm === null || configType.getParam(bj.getTargetParam(), bm.getDefaultInt()) !== bm.getDefaultInt())
+                    (bm === null || configType.getParam(targetParam, bm.getDefaultInt()) !== bm.getDefaultInt())
                 ) {
                     addEntry(
                         bj.member9125(),
@@ -1615,10 +1690,9 @@ var X = function (bB, bA, bq) {
                     );
                 }
             }
-            const br = configType.member9460();
+            const br = configType.groundOps;
             for (let bt = br.length - 1; bt >= 0; bt--) {
                 if (br[bt] !== null) {
-                    var bh;
                     let a9 = bj.member9137();
                     if (bt == 0) {
                         bh = MiniMenuAction.OP_OBJ1;
@@ -1656,8 +1730,23 @@ var X = function (bB, bA, bq) {
             }
         }
     }
-};
-var addEntry = function (op, opbase, opcursor, optype, bm, bl, bh, be, bb, bq, a9, a8, a7, a6?: any) {
+}
+function addEntry(
+    op: string,
+    opbase: string,
+    opcursor: number,
+    optype: MenuAction,
+    bm: number,
+    bl: number,
+    bh: number,
+    be: number,
+    bb: boolean,
+    bq: boolean,
+    a9: number,
+    a8: boolean,
+    a7: number[] | null,
+    a6?: boolean
+) {
     if (ae || aL >= s) {
         return;
     }
@@ -1666,10 +1755,10 @@ var addEntry = function (op, opbase, opcursor, optype, bm, bl, bh, be, bb, bq, a
     }
     if (a7 !== null && a7 !== undefined) {
         for (let bj = 0; bj < a7.length; bj++) {
-            u(a7[bj]);
+            MiniMenu.member9687(a7[bj]);
         }
     }
-    const bv = MiniMenuEntry({
+    const bv = new MiniMenuEntry({
         option: op,
         opbase,
         optype,
@@ -1686,8 +1775,8 @@ var addEntry = function (op, opbase, opcursor, optype, bm, bl, bh, be, bb, bq, a
         member9717: a7
     });
     aV(bv, a6);
-};
-var aV = function (bb, a9?: any) {
+}
+function aV(bb: MiniMenuEntry, a9?: boolean) {
     if (a9) {
         a[aQ++] = bb;
     } else {
@@ -1714,14 +1803,14 @@ var aV = function (bb, a9?: any) {
     if (miniMenuGroup.member2038(bb)) {
         aO(miniMenuGroup);
     }
-};
-var aO = function (a6) {
+}
+function aO(a6: MiniMenuGroup) {
     let a8 = false;
     if (a6.prev !== undefined) {
         y.unlink(a6);
     }
     for (let a7 = y.getFirst(); a7 !== null; a7 = y.getNext()) {
-        if (MiniMenuPriority.member9692(a6.getPriority().id, a7.getPriority().id)) {
+        if (MiniMenuPriority.member9692(a6.getPriorityId(), a7.getPriorityId())) {
             y.addBefore(a6, a7);
             a8 = true;
             break;
@@ -1731,6 +1820,4 @@ var aO = function (a6) {
         y.addLast(a6);
     }
     aq = y.getLength();
-};
-const aa = MiniMenu.mainDraw;
-const aP = MiniMenu.member9698;
+}

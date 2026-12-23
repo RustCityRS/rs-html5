@@ -1,11 +1,16 @@
 // 858 f.dvb, g.fbu, bootstrap.bsj (module 149)
+import type { AssetTransferBuffer } from '../../../../game/runetek5/assetbuilder/AssetTransferBuffer';
+import type { Packet } from '../../../../bytepacking/Packet';
+
 export class TextureInfo {
-    atlasSlotID: any = undefined;
-    declare textureId: any;
-    declare size: any;
-    declare member1337: any;
-    declare alphaMode: any;
-    constructor(textureId, size, c, alphaMode, packet?: any) {
+    atlasSlotID: number | undefined;
+
+    readonly textureId: number;
+    readonly size: number;
+    readonly member1337: boolean;
+    readonly alphaMode: number;
+
+    constructor(textureId: number, size: number, isHdr: boolean, alphaMode: number, packet?: Packet | AssetTransferBuffer) {
         if (packet !== undefined) {
             this.textureId = packet.g2();
             this.size = packet.g2();
@@ -15,14 +20,16 @@ export class TextureInfo {
         } else {
             this.textureId = textureId;
             this.size = size;
-            this.member1337 = c;
+            this.member1337 = isHdr;
             this.alphaMode = alphaMode;
         }
     }
-    setAtlasSlotID(slotID) {
+
+    setAtlasSlotID(slotID: number) {
         this.atlasSlotID = slotID;
     }
-    serializeToPacket(packet) {
+
+    serializeToPacket(packet: Packet | AssetTransferBuffer) {
         packet.p2(this.textureId);
         packet.p2(this.size);
         packet.p1(this.member1337 ? 1 : 0);

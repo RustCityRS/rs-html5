@@ -1,4 +1,11 @@
 // 858 bootstrap.ri (module 288)
+import type { Packet } from '../../../bytepacking/Packet';
+import type { SpriteData } from '../../../image/SpriteData';
+import type { PalettedSpriteData } from '../../../image/PalettedSpriteData';
+import type { RT7Core } from '../../../graphics/runetek7/RT7Core';
+import type { Js5ResourceProvider } from '../../../js5/Js5ResourceProvider';
+import type { FontProvider } from '../../../client/draw/FontProvider';
+import type { BitmapFont } from '../../../graphics/runetek7/fonts/BitmapFont';
 import { Js5Archive } from '../config/Js5Archive';
 import { Js5FetchPriority } from '../../../constants/Js5FetchPriority';
 import { Priority } from '../../../constants/Priority';
@@ -6,31 +13,126 @@ import { RAWDecoder } from '../../../image/RAWDecoder';
 import { Texture2D } from '../../../hal/render/textures/Texture2D';
 import { FontRenderer } from '../../../graphics/runetek7/fonts/FontRenderer';
 import { TextAlignment } from '../../../graphics/runetek7/fonts/TextAlignment';
+
 export class MessageBox {
-    declare static member3601: any;
-    declare static member3602: any;
-    declare static member3603: any;
-    declare static member3604: any;
-    declare static member3605: any;
-    declare static init: typeof B;
-    declare static member3614: typeof z;
-    static member3606(J, K) {
+    static readonly member3601 = {
+        priority: 10
+    };
+    static readonly member3602 = {
+        priority: 15
+    };
+    static readonly member3603 = {
+        priority: 20
+    };
+    static readonly member3604 = {
+        priority: 30
+    };
+    static readonly member3605 = {
+        priority: 4
+    };
+
+    static init(J: typeof RT7Core, L: typeof Js5ResourceProvider, K: typeof FontProvider) {
+        renderer = J;
+        v = L;
+        E = K;
+    }
+
+    static member3614(L: number, N: number, M: number, K: number) {
+        const width = F.getWidth();
+        renderer.member3611.member3612(L + width, N + width, L + M - width * 2, N + K - width * 2, 4294967295, 0, 0, 1, 1, h, false);
+        renderer.member3611.member3598(L, N, L + j.getWidth(), N + j.getHeight(), 4294967295, 0, 0, 1, 1, texture2D, false);
+        renderer.member3611.member3598(L + M - j.getWidth(), N, L + M, N + j.getHeight(), 4294967295, 1, 0, 0, 1, texture2D, false);
+        renderer.member3611.member3598(L, N + K - j.getHeight(), L + j.getWidth(), N + K, 4294967295, 0, 1, 1, 0, texture2D, false);
+        renderer.member3611.member3598(L + M - j.getWidth(), N + K - j.getHeight(), L + M, N + K, 4294967295, 1, 1, 0, 0, texture2D, false);
+        renderer.member3611.member3612(
+            L,
+            N + j.getHeight(),
+            L + width,
+            N + j.getHeight() + K - 2 * j.getHeight(),
+            4294967295,
+            0,
+            0,
+            1,
+            1,
+            u,
+            false
+        );
+        renderer.member3611.member3613(
+            L + j.getWidth(),
+            N,
+            L + j.getWidth() + M - 2 * j.getWidth(),
+            N + width,
+            4294967295,
+            0,
+            0,
+            1,
+            1,
+            u,
+            false,
+            Math.PI / 2
+        );
+        renderer.member3611.member3613(
+            L + M - width,
+            N + j.getHeight(),
+            L + M,
+            N + K - j.getHeight(),
+            4294967295,
+            0,
+            0,
+            1,
+            1,
+            u,
+            false,
+            Math.PI
+        );
+        renderer.member3611.member3613(
+            L + j.getWidth(),
+            N + K - width,
+            L + j.getWidth() + M - 2 * j.getWidth(),
+            N + K,
+            4294967295,
+            0,
+            0,
+            1,
+            1,
+            u,
+            false,
+            (3 * Math.PI) / 2
+        );
+    }
+
+    static member3606(J: { priority: number }, K: string) {
         if (n !== undefined && J.priority > n.priority) {
             return;
         }
         n = J;
         m = K;
     }
-    static member3607(J) {
+
+    static member3607(J: { priority: number }) {
         if (n === J) {
             n = undefined;
             m = undefined;
         }
     }
+
     static member3608() {
         return m;
     }
-    static member3609(Q, T, O, M, L, J, K, S, P, N, R) {
+
+    static member3609(
+        Q: number,
+        T: number,
+        O: number,
+        M: number,
+        L: number,
+        J: number,
+        K: number,
+        S: number,
+        P: number,
+        N: number,
+        R: number
+    ) {
         D = Q;
         G = T;
         I = O;
@@ -48,6 +150,7 @@ export class MessageBox {
         A();
         k = true;
     }
+
     static mainDraw() {
         if (!k || m === undefined || !A()) {
             return;
@@ -80,7 +183,7 @@ export class MessageBox {
         }
         renderer.pushViewportClipping();
         renderer.setClipping(J, Q, J + N - F.getWidth(), Q + L - F.getWidth());
-        z(J, Q, N, L);
+        MessageBox.member3614(J, Q, N, L);
         FontRenderer.member3575(
             m,
             J + M,
@@ -101,59 +204,40 @@ export class MessageBox {
         renderer.popViewportClipping();
     }
 }
-MessageBox.member3601 = {
-    priority: 10
-};
-MessageBox.member3602 = {
-    priority: 15
-};
-MessageBox.member3603 = {
-    priority: 20
-};
-MessageBox.member3604 = {
-    priority: 30
-};
-MessageBox.member3605 = {
-    priority: 4
-};
-var renderer;
-let v;
-let E;
-const e = 0;
-var a = 1;
-var d = 2;
-var D;
-var G;
-var I;
-var g;
-var r;
-var c;
-let q;
-let C;
-let H;
-let b;
-let j;
-let texture2D;
-var F;
-let u;
-let o;
-let h;
-var s;
-var i;
-var k = false;
-var n = undefined,
-    m = undefined;
-const B = function (J, L, K) {
-    renderer = J;
-    v = L;
-    E = K;
-};
-MessageBox.init = B;
-var A = function () {
+
+let renderer: typeof RT7Core;
+let v: typeof Js5ResourceProvider;
+let E: typeof FontProvider;
+
+const a = 1;
+const d = 2;
+let D: number;
+let G: number;
+let I: number;
+let g: number;
+let r: number;
+let c: number;
+let q: number;
+let C: number;
+let H: number;
+let b: number;
+let j: SpriteData | PalettedSpriteData | null;
+let texture2D: Texture2D;
+let F: SpriteData | PalettedSpriteData | null;
+let u: Texture2D;
+let o: SpriteData | PalettedSpriteData | null;
+let h: Texture2D;
+let s: BitmapFont;
+let i: number;
+let k = false;
+let n: { priority: number } | undefined;
+let m: string | undefined = undefined;
+
+function A() {
     let K = true;
-    let file;
+    let file: Packet | undefined | null;
     if (j === undefined || j === null) {
-        file = v.getFile(Js5Archive.JS5_SPRITES, q, 0, Js5FetchPriority.member840, Priority.HIGH);
+        file = v.getFile(Js5Archive.JS5_SPRITES, q, 0, Js5FetchPriority.SHARED, Priority.HIGH);
         if (file !== null && file !== undefined) {
             j = RAWDecoder.loadSprite(file);
             texture2D = new Texture2D(renderer, j.getWidth(), j.getHeight(), j.getRGBA(), false);
@@ -163,7 +247,7 @@ var A = function () {
         }
     }
     if (F === undefined || F === null) {
-        file = v.getFile(Js5Archive.JS5_SPRITES, C, 0, Js5FetchPriority.member840, Priority.HIGH);
+        file = v.getFile(Js5Archive.JS5_SPRITES, C, 0, Js5FetchPriority.SHARED, Priority.HIGH);
         if (file !== null && file !== undefined) {
             F = RAWDecoder.loadSprite(file);
             u = new Texture2D(renderer, F.getWidth(), F.getHeight(), F.getRGBA(), false);
@@ -173,7 +257,7 @@ var A = function () {
         }
     }
     if (o === undefined || o === null) {
-        file = v.getFile(Js5Archive.JS5_SPRITES, H, 0, Js5FetchPriority.member840, Priority.HIGH);
+        file = v.getFile(Js5Archive.JS5_SPRITES, H, 0, Js5FetchPriority.SHARED, Priority.HIGH);
         if (file !== null && file !== undefined) {
             o = RAWDecoder.loadSprite(file);
             h = new Texture2D(renderer, o.getWidth(), o.getHeight(), o.getRGBA(), false);
@@ -189,68 +273,4 @@ var A = function () {
         }
     }
     return K;
-};
-var z = function (L, N, M, K) {
-    const width = F.getWidth();
-    renderer.member3611.member3612(L + width, N + width, L + M - width * 2, N + K - width * 2, 4294967295, 0, 0, 1, 1, h, false);
-    renderer.member3611.member3598(L, N, L + j.getWidth(), N + j.getHeight(), 4294967295, 0, 0, 1, 1, texture2D, false);
-    renderer.member3611.member3598(L + M - j.getWidth(), N, L + M, N + j.getHeight(), 4294967295, 1, 0, 0, 1, texture2D, false);
-    renderer.member3611.member3598(L, N + K - j.getHeight(), L + j.getWidth(), N + K, 4294967295, 0, 1, 1, 0, texture2D, false);
-    renderer.member3611.member3598(L + M - j.getWidth(), N + K - j.getHeight(), L + M, N + K, 4294967295, 1, 1, 0, 0, texture2D, false);
-    renderer.member3611.member3612(
-        L,
-        N + j.getHeight(),
-        L + width,
-        N + j.getHeight() + K - 2 * j.getHeight(),
-        4294967295,
-        0,
-        0,
-        1,
-        1,
-        u,
-        false
-    );
-    renderer.member3611.member3613(
-        L + j.getWidth(),
-        N,
-        L + j.getWidth() + M - 2 * j.getWidth(),
-        N + width,
-        4294967295,
-        0,
-        0,
-        1,
-        1,
-        u,
-        false,
-        Math.PI / 2
-    );
-    renderer.member3611.member3613(
-        L + M - width,
-        N + j.getHeight(),
-        L + M,
-        N + K - j.getHeight(),
-        4294967295,
-        0,
-        0,
-        1,
-        1,
-        u,
-        false,
-        Math.PI
-    );
-    renderer.member3611.member3613(
-        L + j.getWidth(),
-        N + K - width,
-        L + j.getWidth() + M - 2 * j.getWidth(),
-        N + K,
-        4294967295,
-        0,
-        0,
-        1,
-        1,
-        u,
-        false,
-        (3 * Math.PI) / 2
-    );
-};
-MessageBox.member3614 = z;
+}

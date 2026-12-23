@@ -1,26 +1,54 @@
 // 858 bootstrap.cac (module 362)
+import type { ViewTransforms } from '../../view/ViewTransforms';
+import type { DrawableQueueManager } from '../renderer/DrawableQueueManager';
 import { vec3 } from '../../../glMatrix/vec3';
 import { quat4 } from '../../../glMatrix/quat4';
 import { mat4 } from '../../../glMatrix/mat4';
 import { AABB } from '../../../math/primitives/AABB';
+import type { NumericArray } from '../../../glMatrix/NumericArray';
+import type { Entity } from '../../../game/runetek5/scene/Entity';
+
+export interface BoundingVolume {
+    intersectsBox(box: AABB): boolean;
+}
+export interface IntersectionOptions {
+    member4197?: number;
+}
+interface GraphEntity extends Entity {
+    gatherDrawCommands?(
+        queue: DrawableQueueManager,
+        transforms: ViewTransforms,
+        worldTransform: Float32Array,
+        level: number,
+        alphaMode?: number
+    ): void;
+    mainDraw?(transforms: ViewTransforms, worldTransform: Float32Array, level: number, alphaMode?: number): void;
+    intersectLine?(start: ArrayLike<number>, end: ArrayLike<number>, options?: IntersectionOptions): boolean;
+}
+
 const tempVector = vec3.create();
 const UP = new Float32Array([0, 1, 0]);
 const RIGHT = new Float32Array([1, 0, 0]);
+
 export class GraphNode {
-    parent: any = undefined;
-    children: any[] = undefined;
-    declare rotation: any;
-    declare position: any;
-    declare worldPosition: any;
-    declare worldPositionDirty: boolean;
-    declare worldTransform: any;
-    declare worldTransformDirty: boolean;
-    declare aabbUpdated: boolean;
-    declare aabb: any;
-    declare worldAABB: any;
-    declare entity: any;
-    declare eyeDepth: number;
-    declare visibilityTestCycles: Int32Array;
+    parent?: GraphNode;
+    children?: GraphNode[];
+
+    readonly rotation: Float32Array;
+    readonly position: Float32Array;
+
+    worldPosition: Float32Array;
+    worldPositionDirty: boolean;
+    worldTransform: Float32Array | undefined;
+    worldTransformDirty: boolean;
+    aabbUpdated: boolean;
+    aabb?: AABB;
+    worldAABB?: AABB;
+    entity?: GraphEntity;
+    eyeDepth: number;
+
+    readonly visibilityTestCycles: Int32Array;
+
     constructor() {
         this.rotation = quat4.create();
         quat4.calculateW(this.rotation);
@@ -37,6 +65,7 @@ export class GraphNode {
         this.visibilityTestCycles = new Int32Array(3);
         this.visibilityTestCycles[0] = this.visibilityTestCycles[1] = this.visibilityTestCycles[2] = -1;
     }
+
     destroy() {
         this.worldTransform = undefined;
         if (this.aabb !== undefined) {
@@ -46,36 +75,45 @@ export class GraphNode {
             this.worldAABB.recycle();
         }
     }
+
     getChildren() {
         return this.children;
     }
+
     isBoundingBoxUpdated() {
         this.aabbUpdated = false;
     }
+
     getAABB() {
         return this.aabb;
     }
-    setAABB(aabb) {
+
+    setAABB(aabb: AABB | undefined) {
         if (this.aabb !== undefined) {
             this.aabb.recycle();
         }
         this.aabb = aabb;
         this.makeTreeInvalid();
     }
+
     getWorldBoundingBox() {
         this.calculateBounds();
         return this.worldAABB;
     }
-    setEntity(entity) {
+
+    setEntity(entity: GraphEntity | undefined) {
         this.entity = entity;
         this.aabbUpdated = false;
     }
+
     getEntity() {
         return this.entity;
     }
+
     getEyeDepth() {
         return this.eyeDepth;
     }
+
     reset() {
         if (this.children !== undefined) {
             for (let childIndex = 0; childIndex < this.children.length; childIndex++) {
@@ -85,10 +123,12 @@ export class GraphNode {
         this.parent = undefined;
         this.children = undefined;
     }
+
     hasParent() {
         return this.parent !== undefined;
     }
-    addChild(node) {
+
+    addChild(node: GraphNode) {
         node.setParent(this);
         if (this.children === undefined) {
             this.children = new Array(0);
@@ -96,7 +136,8 @@ export class GraphNode {
         this.children[this.children.length] = node;
         this.aabbUpdated = false;
     }
-    removeChild(node) {
+
+    removeChild(node: GraphNode) {
         if (this.children !== undefined) {
             for (let childIndex = 0; childIndex < this.children.length; childIndex++) {
                 if (this.children[childIndex] === node) {
@@ -112,29 +153,33 @@ export class GraphNode {
         }
         node.setParent(undefined);
     }
+
     removeFromParent() {
         if (this.parent !== undefined) {
             this.parent.removeChild(this);
         }
     }
-    setParent(parent) {
+
+    setParent(parent: GraphNode | undefined) {
         this.parent = parent;
         this.makeTreeInvalid();
     }
-    visibilityTest2(cycle, frustum, targetIndex, e) {
+
+    visibilityTest2(cycle: number, frustum: BoundingVolume, targetIndex: number, secondary?: BoundingVolume): void {
         if (targetIndex === 0 || this.visibilityTestCycles[targetIndex - 1] === cycle) {
             const aabb = this.getWorldBoundingBox();
-            if (aabb === undefined || frustum.intersectsBox(aabb) || (e !== undefined && e.intersectsBox(aabb))) {
+            if (aabb === undefined || frustum.intersectsBox(aabb) || (secondary !== undefined && secondary.intersectsBox(aabb))) {
                 this.visibilityTestCycles[targetIndex] = cycle;
                 if (this.children !== undefined) {
                     for (let childIndex = 0; childIndex < this.children.length; childIndex++) {
-                        this.children[childIndex].visibilityTest2(cycle, frustum, targetIndex, e);
+                        this.children[childIndex].visibilityTest2(cycle, frustum, targetIndex, secondary);
                     }
                 }
             }
         }
     }
-    visibilityTest(cycle, frustumBox, targetIndex) {
+
+    visibilityTest(cycle: number, frustumBox: BoundingVolume, targetIndex: number): void {
         if (targetIndex === 0 || this.visibilityTestCycles[targetIndex - 1] === cycle) {
             const worldAABB = this.getWorldBoundingBox();
             if (worldAABB === undefined || frustumBox.intersectsBox(worldAABB)) {
@@ -147,13 +192,20 @@ export class GraphNode {
             }
         }
     }
-    intersectLine(p1, p2, cycle, targetIndex, i) {
+
+    intersectLine(
+        p1: ArrayLike<number>,
+        p2: ArrayLike<number>,
+        cycle: number,
+        targetIndex: number,
+        options?: IntersectionOptions
+    ): boolean {
         if (targetIndex !== -1 && this.visibilityTestCycles[targetIndex] !== cycle) {
             return false;
         }
         if (this.entity !== undefined && this.entity.member3630()) {
             if (this.entity.intersectLine !== undefined) {
-                if (this.entity.intersectLine(p1, p2, i)) {
+                if (this.entity.intersectLine(p1, p2, options)) {
                     return true;
                 }
             } else {
@@ -167,13 +219,14 @@ export class GraphNode {
         }
         if (this.children !== undefined) {
             for (let j = 0; j < this.children.length; j++) {
-                if (this.children[j].intersectLine(p1, p2, cycle, targetIndex, i)) {
+                if (this.children[j].intersectLine(p1, p2, cycle, targetIndex, options)) {
                     return true;
                 }
             }
         }
         return false;
     }
+
     makeTreeInvalid() {
         if (this.children !== undefined) {
             for (let e = 0; e < this.children.length; e++) {
@@ -184,34 +237,42 @@ export class GraphNode {
         this.worldTransformDirty = true;
         this.aabbUpdated = false;
     }
-    getVisibilityTestCycle(targetIndex) {
+
+    getVisibilityTestCycle(targetIndex?: number) {
         return this.visibilityTestCycles[targetIndex];
     }
-    translate(vec) {
+
+    translate(vec: ArrayLike<number>) {
         vec3.add(this.position, vec);
         this.makeTreeInvalid();
     }
-    setPosition(vec) {
+
+    setPosition(vec: ArrayLike<number>) {
         vec3.set(vec, this.position);
         this.makeTreeInvalid();
     }
-    setPositionXYZ(x, y, z) {
+
+    setPositionXYZ(x: number, y: number, z: number) {
         this.position[0] = x;
         this.position[1] = y;
         this.position[2] = z;
         this.makeTreeInvalid();
     }
-    setPositionY(y) {
+
+    setPositionY(y: number) {
         this.position[1] = y;
         this.makeTreeInvalid();
     }
+
     getPositionY() {
         return this.position[1];
     }
-    getTranslation(dest) {
+
+    getTranslation(dest: NumericArray) {
         vec3.set(this.position, dest);
     }
-    getWorldTranslation() {
+
+    getWorldTranslation(): Float32Array {
         if (!this.worldPositionDirty) {
             return this.worldPosition;
         } else {
@@ -224,21 +285,26 @@ export class GraphNode {
             return this.worldPosition;
         }
     }
-    rotate(quat) {
+
+    rotate(quat: ArrayLike<number>) {
         quat4.multiply(this.rotation, quat);
         this.makeTreeInvalid();
     }
-    setRotationQuat(quat) {
+
+    setRotationQuat(quat: ArrayLike<number>) {
         quat4.set(quat, this.rotation);
         this.makeTreeInvalid();
     }
-    setRotationAngle(angle) {
+
+    setRotationAngle(angle: number) {
         quat4.fromAngleAxis(UP, angle, this.rotation);
         this.makeTreeInvalid();
     }
-    getRotationQuat(quat) {
+
+    getRotationQuat<T extends NumericArray>(quat: T): T {
         return quat4.set(this.rotation, quat);
     }
+
     getYaw() {
         const worldTransform = this.getWorldTransform();
         const tx = worldTransform[12];
@@ -254,7 +320,8 @@ export class GraphNode {
         worldTransform[14] = tz;
         return yawAngle;
     }
-    getWorldTransform() {
+
+    getWorldTransform(): Float32Array {
         if (!this.worldTransformDirty) {
             return this.worldTransform;
         }
@@ -265,7 +332,8 @@ export class GraphNode {
         this.worldTransformDirty = false;
         return this.worldTransform;
     }
-    computeEyeDepth(viewMatrix) {
+
+    computeEyeDepth(viewMatrix: ArrayLike<number>) {
         const worldAABB = this.getWorldBoundingBox();
         if (worldAABB !== undefined) {
             worldAABB.getCenter(tempVector);
@@ -275,13 +343,14 @@ export class GraphNode {
             this.eyeDepth = viewMatrix[2] * tempVector[0] + viewMatrix[6] * tempVector[1] + viewMatrix[10] * tempVector[2] + viewMatrix[14];
         }
     }
+
     calculateBounds() {
         if (this.aabbUpdated === true) {
             return;
         }
         if (this.aabb !== undefined) {
             if (this.worldAABB === undefined) {
-                this.worldAABB = AABB(this.aabb);
+                this.worldAABB = AABB.acquire(this.aabb);
             } else {
                 this.worldAABB.setAabb(this.aabb);
             }
@@ -289,7 +358,8 @@ export class GraphNode {
         }
         this.aabbUpdated = true;
     }
-    unionAABBWithChildren(recursively) {
+
+    unionAABBWithChildren(recursively?: boolean): void {
         if (this.aabb === undefined) {
             return;
         }

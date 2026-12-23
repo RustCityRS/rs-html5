@@ -1,5 +1,16 @@
 // 858 bootstrap.bog (module 448)
+import type { PacketLong } from '../../../../bytepacking/Packet';
 import { BaseVarType } from './BaseVarType';
+
+type ScriptVarDefault = string | number | PacketLong | undefined;
+
+interface ScriptVarDefinition {
+    readonly serialID: number;
+    readonly legacyChar?: string;
+    readonly baseVarType: BaseVarType;
+    readonly defaultValue: ScriptVarDefault;
+}
+
 const ScriptVarTypeEntries = {
     INT: {
         serialID: 0,
@@ -272,7 +283,7 @@ const ScriptVarTypeEntries = {
         serialID: 50,
         legacyChar: '\x8E',
         baseVarType: BaseVarType.COORDFINE,
-        defaultValue: undefined
+        defaultValue: undefined as ScriptVarDefault
     },
     CUTSCENE: {
         serialID: 51,
@@ -598,15 +609,18 @@ const ScriptVarTypeEntries = {
         baseVarType: BaseVarType.INTEGER,
         defaultValue: 0
     }
-};
-export const ScriptVarType = ScriptVarTypeEntries as typeof ScriptVarTypeEntries & { getByID: typeof b };
-const b = function (e) {
-    for (let c in ScriptVarType) {
-        const d = ScriptVarType[c];
-        if (d.serialID === e) {
-            return d;
+} as const satisfies Record<string, ScriptVarDefinition>;
+
+export type ScriptVarType = (typeof ScriptVarTypeEntries)[keyof typeof ScriptVarTypeEntries];
+
+export const ScriptVarType = {
+    ...ScriptVarTypeEntries,
+    getByID(serialID: number): ScriptVarType | null {
+        for (const type of Object.values(ScriptVarTypeEntries)) {
+            if (type.serialID === serialID) {
+                return type;
+            }
         }
+        return null;
     }
-    return null;
 };
-ScriptVarType.getByID = b;

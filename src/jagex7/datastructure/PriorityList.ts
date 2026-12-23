@@ -1,135 +1,144 @@
 // 858 h.gsr, bootstrap.le (module 220)
-export function PriorityList(h) {
-    const t = {} as {
-        add: typeof o;
-        reset: typeof u;
-        getLength: typeof g;
-        member2736: () => boolean;
-        member2737: (y?: any) => boolean;
-        getFirst: typeof e;
-        getNext: typeof b;
-        getPrevious: typeof a;
-    };
-    let j = 1;
-    if (h !== undefined && h.member2733 !== undefined) {
-        j = h.member2733;
+export interface PriorityNode {
+    priority?: number;
+    prev?: PriorityNode;
+    next?: PriorityNode;
+    unlink?(): void;
+    onPriorityEvicted?(): void;
+    [link: `prev${number}` | `next${number}`]: PriorityNode | undefined;
+    [link: `unlink${number}`]: (() => void) | undefined;
+}
+
+interface PriorityListOptions {
+    /** Link 1 uses prev/next/unlink. Asset jobs use link 2 to keep their other list membership. */
+    link?: number;
+    capacity?: number;
+}
+
+type Entry<T extends object> = T & PriorityNode & { priority: number };
+
+/** Intrusive priority queue. Higher values come first, and equal priorities keep insertion order. */
+
+export class PriorityList<T extends object> {
+    private readonly capacity: number;
+    private readonly prev: 'prev' | `prev${number}`;
+    private readonly next: 'next' | `next${number}`;
+    private readonly unlinkKey: 'unlink' | `unlink${number}`;
+    private readonly head: PriorityNode = {};
+
+    private cursor: PriorityNode;
+    private length: number;
+
+    private readonly unlink: (this: PriorityNode) => void;
+
+    constructor({ link = 1, capacity = -1 }: PriorityListOptions = {}) {
+        this.capacity = capacity;
+        this.prev = link === 1 ? 'prev' : (`prev${link}` as const);
+        this.next = link === 1 ? 'next' : (`next${link}` as const);
+        this.unlinkKey = link === 1 ? 'unlink' : (`unlink${link}` as const);
+        this.head[this.prev] = this.head;
+        this.head[this.next] = this.head;
+        this.cursor = this.head;
+        this.length = 0;
+        this.unlink = createUnlink(this.prev, this.next, this.unlinkKey, () => {
+            this.length--;
+        });
     }
-    let k = 'next';
-    let v = 'prev';
-    let s = 'unlink';
-    if (j !== 1) {
-        k = k + j;
-        v = v + j;
-        s = s + j;
-    }
-    const n = {} as Record<string, any>;
-    n[v] = n;
-    n[k] = n;
-    let m = n;
-    let c = 0;
-    let i = -1;
-    if (h !== undefined && h.member2734 !== undefined) {
-        i = h.member2734;
-    }
-    const o = function (A, z) {
-        const x = n;
-        for (let B = e(); B !== null; B = b()) {
-            if (z > B.priority) {
-                d(A, B, z);
-                if (i !== -1 && c > i) {
-                    const y = a();
-                    if (y.member2735 !== undefined) {
-                        y.member2735();
-                    }
-                    y[s]();
+
+    add(value: T, priority: number): boolean {
+        for (let current = this.getFirst(); current !== null; current = this.getNext()) {
+            if (priority > current.priority) {
+                this.insertBefore(value, current, priority);
+                if (this.capacity !== -1 && this.length > this.capacity) {
+                    const last = this.getPrevious()!;
+                    last.onPriorityEvicted?.();
+                    last[this.unlinkKey]!();
                 }
                 return true;
             }
         }
-        if (i === -1 || c < i) {
-            d(A, n, z);
-            return true;
-        } else {
+        if (this.capacity !== -1 && this.length >= this.capacity) {
             return false;
         }
-    };
-    t.add = o;
-    var d = function (x, z, y) {
-        z[v][k] = x;
-        x[v] = z[v];
-        z[v] = x;
-        x[k] = z;
-        x.priority = y;
-        r(x);
-        c++;
-    };
-    const u = function () {
-        for (let x = e(); x !== null; x = b()) {
-            x[s]();
+        this.insertBefore(value, this.head, priority);
+        return true;
+    }
+
+    reset(): void {
+        for (let current = this.getFirst(); current !== null; current = this.getNext()) {
+            current[this.unlinkKey]!();
         }
-        n[k] = n;
-        n[v] = n;
-        c = 0;
-    };
-    t.reset = u;
-    const g = function () {
-        return c;
-    };
-    t.getLength = g;
-    t.member2736 = function () {
-        return c === i;
-    };
-    t.member2737 = function (y) {
-        if (c === i) {
-            const x = a();
-            if (x !== null) {
-                return y > x.priority;
-            }
-        } else {
+        this.head[this.next] = this.head;
+        this.head[this.prev] = this.head;
+        this.length = 0;
+    }
+
+    getLength(): number {
+        return this.length;
+    }
+
+    isFull(): boolean {
+        return this.length === this.capacity;
+    }
+
+    canAdd(priority: number): boolean | undefined {
+        if (this.length !== this.capacity) {
             return true;
         }
-    };
-    var e = function () {
-        if (n[k] === n) {
-            return null;
-        } else {
-            m = n[k][k];
-            return n[k];
-        }
-    };
-    t.getFirst = e;
-    var b = function () {
-        if (m === n) {
-            return null;
-        } else {
-            const x = m;
-            m = m[k];
-            return x;
-        }
-    };
-    t.getNext = b;
-    var a = function () {
-        if (n[v] === n) {
-            return null;
-        } else {
-            return n[v];
-        }
-    };
-    t.getPrevious = a;
-    var r = function (x) {
-        if (x[s] !== undefined) {
+        const last = this.getPrevious();
+        return last === null ? undefined : priority > last.priority;
+    }
+
+    private insertBefore(value: T, before: PriorityNode, priority: number): void {
+        const node = value as PriorityNode;
+        before[this.prev]![this.next] = node;
+        node[this.prev] = before[this.prev];
+        before[this.prev] = node;
+        node[this.next] = before;
+        node.priority = priority;
+        if (node[this.unlinkKey] !== undefined) {
             throw new Error('891 ');
         }
-        x[s] = q;
+        node[this.unlinkKey] = this.unlink;
+        this.length++;
+    }
+
+    getFirst(): Entry<T> | null {
+        const first = this.head[this.next]!;
+        if (first === this.head) {
+            return null;
+        }
+        // Advance before returning so callers can unlink the current job during iteration.
+        this.cursor = first[this.next]!;
+        return first as Entry<T>;
+    }
+
+    getNext(): Entry<T> | null {
+        if (this.cursor === this.head) {
+            return null;
+        }
+        const current = this.cursor;
+        this.cursor = current[this.next]!;
+        return current as Entry<T>;
+    }
+
+    getPrevious(): Entry<T> | null {
+        return this.head[this.prev] === this.head ? null : (this.head[this.prev] as Entry<T>);
+    }
+}
+
+function createUnlink(
+    prev: 'prev' | `prev${number}`,
+    next: 'next' | `next${number}`,
+    unlinkKey: 'unlink' | `unlink${number}`,
+    onRemove: () => void
+) {
+    return function unlink(this: PriorityNode): void {
+        this[prev]![next] = this[next];
+        this[next]![prev] = this[prev];
+        this[prev] = undefined;
+        this[next] = undefined;
+        onRemove();
+        this[unlinkKey] = undefined;
     };
-    var q = function () {
-        this[v][k] = this[k];
-        this[k][v] = this[v];
-        this[v] = undefined;
-        this[k] = undefined;
-        c--;
-        this[s] = undefined;
-    };
-    h = undefined;
-    return t;
 }

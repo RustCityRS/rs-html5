@@ -1,42 +1,49 @@
 // 858 f.dww, g.few, bootstrap.bgr (module 119)
-import { Effect } from '../Effect';
+import type { TextureCube } from '../../../../hal/render/textures/TextureCube';
+import type { GLProgram } from '../../../../hal/render/shaders/GLProgram';
+import type { RT7Core } from '../../RT7Core';
+import { Effect, type EffectParameters } from '../Effect';
 import { EffectId } from '../EffectId';
 import { TextureUnits } from '../../materials/textures/TextureUnits';
 import { ShaderElement } from '../../materials/shaders/ShaderElement';
-export function GlobalEnvironmentMapping(b) {
-    let c = null;
-    let gl;
-    let d = undefined;
-    if (b.rt7Core !== undefined) {
-        c = Effect({
+
+export class GlobalEnvironmentMapping extends Effect {
+    private readonly gl: typeof RT7Core;
+
+    private d: TextureCube | undefined;
+
+    constructor(options: EffectParameters) {
+        super({
             member526: EffectId.member501
         });
-        gl = b.rt7Core;
-    } else {
-        throw new Error('932 ');
+        this.gl = options.rt7Core;
     }
-    c.clearInner = function () {
-        d = undefined;
-    };
-    c.member583 = function () {};
-    c.member1005 = function (g) {
-        if (d !== undefined) {
-            d.decRefCount();
+
+    clearInner() {
+        this.d = undefined;
+    }
+
+    member583() {}
+
+    member1005(g: TextureCube | undefined) {
+        if (this.d !== undefined) {
+            this.d.decRefCount();
         }
-        d = g;
-        if (d !== undefined) {
-            d.incRefCount();
+        this.d = g;
+        if (this.d !== undefined) {
+            this.d.incRefCount();
         }
-    };
-    c.bind = function (g) {
-        if (c.isEnabled() && d !== undefined) {
-            var h = gl.bindTexture(TextureUnits.member501, d.getTextureId(), gl.gl.TEXTURE_CUBE_MAP);
+    }
+
+    bind(g: GLProgram) {
+        let h: number;
+
+        if (this.isEnabled() && this.d !== undefined) {
+            h = this.gl.bindTexture(TextureUnits.member501, this.d.getTextureId(), this.gl.gl.TEXTURE_CUBE_MAP);
             g.setUniform(ShaderElement.member188, h);
         } else {
-            var h = gl.bindTexture(TextureUnits.member501, undefined, gl.gl.TEXTURE_CUBE_MAP);
+            h = this.gl.bindTexture(TextureUnits.member501, undefined, this.gl.gl.TEXTURE_CUBE_MAP);
             g.setUniform(ShaderElement.member188, h);
         }
-    };
-    b = undefined;
-    return c;
+    }
 }

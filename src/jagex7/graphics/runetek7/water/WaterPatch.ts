@@ -1,44 +1,39 @@
 // 858 f.doc, bootstrap.bkq (module 195)
-export function WaterPatch(a?: any) {
-    return {
-        origin: null,
-        width: 0,
-        length: 0,
-        rotation: null,
-        member2298: null,
-        depth: 0,
-        member2268: 0,
-        member2269: 0,
-        member1592: 0,
-        member1591: 0,
-        member2281: 0,
-        member2290: 0,
-        member2295: 0,
-        member2299: 0,
-        member2293: 0,
-        member2296: 0,
-        member2283: 0,
-        member2282: 0,
-        member2291: 0,
-        member2292: 0,
-        member2246: 0,
-        member1673: 0,
-        member1674: 0,
-        waterColour: 0,
-        member2279: 0,
-        member2300: -1,
-        member2301: -1,
-        member2270: 0,
-        member2302: -1,
-        member2303: -1,
-        member2271: 0,
-        member2253: -1,
-        member2272: 0,
-        member2254: -1,
-        member2273: 1,
-        member2255: 0,
-        member2294: 0,
-        member1372: null,
-        member1928: 0
-    };
+import type { WaterType } from '../../../game/runetek5/config/watertype/WaterType';
+
+export interface WaterGeometry {
+    origin: Float32Array;
+    width: number;
+    length: number;
+    rotation: Float32Array;
+    depth: number;
+    flowX: number;
+    flowZ: number;
+    flowRotation: Float32Array;
+}
+
+// The worker receives plain data through structured cloning.
+export class WaterPatch implements WaterGeometry {
+    readonly gridSize = 150;
+    readonly origin: Float32Array;
+    readonly width: number;
+    readonly length: number;
+    readonly rotation: Float32Array;
+    readonly depth: number;
+    readonly flowX: number;
+    readonly flowZ: number;
+    readonly flowRotation: Float32Array;
+    readonly material: Omit<WaterType, 'decode'>;
+
+    constructor(geometry: WaterGeometry, type: WaterType) {
+        this.origin = geometry.origin;
+        this.width = geometry.width;
+        this.length = geometry.length;
+        this.rotation = geometry.rotation;
+        this.depth = geometry.depth;
+        this.flowX = geometry.flowX;
+        this.flowZ = geometry.flowZ;
+        this.flowRotation = geometry.flowRotation;
+        this.material = { ...type };
+    }
 }

@@ -1,17 +1,22 @@
 // 858 h.gcc, bootstrap.ew (module 206)
 import { Packet } from '../../bytepacking/Packet';
+
 const b = 1;
+
 export class Js5GroupCodec {
-    static member2620(r, e, g, o) {
+    static member2620(r: Packet, e: number, g: number, o: number) {
+        let k: number;
+        let i: number;
+
         r.setPos(g - 1);
         const m = r.g1();
         const d = g - 1 - o * m * 4;
         r.setPos(d);
-        const s = new Array(o);
-        let v;
-        for (var k = 0; k < m; k++) {
+        const s = new Array<number>(o);
+        let v: number;
+        for (k = 0; k < m; k++) {
             v = 0;
-            for (var i = 0; i < o; i++) {
+            for (i = 0; i < o; i++) {
                 v += r.g4s();
                 if (s[i] === undefined) {
                     s[i] = v;
@@ -24,14 +29,14 @@ export class Js5GroupCodec {
         q += 4 * o;
         q += 4;
         let t = q;
-        for (var k = 0; k < o; k++) {
+        for (k = 0; k < o; k++) {
             t += s[k];
         }
         const u = new Packet(t);
         const c = new Int32Array(o);
         u.p1(b);
         let n = q;
-        for (var k = 0; k < o; k++) {
+        for (k = 0; k < o; k++) {
             c[k] = n;
             u.p4(n);
             n += s[k];
@@ -51,7 +56,8 @@ export class Js5GroupCodec {
         }
         return u.getData();
     }
-    static member2621(g, k) {
+
+    static member2621(g: Packet, k: number) {
         const j = g.getPos();
         const e = g.g1();
         if (e > b) {

@@ -1,6 +1,6 @@
 // 858 bootstrap.bmq (module 567)
 export const CameraEffectType = {
-    member8824: -1,
-    member8825: 0,
-    member8826: 1
+    LEGACY_SHAKE: -1,
+    SHAKE: 0,
+    Z_TILT: 1
 };

@@ -175,165 +175,161 @@ import '../jagex7/graphics/runetek7/model/ModelRaw';
 import { AssetWorkerMessage2 } from '../jagex7/game/runetek5/assetbuilder/AssetWorkerMessage2';
 import { AssetTransferBuffer } from '../jagex7/game/runetek5/assetbuilder/AssetTransferBuffer';
 import { BuildModelWorker } from '../jagex7/game/runetek5/assetbuilder/jobs/buildmodel/BuildModelWorker';
-const console = self.console;
+
+interface AssetWorkerSetup {
+    messageType: number;
+    member2379?: ReturnType<typeof MaterialManager.serialize>;
+    textureFloatSupported?: boolean;
+    member2380?: ReturnType<typeof BillboardManager.serialize>;
+    member2381?: ReturnType<typeof ParticleManager.serialize>;
+    member2382?: { atlasConfigMode: number; textureScale: number; member1312: number; member1313: number; member1314: number };
+}
+
+type AssetJob = BuildModelWorker | BuildCombinedLocationWorker;
+type WorkerMessage = MessageEvent<AssetWorkerSetup | ArrayBuffer>;
+
+const SETUP_MESSAGES = 4;
+const HEADER_SIZE = 5;
+
+class AssetWorker2 {
+    private readonly jobs: Record<number, AssetJob | undefined> = {};
+    private readonly startTime = Date.now();
+
+    private setupCount = 0;
+
+    private readonly transfer = new AssetTransferBuffer((data: ArrayBuffer) => self.postMessage(data, [data]));
+
+    private pendingType: number | undefined;
+    private pendingSize: number | undefined;
+
+    private readonly logs: unknown[] = [];
+
+    log(message: unknown): void {
+        this.logs.push(message);
+    }
+
+    service(): void {
+        if (Date.now() - this.startTime > 1000) {
+            for (const entry of this.logs) {
+                const message = String(entry);
+                this.transfer.p1(AssetWorkerMessage2.LOG);
+                this.transfer.p4(AssetTransferBuffer.sizejstr(message));
+                this.transfer.pjstr(message);
+            }
+        }
+        this.logs.length = 0;
+        this.processJobs();
+        this.transfer.service();
+        this.transfer.member2583();
+    }
+
+    onMessage(event: WorkerMessage): void {
+        const { data } = event;
+        if (!('messageType' in data)) {
+            this.transfer.member2586(data);
+            return;
+        }
+
+        const messageTypeValue = data.messageType;
+        if (messageTypeValue === AssetWorkerMessage2.member2316) {
+            MaterialManager.init(data.member2379);
+            TextureManager.init({ textureFloatSupported: data.textureFloatSupported });
+        } else if (messageTypeValue === AssetWorkerMessage2.member2319) {
+            BillboardManager.init(data.member2380);
+        } else if (messageTypeValue === AssetWorkerMessage2.member2322) {
+            ParticleManager.init(data.member2381);
+        } else if (messageTypeValue === AssetWorkerMessage2.member2323) {
+            TextureAtlasSettings.init(data.member2382);
+        } else {
+            throw new Error('2712 ' + data.messageType);
+        }
+        this.setupCount++;
+    }
+
+    private processJobs(): void {
+        if (this.setupCount < SETUP_MESSAGES) {
+            return;
+        }
+        const packet = this.transfer;
+        for (;;) {
+            // A frame can span multiple transfer buffers. Keep its header until the full payload arrives.
+            if (this.pendingType === undefined) {
+                if (!packet.member2587(HEADER_SIZE)) {
+                    return;
+                }
+                this.pendingType = packet.g1();
+                this.pendingSize = packet.g4();
+            }
+            if (!packet.member2587(this.pendingSize)) {
+                return;
+            }
+
+            let jobId: number;
+            const pendingTypeValue = this.pendingType;
+            if (pendingTypeValue === AssetWorkerMessage2.member2568) {
+                jobId = packet.g2();
+                this.jobs[jobId] = new BuildModelWorker(packet);
+            } else if (pendingTypeValue === AssetWorkerMessage2.BUILD_COMBINED_LOCATION) {
+                jobId = packet.g2();
+                this.jobs[jobId] = new BuildCombinedLocationWorker(packet);
+            } else if (pendingTypeValue === AssetWorkerMessage2.member2317) {
+                jobId = packet.g2();
+                const atlasInfo = new TextureAtlasesInfo({ serialisedPacket: packet });
+                this.jobs[jobId]!.member2542(atlasInfo, undefined);
+            } else {
+                throw new Error('2713 ' + this.pendingType);
+            }
+            this.serviceJob(jobId);
+            this.pendingType = undefined;
+            this.pendingSize = undefined;
+        }
+    }
+
+    private serviceJob(jobId: number): void {
+        const job = this.jobs[jobId]!;
+        const result = job.service(this, jobId);
+        if (result === null) {
+            return;
+        } // Waiting for texture atlas data.
+
+        const packet = this.transfer;
+        if (result === undefined) {
+            packet.p1(AssetWorkerMessage2.ERROR);
+            packet.p4(2);
+            packet.p2(jobId);
+        } else {
+            // Reserve four bytes for the frame length and backfill it before releasing the buffers.
+            packet.member2588();
+            packet.p1(AssetWorkerMessage2.COMPLETE);
+            packet.member2589(4);
+            const start = packet.member2590();
+            packet.p2(jobId);
+            job.serializeForTransfer(packet);
+            const size = packet.member2590() - start;
+            packet.member2589(-(size + 4));
+            packet.p4(size);
+            packet.member2589(size);
+            packet.member2591();
+        }
+        this.jobs[jobId] = undefined;
+    }
+
+    // Called by BuildModelWorker to request texture atlas assignments from the main thread.
+    member2605(materialIds: ArrayLike<number>, jobId: number): void {
+        const packet = this.transfer;
+        packet.p1(AssetWorkerMessage2.member2317);
+        packet.p4(4 + 2 * materialIds.length);
+        packet.p2(jobId);
+        packet.p2(materialIds.length);
+        for (let i = 0; i < materialIds.length; i++) {
+            packet.p2(materialIds[i]);
+        }
+    }
+}
+
 BufferHeap.init(10 * 1024 * 1024);
-let c;
 self.postMessage = BrowserRuntime.getPrefixedProperty(self, 'postMessage');
-self.onmessage = function (d) {
-    c.member2606(d);
-};
-console.log = function (d) {
-    if (c !== undefined) {
-        c.log(d);
-    }
-};
-console.warn = function (d) {
-    if (c !== undefined) {
-        c.logError(d);
-    }
-};
-console.error = function (d) {
-    if (c !== undefined) {
-        c.logError(d);
-    }
-};
-const a = function () {
-    this.member2608 = {};
-    this.member2609 = Date.now();
-    this.member2610 = 0;
-    this.member2611 = new AssetTransferBuffer(function (d) {
-        self.postMessage(d, [d]);
-    });
-    this.member2612 = undefined;
-    this.member2613 = undefined;
-    this.member2614 = new Array(20);
-    this.member2615 = 0;
-    setInterval(b, 20);
-};
-var b = function () {
-    c.member2616();
-};
-a.prototype.member2616 = function () {
-    if (Date.now() - this.member2609 > 1000) {
-        for (let d = 0; d < this.member2615; d++) {
-            let e = this.member2614[d];
-            if (typeof e !== 'string') {
-                e = String(e);
-            }
-            this.member2611.p1(AssetWorkerMessage2.LOG);
-            this.member2611.p4(AssetTransferBuffer.sizejstr(e));
-            this.member2611.pjstr(e);
-        }
-    }
-    this.member2615 = 0;
-    this.member2617();
-    this.member2611.service();
-    this.member2611.member2583();
-};
-a.prototype.log = function (d) {
-    this.member2614[this.member2615++] = d;
-};
-a.prototype.logError = function (d) {
-    this.member2614[this.member2615++] = d;
-};
-a.prototype.member2606 = function (d) {
-    if (d.data.messageType !== undefined) {
-        if (d.data.messageType === AssetWorkerMessage2.member2316) {
-            MaterialManager.init(d.data.member2379);
-            TextureManager.init({
-                textureFloatSupported: d.data.textureFloatSupported
-            });
-            this.member2610++;
-        } else if (d.data.messageType === AssetWorkerMessage2.member2319) {
-            BillboardManager.init(d.data.member2380);
-            this.member2610++;
-        } else if (d.data.messageType === AssetWorkerMessage2.member2322) {
-            ParticleManager.init(d.data.member2381);
-            this.member2610++;
-        } else if (d.data.messageType === AssetWorkerMessage2.member2323) {
-            TextureAtlasSettings.init(d.data.member2382);
-            this.member2610++;
-        } else {
-            throw new Error('2712 ' + d.messageType);
-        }
-        return;
-    }
-    this.member2611.member2586(d.data);
-};
-a.prototype.member2617 = function () {
-    if (this.member2610 < 4) {
-        return;
-    }
-    while (true) {
-        if (this.member2612 === undefined) {
-            if (!this.member2611.member2587(5)) {
-                break;
-            }
-            this.member2612 = this.member2611.g1();
-            this.member2613 = this.member2611.g4();
-        }
-        if (!this.member2611.member2587(this.member2613)) {
-            break;
-        }
-        if (this.member2612 === AssetWorkerMessage2.member2568) {
-            var e = this.member2611.g2();
-            this.member2618(e, new BuildModelWorker(this.member2611));
-            this.member2619(e);
-        } else if (this.member2612 === AssetWorkerMessage2.BUILD_COMBINED_LOCATION) {
-            var e = this.member2611.g2();
-            this.member2618(e, new BuildCombinedLocationWorker(this.member2611));
-            this.member2619(e);
-        } else if (this.member2612 === AssetWorkerMessage2.member2317) {
-            var e = this.member2611.g2();
-            const textureAtlasesInfo = new TextureAtlasesInfo({
-                serialisedPacket: this.member2611
-            });
-            this.member2608[e].member2542(textureAtlasesInfo);
-            this.member2619(e);
-        } else {
-            throw new Error('2713 ' + this.member2612);
-        }
-        this.member2612 = undefined;
-        this.member2613 = undefined;
-    }
-};
-a.prototype.member2618 = function (e, d) {
-    this.member2608[e] = d;
-};
-a.prototype.member2619 = function (e) {
-    const h = this.member2608[e];
-    const g = h.service(this, e);
-    if (g === null) {
-        return;
-    } else if (g === undefined) {
-        this.member2611.p1(AssetWorkerMessage2.ERROR);
-        this.member2611.p4(2);
-        this.member2611.p2(e);
-        this.member2608[e] = undefined;
-        return;
-    } else {
-        this.member2611.member2588();
-        this.member2611.p1(AssetWorkerMessage2.COMPLETE);
-        this.member2611.member2589(4);
-        const i = this.member2611.member2590();
-        this.member2611.p2(e);
-        h.serializeForTransfer(this.member2611);
-        const d = this.member2611.member2590() - i;
-        this.member2611.member2589(-(d + 4));
-        this.member2611.p4(d);
-        this.member2611.member2589(d);
-        this.member2611.member2591();
-        this.member2608[e] = undefined;
-        return;
-    }
-};
-a.prototype.member2605 = function (e, g) {
-    this.member2611.p1(AssetWorkerMessage2.member2317);
-    this.member2611.p4(2 + 2 + 2 * e.length);
-    this.member2611.p2(g);
-    this.member2611.p2(e.length);
-    for (let d = 0; d < e.length; d++) {
-        this.member2611.p2(e[d]);
-    }
-};
-c = new a();
+const worker = new AssetWorker2();
+self.onmessage = (event: WorkerMessage) => worker.onMessage(event);
+self.console.log = self.console.warn = self.console.error = (message: unknown) => worker.log(message);
+setInterval(() => worker.service(), 20);

@@ -1,21 +1,17 @@
 // 858 bootstrap.ni (module 534)
+import { client } from '../PacketContext';
 import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
 import { HintArrowType } from '../../scene/HintArrowType';
 import { HardCodedSprites } from '../../draw/HardCodedSprites';
 import { MapConstants } from '../../../constants/MapConstants';
 import { CoordFine } from '../../../game/shared/movement/CoordFine';
-export const Hints = {} as { init: typeof init };
-let a;
-const init = function (d) {
-    a = d;
-};
-Hints.init = init;
-ServerProt.HINT_ARROW.handler = function (packet, size) {
+
+ServerProt.HINT_ARROW.handler = (packet, size) => {
     const q = packet.g1();
     const s = q >> 5;
     let type = q & 31;
-    if (a.hintArrowList.member8617(s)) {
-        a.hintArrowList.remove(s);
+    if (client.hintArrowList.member8617(s)) {
+        client.hintArrowList.remove(s);
     }
     if (type === HintArrowType.TARGET_NONE) {
         return false;
@@ -73,18 +69,18 @@ ServerProt.HINT_ARROW.handler = function (packet, size) {
             d = packet.g2();
         }
         j = packet.g4s();
-        if (!a.hintArrowList.add(s, type, t, j, entity, blinkDuration, coordFine, d)) {
+        if (!client.hintArrowList.add(s, type, t, j, entity, blinkDuration, coordFine, d)) {
             return true;
         }
     }
     return false;
 };
-ServerProt.HINT_TRAIL.handler = function (packet, size) {
+ServerProt.HINT_TRAIL.handler = (packet, size) => {
     const d = packet.g1();
     const h = packet.gSmart2or4null();
     if (h !== -1) {
-        return a.hintTrailList.add(packet, d, h);
-    } else if (a.hintTrailList.member8617(d)) {
-        a.hintTrailList.remove(d);
+        return client.hintTrailList.add(packet, d, h);
+    } else if (client.hintTrailList.member8617(d)) {
+        client.hintTrailList.remove(d);
     }
 };

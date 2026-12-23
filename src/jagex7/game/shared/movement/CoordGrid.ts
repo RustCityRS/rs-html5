@@ -15,6 +15,7 @@ export class CoordGrid {
     level = -1;
     x = 0;
     z = 0;
+
     private fine?: CoordFine;
 
     constructor(source?: GridSource, x?: number, z?: number) {
@@ -22,7 +23,9 @@ export class CoordGrid {
     }
 
     init(source?: GridSource, x?: number, z?: number): void {
-        if (source === undefined) return;
+        if (source === undefined) {
+            return;
+        }
         if (typeof source === 'number') {
             if (typeof x === 'number' && typeof z === 'number') {
                 this.level = source;

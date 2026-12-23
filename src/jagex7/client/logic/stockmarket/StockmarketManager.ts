@@ -1,41 +1,44 @@
 // 858 bootstrap.cba (module 693)
+import type { Client } from '../../../../Client';
+import type { Packet } from '../../../bytepacking/Packet';
 import { StockmarketConstants } from './StockmarketConstants';
 import { StockmarketListing } from './StockmarketListing';
+
 export class StockmarketManager {
-    declare static changeMainState: typeof d;
-    static member9459(h, i) {
-        return c[h][i];
+    static changeMainState(_oldState: number, _newState: number) {
+        for (let h = 0; h < listings.length; h++) {
+            for (let i = 0; i < listings[h].length; i++) {
+                listings[h][i] = undefined;
+            }
+        }
     }
-    static init(h) {
-        b = h;
+
+    static member9459(h: number, i: number) {
+        return listings[h][i];
     }
-    static updateData(packet) {
+
+    static init(gameClient: typeof Client) {
+        client = gameClient;
+    }
+
+    static updateData(packet: Packet) {
         const i = packet.g1();
         const h = packet.g1();
         if (packet.g1() === 0) {
-            c[i][h] = StockmarketListing({
+            listings[i][h] = new StockmarketListing({
                 member8288: true
             });
         } else {
             packet.setPos(packet.getPos() - 1);
-            c[i][h] = StockmarketListing({
+            listings[i][h] = new StockmarketListing({
                 data: packet
             });
         }
-        b.transmissionManager.member9043();
+        client.transmissionManager.member9043();
     }
 }
-var b;
-var c = new Array(StockmarketConstants.member9446);
+let client: typeof Client;
+const listings: (StockmarketListing | undefined)[][] = new Array(StockmarketConstants.member9446);
 for (let a = 0; a < StockmarketConstants.member9446; a++) {
-    c[a] = new Array(StockmarketConstants.member9445);
+    listings[a] = new Array(StockmarketConstants.member9445);
 }
-const g = StockmarketManager.init;
-const d = function (m, k) {
-    for (let h = 0; h < c.length; h++) {
-        for (let i = 0; i < c[h].length; i++) {
-            c[h][i] = undefined;
-        }
-    }
-};
-StockmarketManager.changeMainState = d;

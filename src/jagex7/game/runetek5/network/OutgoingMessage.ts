@@ -1,40 +1,28 @@
 // 858 bootstrap.bdd (module 405)
-import { Packet } from '../../../bytepacking/Packet';
-export function OutgoingMessage(b?: any) {
-    const d = {} as { member4751: () => any; member4752: (i?: any) => void; packet: any; setup: typeof a };
-    let e;
-    let g;
-    let h;
-    let c;
-    d.member4751 = function () {
-        return c;
-    };
-    d.member4752 = function (i) {
-        c = i;
-    };
-    const a = function (k, j, i) {
-        e = k;
-        g = j;
-        if (g === -1) {
-            h = new Packet(260, undefined, i);
-        } else if (g === -2) {
-            h = new Packet(10000, undefined, i);
-        } else if (g <= 18) {
-            h = new Packet(20, undefined, i);
-        } else if (g <= 98) {
-            h = new Packet(100, undefined, i);
+import { Packet, type PacketCipher } from '../../../bytepacking/Packet';
+
+export class OutgoingMessage {
+    packet: Packet;
+    recycle: () => void;
+
+    private length: number;
+
+    member4751(): number {
+        return this.length;
+    }
+
+    member4752(length: number): void {
+        this.length = length;
+    }
+
+    setup(opcode: number, size: number, cipher?: PacketCipher): void {
+        const capacity = size === -1 ? 260 : size === -2 ? 10000 : size <= 18 ? 20 : size <= 98 ? 100 : 260;
+        this.packet = new Packet(capacity, undefined, cipher);
+        this.length = 0;
+        if (cipher !== undefined) {
+            this.packet.p1enc(opcode);
         } else {
-            h = new Packet(260, undefined, i);
+            this.packet.p1(opcode);
         }
-        d.packet = h;
-        c = 0;
-        if (i !== undefined) {
-            h.p1enc(e);
-        } else {
-            h.p1(e);
-        }
-    };
-    d.setup = a;
-    b = undefined;
-    return d;
+    }
 }

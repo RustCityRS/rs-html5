@@ -1,13 +1,17 @@
 // 858 f.dos, g.fhq, bootstrap.bfe (module 44)
+import type { ShaderInput } from '../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../runetek7/effects/EffectList';
 import { UnpackUtils } from '../../shaderlib/utils/UnpackUtils';
 import { ShadowMapFiltering } from '../../runetek7/materials/shaders/shared/ShadowMapFiltering';
 import { EffectType } from '../../runetek7/effects/EffectType';
 import { ShaderElement } from '../../runetek7/materials/shaders/ShaderElement';
+
 export class DepthOfFieldFS {
     static member283() {
         return '';
     }
-    static getSource(b) {
+
+    static getSource(b: EffectList) {
         let c = `precision mediump float;
 
 uniform mat4 _g;
@@ -40,8 +44,9 @@ void main(void) {
         c += '}';
         return c;
     }
-    static getShaderConstants(b) {
-        const c = new Array(0);
+
+    static getShaderConstants(b: EffectList): ShaderInput[] {
+        const c = new Array<ShaderInput>(0);
         c.push(ShaderElement.uColorTexture);
         c.push(ShaderElement.uWobbleTexture);
         c.push(ShaderElement.sColourRemapTex1);

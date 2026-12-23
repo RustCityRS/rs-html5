@@ -26,13 +26,14 @@ import '../jagex7/js5/network/Js5NetQueue';
 import { Js5WorkerMessageType } from '../jagex7/js5/worker/Js5WorkerMessageType';
 import '../jagex7/core/utils/CRC32';
 import { Js5WorkerThread } from '../jagex7/js5/worker/Js5WorkerThread';
+
 const console = self.console;
 self.postMessage = BrowserRuntime.getPrefixedProperty(self, 'postMessage');
 self.onmessage = Js5WorkerThread.onmessage;
 Js5WorkerThread.setPostMessage(self.postMessage);
-console.log = function (a) {
+console.log = (message: unknown) => {
     self.postMessage({
         messageType: Js5WorkerMessageType.LOG,
-        logMessage: a
+        logMessage: message
     });
 };

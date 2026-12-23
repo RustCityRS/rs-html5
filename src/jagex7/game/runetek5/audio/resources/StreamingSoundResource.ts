@@ -1,66 +1,94 @@
 // 858 bootstrap.ue (module 297)
+import type { ResourceReady } from '../../../../audio/SoundManager';
+import type { WebAudioRenderer } from '../../../../hal/audio/WebAudioRenderer';
+import type { Js5ArchiveSettings } from '../../../../js5/Js5ArchiveSettings';
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
+import type { Packet } from '../../../../bytepacking/Packet';
 import { SoundResourceState } from '../../../../audio/SoundResourceState';
 import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
 import { Priority } from '../../../../constants/Priority';
 import { SoundInstance } from '../../../../audio/SoundInstance';
 import { AudioChannelConstants } from '../../../../hal/audio/AudioChannelConstants';
-export function StreamingSoundResource(n, h, k, g, b) {
-    const i = {} as {
-        member3636: () => number;
-        getData: (q?: any) => any;
-        member3656: () => any;
-        member3657: () => any;
-        member3651: () => boolean;
-        member2776: () => number;
-        member3658: () => any;
-        updateData: () => void;
-    };
-    let d = SoundResourceState.member3631;
-    i.member3636 = function () {
-        return d;
-    };
-    let file;
-    i.getData = function (q) {
+
+export class StreamingSoundResource {
+    private readonly provider: typeof Js5ResourceProvider;
+    private readonly archive: Js5ArchiveSettings;
+    private readonly id: number;
+    private readonly renderer: WebAudioRenderer;
+    private readonly onReady: ResourceReady | undefined;
+
+    private state: number;
+    private file: Packet | undefined | null;
+
+    constructor(
+        provider: typeof Js5ResourceProvider,
+        archive: Js5ArchiveSettings,
+        resourceId: number,
+        renderer: WebAudioRenderer,
+        onReady?: ResourceReady
+    ) {
+        this.provider = provider;
+        this.archive = archive;
+        this.id = resourceId;
+        this.renderer = renderer;
+        this.onReady = onReady;
+        this.state = SoundResourceState.LOADING;
+    }
+
+    getState() {
+        return this.state;
+    }
+
+    getData(q?: number): ArrayBuffer | null | undefined {
         let o = q;
         if (o === 0) {
-            o = k;
+            o = this.id;
         }
-        file = n.getFile(h, o, 0, Js5FetchPriority.member840, Priority.HIGH);
-        if (file === null || file === undefined) {
-            return file;
+        this.file = this.provider.getFile(this.archive, o, 0, Js5FetchPriority.SHARED, Priority.HIGH);
+        if (this.file === null) {
+            return null;
         }
-        return file.data;
-    };
-    i.member3656 = function () {
+        if (this.file === undefined) {
+            return undefined;
+        }
+        return this.file.data;
+    }
+
+    getByteLength(): undefined {
         return undefined;
-    };
-    const e = 0;
-    i.member3657 = function () {
-        const o = SoundInstance(g);
-        o.member3303(i);
+    }
+
+    createInstance() {
+        const o = new SoundInstance(this.renderer);
+        o.resetForPlayback(this);
         return o;
-    };
-    i.member3651 = function () {
+    }
+
+    isStreaming() {
         return true;
-    };
-    i.member2776 = function () {
-        return AudioChannelConstants.member3010;
-    };
-    i.member3658 = function () {
-        return k;
-    };
-    i.updateData = function () {
-        m();
-    };
-    var m = function () {
-        if (d === SoundResourceState.member3631) {
-            c();
-            d = SoundResourceState.member3632;
-            if (b !== undefined) {
-                b(i, i.member3656(), k, true);
+    }
+
+    getChannel() {
+        return AudioChannelConstants.SAMPLE;
+    }
+
+    getId() {
+        return this.id;
+    }
+
+    updateData() {
+        this.load();
+    }
+
+    private load() {
+        if (this.state === SoundResourceState.LOADING) {
+            this.onLoad();
+            this.state = SoundResourceState.READY;
+            if (this.onReady !== undefined) {
+                this.onReady(this, this.getByteLength(), this.id, true);
             }
         }
-    };
-    var c = function () {};
-    return i;
+    }
+
+    private onLoad() {}
 }

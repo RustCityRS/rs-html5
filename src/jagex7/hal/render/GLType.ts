@@ -2,15 +2,15 @@
 export const GLType = {
     MAT3: {
         id: 0,
-        member127: function () {
+        member127() {
             return new Float32Array(9);
         },
-        member128: function (c, b) {
+        member128(c: Float32Array, b: ArrayLike<number>) {
             for (let a = 0; a < 9; a++) {
                 c[a] = b[a];
             }
         },
-        member129: function (c, b) {
+        member129(c: Float32Array, b: ArrayLike<number>) {
             let d = true;
             for (let a = 0; a < 9; a++) {
                 if (c[a] !== b[a]) {
@@ -23,25 +23,25 @@ export const GLType = {
     },
     member130: {
         id: 1,
-        member127: function () {
+        member127(): undefined {
             return undefined;
         },
-        member128: function () {},
-        member129: function () {
+        member128() {},
+        member129() {
             return false;
         }
     },
     MAT4: {
         id: 2,
-        member127: function () {
+        member127() {
             return new Float32Array(16);
         },
-        member128: function (c, b) {
+        member128(c: Float32Array, b: ArrayLike<number>) {
             for (let a = 0; a < 16; a++) {
                 c[a] = b[a];
             }
         },
-        member129: function (c, b) {
+        member129(c: Float32Array, b: ArrayLike<number>) {
             let d = true;
             for (let a = 0; a < 16; a++) {
                 if (c[a] !== b[a]) {
@@ -54,24 +54,24 @@ export const GLType = {
     },
     member132: {
         id: 3,
-        member127: function () {
+        member127(): undefined {
             return undefined;
         },
-        member128: function () {},
-        member129: function () {
+        member128() {},
+        member129() {
             return false;
         }
     },
     FLOAT: {
         id: 10,
         member134: new Float32Array(1),
-        member127: function () {
+        member127() {
             return new Float32Array(1);
         },
-        member128: function (b, a) {
+        member128(b: Float32Array, a: number) {
             b[0] = a;
         },
-        member129: function (b, a) {
+        member129(b: Float32Array, a: number) {
             this.member134[0] = a;
             if (b[0] !== this.member134[0]) {
                 b[0] = this.member134[0];
@@ -83,14 +83,14 @@ export const GLType = {
     },
     VEC2: {
         id: 11,
-        member127: function () {
+        member127() {
             return new Float32Array(2);
         },
-        member128: function (b, a) {
+        member128(b: Float32Array, a: ArrayLike<number>) {
             b[0] = a[0];
             b[1] = a[1];
         },
-        member129: function (b, a) {
+        member129(b: Float32Array, a: ArrayLike<number>) {
             let c = true;
             if (b[0] !== a[0]) {
                 b[0] = a[0];
@@ -105,15 +105,15 @@ export const GLType = {
     },
     VEC3: {
         id: 12,
-        member127: function () {
+        member127() {
             return new Float32Array(3);
         },
-        member128: function (b, a) {
+        member128(b: Float32Array, a: ArrayLike<number>) {
             b[0] = a[0];
             b[1] = a[1];
             b[2] = a[2];
         },
-        member129: function (b, a) {
+        member129(b: Float32Array, a: ArrayLike<number>) {
             let c = true;
             if (b[0] !== a[0]) {
                 b[0] = a[0];
@@ -132,16 +132,16 @@ export const GLType = {
     },
     VEC4: {
         id: 13,
-        member127: function () {
+        member127() {
             return new Float32Array(4);
         },
-        member128: function (b, a) {
+        member128(b: Float32Array, a: ArrayLike<number>) {
             b[0] = a[0];
             b[1] = a[1];
             b[2] = a[2];
             b[3] = a[3];
         },
-        member129: function (b, a) {
+        member129(b: Float32Array, a: ArrayLike<number>) {
             let c = true;
             if (b[0] !== a[0]) {
                 b[0] = a[0];
@@ -164,34 +164,34 @@ export const GLType = {
     },
     member138: {
         id: 14,
-        member127: function () {
+        member127(): undefined {
             return undefined;
         },
-        member128: function () {},
-        member129: function () {
+        member128() {},
+        member129() {
             return false;
         }
     },
     member139: {
         id: 15,
-        member127: function () {
+        member127(): undefined {
             return undefined;
         },
-        member128: function () {},
-        member129: function () {
+        member128() {},
+        member129() {
             return false;
         }
     },
     SAMPLER2D: {
         id: 20,
         member134: new Int32Array(1),
-        member127: function () {
+        member127() {
             return new Int32Array(1);
         },
-        member128: function (b, a) {
+        member128(b: Int32Array, a: number) {
             b[0] = a;
         },
-        member129: function (b, a) {
+        member129(b: Int32Array, a: number) {
             this.member134[0] = a;
             if (b[0] !== this.member134[0]) {
                 b[0] = this.member134[0];
@@ -203,11 +203,11 @@ export const GLType = {
     },
     member141: {
         id: 21,
-        member127: function () {
+        member127(): undefined {
             return undefined;
         },
-        member128: function () {},
-        member129: function () {
+        member128() {},
+        member129() {
             return false;
         }
     }

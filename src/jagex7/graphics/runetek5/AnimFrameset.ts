@@ -1,99 +1,102 @@
 // 858 bootstrap.rx (module 719)
+import type { Packet } from '../../bytepacking/Packet';
+import type { Js5ArchiveSettings } from '../../js5/Js5ArchiveSettings';
+import type { Js5ResourceProvider } from '../../js5/Js5ResourceProvider';
 import { Js5FetchPriority } from '../../constants/Js5FetchPriority';
 import { AnimBase } from './AnimBase';
 import { AnimFrame } from './AnimFrame';
+
 export class AnimFrameset {
-    groupId: number = -1;
-    js5ResourceProvider: any = undefined;
-    basesJs5: any = undefined;
-    animsJs5: any = undefined;
-    declare member10046: any;
-    declare member10047: number;
-    declare member10048: any;
-    declare member10049: any[];
-    declare member10050: boolean;
-    declare member1995: any[];
-    constructor(c, e, d, b) {
-        this.member10046 = {};
-        this.member10047 = 0;
-        this.member10048 = null;
-        this.member10049 = null;
-        this.member10050 = false;
-        this.member1995 = null;
-        if (c !== undefined && e !== undefined && d !== undefined && b !== undefined) {
-            this.groupId = c;
-            this.js5ResourceProvider = e;
-            this.basesJs5 = d;
-            this.animsJs5 = b;
-        } else {
-            throw new Error('1104 ');
-        }
+    lastLoadAttempt?: number;
+
+    readonly groupId: number;
+    readonly js5ResourceProvider: typeof Js5ResourceProvider;
+    readonly basesJs5: Js5ArchiveSettings;
+    readonly animsJs5: Js5ArchiveSettings;
+
+    member10046?: Record<number, AnimBase> = {};
+    member10047: number = 0;
+    member10048?: number[] | Int32Array | Uint32Array | null = null;
+    member10049?: Packet[] | null = null;
+    member10050: boolean = false;
+    member1995: AnimFrame[] | null = null;
+
+    constructor(groupId: number, provider: typeof Js5ResourceProvider, bases: Js5ArchiveSettings, anims: Js5ArchiveSettings) {
+        this.groupId = groupId;
+        this.js5ResourceProvider = provider;
+        this.basesJs5 = bases;
+        this.animsJs5 = anims;
     }
+
     member2889() {
         return this.member1995;
     }
+
     member3224() {
         if (this.member1995 !== null) {
             return true;
         }
         if (!this.member10050) {
             if (this.member10048 === null) {
-                const c = this.js5ResourceProvider.getIndex(this.animsJs5);
-                if (c === null) {
+                const index = this.js5ResourceProvider.getIndex(this.animsJs5);
+                if (index === null) {
                     return false;
                 }
-                if (c !== undefined) {
-                    this.member10048 = c.getFileIds(this.groupId);
+                if (index !== undefined) {
+                    this.member10048 = index.getFileIds(this.groupId);
                 }
                 if (this.member10048 === undefined) {
                     this.member10048 = [];
                 }
                 this.member10049 = new Array(this.member10048.length);
             }
-            var d = true;
-            for (var g = 0; g < this.member10048.length; g++) {
-                if (!this.js5ResourceProvider.fileReady(this.animsJs5, this.groupId, this.member10048[g])) {
-                    d = false;
+            let framesReady = true;
+            for (let file = 0; file < this.member10048.length; file++) {
+                if (!this.js5ResourceProvider.fileReady(this.animsJs5, this.groupId, this.member10048[file])) {
+                    framesReady = false;
                 }
             }
-            if (!d) {
+            if (!framesReady) {
                 return false;
             }
-            for (g = 0; g < this.member10048.length; g++) {
-                this.member10049[g] = this.js5ResourceProvider.getFile(
+            for (let file = 0; file < this.member10048.length; file++) {
+                this.member10049[file] = this.js5ResourceProvider.getFile(
                     this.animsJs5,
                     this.groupId,
-                    this.member10048[g],
-                    Js5FetchPriority.member841
+                    this.member10048[file],
+                    Js5FetchPriority.COPY
                 );
-                if (this.member10048[g] > this.member10047) {
-                    this.member10047 = this.member10048[g];
+                if (this.member10048[file] > this.member10047) {
+                    this.member10047 = this.member10048[file];
                 }
             }
             this.member10050 = true;
         }
-        let b = true;
-        for (g = 0; g < this.member10048.length; g++) {
-            var e = this.member10049[g];
-            e.setPos(1);
-            var h = e.g2();
-            if (!this.js5ResourceProvider.fileReady(this.basesJs5, h, 0)) {
-                b = false;
+        let basesReady = true;
+        for (let file = 0; file < this.member10048.length; file++) {
+            const packet = this.member10049[file];
+            packet.setPos(1);
+            const baseId = packet.g2();
+            if (!this.js5ResourceProvider.fileReady(this.basesJs5, baseId, 0)) {
+                basesReady = false;
             }
         }
-        if (!b) {
+        if (!basesReady) {
             return false;
         }
         this.member1995 = new Array(this.member10047);
-        for (g = 0; g < this.member10048.length; g++) {
-            var e = this.member10049[g];
-            e.setPos(1);
-            var h = e.g2();
-            if (this.member10046[h] === undefined) {
-                this.member10046[h] = new AnimBase(h, this.js5ResourceProvider.getFile(this.basesJs5, h, 0, Js5FetchPriority.member841));
+        for (let file = 0; file < this.member10048.length; file++) {
+            const packet = this.member10049[file];
+            packet.setPos(1);
+            const baseId = packet.g2();
+            if (this.member10046[baseId] === undefined) {
+                this.member10046[baseId] = new AnimBase(
+                    baseId,
+                    this.js5ResourceProvider.getFile(this.basesJs5, baseId, 0, Js5FetchPriority.COPY)
+                );
             }
-            e.setPos(0);
-            this.member1995[this.member10048[g]] = new AnimFrame(this.member10046[h], e);
+            packet.setPos(0);
+            this.member1995[this.member10048[file]] = new AnimFrame(this.member10046[baseId], packet);
         }
         this.member10046 = undefined;
         this.member10048 = undefined;

@@ -1,13 +1,9 @@
 // 858 bootstrap.bzp (module 441)
+import { client } from '../PacketContext';
 import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
-export const Ignores = {} as { init: typeof init };
-let a;
-const init = function (d) {
-    a = d;
-};
-Ignores.init = init;
-ServerProt.UPDATE_IGNORELIST.handler = function (packet, size) {
-    const m = a.relationshipManager;
+
+ServerProt.UPDATE_IGNORELIST.handler = (packet, size) => {
+    const m = client.relationshipManager;
     while (packet.getPos() < size) {
         const e = packet.g1();
         const i = (e & 1) === 1;
@@ -41,6 +37,6 @@ ServerProt.UPDATE_IGNORELIST.handler = function (packet, size) {
             });
         }
     }
-    a.transmissionManager.member7144();
+    client.transmissionManager.member7144();
     m.member7138();
 };

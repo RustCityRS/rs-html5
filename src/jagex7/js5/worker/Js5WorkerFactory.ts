@@ -1,6 +1,7 @@
 // 858 bootstrap.bim (module 340)
 import { WebGLSupportQuery } from '../../hal/render/WebGLSupportQuery';
 import { createClientWorker } from '../../../host/ClientWorker';
+
 export class Js5WorkerFactory {
     static member3900() {
         if (!WebGLSupportQuery.isWebSocketsSupported()) {

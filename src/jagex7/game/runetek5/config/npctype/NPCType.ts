@@ -1,848 +1,740 @@
 // 858 bootstrap.bmn (module 528)
-import { MoveSpeed } from '../../movement/MoveSpeed';
-import { vec3 } from '../../../../glMatrix/vec3';
-import { AABB } from '../../../../math/primitives/AABB';
-import { ModeGame } from '../../../../constants/ModeGame';
-import { VarDomainType } from '../vartype/constants/VarDomainType';
-import { BuildNPCMain } from '../../assetbuilder/jobs/buildnpc/BuildNPCMain';
-import { ModelRT7 } from '../../../../graphics/runetek7/model/ModelRT7';
-import { Model } from '../../../../graphics/runetek5/model/Model';
-import { Js5Archive } from '../Js5Archive';
+import type { Packet } from '../../../../bytepacking/Packet';
 import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
 import { MapConstants } from '../../../../constants/MapConstants';
-const b = true;
-const a = 6;
+import { ModeGame } from '../../../../constants/ModeGame';
+import { vec3 } from '../../../../glMatrix/vec3';
+import { Model } from '../../../../graphics/runetek5/model/Model';
+import { ModelRT7 } from '../../../../graphics/runetek7/model/ModelRT7';
+import type { RT7Core } from '../../../../graphics/runetek7/RT7Core';
+import { AABB } from '../../../../math/primitives/AABB';
+import type { AssetBuilder } from '../../assetbuilder/AssetBuilder';
+import { BuildNPCMain } from '../../assetbuilder/jobs/buildnpc/BuildNPCMain';
+import { MoveSpeed } from '../../movement/MoveSpeed';
+import { getConfigParam, readIndices, readParams, type ConfigParams } from '../ConfigDecode';
+import { Js5Archive } from '../Js5Archive';
+import { VarDomainType } from '../vartype/constants/VarDomainType';
+import type { NPCTypeCustomisation } from './NPCTypeCustomisation';
+import type { NPCTypeList } from './NPCTypeList';
+
+const NPC_OP_COUNT = 6;
+
+export interface NPCBodyModel {
+    modelRT7: ModelRT7;
+    model?: Model;
+}
+
+function readNullableId(packet: Packet): number {
+    const id = packet.g2();
+    return id === 0xffff ? -1 : id;
+}
+
 export class NPCType {
-    op: any = null;
-    declare myID: any;
-    declare myList: any;
-    declare name: string;
-    declare member8259: boolean;
-    declare cursor: any[];
-    declare attackcursor: number;
-    declare quest: any[];
-    declare headicon_id: any[];
-    declare headicon_subid: any[];
-    declare icon: number;
-    declare overlayheight: number;
-    declare reprioritiseattackop: number;
-    declare vislevel: number;
-    declare params: any;
-    declare shadowed: boolean;
-    declare spotshadowtexture: number;
-    declare spotshadowtexturealpha: number;
-    declare models: any[];
-    declare headmodel: any[];
-    declare modeloffset: any[];
-    declare recol_s: any[];
-    declare recol_d: any[];
-    declare member8500: any[];
-    declare recolindex: any[];
-    declare retex_s: any[];
-    declare retex_d: any[];
-    declare retexindex: any[];
-    declare tint_strength: number;
-    declare resize: any;
-    declare ambient: number;
-    declare contrast: number;
-    declare antimacro: boolean;
-    declare member8512: number;
-    declare picksizeshift: number;
-    declare clickbox: any;
-    declare bas: number;
-    declare tileUnit: number;
-    declare drawabove: boolean;
-    declare drawbelow: boolean;
-    declare follower: boolean;
-    declare turnspeed: number;
-    declare active: boolean;
-    declare walksmoothing: boolean;
-    declare spotshadow: boolean;
-    declare member8520: number;
-    declare respawndir: any;
-    declare defaultmovemode: any;
-    declare minimap: boolean;
-    declare mapelement: number;
-    declare multinpc: any[];
-    declare multivar: number;
-    declare multivarbit: number;
-    declare bgsound_ready: number;
-    declare bgsound_crawl: number;
-    declare bgsound_walk: number;
-    declare bgsound_run: number;
-    declare bgsound_range: number;
-    declare bgsound_size: number;
-    declare bgsound_volume: number;
-    declare member8535: boolean;
-    declare bgsound_minrate: number;
-    declare bgsound_maxrate: number;
-    declare member8538: boolean;
-    declare headmodel_count: any;
-    declare member8564: any;
-    declare tint_hue: any;
-    declare tint_saturation: any;
-    declare tint_lightness: any;
-    constructor(myID, myList, op) {
-        if (myID !== undefined && myList !== undefined && op !== undefined) {
-            this.myID = myID;
-            this.myList = myList;
-            this.op = op;
-        } else {
-            throw new Error('1665 ');
-        }
-        this.name = 'null';
-        this.member8259 = false;
-        this.cursor = null;
-        this.attackcursor = -1;
-        this.quest = null;
-        this.headicon_id = undefined;
-        this.headicon_subid = undefined;
-        this.icon = -1;
-        this.overlayheight = -1;
-        this.reprioritiseattackop = -1;
-        this.vislevel = -1;
-        this.params = null;
-        this.shadowed = true;
-        this.spotshadowtexture = -1;
-        this.spotshadowtexturealpha = 0;
-        this.models = null;
-        this.headmodel = null;
-        this.modeloffset = undefined;
-        this.recol_s = null;
-        this.recol_d = null;
-        this.member8500 = null;
-        this.recolindex = null;
-        this.retex_s = null;
-        this.retex_d = null;
-        this.retexindex = null;
-        (this.tint_hue, this.tint_saturation, this.tint_lightness);
-        this.tint_strength = 0;
-        this.resize = null;
-        ((this.ambient = 64), (this.contrast = 0));
-        this.antimacro = true;
-        this.member8512 = 0;
-        this.picksizeshift = 0;
-        this.clickbox = null;
-        this.bas = -1;
-        this.tileUnit = 1;
-        this.drawabove = false;
-        this.drawbelow = false;
-        this.follower = false;
-        this.turnspeed = 32;
-        this.active = true;
-        this.walksmoothing = true;
-        this.spotshadow = true;
-        this.member8520 = 0;
-        this.respawndir = Math.PI;
-        this.defaultmovemode = MoveSpeed.WALK;
-        this.minimap = true;
-        this.mapelement = -1;
-        this.multinpc = null;
-        this.multivar = -1;
-        this.multivarbit = -1;
-        this.bgsound_ready = -1;
-        this.bgsound_crawl = -1;
-        this.bgsound_walk = -1;
-        this.bgsound_run = -1;
-        this.bgsound_range = 0;
-        this.bgsound_size = 0;
-        this.bgsound_volume = 255;
-        this.member8535 = false;
-        ((this.bgsound_minrate = 256), (this.bgsound_maxrate = 256));
-        this.member8538 = false;
+    name = 'null';
+
+    readonly members: boolean = false;
+
+    opCursors: number[] | null = null;
+    attackCursor = -1;
+    quests: number[] | null = null;
+    headIconIDs: number[] | undefined;
+    headIconSubIDs: number[] | undefined;
+    coverMarker = -1;
+    overlayHeight = -1;
+    reprioritiseAttackOp = -1;
+    visibleCombatLevel = -1;
+    params: ConfigParams | null = null;
+    shadowed = true;
+    spotShadowTexture = -1;
+    spotShadowTextureAlpha = 0;
+    models: number[] | null = null;
+    headModels: number[] | null = null;
+    modelOffsets: Float32Array[] | undefined;
+    recolourSource: number[] | null = null;
+    recolourDest: number[] | null = null;
+    recolourPalette: number[] | null = null;
+    recolourIndexMap: number[] | null = null;
+    retextureSource: number[] | null = null;
+    retextureDest: number[] | null = null;
+    retextureIndexMap: number[] | null = null;
+    tintWeight = 0;
+    resize: Float32Array | null = null;
+    ambient = 64;
+    contrast = 0;
+    allowClientTint = true;
+    fadeInDurationMs = 0;
+    pickSizeShift = 0;
+    clickbox: AABB | null = null;
+    baseAnimationSet = -1;
+    size = 1;
+    drawAbove = false;
+    drawBelow = false;
+    follower = false;
+    turnSpeed = 32;
+    active = true;
+    walkSmoothing = true;
+    spotShadow = true;
+    movementFlags = 0;
+    spawnDirection = Math.PI;
+    defaultMoveMode = MoveSpeed.WALK;
+    drawMapDot = true;
+    mapElement = -1;
+    multiNPC: number[] | null = null;
+    multiVarp = -1;
+    multiVarbit = -1;
+    backgroundSoundReady = -1;
+    backgroundSoundCrawl = -1;
+    backgroundSoundWalk = -1;
+    backgroundSoundRun = -1;
+    backgroundSoundRange = 0;
+    backgroundSoundSize = 0;
+    backgroundSoundVolume = 255;
+    backgroundSoundFlag = false;
+    backgroundSoundMinRate = 256;
+    backgroundSoundMaxRate = 256;
+    disguisePlayer = false;
+    legacyId139?: number;
+    tintHue?: number;
+    tintSaturation?: number;
+    tintLuminance?: number;
+
+    readonly id: number;
+    readonly myList: NPCTypeList;
+    readonly ops: Array<string | null>;
+
+    constructor(id: number, list: NPCTypeList, ops: Array<string | null>) {
+        this.id = id;
+        this.myList = list;
+        this.ops = ops;
     }
-    member682() {
-        return this.myID;
+
+    getID() {
+        return this.id;
     }
+
     getOps() {
-        return this.op;
+        return this.ops;
     }
+
     getName() {
         return this.name;
     }
-    getCursor(d) {
-        if (this.cursor === null) {
-            return -1;
-        } else {
-            return this.cursor[d];
-        }
-    }
+
     getReprioritiseAttackOp() {
-        return this.reprioritiseattackop;
+        return this.reprioritiseAttackOp;
     }
+
     getVisLevel() {
-        return this.vislevel;
+        return this.visibleCombatLevel;
     }
+
     getQuests() {
-        return this.quest;
+        return this.quests;
     }
+
     getIcon() {
-        return this.icon;
+        return this.coverMarker;
     }
-    member4383() {
+
+    castsShadow() {
         return this.shadowed;
     }
+
     getSpotShadowTexture() {
-        return this.spotshadowtexture;
+        return this.spotShadowTexture;
     }
+
     getSpotShadowTextureAlpha() {
-        return this.spotshadowtexturealpha;
+        return this.spotShadowTextureAlpha;
     }
+
     getOverlayHeight() {
-        return this.overlayheight;
+        return this.overlayHeight;
     }
-    getModels$1() {
+
+    getModels() {
         return this.models;
     }
+
     getHeadModels() {
-        return this.headmodel;
+        return this.headModels;
     }
+
     getHeadIconIDs() {
-        return this.headicon_id;
+        return this.headIconIDs;
     }
+
     getHeadIconSubIDs() {
-        return this.headicon_subid;
+        return this.headIconSubIDs;
     }
+
     getRecolS() {
-        return this.recol_s;
+        return this.recolourSource;
     }
+
     getRecolD() {
-        return this.recol_d;
+        return this.recolourDest;
     }
+
     getRecolIndices() {
-        return this.recolindex;
+        return this.recolourIndexMap;
     }
+
     getRetexS() {
-        return this.retex_s;
+        return this.retextureSource;
     }
+
     getRetexD() {
-        return this.retex_d;
+        return this.retextureDest;
     }
+
     getRetexIndices() {
-        return this.retexindex;
+        return this.retextureIndexMap;
     }
+
     getResize() {
         return this.resize;
     }
+
     getAmbient() {
         return this.ambient;
     }
+
     getPickSizeShift() {
-        return this.picksizeshift;
+        return this.pickSizeShift;
     }
+
     getClickbox() {
         return this.clickbox;
     }
-    member8548() {
-        return this.member8512;
+
+    getFadeInDurationMs() {
+        return this.fadeInDurationMs;
     }
+
     getBAS() {
-        return this.bas;
+        return this.baseAnimationSet;
     }
-    member7678() {
-        return this.tileUnit;
+
+    getSize() {
+        return this.size;
     }
+
     getTurnSpeed() {
-        return this.turnspeed;
+        return this.turnSpeed;
     }
+
     getActive() {
         return this.active;
     }
+
     getFollower() {
         return this.follower;
     }
+
     getDrawAbove() {
-        return this.drawabove;
+        return this.drawAbove;
     }
+
     getDrawBelow() {
-        return this.drawbelow;
+        return this.drawBelow;
     }
+
     getMinimap() {
-        return this.minimap;
+        return this.drawMapDot;
     }
+
     getMapElement() {
-        return this.mapelement;
+        return this.mapElement;
     }
+
     getBackgroundSoundReady() {
-        return this.bgsound_ready;
+        return this.backgroundSoundReady;
     }
+
     getBackgroundSoundCrawl() {
-        return this.bgsound_crawl;
+        return this.backgroundSoundCrawl;
     }
+
     getBackgroundSoundWalk() {
-        return this.bgsound_walk;
+        return this.backgroundSoundWalk;
     }
+
     getBackgroundSoundRun() {
-        return this.bgsound_run;
+        return this.backgroundSoundRun;
     }
+
     getBackgroundSoundRange() {
-        return this.bgsound_range;
+        return this.backgroundSoundRange;
     }
+
     getBackgroundSoundSize() {
-        return this.bgsound_size;
+        return this.backgroundSoundSize;
     }
+
     getBackgroundSoundVolume() {
-        return this.bgsound_volume;
+        return this.backgroundSoundVolume;
     }
-    member8560() {
-        return this.member8535;
+
+    getBackgroundSoundFlag() {
+        return this.backgroundSoundFlag;
     }
+
     getBackgroundSoundMinRate() {
-        return this.bgsound_minrate;
+        return this.backgroundSoundMinRate;
     }
+
     getBackgroundSoundMaxRate() {
-        return this.bgsound_maxrate;
+        return this.backgroundSoundMaxRate;
     }
-    decode(packet) {
-        let e = -1;
+
+    disguisesPlayerAsNPC() {
+        return this.disguisePlayer;
+    }
+
+    getCursor(index: number): number {
+        return this.opCursors === null ? -1 : this.opCursors[index];
+    }
+
+    private setCursor(index: number, cursor: number): void {
+        this.opCursors ??= new Array<number>(NPC_OP_COUNT).fill(-1);
+        this.opCursors[index] = cursor;
+    }
+
+    getParam(id: number, fallback: number): number {
+        return getConfigParam(this.params, id, fallback);
+    }
+
+    getStringParam(id: number, fallback: string): string {
+        return getConfigParam(this.params, id, fallback);
+    }
+
+    decode(packet: Packet): void {
+        let previous = -1;
         while (true) {
-            const d = packet.g1();
-            if (d === 0) {
-                break;
+            const opcode = packet.g1();
+            if (opcode === 0) {
+                return;
             }
-            this.decodeNext(packet, d, e);
+            this.decodeNext(packet, opcode);
             if (packet.getPos() > packet.getSize()) {
-                throw new Error('1666 ' + this.myID + '1666 ' + d + '1666 ' + e);
+                throw new Error('1666 ' + this.id + '1666 ' + opcode + '1666 ' + previous);
             }
-            e = d;
+            previous = opcode;
         }
     }
-    decodeNext(packet, i, F) {
-        if (i === 1) {
-            var z = packet.g1();
-            this.models = new Array(z);
-            for (var D = 0; D < z; D++) {
-                this.models[D] = packet.gSmart2or4null();
+
+    decodeNext(packet: Packet, opcode: number): void {
+        if (opcode >= 30 && opcode < 35) {
+            this.ops[opcode - 30] = packet.gjstr();
+            return;
+        }
+        if (opcode >= 150 && opcode < 155) {
+            const op = packet.gjstr();
+            this.ops[opcode - 150] = this.myList.getAllowMembers() ? op : null;
+            return;
+        }
+        if (opcode >= 170 && opcode < 170 + NPC_OP_COUNT) {
+            this.setCursor(opcode - 170, packet.g2());
+            return;
+        }
+
+        if (opcode === 1) {
+            const count = packet.g1();
+            this.models = new Array(count);
+            for (let i = 0; i < count; i++) {
+                this.models[i] = packet.gSmart2or4null();
             }
-        } else if (i === 2) {
+        } else if (opcode === 2) {
             this.name = packet.gjstr();
-        } else if (i === 12) {
-            this.tileUnit = packet.g1();
-        } else if (i >= 30 && i < 35) {
-            this.op[i - 30] = packet.gjstr();
-        } else if (i === 39) {
+        } else if (opcode === 12) {
+            this.size = packet.g1();
+        } else if (opcode === 39 || opcode === 101) {
             this.contrast = packet.g1s() * 5;
-        } else if (i === 40) {
-            const A = packet.g1();
-            this.recol_s = new Array(A);
-            this.recol_d = new Array(A);
-            for (let u = 0; u < A; u++) {
-                this.recol_s[u] = packet.g2();
-                this.recol_d[u] = packet.g2();
+        } else if (opcode === 40) {
+            const count = packet.g1();
+            this.recolourSource = new Array(count);
+            this.recolourDest = new Array(count);
+            for (let i = 0; i < count; i++) {
+                this.recolourSource[i] = packet.g2();
+                this.recolourDest[i] = packet.g2();
             }
-        } else if (i === 41) {
-            const M = packet.g1();
-            this.retex_s = new Array(M);
-            this.retex_d = new Array(M);
-            for (let t = 0; t < M; t++) {
-                this.retex_s[t] = packet.g2s();
-                this.retex_d[t] = packet.g2s();
+        } else if (opcode === 41) {
+            const count = packet.g1();
+            this.retextureSource = new Array(count);
+            this.retextureDest = new Array(count);
+            for (let i = 0; i < count; i++) {
+                this.retextureSource[i] = packet.g2s();
+                this.retextureDest[i] = packet.g2s();
             }
-        } else if (i === 42) {
-            const e = packet.g1();
-            this.member8500 = new Array(e);
-            for (let m = 0; m < e; m++) {
-                this.member8500[m] = packet.g1s();
+        } else if (opcode === 42) {
+            const count = packet.g1();
+            this.recolourPalette = new Array(count);
+            for (let i = 0; i < count; i++) {
+                this.recolourPalette[i] = packet.g1s();
             }
-        } else if (i === 44) {
-            const J = packet.g2();
-            let h = 0;
-            for (var B: any = J; B > 0; B = B >> 1) {
-                h++;
+        } else if (opcode === 44) {
+            this.recolourIndexMap = readIndices(packet.g2());
+        } else if (opcode === 45) {
+            this.retextureIndexMap = readIndices(packet.g2());
+        } else if (opcode === 60) {
+            const count = packet.g1();
+            // The 858 decoder leaves an undefined slot when the encoded count is zero.
+            this.headModels = count === 0 ? [undefined] : new Array(count);
+            for (let i = 0; i < count; i++) {
+                this.headModels[i] = packet.gSmart2or4null();
             }
-            this.recolindex = new Array(h);
-            var v = 0;
-            for (var B: any = 0; B < h; B++) {
-                if ((J & (1 << B)) > 0) {
-                    this.recolindex[B] = v++;
-                } else {
-                    this.recolindex[B] = -1;
-                }
-            }
-        } else if (i === 45) {
-            const H = packet.g2();
-            let I = 0;
-            for (var B: any = H; B > 0; B = B >> 1) {
-                I++;
-            }
-            this.retexindex = new Array(I);
-            var v = 0;
-            for (var B: any = 0; B < I; B++) {
-                if ((H & (1 << B)) > 0) {
-                    this.retexindex[B] = v++;
-                } else {
-                    this.retexindex[B] = -1;
-                }
-            }
-        } else if (i === 60) {
-            this.headmodel_count = packet.g1();
-            this.headmodel = new Array(z);
-            for (D = 0; D < this.headmodel_count; D++) {
-                this.headmodel[D] = packet.gSmart2or4null();
-            }
-        } else if (i === 93) {
-            this.minimap = false;
-        } else if (i === 95) {
-            this.vislevel = packet.g2();
-        } else if (i === 97 || i === 98) {
-            if (this.resize === null) {
-                this.resize = vec3.create();
-                this.resize[0] = this.resize[1] = this.resize[2] = 128;
-            }
-            if (i === 97) {
+        } else if (opcode === 93) {
+            this.drawMapDot = false;
+        } else if (opcode === 95) {
+            this.visibleCombatLevel = packet.g2();
+        } else if (opcode === 97 || opcode === 98) {
+            this.resize ??= vec3.create([128, 128, 128]);
+            if (opcode === 97) {
                 this.resize[0] = this.resize[2] = packet.g2();
             } else {
                 this.resize[1] = packet.g2();
             }
-        } else if (i === 99) {
-            this.drawabove = true;
-        } else if (i === 100) {
+        } else if (opcode === 99) {
+            this.drawAbove = true;
+        } else if (opcode === 100) {
             this.ambient = packet.g1s() + 64;
-        } else if (i === 101) {
-            this.contrast = packet.g1s() * 5;
-        } else if (i === 102) {
-            const E = packet.g1();
-            let L = 0;
-            var B: any = E;
-            while (B !== 0) {
-                L++;
-                B >>= 1;
-            }
-            this.headicon_id = new Array(L);
-            this.headicon_subid = new Array(L);
-            for (var N = 0; N < L; N++) {
-                if ((E & (1 << N)) === 0) {
-                    this.headicon_id[N] = -1;
-                    this.headicon_subid[N] = -1;
-                } else {
-                    this.headicon_id[N] = packet.gSmart2or4null();
-                    this.headicon_subid[N] = packet.gSmart1or2null();
+        } else if (opcode === 102) {
+            const mask = packet.g1();
+            const count = 32 - Math.clz32(mask);
+            this.headIconIDs = new Array(count).fill(-1);
+            this.headIconSubIDs = new Array(count).fill(-1);
+            for (let slot = 0; slot < count; slot++) {
+                if ((mask & (1 << slot)) === 0) {
+                    continue;
                 }
+                this.headIconIDs[slot] = packet.gSmart2or4null();
+                this.headIconSubIDs[slot] = packet.gSmart1or2null();
             }
-        } else if (i === 103) {
-            this.turnspeed = packet.g2();
-        } else if (i === 106 || i === 118) {
-            this.multivarbit = packet.g2();
-            if (this.multivarbit === 65535) {
-                this.multivarbit = -1;
+        } else if (opcode === 103) {
+            this.turnSpeed = packet.g2();
+        } else if (opcode === 106 || opcode === 118) {
+            this.multiVarbit = readNullableId(packet);
+            this.multiVarp = readNullableId(packet);
+            const fallback = opcode === 118 ? readNullableId(packet) : -1;
+            const count = packet.g1() + 1;
+            this.multiNPC = new Array(count + 1);
+            for (let i = 0; i < count; i++) {
+                this.multiNPC[i] = readNullableId(packet);
             }
-            this.multivar = packet.g2();
-            if (this.multivar === 65535) {
-                this.multivar = -1;
-            }
-            let d = -1;
-            if (i === 118) {
-                d = packet.g2();
-                if (d === 65535) {
-                    d = -1;
-                }
-            }
-            const k = packet.g1();
-            this.multinpc = new Array(k + 2);
-            for (let j = 0; j <= k; j++) {
-                this.multinpc[j] = packet.g2();
-                if (this.multinpc[j] === 65535) {
-                    this.multinpc[j] = -1;
-                }
-            }
-            this.multinpc[k + 1] = d;
-        } else if (i === 107) {
+            this.multiNPC[count] = fallback;
+        } else if (opcode === 107) {
             this.active = false;
-        } else if (i === 109) {
-            this.walksmoothing = false;
-        } else if (i === 111) {
-            this.spotshadow = false;
-        } else if (i === 113) {
+        } else if (opcode === 109) {
+            this.walkSmoothing = false;
+        } else if (opcode === 111) {
+            this.spotShadow = false;
+        } else if (opcode === 113) {
+            // Legacy shadow colours
             packet.g2();
             packet.g2();
-        } else if (i === 114) {
+        } else if (opcode === 114) {
+            // Legacy shadow modifiers
             packet.g1s();
             packet.g1s();
-        } else if (i === 119) {
-            this.member8520 = packet.g1();
-        } else if (i === 121) {
-            this.modeloffset = new Array(this.models.length);
-            const r = packet.g1();
-            for (let o = 0; o < r; o++) {
-                const s = packet.g1();
-                this.modeloffset[s] = vec3.create();
-                this.modeloffset[s][0] = packet.g1s();
-                this.modeloffset[s][1] = packet.g1s();
-                this.modeloffset[s][2] = packet.g1s();
+        } else if (opcode === 119) {
+            this.movementFlags = packet.g1();
+        } else if (opcode === 121) {
+            this.modelOffsets = new Array(this.models.length);
+            const count = packet.g1();
+            for (let i = 0; i < count; i++) {
+                const slot = packet.g1();
+                this.modelOffsets[slot] = vec3.create([packet.g1s(), packet.g1s(), packet.g1s()]);
             }
-        } else if (i === 123) {
-            this.overlayheight = packet.g2();
-        } else if (i === 125) {
-            this.respawndir = packet.g1s();
-        } else if (i === 127) {
-            this.bas = packet.g2();
-        } else if (i === 128) {
-            this.defaultmovemode = packet.g1();
-        } else if (i === 134) {
-            this.bgsound_ready = packet.g2();
-            if (this.bgsound_ready === 65535) {
-                this.bgsound_ready = -1;
-            }
-            this.bgsound_crawl = packet.g2();
-            if (this.bgsound_crawl === 65535) {
-                this.bgsound_crawl = -1;
-            }
-            this.bgsound_walk = packet.g2();
-            if (this.bgsound_walk === 65535) {
-                this.bgsound_walk = -1;
-            }
-            this.bgsound_run = packet.g2();
-            if (this.bgsound_run === 65535) {
-                this.bgsound_run = -1;
-            }
-            this.bgsound_range = packet.g1();
-        } else if (i === 137) {
-            this.attackcursor = packet.g2();
-            if (this.cursor === null) {
-                this.cursor = new Array(a);
-                for (var N = 0; N < a; N++) {
-                    this.cursor[N] = -1;
-                }
-            }
-            this.cursor[1] = this.attackcursor;
-        } else if (i === 138) {
-            this.icon = packet.gSmart2or4null();
-        } else if (i === 139) {
-            this.member8564 = packet.gSmart2or4null();
-        } else if (i === 140) {
-            this.bgsound_volume = packet.g1();
-        } else if (i === 141) {
+        } else if (opcode === 123) {
+            this.overlayHeight = packet.g2();
+        } else if (opcode === 125) {
+            this.spawnDirection = packet.g1s();
+        } else if (opcode === 127) {
+            this.baseAnimationSet = packet.g2();
+        } else if (opcode === 128) {
+            this.defaultMoveMode = packet.g1();
+        } else if (opcode === 134) {
+            this.backgroundSoundReady = readNullableId(packet);
+            this.backgroundSoundCrawl = readNullableId(packet);
+            this.backgroundSoundWalk = readNullableId(packet);
+            this.backgroundSoundRun = readNullableId(packet);
+            this.backgroundSoundRange = packet.g1();
+        } else if (opcode === 137) {
+            this.attackCursor = packet.g2();
+            this.setCursor(1, this.attackCursor);
+        } else if (opcode === 138) {
+            this.coverMarker = packet.gSmart2or4null();
+        } else if (opcode === 139) {
+            this.legacyId139 = packet.gSmart2or4null();
+        } else if (opcode === 140) {
+            this.backgroundSoundVolume = packet.g1();
+        } else if (opcode === 141) {
             this.follower = true;
-        } else if (i === 142) {
-            this.mapelement = packet.g2();
-        } else if (i === 143) {
-            this.drawbelow = true;
-        } else if (i >= 150 && i < 155) {
-            this.op[i - 150] = packet.gjstr();
-            if (!this.myList.getAllowMembers()) {
-                this.op[i - 150] = null;
+        } else if (opcode === 142) {
+            this.mapElement = packet.g2();
+        } else if (opcode === 143) {
+            this.drawBelow = true;
+        } else if (opcode === 155) {
+            this.tintHue = packet.g1s();
+            this.tintSaturation = packet.g1s();
+            this.tintLuminance = packet.g1s();
+            this.tintWeight = packet.g1s();
+        } else if (opcode === 158 || opcode === 159) {
+            this.reprioritiseAttackOp = opcode === 158 ? 1 : 0;
+        } else if (opcode === 160) {
+            const count = packet.g1();
+            this.quests = new Array(count);
+            for (let i = 0; i < count; i++) {
+                this.quests[i] = packet.g2();
             }
-        } else if (i === 155) {
-            this.tint_hue = packet.g1s();
-            this.tint_saturation = packet.g1s();
-            this.tint_lightness = packet.g1s();
-            this.tint_strength = packet.g1s();
-        } else if (i === 158) {
-            this.reprioritiseattackop = 1;
-        } else if (i === 159) {
-            this.reprioritiseattackop = 0;
-        } else if (i === 160) {
-            const G = packet.g1();
-            this.quest = new Array(G);
-            for (let C = 0; C < G; C++) {
-                this.quest[C] = packet.g2();
-            }
-        } else if (i === 162) {
-            this.member8535 = true;
-        } else if (i === 163) {
-            packet.g1();
-        } else if (i === 164) {
-            this.bgsound_minrate = packet.g2();
-            this.bgsound_maxrate = packet.g2();
-        } else if (i === 165) {
-            this.picksizeshift = packet.g1();
-        } else if (i === 168) {
-            this.bgsound_size = packet.g1();
-        } else if (i === 169) {
-            this.antimacro = false;
-        } else if (i >= 170 && i < 176) {
-            if (this.cursor === null) {
-                this.cursor = new Array(a);
-                for (var N = 0; N < a; N++) {
-                    this.cursor[N] = -1;
-                }
-            }
-            this.cursor[i - 170] = packet.g2();
-        } else if (i === 178) {
+        } else if (opcode === 162) {
+            this.backgroundSoundFlag = true;
+        } else if (opcode === 163) {
+            packet.g1(); // Legacy pick size
+        } else if (opcode === 164) {
+            this.backgroundSoundMinRate = packet.g2();
+            this.backgroundSoundMaxRate = packet.g2();
+        } else if (opcode === 165) {
+            this.pickSizeShift = packet.g1();
+        } else if (opcode === 168) {
+            this.backgroundSoundSize = packet.g1();
+        } else if (opcode === 169) {
+            this.allowClientTint = false;
+        } else if (opcode === 178) {
             this.shadowed = false;
-        } else if (i === 179) {
-            this.clickbox = AABB({
-                clickboxPacket: packet
-            });
-        } else if (i === 180) {
-            this.member8512 = (packet.g1() * 1000) / 50;
-        } else if (i === 181) {
-            this.spotshadowtexture = packet.g2();
-            this.spotshadowtexturealpha = packet.g1();
-        } else if (i === 182) {
-            this.member8538 = true;
-        } else if (i === 249) {
-            const g = packet.g1();
-            if (this.params === null) {
-                this.params = {};
-            }
-            for (let q = 0; q < g; q++) {
-                const y = packet.g1() === 1;
-                const x = packet.g3();
-                if (y) {
-                    this.params[x] = packet.gjstr();
-                } else {
-                    this.params[x] = packet.g4s();
-                }
-            }
+        } else if (opcode === 179) {
+            this.clickbox = AABB.acquire({ clickboxPacket: packet });
+        } else if (opcode === 180) {
+            this.fadeInDurationMs = (packet.g1() * 1000) / 50;
+        } else if (opcode === 181) {
+            this.spotShadowTexture = packet.g2();
+            this.spotShadowTextureAlpha = packet.g1();
+        } else if (opcode === 182) {
+            this.disguisePlayer = true;
+        } else if (opcode === 249) {
+            this.params = readParams(packet, this.params);
         }
     }
-    postDecode() {
-        if (this.models === null) {
-            this.models = new Array(0);
-        }
-        if (this.reprioritiseattackop === -1) {
-            if (this.myList.member8566() === ModeGame.RUNESCAPE) {
-                this.reprioritiseattackop = 1;
-            } else {
-                this.reprioritiseattackop = 0;
-            }
+
+    postDecode(): void {
+        this.models ??= [];
+        if (this.reprioritiseAttackOp === -1) {
+            this.reprioritiseAttackOp = this.myList.getModeGame() === ModeGame.RUNESCAPE ? 1 : 0;
         }
     }
-    isMultiNPC() {
-        return this.multinpc !== null;
+
+    isMultiNPC(): boolean {
+        return this.multiNPC !== null;
     }
-    member8568() {
-        return this.member8538;
-    }
-    getMultiNPC() {
-        if (this.multinpc === null || this.myList.getVarValueProvider() === null) {
+
+    getMultiNPC(): NPCType | null | undefined {
+        if (this.multiNPC === null) {
             return this;
         }
-        let h = -1;
-        if (this.multivarbit !== -1) {
-            const varBitType = this.myList.getVarTypeProvider().getVarBitType(this.multivarbit);
-            if (varBitType !== null) {
-                h = this.myList.getVarValueProvider().getVarBitValue(varBitType);
-            }
-        } else if (this.multivar !== -1) {
-            const varType = this.myList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.multivar);
-            if (varType !== null) {
-                h = this.myList.getVarValueProvider().getVarValue(varType);
-            }
+        const values = this.myList.getVarValueProvider();
+        if (values === null) {
+            return this;
         }
-        if (h < 0 || h >= this.multinpc.length - 1) {
-            const e = this.multinpc[this.multinpc.length - 1];
-            if (e !== -1) {
-                return this.myList.list(e);
-            } else {
-                return undefined;
+
+        let index = -1;
+        if (this.multiVarbit !== -1) {
+            const bit = this.myList.getVarTypeProvider().getVarBitType(this.multiVarbit);
+            if (bit !== null) {
+                index = values.getVarBitValue(bit);
+            }
+        } else if (this.multiVarp !== -1) {
+            const variable = this.myList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.multiVarp);
+            if (variable !== null) {
+                index = Number(values.getVarValue(variable));
             }
         }
-        if (this.multinpc[h] === -1) {
-            return undefined;
-        }
-        return this.myList.list(this.multinpc[h]);
+
+        const fallback = this.multiNPC.length - 1;
+        const id = this.multiNPC[index < 0 || index >= fallback ? fallback : index];
+        return id === -1 ? undefined : this.myList.list(id);
     }
-    member8571(e, n, r, j, o) {
-        let k = this.myID;
-        if (o !== undefined) {
-            k += o.member6608() * Math.pow(2, 16);
+
+    private modelKey(customisation?: NPCTypeCustomisation): number {
+        return customisation === undefined ? this.id : this.id + customisation.getKey() * 0x10000;
+    }
+
+    // A pending worker request yields null. A completed request with no model yields undefined.
+    private loadBodyModel(
+        core: typeof RT7Core,
+        builder: typeof AssetBuilder,
+        priority: number,
+        customisation?: NPCTypeCustomisation
+    ): NPCBodyModel | null | undefined {
+        const key = this.modelKey(customisation);
+        const cache = this.myList.getBodyModelCache();
+        const cached: NPCBodyModel | null = cache.find(key);
+        if (cached !== null) {
+            return cached;
         }
-        const d = this.myList.member8572();
-        const s = d.find(k);
-        if (s === null) {
-            var m: any = this.myList.member8573().find(k);
-            if (m === null) {
-                if (this.myList.member8573().getRemaining() > 0) {
-                    var m: any = new BuildNPCMain(r, this, o);
-                    if (n.member2913(m)) {
-                        this.myList.member8573().put(m, 1, k);
-                    }
-                    return null;
-                } else {
-                    return null;
-                }
-            } else {
-                const status = m.getStatus();
-                if (!status.member2834) {
-                    return null;
-                } else if (!status.member2838) {
-                    this.myList.member8573().remove(k);
-                    return null;
-                } else {
-                    const i = m.member2868();
-                    let h = undefined;
-                    if (i !== null) {
-                        const modelRT7 = new ModelRT7(undefined, undefined, e, undefined, undefined, undefined, i.member680);
-                        h = {
-                            member2375: modelRT7
-                        };
-                        if (i.member2603 !== undefined) {
-                            h.member2603 = new Model(undefined, undefined, i.member2603);
-                        }
-                        d.put(h, 1, k);
-                    }
-                    this.myList.member8573().remove(k);
-                    m.member2860();
-                    if (h !== undefined) {
-                        h.member2375.uploadState();
-                    }
-                    return h;
+
+        const jobs = this.myList.getBodyJobCache();
+        const job: BuildNPCMain | null = jobs.find(key);
+        if (job === null) {
+            if (jobs.getRemaining() > 0) {
+                const request = new BuildNPCMain(priority, this, customisation);
+                if (builder.member2913(request)) {
+                    jobs.put(request, 1, key);
                 }
             }
-        } else {
-            return s;
-        }
-    }
-    member7429(i, h, d, j) {
-        if (this.multinpc !== null) {
-            const multiNPC = this.getMultiNPC();
-            if (multiNPC === undefined || multiNPC === null) {
-                return null;
-            }
-            return multiNPC.member7429(i, h, d, j);
-        }
-        const g = this.member8571(i, h, d, this.models, j);
-        if (g === undefined) {
-            return undefined;
-        } else if (g !== null) {
-            return g.member2603;
-        } else {
             return null;
         }
-    }
-    member7428(i, h, d, j) {
-        if (this.multinpc !== null) {
-            const multiNPC = this.getMultiNPC();
-            if (multiNPC === undefined || multiNPC === null) {
-                return null;
-            }
-            return multiNPC.member7428(i, h, d, j);
-        }
-        const g = this.member8571(i, h, d, this.models, j);
-        if (g === undefined) {
-            return undefined;
-        } else if (g !== null) {
-            return g.member2375;
-        } else {
+
+        const status = job.getStatus();
+        if (!status.member2834) {
             return null;
         }
-    }
-    member7427(e) {
-        if (this.multinpc !== null) {
-            const multiNPC = this.getMultiNPC();
-            if (multiNPC === undefined || multiNPC === null) {
-                return null;
-            }
-            return multiNPC.member7427(e);
+        if (!status.member2838) {
+            jobs.remove(key);
+            return null;
         }
-        if (this.headmodel === null && (e === undefined || e.getModels$0() === undefined)) {
+
+        const result = job.member2868();
+        let body: NPCBodyModel | undefined;
+        if (result !== null) {
+            body = { modelRT7: new ModelRT7(undefined, undefined, core, undefined, undefined, undefined, result.member680) };
+            if (result.member2603 !== undefined) {
+                body.model = new Model(undefined, undefined, result.member2603);
+            }
+            cache.put(body, 1, key);
+        }
+        jobs.remove(key);
+        job.member2860();
+        body?.modelRT7.uploadState();
+        return body;
+    }
+
+    getBodyModel(
+        core: typeof RT7Core,
+        builder: typeof AssetBuilder,
+        priority: number,
+        customisation?: NPCTypeCustomisation
+    ): Model | null | undefined {
+        if (this.multiNPC !== null) {
+            const npc = this.getMultiNPC();
+            return npc == null ? null : npc.getBodyModel(core, builder, priority, customisation);
+        }
+        const body = this.loadBodyModel(core, builder, priority, customisation);
+        return body === null ? null : body?.model;
+    }
+
+    getBodyModelRT7(
+        core: typeof RT7Core,
+        builder: typeof AssetBuilder,
+        priority: number,
+        customisation?: NPCTypeCustomisation
+    ): ModelRT7 | null | undefined {
+        if (this.multiNPC !== null) {
+            const npc = this.getMultiNPC();
+            return npc == null ? null : npc.getBodyModelRT7(core, builder, priority, customisation);
+        }
+        const body = this.loadBodyModel(core, builder, priority, customisation);
+        return body === null ? null : body?.modelRT7;
+    }
+
+    getHeadModel(customisation?: NPCTypeCustomisation): Model | null | undefined {
+        if (this.multiNPC !== null) {
+            const npc = this.getMultiNPC();
+            return npc == null ? null : npc.getHeadModel(customisation);
+        }
+        if (this.headModels === null && (customisation === undefined || customisation.getModels() === undefined)) {
             return undefined;
         }
-        return this.member2008(this.myList.member8574(), this.headmodel, e);
+        return this.getModel(customisation);
     }
-    member7426(e, g) {
-        if (this.multinpc !== null) {
-            const multiNPC = this.getMultiNPC();
-            if (multiNPC === undefined || multiNPC === null) {
-                return null;
-            }
-            return multiNPC.member7426(e, g);
+
+    getHeadModelRT7(core: typeof RT7Core, customisation?: NPCTypeCustomisation): ModelRT7 | null | undefined {
+        if (this.multiNPC !== null) {
+            const npc = this.getMultiNPC();
+            return npc == null ? null : npc.getHeadModelRT7(core, customisation);
         }
-        if (this.headmodel === null && (g === undefined || g.getModels$0() === undefined)) {
+        if (this.headModels === null && (customisation === undefined || customisation.getModels() === undefined)) {
             return undefined;
         }
-        return this.member6958(e, this.myList.member8575(), this.myList.member8574(), this.headmodel, g);
+        return this.getModelRT7(core, customisation);
     }
-    member2008(d, e, i) {
-        let g = this.myID;
-        if (i !== undefined) {
-            g += i.member6608() * Math.pow(2, 16);
+
+    private getModel(customisation?: NPCTypeCustomisation): Model | null {
+        const key = this.modelKey(customisation);
+        const cache = this.myList.getHeadModelCache();
+        const cached: Model | null = cache.find(key);
+        if (cached !== null) {
+            return cached;
         }
-        let model = d.find(g);
-        if (model === null) {
-            let j = e;
-            if (i !== undefined && i.getModels$0() !== undefined) {
-                j = i.getModels$0();
+
+        const ids = customisation?.getModels() ?? this.headModels;
+        const resources = this.myList.getResourceProvider();
+        // Request every part before waiting for the first missing model.
+        let ready = true;
+        for (const id of ids) {
+            if (id !== -1 && !resources.fileReady(Js5Archive.JS5_MODELS, id, 0)) {
+                ready = false;
             }
-            let m = true;
-            for (var k = 0; k < j.length; k++) {
-                if (j[k] != -1) {
-                    if (!this.myList.getResourceProvider().fileReady(Js5Archive.JS5_MODELS, j[k], 0)) {
-                        m = false;
-                    }
-                }
-            }
-            if (!m) {
-                return null;
-            }
-            const h = new Array(j.length);
-            for (k = 0; k < j.length; k++) {
-                if (j[k] != -1) {
-                    h[k] = new Model(this.myList.getResourceProvider().getFile(Js5Archive.JS5_MODELS, j[k], 0, Js5FetchPriority.member840));
-                    if (h[k].member2197() < 13) {
-                        h[k].member2226(MapConstants.TILE_BITS_SCALE);
-                    }
-                    if (this.modeloffset !== undefined && this.modeloffset[k] !== undefined) {
-                        h[k].translate(this.modeloffset[k]);
-                    }
-                }
-            }
-            if (j.length === 1) {
-                model = h[0];
-            } else {
-                model = new Model(undefined, h);
-            }
-            if (this.recol_s !== null) {
-                if (i !== undefined && i.getRecolD() !== undefined) {
-                    model.member2228(this.recol_s, i.getRecolD());
-                } else if (this.member8500 !== null) {
-                    throw new Error('1667 ');
-                } else if (this.recol_d !== null) {
-                    model.member2228(this.recol_s, this.recol_d);
-                }
-            }
-            if (this.retex_s !== null) {
-                if (i !== undefined && i.getRetexD() !== undefined) {
-                    model.member2230(this.retex_s, i.getRetexD());
-                } else if (this.retex_d !== null) {
-                    model.member2230(this.retex_s, this.retex_d);
-                }
-            }
-            if (this.ambient !== undefined) {
-                model.member2232(this.ambient);
-            }
-            d.put(model, 1, g);
         }
+        if (!ready) {
+            return null;
+        }
+
+        const parts = new Array<Model>(ids.length);
+        for (let i = 0; i < ids.length; i++) {
+            if (ids[i] === -1) {
+                continue;
+            }
+            const file = resources.getFile(Js5Archive.JS5_MODELS, ids[i], 0, Js5FetchPriority.SHARED);
+            const part = new Model(file);
+            if (part.getModelVersion() < 13) {
+                part.scaleByPowerOfTwo(MapConstants.TILE_BITS_SCALE);
+            }
+            if (this.modelOffsets?.[i] !== undefined) {
+                part.translate(this.modelOffsets[i]);
+            }
+            parts[i] = part;
+        }
+
+        const model = parts.length === 1 ? parts[0] : new Model(undefined, parts);
+        if (this.recolourSource !== null) {
+            const override = customisation?.getRecolD();
+            if (override !== undefined) {
+                model.recolourAll(this.recolourSource, override);
+            } else if (this.recolourPalette !== null) {
+                throw new Error('1667 ');
+            } else if (this.recolourDest !== null) {
+                model.recolourAll(this.recolourSource, this.recolourDest);
+            }
+        }
+        if (this.retextureSource !== null) {
+            const override = customisation?.getRetexD();
+            if (override !== undefined) {
+                model.retextureAll(this.retextureSource, override);
+            } else if (this.retextureDest !== null) {
+                model.retextureAll(this.retextureSource, this.retextureDest);
+            }
+        }
+        if (this.ambient !== undefined) {
+            model.applyAmbient(this.ambient);
+        }
+        cache.put(model, 1, key);
         return model;
     }
-    member6958(j, h, g, m, k) {
-        let i = this.myID;
-        if (k !== undefined) {
-            i += k.member6608() * Math.pow(2, 16);
+
+    private getModelRT7(core: typeof RT7Core, customisation?: NPCTypeCustomisation): ModelRT7 | null {
+        const key = this.modelKey(customisation);
+        const cache = this.myList.getHeadModelRT7Cache();
+        const cached: ModelRT7 | null = cache.find(key);
+        if (cached !== null) {
+            return cached;
         }
-        let modelRT7 = h.find(i);
-        if (modelRT7 === null) {
-            const d = this.member2008(g, m, k);
-            if (d === null) {
-                return null;
-            }
-            modelRT7 = new ModelRT7(d, undefined, j);
-            h.put(modelRT7, 1, i);
+        const model = this.getModel(customisation);
+        if (model === null) {
+            return null;
         }
+        const modelRT7 = new ModelRT7(model, undefined, core);
+        cache.put(modelRT7, 1, key);
         return modelRT7;
-    }
-    getParam(g, e) {
-        if (this.params === null) {
-            return e;
-        }
-        const d = this.params[g];
-        if (d === undefined) {
-            return e;
-        } else {
-            return d;
-        }
-    }
-    member2915(g, e) {
-        if (this.params === null) {
-            return e;
-        }
-        const d = this.params[g];
-        if (d === undefined) {
-            return e;
-        } else {
-            return d;
-        }
     }
 }

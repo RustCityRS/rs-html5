@@ -1,18 +1,15 @@
 // 858 bootstrap.bvs (module 420)
-import { CoordFine } from '../../../game/shared/movement/CoordFine';
+import type { NPCEntity } from '../../scene/entities/NPCEntity';
+import type { PlayerEntity } from '../../scene/entities/PlayerEntity';
+import type { PathingEntity } from '../../scene/entities/PathingEntity';
+import { client } from '../PacketContext';
 import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
 import { LocShape } from '../../../game/runetek5/config/loctype/LocShape';
 import { ChangeLocationRequest } from '../../../game/runetek5/scene/ChangeLocationRequest';
 import { MapConstants } from '../../../constants/MapConstants';
 import { MoveSpeed } from '../../../game/runetek5/movement/MoveSpeed';
-export const Animations = {} as { init: typeof init };
-let b;
-const init = function (h) {
-    b = h;
-};
-Animations.init = init;
-const e = new CoordFine();
-ServerProt.LOC_ANIM_SPECIFIC.handler = function (packet, size) {
+
+ServerProt.LOC_ANIM_SPECIFIC.handler = (packet, size) => {
     const coord = packet.g4();
     const seq = packet.g4_alt1();
     const shapeAndAngle = packet.g1();
@@ -23,7 +20,7 @@ ServerProt.LOC_ANIM_SPECIFIC.handler = function (packet, size) {
     const angle = shapeAndAngle & 3;
     const shape = shapeAndAngle >> 2;
     const layer = LocShape.getLayer(shape);
-    const request = ChangeLocationRequest({
+    const request = new ChangeLocationRequest({
         tileX$0: t,
         tileZ$0: r,
         level,
@@ -33,9 +30,9 @@ ServerProt.LOC_ANIM_SPECIFIC.handler = function (packet, size) {
         seq,
         delay
     });
-    b.changeLocationRequestManager.addRequest(request);
+    client.changeLocationRequestManager.addRequest(request);
 };
-ServerProt.PROJANIM_SPECIFIC.handler = function (packet, size) {
+ServerProt.PROJANIM_SPECIFIC.handler = (packet, size) => {
     const h = packet.g2s_alt3();
     const o = packet.g2s_alt3();
     let z = packet.g1_alt3();
@@ -59,7 +56,7 @@ ServerProt.PROJANIM_SPECIFIC.handler = function (packet, size) {
     if (!v) {
         k *= 4;
     }
-    const worldOrigin = b.mainLogicManager.getWorldOrigin();
+    const worldOrigin = client.mainLogicManager.getWorldOrigin();
     let B = s - worldOrigin.x * 2;
     let A = q - worldOrigin.z * 2;
     F += s;
@@ -71,7 +68,7 @@ ServerProt.PROJANIM_SPECIFIC.handler = function (packet, size) {
     k *= 4;
     j *= 4;
     C *= 4;
-    b.projectileList.add({
+    client.projectileList.add({
         member6315: D,
         member873: i,
         member875: n,
@@ -89,7 +86,7 @@ ServerProt.PROJANIM_SPECIFIC.handler = function (packet, size) {
         member1788: z
     });
 };
-ServerProt.SPOTANIM_SPECIFIC.handler = function (packet, size) {
+ServerProt.SPOTANIM_SPECIFIC.handler = (packet, size) => {
     const s = packet.g4();
     const r = packet.g1_alt3();
     let y = packet.g2_alt2();
@@ -105,11 +102,11 @@ ServerProt.SPOTANIM_SPECIFIC.handler = function (packet, size) {
         const i = (s >> 28) & 3;
         const o = ((s >> 14) & 16383) * MapConstants.FINE_PER_TILE + MapConstants.FINE_HALF_TILE;
         const j = (s & 16383) * MapConstants.FINE_PER_TILE + MapConstants.FINE_HALF_TILE;
-        x += b.sceneManager.getActiveWorld().getHeightMap().member4086(i, o, j, true);
+        x += client.sceneManager.getActiveWorld().getHeightMap().member4086(i, o, j, true);
         if (y === -1) {
-            b.spotAnimationList.member6330(o, j);
+            client.spotAnimationList.member6330(o, j);
         } else {
-            b.spotAnimationList.add({
+            client.spotAnimationList.add({
                 member6315: y,
                 member4234: t,
                 member6322: o,
@@ -123,14 +120,14 @@ ServerProt.SPOTANIM_SPECIFIC.handler = function (packet, size) {
         }
     } else {
         const h = s >> 29 !== 0;
-        var n;
+        let n: NPCEntity | PlayerEntity | undefined;
         if (h) {
-            n = b.npcList.getNPC(s & 65535);
+            n = client.npcList.getNPC(s & 65535);
         } else {
-            n = b.playerList.getPlayer(s & 65535);
+            n = client.playerList.getPlayer(s & 65535);
         }
         if (n !== undefined) {
-            b.spotAnimationList.member6337({
+            client.spotAnimationList.member6337({
                 member6315: y,
                 member4234: t,
                 member6322: 0,
@@ -145,26 +142,23 @@ ServerProt.SPOTANIM_SPECIFIC.handler = function (packet, size) {
         }
     }
 };
-ServerProt.NPC_ANIM_SPECIFIC.handler = function (packet, size) {
+ServerProt.NPC_ANIM_SPECIFIC.handler = (packet, size) => {
     const o = packet.g1();
-    const j = new Array(MoveSpeed.COUNT);
+    const j = new Array<number>(MoveSpeed.COUNT);
     for (let h = 0; h < MoveSpeed.COUNT; h++) {
         j[h] = packet.g4_alt1();
     }
     const k = packet.g2_alt3();
-    const npc = b.npcList.getNPC(k);
+    const npc = client.npcList.getNPC(k);
     if (npc !== undefined && npc !== null) {
         npc.member6338(j, o);
     }
 };
-ServerProt.RESET_ANIMS.handler = function (packet, size) {
-    b.playerList.iteratePlayers(c);
-    b.npcList.iterateNPCs(a);
+ServerProt.RESET_ANIMS.handler = (packet, size) => {
+    client.playerList.iteratePlayers(resetAnimations);
+    client.npcList.iterateNPCs(resetAnimations);
 };
-ServerProt.SERVER_TICK_END.handler = function (packet, size) {};
-var c = function (h) {
-    h.member4329();
-};
-var a = function (h) {
-    h.member4329();
-};
+ServerProt.SERVER_TICK_END.handler = (packet, size) => {};
+function resetAnimations(entity: PathingEntity): void {
+    entity.member4329();
+}

@@ -1,24 +1,31 @@
 // 858 bootstrap.bvo (module 627)
 import { JavascriptFunctionIDs } from './JavascriptFunctionIDs';
+
 export class JavascriptFunction {
-    declare static member9489: any;
-    declare static SET_LOGGED_IN_STATE_TRUE: any;
-    declare static member9491: any;
-    declare static member9492: any;
-    declare static member9493: any;
-    declare static member9494: any;
-    declare static member9495: any;
-    declare static member9496: any;
-    declare static member9497: any;
-    declare static SOCIAL_NETWORK_LOGIN: any;
-    declare static member9498: any;
-    declare static member9499: any;
-    declare static member9500: any;
-    static member9501(b, d?: any) {
-        const e = '_' + b.id;
+    static member9489: { id: number };
+    static SET_LOGGED_IN_STATE_TRUE: { id: number };
+    static member9491: { id: number };
+    static member9492: { id: number };
+    static member9493: { id: number };
+    static member9494: { id: number };
+    static member9495: { id: number };
+    static member9496: { id: number };
+    static member9497: { id: number };
+    static SOCIAL_NETWORK_LOGIN: { id: number };
+    static member9498: { id: number };
+    static member9499: { id: number };
+    static member9500: { id: number };
+
+    static invoke(callbackId: { id: number }, args: unknown[] = []): unknown {
+        const name = '_' + callbackId.id;
         try {
-            return window[e].apply(undefined, d);
-        } catch (c) {}
+            const callback: unknown = Reflect.get(window, name);
+            if (typeof callback === 'function') {
+                return Reflect.apply(callback, undefined, args);
+            }
+        } catch {
+            // Host callbacks are optional and can fail independently of the client.
+        }
         return null;
     }
 }

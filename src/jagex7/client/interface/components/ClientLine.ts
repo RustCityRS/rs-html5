@@ -1,11 +1,11 @@
 // 858 bootstrap.oe (module 539)
+import type { InterfaceManager } from '../InterfaceManager';
+import type { Client } from '../../../../Client';
 import { Line } from '../../../game/runetek5/config/iftype/components/Line';
+
 export class ClientLine extends Line {
-    constructor(e, d, m, n, g, h, i, b, k, c, j) {
-        super(e, d, m, n, g, h, i, b, k, c, j);
-    }
-    drawComponent(j, c, b, i) {
-        let d, h, e, g;
+    drawComponent(j: typeof InterfaceManager, c: typeof Client, b: number, i: number) {
+        let d: number, h: number, e: number, g: number;
         if (this.member7442()) {
             d = b;
             h = i + this.getCurrentHeight();

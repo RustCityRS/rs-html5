@@ -1,53 +1,62 @@
 // 858 bootstrap.bjx (module 386)
+import type { WaterPatch } from '../../../../../graphics/runetek7/water/WaterPatch';
+import type { SerializedWaterPatch } from '../../../../../graphics/runetek7/water/WaterPatchRenderer';
+
 import { AssetJob } from '../../AssetJob';
 import { AssetJobType } from '../../AssetJobType';
 import { AssetWorkerMessage } from '../../AssetWorkerMessage';
+
+export interface BuiltWater {
+    patchData: SerializedWaterPatch;
+}
+
 export class BuildWaterMain extends AssetJob {
-    declare squareX: any;
-    declare squareZ: any;
-    declare requestedLod: any;
-    declare member1566: any;
-    declare tileHeights: any;
-    declare member2376: any;
-    declare member4511: any;
-    constructor(e, squareX, squareZ, requestedLod, h, tileHeights, i) {
-        if (
-            e === undefined ||
-            squareX === undefined ||
-            squareZ === undefined ||
-            requestedLod === undefined ||
-            h === undefined ||
-            tileHeights === undefined ||
-            i === undefined
-        ) {
-            throw new Error('1055 ');
-        }
-        super(AssetJobType.BUILD_WATER, AssetWorkerMessage.BUILD_WATER, e);
+    readonly squareX: number;
+    readonly squareZ: number;
+    readonly requestedLod: number;
+    readonly waterPatches: WaterPatch[];
+    readonly tileHeights: Float32Array[];
+    readonly tilesPerSquare: number;
+
+    builtWater: BuiltWater[] | null = null;
+
+    constructor(
+        priority: number,
+        squareX: number,
+        squareZ: number,
+        requestedLod: number,
+        waterPatches: WaterPatch[],
+        tileHeights: Float32Array[],
+        tilesPerSquare: number
+    ) {
+        super(AssetJobType.BUILD_WATER, AssetWorkerMessage.BUILD_WATER, priority);
         this.squareX = squareX;
         this.squareZ = squareZ;
         this.requestedLod = requestedLod;
-        this.member1566 = h;
+        this.waterPatches = waterPatches;
         this.tileHeights = tileHeights;
-        this.member2376 = i;
-        this.member4511 = null;
+        this.tilesPerSquare = tilesPerSquare;
     }
-    runFirst(d, c) {
-        const e = {
+
+    runFirst(_provider?: object, _configs?: object) {
+        const request = {
             requestedLod: this.requestedLod,
-            member1566: this.member1566,
+            waterPatches: this.waterPatches,
             tileHeights: this.tileHeights,
-            member2376: this.member2376
+            tilesPerSquare: this.tilesPerSquare
         };
-        const b = [];
+        const buffers: ArrayBuffer[] = [];
         return {
-            member2865: e,
-            member2866: b
+            member2865: request,
+            member2866: buffers
         };
     }
-    member2867(b) {
-        this.member4511 = b;
+
+    member2867(builtWater: BuiltWater[]) {
+        this.builtWater = builtWater;
     }
+
     member2868() {
-        return this.member4511;
+        return this.builtWater;
     }
 }

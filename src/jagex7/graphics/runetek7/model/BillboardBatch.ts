@@ -1,4 +1,18 @@
 // 858 f.dgn, g.ewi, bootstrap.ht (module 163)
+import type { RT7Core } from '../RT7Core';
+import type { ViewTransforms } from '../../view/ViewTransforms';
+import type { PointLightList } from '../lighting/PointLightList';
+import type { EffectState } from '../effects/EffectState';
+import type { EffectList } from '../effects/EffectList';
+import type { ShaderType } from '../materials/shaders/ShaderType';
+import type { AnimationBlender } from '../../../game/runetek5/animation/AnimationBlender';
+import type { TextureAtlas } from '../materials/textures/TextureAtlas';
+import type { TextureAtlasesInfo } from '../materials/textures/TextureAtlasesInfo';
+import type { Material } from '../materials/Material';
+import type { AssetTransferBuffer } from '../../../game/runetek5/assetbuilder/AssetTransferBuffer';
+import type { Packet } from '../../../bytepacking/Packet';
+import type { DrawableQueueManager } from '../renderer/DrawableQueueManager';
+import type { Billboard } from './billboards/Billboard';
 import { AnimationConstants } from '../animation/AnimationConstants';
 import { AlphaMode } from '../constants/AlphaMode';
 import { TextureWrapMode } from '../../graphicutils/textureatlas/TextureWrapMode';
@@ -16,18 +30,46 @@ import { EffectType } from '../effects/EffectType';
 import { ShaderManager } from '../materials/shaders/ShaderManager';
 import { ShaderElement } from '../materials/shaders/ShaderElement';
 import { TextureAtlasManager } from '../materials/textures/TextureAtlasManager';
+
+import type { HeightSampler, HillTransform, BatchRange } from './ModelRT7';
+
+export interface SerializedBillboardBatch {
+    member1689: number;
+    member1693: number;
+    member1694: number[];
+    member1695: number;
+    member1696: number[];
+    member1697: number;
+    member1698: number;
+    member1691: number;
+    member1692: number[];
+    alphaMode: number;
+    member1381: number;
+    blendMode: number;
+    arrayBufferData: ArrayBuffer;
+    member1571: number;
+    indexBufferData: ArrayBuffer;
+    member1701: number;
+    member1703: BatchRange[] | undefined;
+}
+
+interface BatchSource {
+    member1704: number;
+    member1712: BillboardBatch;
+}
+
 const h = new Float32Array(3);
 const m = new Float32Array(4);
 const boneTransforms = new Float32Array(AnimationConstants.MAX_BONECOUNT * 12);
-for (var e = 0; e < 16; e++) {
+for (let e = 0; e < 16; e++) {
     boneTransforms[e] = AnimationConstants.boneMatrixBuffer[e];
 }
 const labelDeltas = new Float32Array(AnimationConstants.MAX_LABELCOUNT * 4);
-for (var e = 0; e < 4; e++) {
+for (let e = 0; e < 4; e++) {
     labelDeltas[e] = AnimationConstants.member365[e];
 }
 const billboardLabelTransforms = new Float32Array(AnimationConstants.MAX_BILLBOARDLABELCOUNT * AnimationConstants.member366);
-for (var e = 0; e < AnimationConstants.member366; e++) {
+for (let e = 0; e < AnimationConstants.member366; e++) {
     billboardLabelTransforms[e] = AnimationConstants.member367[e];
 }
 let i = 0;
@@ -38,82 +80,97 @@ i += 4 * 1;
 i += 1 * 1;
 i += 3 * 1;
 i += 4 * 1;
+
 export class BillboardBatch {
-    member1688: boolean = false;
-    member1702: any[] = undefined;
-    member1703: any[] = undefined;
-    declare member1573: any;
-    declare member1689: number;
-    declare member1690: any[];
-    declare member1691: number;
-    declare member1692: any;
-    declare member1693: number;
-    declare member1694: any;
-    declare member1695: number;
-    declare member1696: any;
-    declare alphaMode: any;
-    declare member1381: any;
-    declare blendMode: any;
-    declare member1697: any;
-    declare member1698: any;
-    declare arrayBufferData: ArrayBuffer;
-    declare member1571: any;
-    declare indexBufferData: ArrayBuffer;
-    declare member1701: any;
-    declare arrayBufferId: any;
-    declare indexBufferId: any;
-    constructor(q, r, j, o, s?: any) {
-        this.member1573 = {};
-        this.init(q, r, j, o, s);
+    readonly member1688: boolean = false;
+
+    member1702: BatchSource[] | undefined;
+    member1703: BatchRange[] | undefined;
+    member1573: Record<string, WebGLVertexArrayObjectOES> = {};
+    member1689: number;
+    member1690: Billboard[] | null;
+    member1691: number;
+    member1692: number[];
+    member1693: number;
+    member1694: number[];
+    member1695: number;
+    member1696: number[];
+    alphaMode: number;
+    member1381: number;
+    blendMode: number;
+    member1697: number;
+    member1698: number;
+    arrayBufferData: ArrayBuffer | undefined;
+    member1571: number;
+    indexBufferData: ArrayBuffer | undefined;
+    member1701: number;
+    arrayBufferId: WebGLBuffer | undefined;
+    indexBufferId: WebGLBuffer | undefined;
+
+    constructor(
+        material: Material,
+        source: BillboardBatch,
+        serialized: SerializedBillboardBatch,
+        groupId: number,
+        packet?: Packet | AssetTransferBuffer
+    ) {
+        this.init(material, source, serialized, groupId, packet);
     }
-    init(s, t, o, r, packet) {
-        if (s !== undefined) {
+
+    init(
+        material: Material,
+        source: BillboardBatch,
+        serialized: SerializedBillboardBatch,
+        groupId: number,
+        packet: Packet | AssetTransferBuffer
+    ) {
+        if (material !== undefined) {
             this.member1689 = 0;
-            this.member1690 = new Array(0);
+            this.member1690 = [];
             this.member1691 = 1;
             this.member1692 = [];
             this.member1693 = 1;
             this.member1694 = [];
             this.member1695 = 1;
             this.member1696 = [];
-            this.alphaMode = s.getAlphaMode();
-            this.member1381 = s.member1418();
-            this.blendMode = s.getBlendMode();
-            this.member1697 = s.getRepeatS();
-            this.member1698 = s.getRepeatT();
-        } else if (o !== undefined) {
-            this.member1689 = o.member1689;
-            this.member1691 = o.member1691;
-            this.member1692 = o.member1692;
-            this.member1693 = o.member1693;
-            this.member1694 = o.member1694;
-            this.member1695 = o.member1695;
-            this.member1696 = o.member1696;
-            this.alphaMode = o.alphaMode;
-            this.member1381 = o.member1381;
-            this.blendMode = o.blendMode;
-            this.member1697 = o.member1697;
-            this.member1698 = o.member1698;
-            this.arrayBufferData = o.arrayBufferData;
-            this.member1571 = o.member1571;
-            this.indexBufferData = o.indexBufferData;
-            this.member1701 = o.member1701;
-            this.member1703 = o.member1703;
+            this.alphaMode = material.getAlphaMode();
+            this.member1381 = material.member1418();
+            this.blendMode = material.getBlendMode();
+            this.member1697 = material.getRepeatS();
+            this.member1698 = material.getRepeatT();
+        } else if (serialized !== undefined) {
+            this.member1689 = serialized.member1689;
+            this.member1691 = serialized.member1691;
+            this.member1692 = serialized.member1692;
+            this.member1693 = serialized.member1693;
+            this.member1694 = serialized.member1694;
+            this.member1695 = serialized.member1695;
+            this.member1696 = serialized.member1696;
+            this.alphaMode = serialized.alphaMode;
+            this.member1381 = serialized.member1381;
+            this.blendMode = serialized.blendMode;
+            this.member1697 = serialized.member1697;
+            this.member1698 = serialized.member1698;
+            this.arrayBufferData = serialized.arrayBufferData;
+            this.member1571 = serialized.member1571;
+            this.indexBufferData = serialized.indexBufferData;
+            this.member1701 = serialized.member1701;
+            this.member1703 = serialized.member1703;
         } else if (packet !== undefined) {
             this.member1689 = packet.g2();
             this.member1691 = packet.g2();
             this.member1692 = [];
-            for (var j = 0; j < this.member1691 - 1; j++) {
+            for (let j = 0; j < this.member1691 - 1; j++) {
                 this.member1692[packet.g2()] = packet.g2();
             }
             this.member1693 = packet.g2();
             this.member1694 = [];
-            for (var j = 0; j < this.member1693 - 1; j++) {
+            for (let j = 0; j < this.member1693 - 1; j++) {
                 this.member1694[packet.g2()] = packet.g2();
             }
             this.member1695 = packet.g2();
             this.member1696 = [];
-            for (var j = 0; j < this.member1695 - 1; j++) {
+            for (let j = 0; j < this.member1695 - 1; j++) {
                 this.member1696[packet.g2()] = packet.g2();
             }
             this.alphaMode = packet.g1();
@@ -124,7 +181,7 @@ export class BillboardBatch {
             const q = packet.g2();
             if (q > 0) {
                 this.member1703 = new Array(q);
-                for (var j = 0; j < this.member1703.length; j++) {
+                for (let j = 0; j < this.member1703.length; j++) {
                     this.member1703[j] = {
                         member1704: packet.g4(),
                         member1579: packet.g4(),
@@ -136,66 +193,74 @@ export class BillboardBatch {
             packet.gArrayBuffer(this.arrayBufferData, 0, this.arrayBufferData.byteLength);
             this.indexBufferData = new ArrayBuffer(packet.g4());
             packet.gArrayBuffer(this.indexBufferData, 0, this.indexBufferData.byteLength);
-        } else if (t !== undefined) {
+        } else {
             this.member1689 = 0;
-            this.member1690 = new Array(0);
+            this.member1690 = [];
             this.member1691 = 1;
             this.member1692 = [];
             this.member1693 = 1;
             this.member1694 = [];
             this.member1695 = 1;
             this.member1696 = [];
-            this.alphaMode = t.getAlphaMode();
-            this.member1381 = t.member1418();
-            this.blendMode = t.getBlendMode();
-            this.member1697 = t.member1706();
-            this.member1698 = t.member1707();
-            this.member1702 = new Array(0);
-            this.member1708(t, r);
-        } else {
-            throw new Error('1053 ');
+            this.alphaMode = source.getAlphaMode();
+            this.member1381 = source.member1418();
+            this.blendMode = source.getBlendMode();
+            this.member1697 = source.member1706();
+            this.member1698 = source.member1707();
+            this.member1702 = [];
+            this.member1708(source, groupId);
         }
     }
+
     member1709() {
         return this.member1689;
     }
+
     getAlphaMode() {
         return this.alphaMode;
     }
+
     member1418() {
         return this.member1381;
     }
+
     getBlendMode() {
         return this.blendMode;
     }
+
     member1706() {
         return this.member1697;
     }
+
     member1707() {
         return this.member1698;
     }
+
     member1710() {
         return this.arrayBufferData;
     }
+
     member1711() {
         return this.indexBufferData;
     }
-    member1708(j, o) {
-        this.member1689 += j.member1709();
+
+    member1708(batch: BillboardBatch, groupId: number) {
+        this.member1689 += batch.member1709();
         if (this.member1702 === undefined) {
-            this.member1702 = new Array(0);
+            this.member1702 = [];
         }
         this.member1702.push({
-            member1712: j,
-            member1704: o
+            member1712: batch,
+            member1704: groupId
         });
     }
-    serialize(q, r) {
-        const o = q ? this.arrayBufferData.slice(0) : this.arrayBufferData;
-        const j = q ? this.indexBufferData.slice(0) : this.indexBufferData;
-        if (r !== undefined) {
-            r.push(o);
-            r.push(j);
+
+    serialize(copyBuffers?: boolean, transfers?: ArrayBuffer[]): SerializedBillboardBatch {
+        const o = copyBuffers ? this.arrayBufferData.slice(0) : this.arrayBufferData;
+        const j = copyBuffers ? this.indexBufferData.slice(0) : this.indexBufferData;
+        if (transfers !== undefined) {
+            transfers.push(o);
+            transfers.push(j);
         }
         return {
             member1689: this.member1689,
@@ -217,24 +282,25 @@ export class BillboardBatch {
             member1703: this.member1703
         };
     }
-    serializeToPacket(packet) {
+
+    serializeToPacket(packet: Packet | AssetTransferBuffer) {
         packet.p2(this.member1689);
         packet.p2(this.member1691);
-        for (var j = 0; j < this.member1692.length; j++) {
+        for (let j = 0; j < this.member1692.length; j++) {
             if (this.member1692[j] !== undefined) {
                 packet.p2(j);
                 packet.p2(this.member1692[j]);
             }
         }
         packet.p2(this.member1693);
-        for (var j = 0; j < this.member1694.length; j++) {
+        for (let j = 0; j < this.member1694.length; j++) {
             if (this.member1694[j] !== undefined) {
                 packet.p2(j);
                 packet.p2(this.member1694[j]);
             }
         }
         packet.p2(this.member1695);
-        for (var j = 0; j < this.member1696.length; j++) {
+        for (let j = 0; j < this.member1696.length; j++) {
             if (this.member1696[j] !== undefined) {
                 packet.p2(j);
                 packet.p2(this.member1696[j]);
@@ -247,7 +313,7 @@ export class BillboardBatch {
         packet.p1(this.member1698);
         if (this.member1703 !== undefined) {
             packet.p2(this.member1703.length);
-            for (var j = 0; j < this.member1703.length; j++) {
+            for (let j = 0; j < this.member1703.length; j++) {
                 packet.p4(this.member1703[j].member1704);
                 packet.p4(this.member1703[j].member1579);
                 packet.p4(this.member1703[j].member1705);
@@ -260,6 +326,7 @@ export class BillboardBatch {
         packet.p4(this.indexBufferData.byteLength);
         packet.pArrayBuffer(this.indexBufferData, 0, this.indexBufferData.byteLength);
     }
+
     member1713() {
         if (this.member1691 > 1 || this.member1693 > 1 || this.member1695 > 1) {
             return true;
@@ -267,30 +334,33 @@ export class BillboardBatch {
             return false;
         }
     }
+
     member1714() {
         return this.member1571 + this.member1701;
     }
-    member1715(j) {
-        if (this.alphaMode !== j.getAlphaMode()) {
+
+    member1715(batch: BillboardBatch) {
+        if (this.alphaMode !== batch.getAlphaMode()) {
             return false;
         }
-        if (this.blendMode !== j.getBlendMode()) {
+        if (this.blendMode !== batch.getBlendMode()) {
             return false;
         }
-        if (this.member1697 !== j.member1706()) {
+        if (this.member1697 !== batch.member1706()) {
             return false;
         }
-        if (this.member1698 !== j.member1707()) {
+        if (this.member1698 !== batch.member1707()) {
             return false;
         }
-        if ((this.member1689 + j.member1709()) * 6 > 65535) {
+        if ((this.member1689 + batch.member1709()) * 6 > 65535) {
             return false;
         }
-        if (this.alphaMode === AlphaMode.TESTED && this.member1381 !== j.member1418()) {
+        if (this.alphaMode === AlphaMode.TESTED && this.member1381 !== batch.member1418()) {
             return false;
         }
         return true;
     }
+
     member1716() {
         this.member1702.sort(n);
         this.member1690 = new Array(this.member1689);
@@ -301,7 +371,7 @@ export class BillboardBatch {
         const t = new Uint16Array(this.indexBufferData);
         let r = 0;
         let u = r;
-        let A = 0;
+
         for (let o = 0; o < this.member1702.length; o++) {
             const B = this.member1702[o].member1712;
             const y = this.member1702[o].member1704;
@@ -309,14 +379,13 @@ export class BillboardBatch {
             const v = q / i;
             if (y !== undefined && (o === 0 || this.member1702[o - 1].member1704 !== y)) {
                 u = r;
-                A = o;
             }
-            for (var x = 0; x < j.length; x++) {
+            for (let x = 0; x < j.length; x++) {
                 t[r++] = j[x] + v;
             }
             if (y !== undefined && (o === this.member1702.length - 1 || this.member1702[o + 1].member1704 !== y)) {
                 if (this.member1703 === undefined) {
-                    this.member1703 = new Array(0);
+                    this.member1703 = [];
                 }
                 this.member1703.push({
                     member1704: y,
@@ -325,7 +394,7 @@ export class BillboardBatch {
                 });
             }
             const s = new Uint8Array(B.member1710());
-            for (var x = 0; x < s.length; x++) {
+            for (let x = 0; x < s.length; x++) {
                 z[q++] = s[x];
             }
         }
@@ -337,53 +406,55 @@ export class BillboardBatch {
         this.member1696 = [];
         this.member1702 = undefined;
     }
-    member1717(s, j, q, o, r) {
-        if (j !== undefined) {
-            if (this.blendMode !== j.getBlendMode()) {
+
+    member1717(billboard: Billboard, material: Material, boneId: number, labelId: number, billboardLabelId: number) {
+        if (material !== undefined) {
+            if (this.blendMode !== material.getBlendMode()) {
                 return false;
             }
-            if (this.alphaMode !== j.getAlphaMode()) {
+            if (this.alphaMode !== material.getAlphaMode()) {
                 return false;
             }
-            if (this.alphaMode === AlphaMode.TESTED && this.member1381 !== j.member1418()) {
-                return false;
-            }
-        }
-        if (q !== undefined) {
-            if (this.member1692[q] === undefined && this.member1691 + 1 > AnimationConstants.MAX_BONECOUNT) {
+            if (this.alphaMode === AlphaMode.TESTED && this.member1381 !== material.member1418()) {
                 return false;
             }
         }
-        if (o !== undefined) {
-            if (this.member1694[o] === undefined && this.member1693 + 1 > AnimationConstants.MAX_LABELCOUNT) {
+        if (boneId !== undefined) {
+            if (this.member1692[boneId] === undefined && this.member1691 + 1 > AnimationConstants.MAX_BONECOUNT) {
                 return false;
             }
         }
-        if (r !== undefined) {
-            if (this.member1696[r] === undefined && this.member1695 + 1 > AnimationConstants.MAX_BILLBOARDLABELCOUNT) {
+        if (labelId !== undefined) {
+            if (this.member1694[labelId] === undefined && this.member1693 + 1 > AnimationConstants.MAX_LABELCOUNT) {
                 return false;
             }
         }
-        this.member1690.push(s);
+        if (billboardLabelId !== undefined) {
+            if (this.member1696[billboardLabelId] === undefined && this.member1695 + 1 > AnimationConstants.MAX_BILLBOARDLABELCOUNT) {
+                return false;
+            }
+        }
+        this.member1690.push(billboard);
         this.member1689++;
-        if (q !== undefined) {
-            if (this.member1692[q] === undefined) {
-                this.member1692[q] = this.member1691++;
+        if (boneId !== undefined) {
+            if (this.member1692[boneId] === undefined) {
+                this.member1692[boneId] = this.member1691++;
             }
         }
-        if (o !== undefined) {
-            if (this.member1694[o] === undefined) {
-                this.member1694[o] = this.member1693++;
+        if (labelId !== undefined) {
+            if (this.member1694[labelId] === undefined) {
+                this.member1694[labelId] = this.member1693++;
             }
         }
-        if (r !== undefined) {
-            if (this.member1696[r] === undefined) {
-                this.member1696[r] = this.member1695++;
+        if (billboardLabelId !== undefined) {
+            if (this.member1696[billboardLabelId] === undefined) {
+                this.member1696[billboardLabelId] = this.member1695++;
             }
         }
         return true;
     }
-    member1718(L, H, F) {
+
+    member1718(atlases: TextureAtlasesInfo, minPoint: Float32Array, maxPoint: Float32Array) {
         this.arrayBufferData = new ArrayBuffer(this.member1690.length * 4 * i);
         let u = new Float32Array(this.arrayBufferData);
         let r = new Uint8Array(this.arrayBufferData);
@@ -403,13 +474,13 @@ export class BillboardBatch {
             let textureAtlasType = 0;
             let textureSlotID = -1,
                 textureSize = -1;
-            if (L !== undefined && material.member1361()) {
-                var textureAtlas;
+            if (atlases !== undefined && material.member1361()) {
+                let textureAtlas: TextureAtlas | undefined;
                 if (material.isHdr() && TextureManager.isTextureFloatSupported()) {
-                    textureAtlas = L.getSecondaryTextureAtlas();
+                    textureAtlas = atlases.getSecondaryTextureAtlas();
                     textureAtlasType = 1;
                 } else {
-                    textureAtlas = L.getPrimaryTextureAtlas();
+                    textureAtlas = atlases.getPrimaryTextureAtlas();
                 }
                 textureSlotID = textureAtlas.getTextureSlotID(materialID);
                 textureSize = textureAtlas.getTextureSize(materialID);
@@ -483,27 +554,27 @@ export class BillboardBatch {
             h[0] -= I;
             h[1] -= I;
             h[2] -= I;
-            if (h[0] < H[0]) {
-                H[0] = h[0];
+            if (h[0] < minPoint[0]) {
+                minPoint[0] = h[0];
             }
-            if (h[1] < H[1]) {
-                H[1] = h[1];
+            if (h[1] < minPoint[1]) {
+                minPoint[1] = h[1];
             }
-            if (h[2] < H[2]) {
-                H[2] = h[2];
+            if (h[2] < minPoint[2]) {
+                minPoint[2] = h[2];
             }
             I *= 2;
             h[0] += I;
             h[1] += I;
             h[2] += I;
-            if (h[0] > F[0]) {
-                F[0] = h[0];
+            if (h[0] > maxPoint[0]) {
+                maxPoint[0] = h[0];
             }
-            if (h[1] > F[1]) {
-                F[1] = h[1];
+            if (h[1] > maxPoint[1]) {
+                maxPoint[1] = h[1];
             }
-            if (h[2] > F[2]) {
-                F[2] = h[2];
+            if (h[2] > maxPoint[2]) {
+                maxPoint[2] = h[2];
             }
         }
         u = null;
@@ -511,8 +582,9 @@ export class BillboardBatch {
         indexBuffer = null;
         this.member1690 = null;
     }
-    uploadState(o) {
-        const gl = o.gl;
+
+    uploadState(rt7Core: typeof RT7Core) {
+        const gl = rt7Core.gl;
         this.arrayBufferId = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, this.arrayBufferId);
         gl.bufferData(gl.ARRAY_BUFFER, this.arrayBufferData, gl.DYNAMIC_DRAW);
@@ -524,11 +596,12 @@ export class BillboardBatch {
         this.member1701 = this.indexBufferData.byteLength;
         this.indexBufferData = undefined;
     }
-    destroy(q) {
-        if (q !== undefined) {
-            const oesVaoExt = q.getOESVaoExt();
+
+    destroy(rt7Core: typeof RT7Core) {
+        if (rt7Core !== undefined) {
+            const oesVaoExt = rt7Core.getOESVaoExt();
             if (oesVaoExt !== undefined) {
-                for (let j in this.member1573) {
+                for (const j in this.member1573) {
                     oesVaoExt.deleteVertexArrayOES(this.member1573[j]);
                 }
                 this.member1573 = {};
@@ -538,18 +611,19 @@ export class BillboardBatch {
             this.arrayBufferData = undefined;
         }
         if (this.arrayBufferId !== undefined) {
-            q.gl.deleteBuffer(this.arrayBufferId);
+            rt7Core.gl.deleteBuffer(this.arrayBufferId);
             this.arrayBufferId = undefined;
         }
         if (this.indexBufferData !== undefined) {
             this.indexBufferData = undefined;
         }
         if (this.indexBufferId !== undefined) {
-            q.gl.deleteBuffer(this.indexBufferId);
+            rt7Core.gl.deleteBuffer(this.indexBufferId);
             this.indexBufferId = undefined;
         }
     }
-    transform(j) {
+
+    transform(matrix: ArrayLike<number>) {
         const r = this.member1689 * 4;
         const q = i / 4;
         const s = new Float32Array(this.arrayBufferData);
@@ -557,23 +631,25 @@ export class BillboardBatch {
             h[0] = s[o * q + 0];
             h[1] = s[o * q + 1];
             h[2] = s[o * q + 2];
-            mat4.multiplyVec3(j, h);
+            mat4.multiplyVec3(matrix, h);
             s[o * q + 0] = h[0];
             s[o * q + 1] = h[1];
             s[o * q + 2] = h[2];
         }
     }
-    translate(j) {
+
+    translate(offset: ArrayLike<number>) {
         const r = this.member1689 * 4;
         const q = i / 4;
         const s = new Float32Array(this.arrayBufferData);
         for (let o = 0; o < r; o++) {
-            s[o * q + 0] += j[0];
-            s[o * q + 1] += j[1];
-            s[o * q + 2] += j[2];
+            s[o * q + 0] += offset[0];
+            s[o * q + 1] += offset[1];
+            s[o * q + 2] += offset[2];
         }
     }
-    rotate(j) {
+
+    rotate(rotation: ArrayLike<number>) {
         const r = this.member1689 * 4;
         const q = i / 4;
         const s = new Float32Array(this.arrayBufferData);
@@ -581,40 +657,51 @@ export class BillboardBatch {
             h[0] = s[o * q + 0];
             h[1] = s[o * q + 1];
             h[2] = s[o * q + 2];
-            quat4.multiplyVec3(j, h);
+            quat4.multiplyVec3(rotation, h);
             s[o * q + 0] = h[0];
             s[o * q + 1] = h[1];
             s[o * q + 2] = h[2];
         }
     }
-    zoneAngle(q) {
+
+    zoneAngle(quarterTurns: number) {
         const r = this.member1689 * 4;
         const o = i / 4;
         const s = new Float32Array(this.arrayBufferData);
         for (let j = 0; j < r; j++) {
             h[0] = s[j * o + 0];
             h[2] = s[j * o + 2];
-            if (q == 1) {
+            if (quarterTurns == 1) {
                 s[j * o + 0] = h[2];
                 s[j * o + 2] = -h[0];
-            } else if (q == 2) {
+            } else if (quarterTurns == 2) {
                 s[j * o + 0] = -h[0];
                 s[j * o + 2] = -h[2];
-            } else if (q == 3) {
+            } else if (quarterTurns == 3) {
                 s[j * o + 0] = -h[2];
                 s[j * o + 2] = h[0];
             }
         }
     }
-    member1725(r, j, s, o, q, t, x) {
+
+    member1725(
+        mode: number,
+        value: number,
+        floorHeight: HeightSampler,
+        ceilingHeight: HeightSampler,
+        maxY: number,
+        height: number,
+        transformHeight: HillTransform
+    ) {
         const y = this.member1689 * 4;
         const z = i / 4;
         const v = new Float32Array(this.arrayBufferData);
         for (let u = 0; u < y; u++) {
-            v[u * z + 1] = x(r, j, s, o, q, t, v[u * z + 0], v[u * z + 1], v[u * z + 2]);
+            v[u * z + 1] = transformHeight(mode, value, floorHeight, ceilingHeight, maxY, height, v[u * z + 0], v[u * z + 1], v[u * z + 2]);
         }
     }
-    member1726(r) {
+
+    member1726(atlases: TextureAtlasesInfo) {
         const v = this.member1689 * 4;
         const x = i / 4;
         const q = new Uint8Array(this.arrayBufferData);
@@ -622,61 +709,88 @@ export class BillboardBatch {
         for (let t = 0; t < v; t++) {
             const u = j[t * x + 6];
             const o = q[t * i + 40] === 1;
-            var s;
+            let s: number;
             if (u === 0) {
                 s = 0;
             } else if (!o) {
-                s = r.primaryTextureInfoSlotIDs[u];
+                s = atlases.primaryTextureInfoSlotIDs[u];
             } else {
-                s = r.secondaryTextureInfoSlotIDs[u];
+                s = atlases.secondaryTextureInfoSlotIDs[u];
             }
             j[t * x + 6] = s;
         }
     }
-    gatherDrawCommands(q, j, F, rt7Core, y, x, r, C, B, v, u, E, t) {
+
+    gatherDrawCommands(
+        queue: DrawableQueueManager,
+        blend: boolean,
+        depthMask: boolean,
+        rt7Core: typeof RT7Core,
+        y: EffectState,
+        shaderType: typeof ShaderType.MODEL_BILLBOARD,
+        effects: EffectList,
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        atlases: TextureAtlasesInfo,
+        tint: Float32Array,
+        blender: AnimationBlender,
+        visibility: Readonly<Record<number, number>>
+    ) {
         const A = DrawCommandPool.allocate(DrawCommandType.member612, g);
         A.member1712 = this;
         const effectState = EffectManager.getEffectState();
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
         const z = effect.member987();
-        A.member864 = j;
-        A.member866 = F;
-        A.shaderTypeID = x.id;
-        A.drawEyeDepth = q.drawEyeDepth;
+        A.member864 = blend;
+        A.member866 = depthMask;
+        A.shaderTypeID = shaderType.id;
+        A.drawEyeDepth = queue.drawEyeDepth;
         A.pointLightEffect = effect;
         A.member1727 = z;
         A.rt7Core = rt7Core;
         A.viewTransforms = y;
-        A.member424 = x;
-        A.member425 = r;
-        A.member441 = C;
-        A.member1610 = B;
-        A.textureAtlasesInfo = v;
-        A.member1612 = u;
-        A.member1728 = E;
-        A.member1729 = t;
+        A.member424 = shaderType;
+        A.member425 = effects;
+        A.member441 = viewTransforms;
+        A.member1610 = modelMatrix;
+        A.textureAtlasesInfo = atlases;
+        A.member1612 = tint;
+        A.member1728 = blender;
+        A.member1729 = visibility;
         return A;
     }
-    member1630(rt7Core, effectState, A, y, viewTransforms, modelMatrix, C, E, J, x) {
+
+    member1630(
+        rt7Core: typeof RT7Core,
+        effectState: EffectState,
+        shaderType: typeof ShaderType.MODEL_BILLBOARD,
+        effects: EffectList,
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        atlases: TextureAtlasesInfo,
+        tint: Float32Array,
+        blender: AnimationBlender,
+        visibility: Readonly<Record<number, number>>
+    ) {
         const gl = rt7Core.gl;
         if (this.alphaMode === AlphaMode.TESTED) {
-            y.enable(EffectType.ALPHA_ENABLED);
+            effects.enable(EffectType.ALPHA_ENABLED);
         }
-        const program = ShaderManager.getShader(A.id, y);
+        const program = ShaderManager.getShader(shaderType.id, effects);
         const effectList = program.getEffectList();
-        if (y.isEnabled(EffectType.TEXTURE_ATLAS_SECONDARY) && !effectList.isEnabled(EffectType.TEXTURE_ATLAS_SECONDARY)) {
+        if (effects.isEnabled(EffectType.TEXTURE_ATLAS_SECONDARY) && !effectList.isEnabled(EffectType.TEXTURE_ATLAS_SECONDARY)) {
             return false;
         }
-        const j = effectList.member303(y);
-        y = effectList;
+        const j = effectList.member303(effects);
+        effects = effectList;
         const oesVaoExt = rt7Core.getOESVaoExt();
-        let r = this.member1573[effectList];
+        let r = this.member1573[String(effectList)];
         ShaderManager.bindShader(program, oesVaoExt === undefined || r === undefined);
         if (r !== undefined) {
             oesVaoExt.bindVertexArrayOES(r);
         } else {
             if (oesVaoExt !== undefined) {
-                r = this.member1573[effectList] = oesVaoExt.createVertexArrayOES();
+                r = this.member1573[String(effectList)] = oesVaoExt.createVertexArrayOES();
                 oesVaoExt.bindVertexArrayOES(r);
                 gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.aVertexPosition.id));
                 gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.member282.id));
@@ -700,14 +814,14 @@ export class BillboardBatch {
         }
         viewTransforms.member1631(program);
         program.setUniform(ShaderElement.uModelMatrix, modelMatrix);
-        TextureAtlasManager.bindTextureAtlases(C, program);
+        TextureAtlasManager.bindTextureAtlases(atlases, program);
         if (effectList.isEnabled(EffectType.member105)) {
-            program.setUniform(ShaderElement.uBoneTransforms, J.member1733(this.member1692, -1, boneTransforms));
-            program.setUniform(ShaderElement.uLabelDeltas, J.member1734(this.member1694, labelDeltas));
-            program.setUniform(ShaderElement.uBillboardLabelTransforms, J.member1735(this.member1696, billboardLabelTransforms));
+            program.setUniform(ShaderElement.uBoneTransforms, blender.member1733(this.member1692, -1, boneTransforms));
+            program.setUniform(ShaderElement.uLabelDeltas, blender.member1734(this.member1694, labelDeltas));
+            program.setUniform(ShaderElement.uBillboardLabelTransforms, blender.member1735(this.member1696, billboardLabelTransforms));
         }
-        if (E !== undefined) {
-            program.setUniform(ShaderElement.member230, E);
+        if (tint !== undefined) {
+            program.setUniform(ShaderElement.member230, tint);
         } else {
             program.setUniform(ShaderElement.member230, m);
         }
@@ -717,12 +831,12 @@ export class BillboardBatch {
         if (effectList.isEnabled(EffectType.ALPHA_ENABLED)) {
             program.setUniform(ShaderElement.uAlphaTestThreshold, Math.max(0, this.member1381 - 0.5) / 255);
         }
-        if (x !== undefined && this.member1703 !== undefined) {
+        if (visibility !== undefined && this.member1703 !== undefined) {
             let s = 0;
             let o = 0;
             for (let I = 0; I < this.member1703.length; I++) {
                 const D = this.member1703[I];
-                const q = x[D.member1704] === 0;
+                const q = visibility[D.member1704] === 0;
                 if (!q) {
                     if (o > 0) {
                         gl.drawElements(rt7Core.polygonMode, D.member1579 - s, gl.UNSIGNED_SHORT, s * 2);
@@ -752,7 +866,7 @@ export class BillboardBatch {
         return j;
     }
 }
-var n = function (o, j) {
+function n(o: BatchSource, j: BatchSource) {
     if (o.member1704 === undefined) {
         return -1;
     }
@@ -760,35 +874,26 @@ var n = function (o, j) {
         return 1;
     }
     return o.member1704 - j.member1704;
-};
+}
+
 class BillboardBatchDrawCommand extends DrawCommand {
-    declare member1712: any;
-    declare pointLightEffect: any;
-    declare member1727: any;
-    declare rt7Core: any;
-    declare viewTransforms: any;
-    declare member424: any;
-    declare member441: any;
-    declare member1610: any;
-    declare textureAtlasesInfo: any;
-    declare member1612: any;
-    declare member1728: any;
-    declare member1729: any;
+    member1712: BillboardBatch | undefined;
+    pointLightEffect: { member990(lights: PointLightList): void } | undefined;
+    member1727: PointLightList | undefined;
+    rt7Core: typeof RT7Core | undefined;
+    viewTransforms: EffectState | undefined;
+    member424: typeof ShaderType.MODEL_BILLBOARD | undefined;
+    member441: ViewTransforms | undefined;
+    member1610: Float32Array | undefined;
+    textureAtlasesInfo: TextureAtlasesInfo | undefined;
+    member1612: Float32Array | undefined;
+    member1728: AnimationBlender | undefined;
+    member1729: Readonly<Record<number, number>> | undefined;
+
     constructor() {
         super();
-        this.member1712 = undefined;
-        this.pointLightEffect = undefined;
-        this.member1727 = undefined;
-        this.rt7Core = undefined;
-        this.viewTransforms = undefined;
-        this.member424 = undefined;
-        this.member441 = undefined;
-        this.member1610 = undefined;
-        this.textureAtlasesInfo = undefined;
-        this.member1612 = undefined;
-        this.member1728 = undefined;
-        this.member1729 = undefined;
     }
+
     execute() {
         this.pointLightEffect.member990(this.member1727);
         const blendState = this.rt7Core.getBlendState();
@@ -812,6 +917,6 @@ class BillboardBatchDrawCommand extends DrawCommand {
         this.rt7Core.member587();
     }
 }
-var g = function () {
+function g() {
     return new BillboardBatchDrawCommand();
-};
+}

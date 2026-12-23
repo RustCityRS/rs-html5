@@ -1,82 +1,75 @@
 // 858 bootstrap.bos (module 511)
+import type { PlayerModel } from '../player/PlayerModel';
+import { Model } from '../../../graphics/runetek5/model/Model';
+import type { ConfigProvider } from '../../../client/config/ConfigProvider';
+import type { InvType } from '../config/invtype/InvType';
 import { Js5ConfigGroup } from '../config/Js5ConfigGroup';
-import { ModelRaw } from '../../../graphics/runetek7/model/ModelRaw';
-export function Inventory(q) {
-    const h = {} as {
-        getSlotItem: (r?: any) => any;
-        getSlotTotal: (r?: any) => any;
-        getTotalCat: (u?: any) => number;
-        getTotalParam: (t?: any, s?: any) => number;
-        getFreeSpace: (r?: any) => number;
-        getUsedSpace: () => number;
-        getItemCount: (r?: any) => number;
-        member8360: (t?: any, s?: any, r?: any) => void;
-        member7429: (u?: any, v?: any) => any;
-    };
-    let configProvider;
-    let m;
-    const objTypeIDs = new Array(0);
-    const objTypeCounts = new Array(0);
-    if (q.configProvider !== undefined && q.member8351 !== undefined) {
-        configProvider = q.configProvider;
-        m = q.member8351;
-    } else {
-        throw new Error('1356 ');
+
+export class Inventory {
+    private readonly configProvider: typeof ConfigProvider;
+    private readonly objTypeIDs: Array<number | undefined>;
+    private readonly objTypeCounts: Array<number | undefined>;
+
+    constructor(options: { configProvider: typeof ConfigProvider; member8351: number }) {
+        this.objTypeIDs = new Array(0);
+        this.objTypeCounts = new Array(0);
+        this.configProvider = options.configProvider;
     }
-    h.getSlotItem = function (r) {
-        if (r < 0 || r > objTypeIDs.length) {
+
+    getSlotItem(r: number) {
+        if (r < 0 || r > this.objTypeIDs.length) {
             return -1;
-        } else if (objTypeIDs[r] === undefined) {
+        } else if (this.objTypeIDs[r] === undefined) {
             return -1;
         } else {
-            return objTypeIDs[r];
+            return this.objTypeIDs[r];
         }
-    };
-    const k = h.getSlotItem;
-    h.getSlotTotal = function (r) {
-        if (r < 0 || r > objTypeCounts.length) {
+    }
+
+    getSlotTotal(r: number) {
+        if (r < 0 || r > this.objTypeCounts.length) {
             return 0;
-        } else if (objTypeCounts[r] === undefined) {
+        } else if (this.objTypeCounts[r] === undefined) {
             return 0;
         } else {
-            return objTypeCounts[r];
+            return this.objTypeCounts[r];
         }
-    };
-    const j = h.getSlotTotal;
-    h.getTotalCat = function (u) {
+    }
+
+    getTotalCat(u: number) {
         let s = 0;
         let t = true;
-        for (let v = 0; v < objTypeIDs.length; v++) {
-            if (objTypeIDs[v] === -1 || objTypeIDs[v] === undefined) {
+        for (let v = 0; v < this.objTypeIDs.length; v++) {
+            if (this.objTypeIDs[v] === -1 || this.objTypeIDs[v] === undefined) {
                 continue;
             }
-            const configType = configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, objTypeIDs[v]);
+            const configType = this.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, this.objTypeIDs[v]);
             if (configType === null) {
                 t = false;
                 continue;
             }
             if (configType.getCategory() === u) {
-                s += objTypeCounts[v];
+                s += this.objTypeCounts[v];
             }
         }
         if (!t) {
             return null;
         }
         return s;
-    };
-    const g = h.getTotalCat;
-    h.getTotalParam = function (t, s) {
+    }
+
+    getTotalParam(t: number, s: boolean) {
         let u = 0;
         let v = true;
-        const configType = configProvider.getConfigType(Js5ConfigGroup.PARAMTYPE.groupId, t);
+        const configType = this.configProvider.getConfigType(Js5ConfigGroup.PARAMTYPE.groupId, t);
         if (configType === null) {
             return null;
         }
-        for (let y = 0; y < objTypeIDs.length; y++) {
-            if (objTypeIDs[y] === -1 || objTypeIDs[y] === undefined) {
+        for (let y = 0; y < this.objTypeIDs.length; y++) {
+            if (this.objTypeIDs[y] === -1 || this.objTypeIDs[y] === undefined) {
                 continue;
             }
-            const r = configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, objTypeIDs[y]);
+            const r = this.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, this.objTypeIDs[y]);
             if (r === null) {
                 v = false;
                 continue;
@@ -84,7 +77,7 @@ export function Inventory(q) {
             const param = r.getParam(t, configType.getDefaultInt());
             if (param !== undefined) {
                 if (s) {
-                    u += param * objTypeCounts[y];
+                    u += param * this.objTypeCounts[y];
                 } else {
                     u += param;
                 }
@@ -94,78 +87,73 @@ export function Inventory(q) {
             return null;
         }
         return u;
-    };
-    const e = h.getTotalParam;
-    h.getFreeSpace = function (r) {
+    }
+
+    getFreeSpace(r: InvType) {
         let s = 0;
-        for (let t = 0; t < objTypeIDs.length; t++) {
-            if (objTypeIDs[t] === -1 || objTypeIDs[t] === undefined) {
+        for (let t = 0; t < this.objTypeIDs.length; t++) {
+            if (this.objTypeIDs[t] === -1 || this.objTypeIDs[t] === undefined) {
                 s++;
             }
         }
-        s += r.getSize() - objTypeIDs.length;
+        s += r.getSize() - this.objTypeIDs.length;
         return s;
-    };
-    const d = h.getFreeSpace;
-    h.getUsedSpace = function () {
+    }
+
+    getUsedSpace() {
         let r = 0;
-        for (let s = 0; s < objTypeIDs.length; s++) {
-            if (objTypeIDs[s] !== -1 && objTypeIDs[s] !== undefined) {
+        for (let s = 0; s < this.objTypeIDs.length; s++) {
+            if (this.objTypeIDs[s] !== -1 && this.objTypeIDs[s] !== undefined) {
                 r++;
             }
         }
         return r;
-    };
-    h.getItemCount = function (r) {
+    }
+
+    getItemCount(r: number) {
         if (r === -1) {
             return 0;
         }
         let s = 0;
-        for (let t = 0; t < objTypeCounts.length; t++) {
-            if (objTypeIDs[t] === r) {
-                s += objTypeCounts[t];
+        for (let t = 0; t < this.objTypeCounts.length; t++) {
+            if (this.objTypeIDs[t] === r) {
+                s += this.objTypeCounts[t];
             }
         }
         return s;
-    };
-    const c = h.getItemCount;
-    h.member8360 = function (t, s, r) {
-        objTypeIDs[t] = s;
-        objTypeCounts[t] = r;
-    };
-    const b = h.member8360;
-    h.member7429 = function (u, v) {
-        let x = true;
-        for (var s = 0; s < objTypeIDs.length; s++) {
-            if (objTypeIDs[s] === undefined || objTypeIDs[s] === -1) {
+    }
+
+    member8360(t: number, s: number, r: number) {
+        this.objTypeIDs[t] = s;
+        this.objTypeCounts[t] = r;
+    }
+
+    getBodyModel(female: boolean, appearance?: PlayerModel): Model | null {
+        let ready = true;
+        for (const id of this.objTypeIDs) {
+            if (id === -1 || id === undefined) {
                 continue;
             }
-            var r = configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, objTypeIDs[s]);
-            if (r === null || !r.member7545(u, 0, null)) {
-                x = false;
-                continue;
+            const type = this.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, id);
+            if (type === null || !type.isBodyModelReady(female)) {
+                ready = false;
             }
         }
-        if (!x) {
+        if (!ready) {
             return null;
         }
-        const t = [];
-        for (var s = 0; s < objTypeIDs.length; s++) {
-            if (objTypeIDs[s] === undefined || objTypeIDs[s] === -1) {
-                continue;
+        const parts: (Model | null)[] = [];
+        for (const id of this.objTypeIDs) {
+            if (id !== -1 && id !== undefined) {
+                const type = this.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, id);
+                parts.push(type.getBodyModel(female));
             }
-            var r = configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, objTypeIDs[s]);
-            t.push(r.member7429(u, 0, null));
         }
-        const y = ModelRaw({
-            member1876: t
-        });
-        if (v !== undefined && v !== null) {
-            v.member7802(y);
-            v.member7805(y);
+        const model = new Model(undefined, parts);
+        if (appearance !== undefined && appearance !== null) {
+            appearance.applyRecolours(model);
+            appearance.applyRetextures(model);
         }
-        return y;
-    };
-    q = undefined;
-    return h;
+        return model;
+    }
 }

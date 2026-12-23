@@ -1,72 +1,174 @@
 // 858 bootstrap.cad (module 654)
-import { AccountCreation } from './ops/AccountCreation';
-import { Audio } from './ops/Audio';
-import { BugReporting } from './ops/BugReporting';
-import { Camera } from './ops/Camera';
-import { DetailOptions } from './ops/DetailOptions';
-import { Entities } from './ops/Entities';
-import { InterfaceComponents } from './ops/InterfaceComponents';
-import { InterfaceCore } from './ops/InterfaceCore';
-import { InterfaceHooks } from './ops/InterfaceHooks';
-import { InterfaceMisc } from './ops/InterfaceMisc';
-import { MiniMenuOps } from './ops/MiniMenuOps';
-import { Scene } from './ops/Scene';
-import { Video } from './ops/Video';
-import { WorldMapOps } from './ops/WorldMapOps';
-import { Maths } from './ops/Maths';
-import { Chat } from './ops/Chat';
-import { Clans } from './ops/Clans';
-import { ClientStateOps } from './ops/ClientStateOps';
-import { Core } from './ops/Core';
-import { ConfigEnums } from './ops/ConfigEnums';
-import { ConfigMapElement } from './ops/ConfigMapElement';
-import { ConfigMisc } from './ops/ConfigMisc';
-import { ConfigObjects } from './ops/ConfigObjects';
-import { ConfigQuests } from './ops/ConfigQuests';
-import { DateAndTime } from './ops/DateAndTime';
-import { Debug } from './ops/Debug';
-import { FileSystem } from './ops/FileSystem';
-import { Friends } from './ops/Friends';
-import { FriendChat } from './ops/FriendChat';
-import { Ignores } from './ops/Ignores';
-import { Inventories } from './ops/Inventories';
-import { Javascript } from './ops/Javascript';
-import { Login } from './ops/Login';
-import { MiscOps } from './ops/MiscOps';
-import { PlayerGroups } from './ops/PlayerGroups';
-import { Resume } from './ops/Resume';
-import { Stats } from './ops/Stats';
-import { Stockmarket } from './ops/Stockmarket';
-import { Strings } from './ops/Strings';
-import { Telemetry } from './ops/Telemetry';
-import { WebPageOps } from './ops/WebPageOps';
-import { WorldSwitcher } from './ops/WorldSwitcher';
+import type { PlayerEntity } from '../scene/entities/PlayerEntity';
+import type { CombinedLocationSection } from '../../game/runetek5/scene/entities/CombinedLocationSection';
+import type { Location } from '../../game/runetek5/scene/entities/Location';
+import type { ObjStackEntity } from '../scene/entities/ObjStackEntity';
+import type { NPCEntity } from '../scene/entities/NPCEntity';
+import type { ClientScript } from '../../game/runetek5/script/ClientScript';
+import type { Component } from '../../game/runetek5/config/iftype/Component';
+import './ops/AccountCreation';
+import './ops/Audio';
+import './ops/BugReporting';
+import './ops/Camera';
+import './ops/DetailOptions';
+import './ops/Entities';
+import './ops/InterfaceComponents';
+import './ops/InterfaceCore';
+import './ops/InterfaceHooks';
+import './ops/InterfaceMisc';
+import './ops/MiniMenuOps';
+import './ops/Scene';
+import './ops/Video';
+import './ops/WorldMapOps';
+import './ops/Maths';
+import './ops/Chat';
+import './ops/Clans';
+import './ops/ClientStateOps';
+import './ops/Core';
+import './ops/ConfigEnums';
+import './ops/ConfigMapElement';
+import './ops/ConfigMisc';
+import './ops/ConfigObjects';
+import './ops/ConfigQuests';
+import './ops/DateAndTime';
+import './ops/Debug';
+import './ops/FileSystem';
+import './ops/Friends';
+import './ops/FriendChat';
+import './ops/Ignores';
+import './ops/Inventories';
+import './ops/Javascript';
+import './ops/Login';
+import './ops/MiscOps';
+import './ops/PlayerGroups';
+import './ops/Resume';
+import './ops/Stats';
+import './ops/Stockmarket';
+import './ops/Strings';
+import './ops/Telemetry';
+import './ops/WebPageOps';
+import './ops/WorldSwitcher';
 import { HookRequest } from '../../game/runetek5/script/HookRequest';
 import { ClientTriggerType } from '../../game/runetek5/script/ClientTriggerType';
 import { ClientScriptState } from './ClientScriptState';
 import { VarDomainType } from '../../game/runetek5/config/vartype/constants/VarDomainType';
 import { EntityType } from '../../game/runetek5/scene/EntityType';
 import { ClientScriptOpCode } from '../../game/runetek5/script/ClientScriptOpCode';
+import type { Client } from '../../../Client';
+import { client, interfaces, initScriptContext } from './ScriptContext';
+
 export class ScriptRunner {
-    declare static init: typeof init;
-    declare static mainLogic: typeof B;
-    declare static member9643: typeof t;
-    declare static member9159: typeof s;
-    declare static member7771: typeof r;
-    declare static member9644: typeof q;
-    declare static member9301: typeof m;
+    static init(gameClient: typeof Client) {
+        initScriptContext(gameClient);
+    }
+
+    static mainLogic(): void {
+        client.clientScriptHelpers.service();
+
+        for (const { state, limit } of pendingScripts.drain()) {
+            C(state, limit);
+        }
+        for (const id of pendingInterfaces.drain()) {
+            ScriptRunner.runInterfaceOnLoad(id);
+        }
+        for (const { hook, limit } of pendingHooks.drain()) {
+            o(hook, limit);
+        }
+        for (const { trigger, id, category } of pendingTriggers.drain()) {
+            ScriptRunner.runTrigger(trigger, id, category);
+        }
+        for (const { trigger, id, category, mouseX, mouseY } of pendingMouseTriggers.drain()) {
+            ScriptRunner.runMouseTrigger(trigger, id, category, mouseX, mouseY);
+        }
+    }
+
+    static isPending(scriptId: number, triggerId: number): boolean {
+        for (const { state } of pendingScripts.items) {
+            if (state.script.getScriptID() === scriptId && state.triggerId === triggerId) {
+                return true;
+            }
+            const request = state.hookRequest;
+            if (request !== undefined && request.hook.scriptID === scriptId && request.getTriggerId() === triggerId) {
+                return true;
+            }
+        }
+        return pendingHooks.items.some(({ hook }) => hook.hook.scriptID === scriptId && hook.getTriggerId() === triggerId);
+    }
+
+    static member9159(T: HookRequest) {
+        if (ScriptRunner.isPending(T.hook.scriptID, T.getTriggerId())) {
+            return;
+        }
+        o(T, D);
+    }
+
+    static runInterfaceOnLoad(T: number) {
+        const U = interfaces.getInterface(T, false, client.interfaceManager.member7323);
+        if (U !== null) {
+            ScriptRunner.runOnLoadHooks(U.member7327());
+        } else {
+            pendingInterfaces.items.push(T);
+        }
+    }
+
+    static runOnLoadHooks(V: Component[]) {
+        for (let T = 0; T < V.length; T++) {
+            const Y = V[T];
+            const hooks = Y.getHooks();
+            if (hooks !== undefined) {
+                const onLoad = hooks.getOnLoad();
+                if (onLoad !== null) {
+                    const hookRequest = new HookRequest(onLoad, Y.getTriggerId(), Y);
+                    o(hookRequest, v);
+                }
+            }
+        }
+    }
+
+    static runMouseTrigger(Y: ClientTriggerType, U: number, T: number, X?: number, V?: number) {
+        const byTrigger = client.clientScriptHelpers.getByTrigger(Y, U, T);
+        if (byTrigger === undefined) {
+            return;
+        }
+        if (byTrigger === null) {
+            pendingMouseTriggers.items.push({ trigger: Y, id: U, category: T, mouseX: X, mouseY: V });
+            return;
+        }
+        const W = e(byTrigger);
+        if (
+            Y === ClientTriggerType.WORLDMAPELEMENTMOUSEOVER ||
+            Y === ClientTriggerType.WORLDMAPELEMENTMOUSEREPEAT ||
+            Y === ClientTriggerType.WORLDMAPELEMENTMOUSELEAVE
+        ) {
+            W.intLocals[0] = U;
+            W.intLocals[1] = X;
+            W.intLocals[2] = V;
+        } else if (
+            Y === ClientTriggerType.OPWORLDMAPELEMENT1 ||
+            Y === ClientTriggerType.OPWORLDMAPELEMENT2 ||
+            Y === ClientTriggerType.OPWORLDMAPELEMENT3 ||
+            Y === ClientTriggerType.OPWORLDMAPELEMENT4 ||
+            Y === ClientTriggerType.OPWORLDMAPELEMENT5
+        ) {
+            W.intLocals[0] = U;
+        }
+        J(byTrigger, D, W);
+    }
+
     static member9507() {
         return b;
     }
+
     static member9147() {
-        return L;
+        return pendingScripts.items.length;
     }
-    static runTriggerPathingEntity(X, V, T, U, Y) {
+
+    static runTriggerPathingEntity(X: ClientTriggerType, V: number, T: number, U: NPCEntity | PlayerEntity, Y: number) {
         const byTrigger = client.clientScriptHelpers.getByTrigger(X, V, T);
         if (byTrigger === undefined) {
             return;
         }
-        if (byTrigger === null || L > 0) {
+        if (byTrigger === null || pendingScripts.items.length > 0) {
             return;
         }
         const W = e(byTrigger);
@@ -77,12 +179,13 @@ export class ScriptRunner {
         }
         J(byTrigger, D, W);
     }
-    static member9645(X, U, T, V) {
+
+    static member9645(X: ClientTriggerType, U: number, T: number, V: Location | CombinedLocationSection) {
         const byTrigger = client.clientScriptHelpers.getByTrigger(X, U, T);
         if (byTrigger === undefined) {
             return;
         }
-        if (byTrigger === null || L > 0) {
+        if (byTrigger === null || pendingScripts.items.length > 0) {
             return;
         }
         const W = e(byTrigger);
@@ -90,12 +193,13 @@ export class ScriptRunner {
         W.activeLocation = V;
         J(byTrigger, D, W);
     }
-    static member9646(W, U, T, Y) {
+
+    static member9646(W: ClientTriggerType, U: number, T: number, Y: ObjStackEntity) {
         const byTrigger = client.clientScriptHelpers.getByTrigger(W, U, T);
         if (byTrigger === undefined) {
             return;
         }
-        if (byTrigger === null || L > 0) {
+        if (byTrigger === null || pendingScripts.items.length > 0) {
             return;
         }
         const V = e(byTrigger);
@@ -103,17 +207,14 @@ export class ScriptRunner {
         V.activeObjStack = Y;
         J(byTrigger, D, V);
     }
-    static member9648(W, U, T) {
+
+    static runTrigger(W: ClientTriggerType, U: number, T: number) {
         const byTrigger = client.clientScriptHelpers.getByTrigger(W, U, T);
         if (byTrigger === undefined) {
             return;
         }
         if (byTrigger === null) {
-            k[y++] = {
-                member9639: W,
-                member9640: U,
-                member9641: T
-            };
+            pendingTriggers.items.push({ trigger: W, id: U, category: T });
             return;
         }
         const V = e(byTrigger);
@@ -121,220 +222,56 @@ export class ScriptRunner {
         J(byTrigger, D, V);
     }
 }
-const E = false;
-var client;
-let u;
-var D = 200000;
+
+const D = 200000;
 const v = D * 10;
-var b = 0;
-let I;
-const H = new Array(100);
+let b = 0;
+let I: ClientScriptOpCode;
+const H = new Array<ClientScriptState>(100);
 let n = 0;
-let O = new Array(100);
-let N = new Array(100);
-var L = 0;
-let A = new Array(100);
-let M = new Array(100);
-let x = 0;
-let i = new Array(100);
-let S = new Array(100);
-let R = 0;
-var k = new Array(100);
-const z = new Array(100);
-var y = 0;
-let K = new Array(100);
-const g = new Array(100);
-let h = 0;
-const init = function (U) {
-    client = U;
-    u = client.interfaceManager.member7628();
-    AccountCreation.init(client);
-    Audio.init(client, client.gameStateManager);
-    BugReporting.init(client);
-    Camera.init(client, client.gameStateManager);
-    DetailOptions.init(client);
-    Entities.init(client);
-    InterfaceComponents.init(client, u);
-    InterfaceCore.init(client.configProvider, u, client.interfaceManager);
-    InterfaceHooks.init(client.configProvider, u, client.interfaceManager);
-    InterfaceMisc.init(client, u, client.interfaceManager, client.clanManager);
-    MiniMenuOps.init(client);
-    Scene.init(client);
-    Video.init(client);
-    WorldMapOps.init(client);
-    const T = Maths;
-    Chat.init(client);
-    Clans.init(client, client.clanManager);
-    ClientStateOps.init(client, client.gameStateManager, client.worldSwitcher);
-    Core.init(client);
-    ConfigEnums.init(client.configProvider);
-    ConfigMapElement.init(client);
-    ConfigMisc.init(client.configProvider);
-    ConfigObjects.init(client, client.configProvider, client.gameStateManager);
-    ConfigQuests.init(client, client.configProvider);
-    DateAndTime.init(client);
-    Debug.init(client);
-    FileSystem.init(client);
-    Friends.init(client, client.relationshipManager);
-    FriendChat.init(client, client.friendChatManager);
-    Ignores.init(client, client.relationshipManager);
-    Inventories.init(client);
-    Javascript.init(client);
-    Login.init(client);
-    MiscOps.init(client);
-    PlayerGroups.init(client);
-    Resume.init(client);
-    Stats.init(client);
-    Stockmarket.init(client, client.stockmarketManager);
-    Strings.init(client, client.fontProvider);
-    Telemetry.init(client);
-    WebPageOps.init(client);
-    WorldSwitcher.init(client, client.worldSwitcher, client.loginManager);
-};
-ScriptRunner.init = init;
-const B = function () {
-    client.clientScriptHelpers.service();
-    let Y = O;
-    O = N;
-    N = Y;
-    let U = L;
-    L = 0;
-    for (let W = 0; W < U; W++) {
-        C(N[W].member9637, N[W].member9638);
+
+// A script can queue more work while it runs. Keep retries for the next tick.
+class ScriptQueue<T> {
+    items: T[] = [];
+
+    private previous: T[] = [];
+
+    drain(): T[] {
+        const batch = this.items;
+        this.items = this.previous;
+        this.items.length = 0;
+        this.previous = batch;
+        return batch;
     }
-    Y = A;
-    A = M;
-    M = Y;
-    U = x;
-    x = 0;
-    for (let T = 0; T < U; T++) {
-        r(M[T]);
-    }
-    Y = i;
-    i = S;
-    S = Y;
-    U = R;
-    R = 0;
-    for (let X = 0; X < U; X++) {
-        o(S[X].hook, S[X].member9638);
-    }
-    Y = k;
-    k = z;
-    U = y;
-    y = 0;
-    for (var V = 0; V < U; V++) {
-        a(z[V].member9639, z[V].member9640, z[V].member9641);
-    }
-    Y = K;
-    K = g;
-    U = h;
-    h = 0;
-    for (var V = 0; V < U; V++) {
-        m(K[V].member9639, K[V].member9640, K[V].member9641, K[V].mouseX, K[V].mouseY);
-    }
-};
-ScriptRunner.mainLogic = B;
-const t = function (W, V) {
-    for (var U = 0; U < L; U++) {
-        const T = O[U].member9637;
-        if (T.script.getScriptID() === W && T.triggerId === V) {
-            return true;
-        }
-        if (T.hookRequest !== undefined) {
-            if (T.hookRequest.member8709().scriptID === W && T.hookRequest.getTriggerId() === V) {
-                return true;
-            }
-        }
-    }
-    for (var U = 0; U < R; U++) {
-        if (i[U].hook.member8709().scriptID === W && i[U].hook.getTriggerId() === V) {
-            return true;
-        }
-    }
-    return false;
-};
-ScriptRunner.member9643 = t;
-const s = function (T) {
-    if (t(T.member8709().scriptID, T.getTriggerId())) {
-        return;
-    }
-    o(T, D);
-};
-ScriptRunner.member9159 = s;
-var r = function (T) {
-    const U = u.getInterface(T, false, client.interfaceManager.member7323);
-    if (U !== null) {
-        q(U.member7327());
-    } else {
-        A[x++] = T;
-    }
-};
-ScriptRunner.member7771 = r;
-var q = function (V) {
-    for (let T = 0; T < V.length; T++) {
-        const Y = V[T];
-        const hooks = Y.getHooks();
-        if (hooks !== undefined) {
-            const onLoad = hooks.getOnLoad();
-            if (onLoad !== null) {
-                const hookRequest = new HookRequest(onLoad, Y.getTriggerId(), Y);
-                o(hookRequest, v);
-            }
-        }
-    }
-};
-ScriptRunner.member9644 = q;
-var m = function (Y, U, T, X, V) {
-    const byTrigger = client.clientScriptHelpers.getByTrigger(Y, U, T);
-    if (byTrigger === undefined) {
-        return;
-    }
-    if (byTrigger === null) {
-        K[h++] = {
-            member9639: Y,
-            member9640: U,
-            member9641: T,
-            mouseX: X,
-            mouseY: V
-        };
-        return;
-    }
-    const W = e(byTrigger);
-    if (
-        Y === ClientTriggerType.WORLDMAPELEMENTMOUSEOVER ||
-        Y === ClientTriggerType.WORLDMAPELEMENTMOUSEREPEAT ||
-        Y === ClientTriggerType.WORLDMAPELEMENTMOUSELEAVE
-    ) {
-        W.intLocals[0] = U;
-        W.intLocals[1] = X;
-        W.intLocals[2] = V;
-    } else if (
-        Y === ClientTriggerType.OPWORLDMAPELEMENT1 ||
-        Y === ClientTriggerType.OPWORLDMAPELEMENT2 ||
-        Y === ClientTriggerType.OPWORLDMAPELEMENT3 ||
-        Y === ClientTriggerType.OPWORLDMAPELEMENT4 ||
-        Y === ClientTriggerType.OPWORLDMAPELEMENT5
-    ) {
-        W.intLocals[0] = U;
-    }
-    J(byTrigger, D, W);
-};
-ScriptRunner.member9301 = m;
-const j = ScriptRunner.runTriggerPathingEntity;
-const d = ScriptRunner.member9645;
-const c = ScriptRunner.member9646;
-var a = ScriptRunner.member9648;
-var o = function (ad, ac) {
-    const Z = ad.member8709();
+}
+
+interface PendingTrigger {
+    trigger: ClientTriggerType;
+    id: number;
+    category: number;
+}
+
+interface PendingMouseTrigger extends PendingTrigger {
+    mouseX?: number;
+    mouseY?: number;
+}
+
+const pendingScripts = new ScriptQueue<{ state: ClientScriptState; limit: number }>();
+const pendingInterfaces = new ScriptQueue<number>();
+const pendingHooks = new ScriptQueue<{ hook: HookRequest; limit: number }>();
+const pendingTriggers = new ScriptQueue<PendingTrigger>();
+const pendingMouseTriggers = new ScriptQueue<PendingMouseTrigger>();
+
+function o(ad: HookRequest, ac: number) {
+    let X: Component | null;
+
+    const Z = ad.hook;
     const byID = client.clientScriptHelpers.getByID(Z.scriptID);
     if (byID === undefined) {
         return;
     }
-    if (byID === null || L > 0) {
-        i[R++] = {
-            hook: ad,
-            member9638: ac
-        };
+    if (byID === null || pendingScripts.items.length > 0) {
+        pendingHooks.items.push({ hook: ad, limit: ac });
         return;
     }
     const T = e(byID);
@@ -342,17 +279,17 @@ var o = function (ad, ac) {
     let aa = 0;
     let Y = 0;
     let U = 0;
-    for (let W = 0; W < Z.hookArguments.length; W++) {
-        if (Z.hookArguments[W].isInteger) {
-            var V = Z.hookArguments[W].value;
+    for (const argument of Z.hookArguments) {
+        if (argument.isInteger) {
+            let V = argument.value;
             if (V === -2147483647) {
-                V = ad.member8713();
+                V = ad.mouseX;
             }
             if (V === -2147483646) {
-                V = ad.member8714();
+                V = ad.mouseY;
             }
             if (V === -2147483645) {
-                var X = ad.member8712();
+                X = ad.component;
                 if (X === null) {
                     V = -1;
                 } else {
@@ -360,10 +297,10 @@ var o = function (ad, ac) {
                 }
             }
             if (V === -2147483644) {
-                V = ad.member8715();
+                V = ad.opIndex;
             }
             if (V === -2147483643) {
-                var X = ad.member8712();
+                X = ad.component;
                 if (X === null) {
                     V = -1;
                 } else {
@@ -371,7 +308,7 @@ var o = function (ad, ac) {
                 }
             }
             if (V === -2147483642) {
-                var X = ad.member8716();
+                X = ad.dropTarget;
                 if (X === null) {
                     V = -1;
                 } else {
@@ -379,7 +316,7 @@ var o = function (ad, ac) {
                 }
             }
             if (V === -2147483641) {
-                var X = ad.member8716();
+                X = ad.dropTarget;
                 if (X === null) {
                     V = -1;
                 } else {
@@ -387,34 +324,33 @@ var o = function (ad, ac) {
                 }
             }
             if (V === -2147483640) {
-                V = ad.member8717();
+                V = ad.keyCode;
             }
             if (V === -2147483639) {
-                V = ad.member8718();
+                V = ad.keyChar;
             }
             if (V === -2147483638) {
-                V = ad.member8719();
+                V = ad.keyValue;
             }
             if (V === -2147483637) {
-                V = ad.member8720();
+                V = ad.keyModifiers;
             }
             T.intLocals[aa++] = V;
-        } else if (Z.hookArguments[W].isObject) {
-            var V = Z.hookArguments[W].value;
+        } else if (argument.isObject) {
+            let V = argument.value;
             if (V === 'event_opbase') {
-                V = ad.member8721();
+                V = ad.opBase;
             }
             T.stringLocals[Y++] = V;
-        } else if (Z.hookArguments[W].isLong) {
-            var V = Z.hookArguments[W].value;
-            T.longLocals[U++] = V;
+        } else if (argument.isLong) {
+            T.longLocals[U++] = argument.value;
         }
     }
     T.hookRequest = ad;
-    T.hookDepth = ad.member8722();
+    T.hookDepth = ad.hookDepth;
     J(byID, ac, T);
-};
-var e = function (T) {
+}
+function e(T: ClientScript) {
     if (n > 0) {
         const U = H[--n];
         delete H[n];
@@ -423,8 +359,8 @@ var e = function (T) {
         U.longLocals.length = T.getLongLocalCount();
         return U;
     } else {
-        var clientScriptState = new ClientScriptState(client.interfaceManager, T);
-        clientScriptState.recycle = function () {
+        const clientScriptState = new ClientScriptState(client.interfaceManager, T);
+        clientScriptState.recycle = () => {
             H[n++] = clientScriptState;
             clientScriptState.intLocals.length = 0;
             clientScriptState.stringLocals.length = 0;
@@ -432,8 +368,8 @@ var e = function (T) {
         };
         return clientScriptState;
     }
-};
-var J = function (U, V, state) {
+}
+function J(U: ClientScript, V: number, state: ClientScriptState) {
     state.intStackPointer = 0;
     state.objectStackPointer = 0;
     state.commandPointer = -1;
@@ -461,8 +397,8 @@ var J = function (U, V, state) {
         client.debugTopBar.member9652(state.script.getScriptID(), state.script.getName());
     }
     C(state, V);
-};
-var C = function (W, Z) {
+}
+function C(W: ClientScriptState, Z: number) {
     let Y = true;
     try {
         if (!F(W, Z)) {
@@ -474,7 +410,8 @@ var C = function (W, Z) {
             V += ' ' + W.gosubFrames[T].script.getScriptID();
         }
         V += ' ' + I.opcode;
-        const U = X.member3463 === undefined ? X : X.member3463;
+        const error = X as { member3463?: string } | null;
+        const U: unknown = error?.member3463 ?? X;
         if (U !== undefined) {
             V += ': ' + U + '\n';
         }
@@ -484,12 +421,14 @@ var C = function (W, Z) {
             W.recycle();
         }
     }
-};
-var F = function (T, V) {
+}
+function F(T: ClientScriptState, V: number) {
+    let W: number;
+
     let U = false;
     U = client.debugTopBar.member9651();
     if (U) {
-        var W = Date.now();
+        W = Date.now();
     }
     b = 0;
     while (true) {
@@ -517,10 +456,7 @@ var F = function (T, V) {
             }
             if (I.execute(T)) {
                 T.commandPointer--;
-                O[L++] = {
-                    member9637: T,
-                    member9638: V
-                };
+                pendingScripts.items.push({ state: T, limit: V });
                 if (U) {
                     client.debugTopBar.member9656(T.script.getScriptID());
                 }
@@ -529,4 +465,4 @@ var F = function (T, V) {
         }
     }
     return true;
-};
+}

@@ -1,36 +1,42 @@
 // 858 bootstrap.vt (module 679)
-let a = 1;
-export const LocTypeCustomisation = function (b) {
-    const c = {} as { member6608: () => number; getModels$0: () => any; getRecolD: () => any; getRetexD: () => any };
-    const e = a++;
-    c.member6608 = function () {
-        return e;
-    };
-    let h;
-    c.getModels$0 = function () {
-        return h;
-    };
-    let g;
-    c.getRecolD = function () {
-        return g;
-    };
-    let d;
-    c.getRetexD = function () {
-        return d;
-    };
-    if (b.model$0 !== undefined || b.recol_d !== undefined || b.member2602 !== undefined) {
-        if (b.model$0 !== undefined) {
-            h = b.model$0;
+interface LocOverrides {
+    models?: number[];
+    recolourDest?: number[];
+    retextureDest?: number[];
+}
+
+let nextCustomisationKey = 1;
+
+export class LocTypeCustomisation {
+    private readonly models: number[];
+    private readonly recolourDest: number[];
+    private readonly retextureDest: number[];
+
+    private readonly customisationKey: number;
+
+    constructor({ models, recolourDest, retextureDest }: LocOverrides) {
+        this.models = models;
+        this.recolourDest = recolourDest;
+        this.retextureDest = retextureDest;
+        this.customisationKey = nextCustomisationKey++;
+        if (models === undefined && recolourDest === undefined && retextureDest === undefined) {
+            throw new Error('1061 ');
         }
-        if (b.recol_d !== undefined) {
-            g = b.recol_d;
-        }
-        if (b.member2602 !== undefined) {
-            d = b.member2602;
-        }
-    } else {
-        throw new Error('1061 ');
     }
-    b = undefined;
-    return c;
-};
+
+    getCustomisationKey(): number {
+        return this.customisationKey;
+    }
+
+    getModels(): number[] | undefined {
+        return this.models;
+    }
+
+    getRecolD(): number[] | undefined {
+        return this.recolourDest;
+    }
+
+    getRetexD(): number[] | undefined {
+        return this.retextureDest;
+    }
+}

@@ -1,4 +1,7 @@
 // 858 bootstrap.beg (module 597)
+import type { InterfaceManager } from '../InterfaceManager';
+import type { ComponentArgs } from '../../../game/runetek5/config/iftype/Component';
+import type { Client } from '../../../../Client';
 import { ClientSprite } from './ClientSprite';
 import { Js5Archive } from '../../../game/runetek5/config/Js5Archive';
 import { HardCodedSprites } from '../../draw/HardCodedSprites';
@@ -6,19 +9,21 @@ import { Js5FetchPriority } from '../../../constants/Js5FetchPriority';
 import { RAWDecoder } from '../../../image/RAWDecoder';
 import { Texture2D } from '../../../hal/render/textures/Texture2D';
 import { MainLogicManager } from '../../logic/MainLogicManager';
+
 export class ClientComponentCompass extends ClientSprite {
-    declare member9074: Texture2D;
-    constructor(e, d, m, n, g, h, i, b, k, c, j) {
-        super(e, d, m, n, g, h, i, b, k, c, j);
-        this.member9074 = undefined;
+    member9074: Texture2D | undefined;
+
+    constructor(...args: ComponentArgs) {
+        super(...args);
     }
-    member9075(client, h, g) {
+
+    member9075(client: typeof Client, h: number, g: number) {
         if (this.member9074 === undefined) {
             const file = client.js5ResourceProvider.getFile(
                 Js5Archive.JS5_SPRITES,
                 HardCodedSprites.member5998.member5991.groupId,
                 0,
-                Js5FetchPriority.member841
+                Js5FetchPriority.COPY
             );
             if (file === null) {
                 return;
@@ -32,10 +37,11 @@ export class ClientComponentCompass extends ClientSprite {
         const m = g - (this.member9074.getHeight() - this.getDataHeight()) / 2;
         const j = n + this.member9074.getWidth();
         const b = m + this.member9074.getHeight();
-        const e = MainLogicManager.member8822();
+        const e = MainLogicManager.getOrbitYaw();
         client.rt7Core.member3611.member3775(n, m, j, b, 4294967295, 0, 0, 1, 1, this.member9074, false, e);
     }
-    drawComponent(e, c, b, d) {
+
+    drawComponent(e: typeof InterfaceManager, c: typeof Client, b: number, d: number) {
         if (!e.member9076()) {
             c.rt7Core.member3611.member3767(b, d, this.getCurrentWidth(), this.getCurrentHeight(), 255, false);
             return;

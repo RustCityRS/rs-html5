@@ -1,11 +1,124 @@
 // 858 f.eci, g.eyu, bootstrap.bbm (module 143)
 export class ColourUtils {
-    declare static member1441: typeof i;
-    declare static member1442: typeof h;
-    declare static member1443: typeof g;
-    declare static member1444: typeof b;
-    declare static applyOffsetToColour: typeof applyOffsetToColour;
-    static member1446(q, u, n) {
+    static member1441(m: number) {
+        if (c === null) {
+            j();
+        }
+        return c[m];
+    }
+
+    static member1442(m: number) {
+        if (d === null) {
+            k();
+        }
+        return d[m];
+    }
+
+    static member1443(s: number) {
+        const n = ((s >> 16) & 255) / 256;
+        const z = ((s >> 8) & 255) / 256;
+        const t = (s & 255) / 256;
+        let q = n;
+        if (z < q) {
+            q = z;
+        }
+        if (t < q) {
+            q = t;
+        }
+        let r = n;
+        if (z > r) {
+            r = z;
+        }
+        if (t > r) {
+            r = t;
+        }
+        let x = 0,
+            u = 0,
+            o = (q + r) / 2;
+        if (q !== r) {
+            if (o < 0.5) {
+                u = (r - q) / (r + q);
+            }
+            if (o >= 0.5) {
+                u = (r - q) / (2 - r - q);
+            }
+            if (n === r) {
+                x = (z - t) / (r - q);
+            } else if (z === r) {
+                x = 2 + (t - n) / (r - q);
+            } else if (t === r) {
+                x = 4 + (n - z) / (r - q);
+            }
+        }
+        x /= 6;
+        let y = Math.floor(x * 256),
+            m = Math.floor(u * 256),
+            v = Math.floor(o * 256);
+        if (m < 0) {
+            m = 0;
+        } else if (m > 255) {
+            m = 255;
+        }
+        if (v < 0) {
+            v = 0;
+        } else if (v > 255) {
+            v = 255;
+        }
+        if (v > 243) {
+            m >>= 4;
+        } else if (v > 217) {
+            m >>= 3;
+        } else if (v > 192) {
+            m >>= 2;
+        } else if (v > 179) {
+            m >>= 1;
+        }
+        return (((y & 255) >> 2) << 10) + ((m >> 5) << 7) + (v >> 1);
+    }
+
+    static member1444(m: number, n: number, o: number) {
+        return (m << 10) | (n << 7) | o;
+    }
+
+    static applyOffsetToColour(rgb: number, ambience: number, v: number, o: number) {
+        if (v !== 0) {
+            let r: number;
+            if (ambience < 0) {
+                r = 0;
+            } else if (ambience > 127) {
+                r = 16777215;
+            } else {
+                r = 131586 * ambience;
+            }
+            if (v === 256) {
+                rgb = r;
+            } else {
+                const u = v,
+                    t = 256 - v;
+                rgb =
+                    ((((r & 16711935) * u + (rgb & 16711935) * t) & 4278255360) + (((r & 65280) * u + (rgb & 65280) * t) & 16711680)) >> 8;
+            }
+        }
+        if (o !== 0) {
+            o += 256;
+            let n = ((rgb & 16711680) >> 16) * o;
+            if (n > 65535) {
+                n = 65535;
+            }
+            let x = ((rgb & 65280) >> 8) * o;
+            if (x > 65535) {
+                x = 65535;
+            }
+            let s = (rgb & 255) * o;
+            if (s > 65535) {
+                s = 65535;
+            }
+            rgb = ((n << 8) & 16711680) + (x & 65280) + (s >> 8);
+        }
+        return rgb;
+    }
+
+    static member1446(q: number, u: number, n: number) {
         const s = (q & 4278190080) >> 24;
         const y = (s + (((u & 4278190080) >> 24) - s) * n) & 255;
         const o = (q & 16711680) >> 16;
@@ -17,89 +130,13 @@ export class ColourUtils {
         return (y << 24) | (t << 16) | (r << 8) | m;
     }
 }
-let c = null;
-const i = function (m) {
-    if (c === null) {
-        j();
-    }
-    return c[m];
-};
-ColourUtils.member1441 = i;
-let d = null;
-const h = function (m) {
-    if (d === null) {
-        k();
-    }
-    return d[m];
-};
-ColourUtils.member1442 = h;
-const g = function (s) {
-    const n = ((s >> 16) & 255) / 256;
-    const z = ((s >> 8) & 255) / 256;
-    const t = (s & 255) / 256;
-    let q = n;
-    if (z < q) {
-        q = z;
-    }
-    if (t < q) {
-        q = t;
-    }
-    let r = n;
-    if (z > r) {
-        r = z;
-    }
-    if (t > r) {
-        r = t;
-    }
-    let x = 0,
-        u = 0,
-        o = (q + r) / 2;
-    if (q !== r) {
-        if (o < 0.5) {
-            u = (r - q) / (r + q);
-        }
-        if (o >= 0.5) {
-            u = (r - q) / (2 - r - q);
-        }
-        if (n === r) {
-            x = (z - t) / (r - q);
-        } else if (z === r) {
-            x = 2 + (t - n) / (r - q);
-        } else if (t === r) {
-            x = 4 + (n - z) / (r - q);
-        }
-    }
-    x /= 6;
-    let y = Math.floor(x * 256),
-        m = Math.floor(u * 256),
-        v = Math.floor(o * 256);
-    if (m < 0) {
-        m = 0;
-    } else if (m > 255) {
-        m = 255;
-    }
-    if (v < 0) {
-        v = 0;
-    } else if (v > 255) {
-        v = 255;
-    }
-    if (v > 243) {
-        m >>= 4;
-    } else if (v > 217) {
-        m >>= 3;
-    } else if (v > 192) {
-        m >>= 2;
-    } else if (v > 179) {
-        m >>= 1;
-    }
-    return (((y & 255) >> 2) << 10) + ((m >> 5) << 7) + (v >> 1);
-};
-ColourUtils.member1443 = g;
-const b = function (m, n, o) {
-    return (m << 10) | (n << 7) | o;
-};
-ColourUtils.member1444 = b;
-var j = function () {
+let c: Uint32Array | null = null;
+
+let d: Uint32Array | null = null;
+
+function j() {
+    let m: number;
+
     c = new Uint32Array(512 * 128);
     const u = 0.7 + (Math.random() * 0.03 - 0.015);
     for (let C = 0; C < 65536; C++) {
@@ -110,7 +147,6 @@ var j = function () {
             E = t,
             A = t;
         if (B != 0) {
-            var m;
             if (t < 0.5) {
                 m = t * (1 + B);
             } else {
@@ -163,8 +199,8 @@ var j = function () {
         const x = (v << 16) + (q << 8) + y;
         c[C] = x & 16777215;
     }
-};
-var k = function () {
+}
+function k() {
     d = new Uint32Array(512 * 128);
     const u = 0.7 + (Math.random() * 0.03 - 0.015);
     let D = 0;
@@ -218,41 +254,4 @@ var k = function () {
             d[D++] = B;
         }
     }
-};
-const applyOffsetToColour = function (rgb, ambience, v, o) {
-    if (v !== 0) {
-        var r;
-        if (ambience < 0) {
-            r = 0;
-        } else if (ambience > 127) {
-            r = 16777215;
-        } else {
-            r = 131586 * ambience;
-        }
-        if (v === 256) {
-            rgb = r;
-        } else {
-            const u = v,
-                t = 256 - v;
-            rgb = ((((r & 16711935) * u + (rgb & 16711935) * t) & 4278255360) + (((r & 65280) * u + (rgb & 65280) * t) & 16711680)) >> 8;
-        }
-    }
-    if (o !== 0) {
-        o += 256;
-        let n = ((rgb & 16711680) >> 16) * o;
-        if (n > 65535) {
-            n = 65535;
-        }
-        let x = ((rgb & 65280) >> 8) * o;
-        if (x > 65535) {
-            x = 65535;
-        }
-        let s = (rgb & 255) * o;
-        if (s > 65535) {
-            s = 65535;
-        }
-        rgb = ((n << 8) & 16711680) + (x & 65280) + (s >> 8);
-    }
-    return rgb;
-};
-ColourUtils.applyOffsetToColour = applyOffsetToColour;
+}

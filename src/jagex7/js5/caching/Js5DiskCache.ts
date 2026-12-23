@@ -1,316 +1,168 @@
 // 858 bootstrap.bqs (module 352)
+import type { Js5ArchiveSet } from '../Js5ArchiveSet';
+import type { Js5ArchiveSettings } from '../Js5ArchiveSettings';
+import type { CacheStorage } from '../../hal/file/CacheStorage';
 import { Js5DiskFileFormat } from './Js5DiskFileFormat';
 import { DiskCache } from './DiskCache';
 import { Packet } from '../../bytepacking/Packet';
 import { Js5CacheStatus } from './Js5CacheStatus';
+
 const v = 1;
 const k = 4294967295;
 const u = k - v;
-const i = false;
-const x = false;
+
 const INDEX_FLUSH_DELAY_MS = 1500;
 const t = 1000;
 const s = 5 * 1024 * 1024;
 const n = 300;
 const b = 2;
 const o = 'version';
-const g = 1;
+
 const a = 0;
-const m = 1;
-const q = 2;
+
 const e = 3;
 const h = 4;
 const j = 5;
 const r = 6;
-export function Js5DiskCache(H) {
-    const ae = {} as {
-        member3238: () => any;
-        member773: () => void;
-        ready: () => any;
-        service: () => void;
-        member3228: (au?: any, ay?: any, aq?: any, aw?: any, ax?: any) => void;
-        member3965: (ar?: any, at?: any, av?: any) => number;
-        member3966: (at?: any, au?: any, ax?: any, aw?: any, ar?: any) => void;
-        member3232: (at?: any, av?: any, ax?: any) => void;
-        member3237: () => void;
-        member9: () => void;
-        resetPool: () => void;
-    };
-    let T;
-    let D;
-    let an;
-    let ai;
-    let z;
-    let I = false;
-    let C;
-    const dirtyIndexes = new Set<number>();
-    let flushIndexesAt = Infinity;
-    let y = 0;
-    let W = a;
-    let ak;
-    ae.member3238 = function () {
-        if (T === undefined) {
+interface DiskMetadata {
+    getCRC(groupId: number): number;
+    getVersion(groupId: number): number;
+    getHighestGroupId?(): number;
+}
+
+interface DiskCacheOptions {
+    member3962: CacheStorage;
+    member3963: { code: string };
+    member3964: Js5ArchiveSet;
+}
+
+type DiskRecords = Record<number, { crc: number; version: number; data: ArrayBuffer }>;
+type ReadGroups = (archive: Js5ArchiveSettings, group: number, records: DiskRecords) => void;
+type ReadFailure = (archive: Js5ArchiveSettings, group: number) => void;
+
+export class Js5DiskCache {
+    static readonly member3967 = k;
+
+    private disk: DiskCache | undefined;
+
+    private readonly storage: CacheStorage;
+    private readonly language: { code: string };
+
+    private indexes: (Js5DiskFileFormat | undefined)[];
+    private outstandingReads: number;
+    private loaded = false;
+
+    private readonly archives: Js5ArchiveSet;
+    private readonly dirtyIndexes = new Set<number>();
+
+    private flushIndexesAt = Infinity;
+    private lastCleanup = 0;
+    private stage = a;
+    private version: number;
+
+    constructor(options: DiskCacheOptions) {
+        this.storage = options.member3962;
+        this.language = options.member3963;
+        this.archives = options.member3964;
+    }
+
+    member3238() {
+        if (this.disk === undefined) {
             return 'No filesystem';
         } else {
-            return T.member3238();
+            return this.disk.member3238();
         }
-    };
-    const P = function (aq) {
-        let ap = C.getByID(aq).member785();
-        if (ap === undefined) {
-            ap = 0;
-        }
-        return ap + v;
-    };
-    const A = function (ap, aq) {
-        return Math.floor(aq / ap.member784());
-    };
-    const U = function (aq, ar) {
-        let ap = aq.getID() + '-';
-        if (aq.member784() !== undefined) {
-            ap += A(aq, ar) + '-' + aq.member784();
-        } else {
-            ap += ar + '-1';
-        }
-        if (aq.isLocalised()) {
-            ap += '-' + an.code;
-        }
-        return ap;
-    };
-    const ah = function (aq) {
-        let ap = aq.getID() + '-index';
-        if (aq.isLocalised()) {
-            ap += '-' + an.code;
-        }
-        return ap;
-    };
-    const R = function () {
-        ai = new Array(C.member771() + 1);
-        dirtyIndexes.clear();
-        flushIndexesAt = Infinity;
-    };
-    const Z = function (aq, ap) {
-        if (ap > u) {
-            return P(aq) - 1 + (ap - k);
-        }
-        return ap;
-    };
-    const ad = function (av, at, au, ar, aq) {
-        let ap = ai[av];
-        if (ap === undefined) {
-            E(C.getByID(av));
-            ap = ai[av];
-        }
-        at = Z(av, at);
-        ap.member3713(at, au, ar, aq);
-    };
-    const ag = function (ar, aq) {
-        const ap = ai[ar];
-        if (ap === undefined) {
-            return undefined;
-        }
-        aq = Z(ar, aq);
-        return ap.member3712(aq);
-    };
-    const ac = function (ar, aq) {
-        const ap = ai[ar];
-        if (ap !== undefined) {
-            aq = Z(ar, aq);
-            ap.member3714(aq);
-        }
-    };
-    // A group is discoverable on the next page load only once its index is saved.
-    // Start the batch on the first change so a busy download cannot postpone it.
-    function markIndexDirty(archiveId: number): void {
-        if (dirtyIndexes.size === 0) flushIndexesAt = Date.now() + INDEX_FLUSH_DELAY_MS;
-        dirtyIndexes.add(archiveId);
     }
-    var E = function (ap) {
-        const aq = ap.getID();
-        ai[aq] = Js5DiskFileFormat(undefined, P(aq));
-        markIndexDirty(aq);
-    };
-    const al = function (aq, av) {
-        const ar = aq.getID();
-        if (av === undefined || av === null || av.byteLength === 0) {
-            return;
-        }
-        var at = (ai[ar] = Js5DiskFileFormat(av));
-        if (at === undefined) {
-            throw new Error('1297 ');
-        }
-        const ax = at.getGroupCount();
-        const ap = P(ar);
-        if (ax < ap) {
-            var at = (ai[ar] = Js5DiskFileFormat(av, ap));
-            for (let aw = 0; aw < v; aw++) {
-                var au = at.member3712(ax - 1 - aw);
-                if (au !== undefined) {
-                    at.member3714(ax - 1 - aw);
-                    var ay = Z(ar, k - aw);
-                    at.member3713(ay, au.crc, au.version, au.bytes);
-                }
-            }
-            markIndexDirty(ar);
-        }
-    };
-    const aa = function (ap) {
-        T.readFile(
-            ah(ap),
-            function (aq, ar) {
-                try {
-                    al(ap, ar);
-                } catch (at) {
-                    T.deleteFile(ah(ap));
-                    E(ap);
-                }
-                z--;
-            },
-            function (aq) {
-                z--;
-            }
-        );
-    };
-    const ab = function () {
-        R();
-        z = 0;
-        for (let ap = C.getFirst(); ap !== undefined; ap = C.getNext()) {
-            z++;
-            aa(ap);
-        }
-    };
-    const N = function (at, av, aq) {
-        const au = at.member775();
-        if (au === undefined) {
-            return 0;
-        }
-        let ar = av.getSize();
-        let ap = 0;
-        for (let aw = av.getFirst(); aw !== undefined; aw = av.getNext()) {
-            if (T.member3559() >= n || ar <= au || (aq !== undefined && ap >= aq)) {
-                break;
-            }
-            ae.member3232(at, aw.id, av);
-            ar -= aw.bytes;
-            ap += aw.bytes;
-        }
-        return ap;
-    };
-    ae.member773 = function () {
-        for (let ap = C.getFirst(); ap !== undefined; ap = C.getNext()) {
-            var ar = ap.getID();
-            var aq = ai[ar];
+
+    member773() {
+        for (let ap = this.archives.getFirst(); ap !== undefined; ap = this.archives.getNext()) {
+            const ar = ap.getID();
+            const aq = this.indexes[ar];
             if (aq === undefined) {
                 continue;
             }
-            if (P(ar) > aq.getGroupCount()) {
-                al(ap, aq.serialize());
+            if (this.indexCapacity(ar) > aq.getGroupCount()) {
+                this.decodeIndex(ap, aq.serialize());
             }
         }
-    };
-    const F = ae.member773;
-    if (H.member3962 === undefined || H.member3963 === undefined || H.member3964 === undefined) {
-        throw new Error('1298 ');
     }
-    D = H.member3962;
-    an = H.member3963;
-    C = H.member3964;
-    ae.ready = function () {
-        return I && T.ready();
-    };
-    const G = function () {
-        const ap = new ArrayBuffer(1);
-        new Uint8Array(ap)[0] = b;
-        T.writeFile(o, ap, false);
-    };
-    const S = function () {
-        T.reset(undefined, function (ap) {});
-        R();
-        G();
-    };
-    function flushIndexes(): void {
-        const pending = [...dirtyIndexes];
-        dirtyIndexes.clear();
-        flushIndexesAt = Infinity;
-        for (const archiveId of pending) {
-            const index = ai[archiveId];
-            if (!index) continue;
-            T.writeFile(ah(C.getByID(archiveId)), index.serialize(), false, undefined, () => {
-                // A cache reset or index resize can replace the failed snapshot.
-                if (ai[archiveId] === index) markIndexDirty(archiveId);
-            });
-        }
+
+    ready() {
+        return this.loaded && this.disk.ready();
     }
-    ae.service = function () {
-        if (I) {
+
+    service() {
+        if (this.loaded) {
             const ar = Date.now();
-            if (ar >= flushIndexesAt) flushIndexes();
-            if (ar - y > t) {
-                y = ar;
-                var au = s;
-                for (let at = C.getFirst(); at !== undefined && au > 0; at = C.getNext()) {
-                    var aq = ai[at.getID()];
+            if (ar >= this.flushIndexesAt) {
+                this.resetPool();
+            }
+            if (ar - this.lastCleanup > t) {
+                this.lastCleanup = ar;
+                let au = s;
+                for (let at = this.archives.getFirst(); at !== undefined && au > 0; at = this.archives.getNext()) {
+                    const aq = this.indexes[at.getID()];
                     if (aq === undefined) {
                         continue;
                     }
-                    au -= N(at, aq, au);
+                    au -= this.evict(at, aq, au);
                 }
-                if (T !== undefined) {
-                    T.member3558();
+                if (this.disk !== undefined) {
+                    this.disk.member3558();
                 }
             }
             return;
         }
-        if (W === a) {
-            T = DiskCache(D);
-            ak = 0;
-            T.readFile(
+        if (this.stage === a) {
+            this.disk = new DiskCache(this.storage);
+            this.version = 0;
+            this.disk.readFile(
                 o,
-                function (av, aw) {
+                (av, aw) => {
                     if (aw !== null && aw.byteLength > 0) {
-                        ak = new Uint8Array(aw)[0];
+                        this.version = new Uint8Array(aw)[0];
                     }
-                    W = h;
+                    this.stage = h;
                 },
-                function (av, aw) {
-                    W = h;
+                (av, aw) => {
+                    this.stage = h;
                 }
             );
-            W = e;
+            this.stage = e;
         }
-        if (W === e) {
+        if (this.stage === e) {
             return;
         }
-        if (W === h) {
+        if (this.stage === h) {
             const ap = false;
-            if (ak > b) {
-                throw new Error('1299 ' + ak);
+            if (this.version > b) {
+                throw new Error('1299 ' + this.version);
             }
-            if (ak < 2) {
-                S();
-                ak = 2;
+            if (this.version < 2) {
+                this.clear();
+                this.version = 2;
             }
             if (ap) {
-                G();
+                this.writeVersion();
             }
-            W = j;
+            this.stage = j;
         }
-        if (W === j) {
-            ab();
-            W = r;
+        if (this.stage === j) {
+            this.loadIndexes();
+            this.stage = r;
         }
-        if (W === r) {
-            if (z === 0) {
-                F();
-                I = true;
+        if (this.stage === r) {
+            if (this.outstandingReads === 0) {
+                this.member773();
+                this.loaded = true;
             }
         }
-    };
-    const K = function (ap, aq) {};
-    ae.member3228 = function (au, ay, aq, aw, ax) {
+    }
+
+    member3228(au: Js5ArchiveSettings, ay: number, aq: ArrayBuffer, aw: number, ax: number) {
         const av = au.getID();
         const at = 16 + aq.byteLength + 8;
-        const ap = U(au, ay);
+        this.groupFilename(au, ay);
         const ar = new Packet(at);
         ar.p4(ay);
         ar.p4(aq.byteLength);
@@ -319,55 +171,56 @@ export function Js5DiskCache(H) {
         ar.pArrayBuffer(aq, 0, aq.byteLength);
         ar.p4(aw);
         ar.p4(ax);
-        T.writeFile(
-            U(au, ay),
+        this.disk.writeFile(
+            this.groupFilename(au, ay),
             ar.getData(),
             au.member784() !== undefined,
-            function (az) {
-                ad(av, ay, aw, ax, at);
-                markIndexDirty(av);
+            (az) => {
+                this.putRecord(av, ay, aw, ax, at);
+                this.markIndexDirty(av);
             },
-            K
+            this.ignoreWriteError.bind(this)
         );
-    };
-    ae.member3965 = function (ar, at, av) {
+    }
+
+    member3965(ar: Js5ArchiveSettings, at: number, av: DiskMetadata) {
         const au = ar.getID();
-        const aq = T.getFileStatus(U(ar, at));
+        const aq = this.disk.getFileStatus(this.groupFilename(ar, at));
         if (aq !== undefined) {
             return Js5CacheStatus.member3961;
         }
-        const ap = ag(au, at);
+        const ap = this.getRecord(au, at);
         if (ap === undefined) {
             return Js5CacheStatus.member3960;
         }
         if (ap.crc !== av.getCRC(at) || ap.version !== av.getVersion(at)) {
-            ae.member3232(ar, at, av);
+            this.member3232(ar, at, av);
             return Js5CacheStatus.member3960;
         }
         return Js5CacheStatus.member3959;
-    };
-    const B = ae.member3965;
-    ae.member3966 = function (at, au, ax, aw, ar) {
+    }
+
+    member3966(at: Js5ArchiveSettings, au: number, ax: DiskMetadata, aw: ReadGroups, ar: ReadFailure) {
         const av = at.getID();
-        const aq = function () {
-            ac(av, au);
-            markIndexDirty(av);
+        const aq = () => {
+            this.removeRecord(av, au);
+            this.markIndexDirty(av);
             ar(at, au);
         };
-        const ap = function (ay, aA) {
+        const ap = (ay: string, aA: ArrayBuffer | null) => {
             if (aA === null || aA.byteLength <= 0) {
                 aq();
                 return;
             }
             const az = new Packet(undefined, aA);
-            const aC = {} as Record<string, any>;
+            const aC: DiskRecords = {};
             while (az.getPos() < az.getSize()) {
                 try {
-                    if (!O(at, au, ax, aw, ar, az, aC, ay)) {
+                    if (!this.decodeRecord(at, au, ax, aw, ar, az, aC, ay)) {
                         return;
                     }
                 } catch (aB) {
-                    ae.member3232(at, au, ax);
+                    this.member3232(at, au, ax);
                     ar(at, au);
                     return;
                 }
@@ -375,17 +228,243 @@ export function Js5DiskCache(H) {
                     break;
                 }
             }
-            aj(at, au, ax, aC);
+            this.discardMissing(at, au, ax, aC);
             aw(at, au, aC);
         };
-        if (T.member3562(U(at, au), DiskCache.member3563)) {
+        if (this.disk.member3562(this.groupFilename(at, au), DiskCache.member3563)) {
             ar(at, au);
             return;
         }
-        T.readFile(U(at, au), ap, aq);
-    };
-    const V = ae.member3966;
-    var O = function (az, ar, aB, aI, av, aD, aG, aF) {
+        this.disk.readFile(this.groupFilename(at, au), ap, aq);
+    }
+
+    member3232(at: Js5ArchiveSettings, av: number, ax: DiskMetadata | Js5DiskFileFormat) {
+        const aw = at.getID();
+        if (at.member784() === undefined || av > u) {
+            this.removeRecord(aw, av);
+        } else {
+            const ar = this.fileId(at, av);
+            const au = at.member784();
+            const end = ax instanceof Js5DiskFileFormat ? ax.getGroupCount() - 1 : ax.getHighestGroupId() + 1;
+            const aq = Math.min((ar + 1) * au, end);
+            for (let ap = ar * au; ap < aq; ap++) {
+                this.removeRecord(aw, ap);
+            }
+        }
+        this.markIndexDirty(aw);
+        this.disk.deleteFile(this.groupFilename(at, av), this.ignoreDelete.bind(this), this.ignoreDeleteError.bind(this));
+    }
+
+    member3237() {
+        this.clear();
+    }
+
+    member9() {
+        DiskCache.printStacks();
+    }
+
+    private indexCapacity(aq: number) {
+        let ap = this.archives.getByID(aq).member785();
+        if (ap === undefined) {
+            ap = 0;
+        }
+        return ap + v;
+    }
+
+    private fileId(ap: Js5ArchiveSettings, aq: number) {
+        return Math.floor(aq / ap.member784());
+    }
+
+    private groupFilename(aq: Js5ArchiveSettings, ar: number) {
+        let ap = aq.getID() + '-';
+        if (aq.member784() !== undefined) {
+            ap += this.fileId(aq, ar) + '-' + aq.member784();
+        } else {
+            ap += ar + '-1';
+        }
+        if (aq.isLocalised()) {
+            ap += '-' + this.language.code;
+        }
+        return ap;
+    }
+
+    private indexFilename(aq: Js5ArchiveSettings) {
+        let ap = aq.getID() + '-index';
+        if (aq.isLocalised()) {
+            ap += '-' + this.language.code;
+        }
+        return ap;
+    }
+
+    private resetIndexes() {
+        this.indexes = new Array(this.archives.member771() + 1);
+        this.dirtyIndexes.clear();
+        this.flushIndexesAt = Infinity;
+    }
+
+    private indexSlot(aq: number, ap: number) {
+        if (ap > u) {
+            return this.indexCapacity(aq) - 1 + (ap - k);
+        }
+        return ap;
+    }
+
+    private putRecord(av: number, at: number, au: number, ar: number, aq: number) {
+        let ap = this.indexes[av];
+        if (ap === undefined) {
+            this.createIndex(this.archives.getByID(av));
+            ap = this.indexes[av];
+        }
+        at = this.indexSlot(av, at);
+        ap.member3713(at, au, ar, aq);
+    }
+
+    private getRecord(ar: number, aq: number) {
+        const ap = this.indexes[ar];
+        if (ap === undefined) {
+            return undefined;
+        }
+        aq = this.indexSlot(ar, aq);
+        return ap.member3712(aq);
+    }
+
+    private removeRecord(ar: number, aq: number) {
+        const ap = this.indexes[ar];
+        if (ap !== undefined) {
+            aq = this.indexSlot(ar, aq);
+            ap.member3714(aq);
+        }
+    }
+
+    // A group is discoverable on the next page load only once its index is saved.
+    // Start the batch on the first change so a busy download cannot postpone it.
+    private markIndexDirty(archiveId: number): void {
+        if (this.dirtyIndexes.size === 0) {
+            this.flushIndexesAt = Date.now() + INDEX_FLUSH_DELAY_MS;
+        }
+        this.dirtyIndexes.add(archiveId);
+    }
+
+    private createIndex(ap: Js5ArchiveSettings) {
+        const aq = ap.getID();
+        this.indexes[aq] = new Js5DiskFileFormat(undefined, this.indexCapacity(aq));
+        this.markIndexDirty(aq);
+    }
+
+    private decodeIndex(aq: Js5ArchiveSettings, av: ArrayBuffer | null | undefined) {
+        let at: Js5DiskFileFormat;
+
+        const ar = aq.getID();
+        if (av === undefined || av === null || av.byteLength === 0) {
+            return;
+        }
+        at = this.indexes[ar] = new Js5DiskFileFormat(av);
+        if (at === undefined) {
+            throw new Error('1297 ');
+        }
+        const ax = at.getGroupCount();
+        const ap = this.indexCapacity(ar);
+        if (ax < ap) {
+            at = this.indexes[ar] = new Js5DiskFileFormat(av, ap);
+            for (let aw = 0; aw < v; aw++) {
+                const au = at.member3712(ax - 1 - aw);
+                if (au !== undefined) {
+                    at.member3714(ax - 1 - aw);
+                    const ay = this.indexSlot(ar, k - aw);
+                    at.member3713(ay, au.crc, au.version, au.bytes);
+                }
+            }
+            this.markIndexDirty(ar);
+        }
+    }
+
+    private loadIndex(ap: Js5ArchiveSettings) {
+        this.disk.readFile(
+            this.indexFilename(ap),
+            (aq, ar) => {
+                try {
+                    this.decodeIndex(ap, ar);
+                } catch (at) {
+                    this.disk.deleteFile(this.indexFilename(ap));
+                    this.createIndex(ap);
+                }
+                this.outstandingReads--;
+            },
+            (aq) => {
+                this.outstandingReads--;
+            }
+        );
+    }
+
+    private loadIndexes() {
+        this.resetIndexes();
+        this.outstandingReads = 0;
+        for (let ap = this.archives.getFirst(); ap !== undefined; ap = this.archives.getNext()) {
+            this.outstandingReads++;
+            this.loadIndex(ap);
+        }
+    }
+
+    private evict(at: Js5ArchiveSettings, av: Js5DiskFileFormat, aq: number) {
+        const au = at.member775();
+        if (au === undefined) {
+            return 0;
+        }
+        let ar = av.getSize();
+        let ap = 0;
+        for (let aw = av.getFirst(); aw !== undefined; aw = av.getNext()) {
+            if (this.disk.member3559() >= n || ar <= au || (aq !== undefined && ap >= aq)) {
+                break;
+            }
+            this.member3232(at, aw.id, av);
+            ar -= aw.bytes;
+            ap += aw.bytes;
+        }
+        return ap;
+    }
+
+    private writeVersion() {
+        const ap = new ArrayBuffer(1);
+        new Uint8Array(ap)[0] = b;
+        this.disk.writeFile(o, ap, false);
+    }
+
+    private clear() {
+        this.disk.reset(undefined, () => {});
+        this.resetIndexes();
+        this.writeVersion();
+    }
+
+    resetPool(): void {
+        const pending = [...this.dirtyIndexes];
+        this.dirtyIndexes.clear();
+        this.flushIndexesAt = Infinity;
+        for (const archiveId of pending) {
+            const index = this.indexes[archiveId];
+            if (!index) {
+                continue;
+            }
+            this.disk.writeFile(this.indexFilename(this.archives.getByID(archiveId)), index.serialize(), false, undefined, () => {
+                // A cache reset or index resize can replace the failed snapshot.
+                if (this.indexes[archiveId] === index) {
+                    this.markIndexDirty(archiveId);
+                }
+            });
+        }
+    }
+
+    private ignoreWriteError(ap: string, aq: string) {}
+
+    private decodeRecord(
+        az: Js5ArchiveSettings,
+        ar: number,
+        aB: DiskMetadata,
+        aI: ReadGroups,
+        av: ReadFailure,
+        aD: Packet,
+        aG: DiskRecords,
+        aF: string
+    ) {
         const ap = az.getID();
         const at = aD.g4();
         const ax = aD.g4();
@@ -396,21 +475,21 @@ export function Js5DiskCache(H) {
         const ay = aD.g4s();
         const aH = aD.g4s();
         if (aw !== ay || au !== aH) {
-            ae.member3232(az, ar, aB);
+            this.member3232(az, ar, aB);
             av(az, ar);
             return false;
         }
         if (aw !== aB.getCRC(at)) {
-            ae.member3232(az, ar, aB);
+            this.member3232(az, ar, aB);
             av(az, ar);
             return false;
         }
         if (au !== aB.getVersion(at)) {
-            ae.member3232(az, ar, aB);
+            this.member3232(az, ar, aB);
             av(az, ar);
             return false;
         }
-        let aJ;
+
         const aq = aD.getPos();
         const aC = new Packet(ax);
         aD.setPos(aK);
@@ -422,62 +501,38 @@ export function Js5DiskCache(H) {
             version: au,
             data: aC.getData().slice(0)
         };
-        const aE = ag(ap, at);
+        const aE = this.getRecord(ap, at);
         const aA = 16 + ax + 8;
         if (aE === undefined) {
-            ad(ap, at, aw, au, aA);
-            markIndexDirty(ap);
+            this.putRecord(ap, at, aw, au, aA);
+            this.markIndexDirty(ap);
         } else if (aE.crc !== aw || aE.version !== au || aE.bytes !== aA) {
-            ad(ap, at, aw, au, aA);
-            markIndexDirty(ap);
+            this.putRecord(ap, at, aw, au, aA);
+            this.markIndexDirty(ap);
         }
         return true;
-    };
-    var aj = function (aq, ax, aw, ap) {
+    }
+
+    private discardMissing(aq: Js5ArchiveSettings, ax: number, aw: DiskMetadata, ap: DiskRecords) {
         if (aq.member784() !== undefined && ap[ax] === undefined) {
             const ar = aq.getID();
             if (ax > u) {
-                ac(ar, ax);
+                this.removeRecord(ar, ax);
             } else {
-                const ay = A(aq, ax);
+                const ay = this.fileId(aq, ax);
                 const au = aq.member784();
                 const av = Math.min((ay + 1) * au, aw.getHighestGroupId() + 1);
                 for (let at = ay * au; at < av; at++) {
                     if (ap[at] === undefined) {
-                        ac(ar, at);
+                        this.removeRecord(ar, at);
                     }
                 }
             }
-            markIndexDirty(ar);
+            this.markIndexDirty(ar);
         }
-    };
-    const X = function (ap) {};
-    const J = function (ap, aq) {};
-    ae.member3232 = function (at, av, ax) {
-        const aw = at.getID();
-        if (at.member784() === undefined || av > u) {
-            ac(aw, av);
-        } else {
-            const ar = A(at, av);
-            const au = at.member784();
-            const aq = Math.min((ar + 1) * au, ax.getHighestGroupId() + 1);
-            for (let ap = ar * au; ap < aq; ap++) {
-                ac(aw, ap);
-            }
-        }
-        markIndexDirty(aw);
-        T.deleteFile(U(at, av), X, J);
-    };
-    const M = ae.member3232;
-    ae.member3237 = function () {
-        S();
-    };
-    const L = ae.member3237;
-    ae.member9 = function () {
-        DiskCache.printStacks();
-    };
-    ae.resetPool = flushIndexes;
-    H = undefined;
-    return ae;
+    }
+
+    private ignoreDelete(ap: string) {}
+
+    private ignoreDeleteError(ap: string, aq: string) {}
 }
-Js5DiskCache.member3967 = k;

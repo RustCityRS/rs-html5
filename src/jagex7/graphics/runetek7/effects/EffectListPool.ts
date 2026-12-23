@@ -1,24 +1,28 @@
 // 858 f.duy, g.ewy, bootstrap.can (module 161)
 import { EffectList } from './EffectList';
+
 export class EffectListPool {
-    static init(c?: any) {
+    static init() {
         a = {
-            data: new Array(),
+            data: new Array<EffectList>(),
             size: 0,
             poolSize: 0
         };
     }
+
     static resetPool() {
         a = {
-            data: new Array(),
+            data: new Array<EffectList>(),
             size: 0,
             poolSize: 0
         };
     }
+
     static clearPool() {
         a.poolSize = 0;
     }
-    static allocate(c?: any) {
+
+    static allocate(): EffectList {
         if (a.poolSize < a.size) {
             return a.data[a.poolSize++];
         }
@@ -26,8 +30,8 @@ export class EffectListPool {
         return a.data[a.poolSize++];
     }
 }
-var a = {
-    data: new Array(),
+let a = {
+    data: new Array<EffectList>(),
     size: 0,
     poolSize: 0
 };

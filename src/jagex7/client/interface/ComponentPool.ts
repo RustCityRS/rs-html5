@@ -1,25 +1,67 @@
 // 858 bootstrap.vw (module 593)
 import { ArrayQueue } from '../../datastructure/ArrayQueue';
 import { ComponentType } from '../../game/runetek5/config/iftype/ComponentType';
+import type { InterfaceList } from '../../game/runetek5/config/iftype/InterfaceList';
+import type { Component } from '../../game/runetek5/config/iftype/Component';
+
+type PooledComponent = Component;
+type ComponentConstructor = new (
+    list: InterfaceList | undefined,
+    interfaceId: number,
+    parent: number,
+    layer: number,
+    staticId: number,
+    type: number
+) => PooledComponent;
+type ComponentFactory = (type: number, clientCode: number) => ComponentConstructor;
+type ComponentDecorator = (type: number, clientCode: number) => ((component: PooledComponent) => void) | undefined;
+
 const b = false;
 const e = 10;
 const q = 5;
 const d = 100;
 const j = 500;
 const g = 300;
+
 export class ComponentPool {
-    declare static member6988: typeof c;
-    declare static member7459: typeof a;
+    static member6988(x: InterfaceList, v: number, u: number, t: number, r: number, z: number): PooledComponent {
+        if (o === undefined) {
+            throw new Error('935 ');
+        }
+        if (o[z] === undefined) {
+            throw new Error('936 ' + z);
+        }
+        const s = o[z];
+        if (s.member9067[s.member9070] === undefined) {
+            m(z);
+            return ComponentPool.member6988(x, v, u, t, r, z);
+        }
+        const y = s.member9067[s.member9070];
+        y.bindComponent(x, v, u, t, r);
+        s.member9067[s.member9070++] = undefined;
+        s.member9070 = s.member9070 % s.member9067.length;
+        return y;
+    }
+
+    static member7459(r: Component) {
+        i.member2698(r);
+    }
+
     static member9065() {
         return i.getLength();
     }
-    static init(v, s) {
-        o[ComponentType.LINE] = new h(e, v(ComponentType.LINE, 0), s(ComponentType.LINE, 0));
-        o[ComponentType.MODEL] = new h(q, v(ComponentType.MODEL, 0), s(ComponentType.MODEL, 0));
-        o[ComponentType.RECTANGLE] = new h(d, v(ComponentType.RECTANGLE, 0), s(ComponentType.RECTANGLE, 0));
-        o[ComponentType.SPRITE] = new h(j, v(ComponentType.SPRITE, 0), s(ComponentType.SPRITE, 0));
-        o[ComponentType.TEXT] = new h(g, v(ComponentType.TEXT, 0), s(ComponentType.TEXT, 0));
-        let u;
+
+    static init(getConstructor: ComponentFactory, getDecorator: ComponentDecorator) {
+        o[ComponentType.LINE] = new ComponentBucket(e, getConstructor(ComponentType.LINE, 0), getDecorator(ComponentType.LINE, 0));
+        o[ComponentType.MODEL] = new ComponentBucket(q, getConstructor(ComponentType.MODEL, 0), getDecorator(ComponentType.MODEL, 0));
+        o[ComponentType.RECTANGLE] = new ComponentBucket(
+            d,
+            getConstructor(ComponentType.RECTANGLE, 0),
+            getDecorator(ComponentType.RECTANGLE, 0)
+        );
+        o[ComponentType.SPRITE] = new ComponentBucket(j, getConstructor(ComponentType.SPRITE, 0), getDecorator(ComponentType.SPRITE, 0));
+        o[ComponentType.TEXT] = new ComponentBucket(g, getConstructor(ComponentType.TEXT, 0), getDecorator(ComponentType.TEXT, 0));
+        let u: ComponentBucket | undefined;
         for (let r = 0; r < o.length; r++) {
             if (o[r] === undefined) {
                 continue;
@@ -33,6 +75,7 @@ export class ComponentPool {
             }
         }
     }
+
     static service() {
         while (true) {
             const t = i.member2699();
@@ -56,37 +99,24 @@ export class ComponentPool {
         }
     }
 }
-const n = 0;
-var o = new Array(5);
-var i = new ArrayQueue(false);
-var h = function (t, s, r) {
-    this.member9066 = t;
-    this.member9067 = new Array(t);
-    this.member9070 = 0;
-    this.member9071 = 0;
-    this.member9068 = s;
-    this.member9069 = r;
-};
-var c = function (x, v, u, t, r, z) {
-    if (o === undefined) {
-        throw new Error('935 ');
+const o = new Array<ComponentBucket | undefined>(5);
+const i = new ArrayQueue<PooledComponent>(false);
+
+class ComponentBucket {
+    member9067: (PooledComponent | undefined)[];
+    member9070 = 0;
+    member9071 = 0;
+
+    constructor(
+        readonly member9066: number,
+        readonly member9068: ComponentConstructor,
+        readonly member9069: ((component: PooledComponent) => void) | undefined
+    ) {
+        this.member9067 = new Array(member9066);
     }
-    if (o[z] === undefined) {
-        throw new Error('936 ' + z);
-    }
-    const s = o[z];
-    if (s.member9067[s.member9070] === undefined) {
-        m(z);
-        return c(x, v, u, t, r, z);
-    }
-    const y = s.member9067[s.member9070];
-    y.member6886(x, v, u, t, r);
-    s.member9067[s.member9070++] = undefined;
-    s.member9070 = s.member9070 % s.member9067.length;
-    return y;
-};
-ComponentPool.member6988 = c;
-var m = function (u) {
+}
+
+function m(u: number) {
     if (o === undefined) {
         throw new Error('937 ');
     }
@@ -94,7 +124,7 @@ var m = function (u) {
         throw new Error('938 ' + u);
     }
     const s = o[u];
-    const t = new Array(s.member9066);
+    const t = new Array<PooledComponent | undefined>(s.member9066);
     s.member9067 = t.concat(s.member9067);
     for (let r = 0; r < s.member9066; r++) {
         s.member9067[r] = new s.member9068(undefined, -1, -1, -1, -1, u);
@@ -107,8 +137,4 @@ var m = function (u) {
     if (b) {
         console.debug('Extended pool size of type ' + u + ' to size ' + s.member9067.length);
     }
-};
-const a = function (r) {
-    i.member2698(r);
-};
-ComponentPool.member7459 = a;
+}

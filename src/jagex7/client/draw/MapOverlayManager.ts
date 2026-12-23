@@ -1,6 +1,12 @@
 // 858 bootstrap.bhk (module 611)
+import type { Texture2D } from '../../hal/render/textures/Texture2D';
+import type { SpriteAtlasReference } from '../../graphics/runetek7/materials/sprites/SpriteAtlasReference';
+import type { World } from '../../game/runetek5/scene/World';
+import type { MapElementType } from '../../game/runetek5/config/meltype/MapElementType';
+import type { Client } from '../../../Client';
+import type { ConfigProvider } from '../config/ConfigProvider';
+import type { RT7Core } from '../../graphics/runetek7/RT7Core';
 import { mat4 } from '../../glMatrix/mat4';
-import { AABB } from '../../math/primitives/AABB';
 import { RGBAImage } from '../../image/RGBAImage';
 import { MapElementHorizontalAlignment } from '../../game/runetek5/config/meltype/MapElementHorizontalAlignment';
 import { MapElementVerticalAlignment } from '../../game/runetek5/config/meltype/MapElementVerticalAlignment';
@@ -21,76 +27,190 @@ import { EffectList } from '../../graphics/runetek7/effects/EffectList';
 import { EffectType } from '../../graphics/runetek7/effects/EffectType';
 import { ShaderElement } from '../../graphics/runetek7/materials/shaders/ShaderElement';
 import { TextureUnits } from '../../graphics/runetek7/materials/textures/TextureUnits';
+
+interface MapCategory {
+    member9293: number;
+    member7311: MapElement[];
+}
+interface MapOverlaySquare {
+    member9267: number;
+    member9279?: number;
+    member9280?: number;
+    builtLOD: number;
+    member9262: MapCategory[];
+    member9268: Record<number, number | undefined>;
+    member9266?: boolean;
+    member9281: boolean;
+    member9282: number;
+}
+interface AtlasRegion {
+    member3577: SpriteAtlasReference;
+    member493: number;
+    member494: number;
+    member495: number;
+    member496: number;
+    member1292: number;
+    member1293: number;
+}
+interface AtlasBatch {
+    texture: Texture2D;
+    member1492: Record<number, AtlasRegion>;
+    member7311: MapElement[] | undefined;
+}
+
+interface OverlayBounds {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
+interface MapFlash {
+    remainingFlashLoops: number;
+    remainingFlashTics: number;
+}
+interface MapVertex {
+    x: number;
+    y: number;
+    z: number;
+    rgba: number;
+    member7775?: number;
+}
+interface MapElement {
+    member9263?: boolean;
+    member9264?: boolean;
+    member9265?: AtlasBatch;
+    member9269?: number;
+    member9270?: MapElementType;
+    member9271?: boolean;
+    member9272?: boolean;
+    member9273?: number;
+    member9274?: boolean;
+    member9275?: SpriteAtlasReference;
+    member9276?: SpriteAtlasReference;
+    member3586?: SpriteAtlasReference;
+    member8994?: number;
+    member8995?: number;
+    member9211?: { member9295: number; member9296: number };
+    member9283?: number;
+    member9284?: boolean;
+    member9285?: { width: number; length: number };
+    member9286?: number;
+    member9287?: number;
+    member9288?: number;
+    member9289?: number;
+    member9290?: number;
+    member9291?: number;
+    member9297?: number;
+    member9298?: number;
+    member9010?: MapVertex[];
+    member9294?: number[];
+    member491?: WebGLBuffer;
+    member492?: WebGLBuffer;
+    member9308?: number;
+}
+
 export class MapOverlayManager {
-    declare static defaultFlashTics: number;
-    declare static defaultFlashLoops: number;
-    declare static member9239: number;
-    declare static member9240: number;
-    declare static member9241: number;
-    declare static changeMainState: typeof aI;
+    static defaultFlashTics: number;
+    static defaultFlashLoops: number;
+    static member9239: number;
+    static member9240: number;
+    static member9241: number;
+
+    static changeMainState(aX: number, aW: number) {
+        MapOverlayManager.member9261();
+    }
+
     static isLoaded() {
         return k && Z;
     }
-    static setDisableElements(aW) {
+
+    static setDisableElements(aW: boolean) {
         aM = aW;
     }
+
     static getDisableElements() {
         return aM;
     }
-    static setDisableElement(aW, aX) {
+
+    static setDisableElement(aW: number, aX: boolean) {
         ar[aW] = aX;
     }
-    static getDisableElement(aW) {
+
+    static getDisableElement(aW: number) {
         if (ar[aW] === undefined || ar[aW] === true) {
             return true;
         }
         return false;
     }
-    static setDisableElementCategory(aW, aX) {
+
+    static setDisableElementCategory(aW: number, aX: boolean) {
         aE[aW] = aX;
     }
-    static getDisableElementCategory(aW) {
+
+    static getDisableElementCategory(aW: number) {
         if (aE[aW] === undefined || aE[aW] === true) {
             return true;
         }
         return false;
     }
-    static setCategoryPriority(aW, aX) {
+
+    static setCategoryPriority(aW: number, aX: number) {
         if (aL[aW] === undefined) {
             i(aW, aX);
         } else {
             T[aL[aW]].priority = aX;
         }
     }
-    static getCategoryPriority(aW) {
+
+    static getCategoryPriority(aW: number) {
         if (aL[aW] === undefined) {
             throw new Error('1610 ');
         }
         return T[aL[aW]].priority;
     }
-    static setTextFontIDSmall(_textFontIDSmall) {
-        textFontIDSmall = _textFontIDSmall;
+
+    static setTextFontIDSmall(fontId: number) {
+        textFontIDSmall = fontId;
     }
-    static setTextFontIDMedium(_textFontIDMedium) {
-        textFontIDMedium = _textFontIDMedium;
+
+    static getTextFontIDSmall(): number | undefined {
+        return textFontIDSmall;
     }
-    static setTextFontIDLarge(_textFontIDLarge) {
-        textFontIDLarge = _textFontIDLarge;
+
+    static setTextFontIDMedium(fontId: number) {
+        textFontIDMedium = fontId;
     }
-    static setFlashLoops(_flashLoops) {
+
+    static getTextFontIDMedium(): number | undefined {
+        return textFontIDMedium;
+    }
+
+    static setTextFontIDLarge(fontId: number) {
+        textFontIDLarge = fontId;
+    }
+
+    static getTextFontIDLarge(): number | undefined {
+        return textFontIDLarge;
+    }
+
+    static setFlashLoops(_flashLoops: number) {
         flashLoops = _flashLoops < 1 ? MapOverlayManager.defaultFlashLoops : _flashLoops;
     }
-    static setFlashTics(_flashTics) {
+
+    static setFlashTics(_flashTics: number) {
         flashTics = _flashTics < 1 ? MapOverlayManager.defaultFlashTics : _flashTics;
     }
-    static setPerpetualFlash(_perpetualFlash) {
+
+    static setPerpetualFlash(_perpetualFlash: boolean) {
         perpetualFlash = _perpetualFlash;
     }
+
     static stopCurrentFlashes() {
         elementFlashes.length = 0;
         elementCategoryFlashes.length = 0;
     }
-    static setDisableTextSize(aX, aW) {
+
+    static setDisableTextSize(aX: number, aW: boolean) {
         if (aX === MapOverlayManager.member9239) {
             aO = aW;
         } else if (aX === MapOverlayManager.member9240) {
@@ -99,7 +219,8 @@ export class MapOverlayManager {
             z = aW;
         }
     }
-    static getDisableTextSize(aW) {
+
+    static getDisableTextSize(aW: number) {
         if (aW === MapOverlayManager.member9239) {
             return aO;
         } else if (aW === MapOverlayManager.member9240) {
@@ -108,7 +229,8 @@ export class MapOverlayManager {
             return z;
         }
     }
-    static setDisableType(aX, aW) {
+
+    static setDisableType(aX: number, aW: boolean) {
         if (aX === g) {
             MapOverlayManager.setDisableElementCategory(r, !aW);
         } else if (aX === Q) {
@@ -120,7 +242,8 @@ export class MapOverlayManager {
         }
         return true;
     }
-    static getDisableType(aW) {
+
+    static getDisableType(aW: number) {
         if (aW === g) {
             return !MapOverlayManager.getDisableElementCategory(r);
         } else if (aW === Q) {
@@ -131,36 +254,40 @@ export class MapOverlayManager {
             return undefined;
         }
     }
-    static init(aW) {
-        ah = aW;
-        D = ah.gameStateManager;
-        configProvider = ah.configProvider;
-        js5ResourceProvider = ah.js5ResourceProvider;
-        rt7Core = ah.rt7Core;
+
+    static init(gameClient: typeof Client) {
+        client = gameClient;
+
+        configProvider = client.configProvider;
+
+        rt7Core = client.rt7Core;
         i(al, -3);
         i(ap, -2);
         i(r, -1);
         c = true;
         RGBAImage.member1501(aF);
     }
+
     static member9261() {
         for (let aX = 0; aX < ao.length; aX++) {
             const aY = ao[aX];
             for (let aZ = 0; aZ < aY.member9262.length; aZ++) {
-                const a1 = aY.member9262[aZ];
+                const a1 = aY.member9262[aZ].member7311;
                 for (let aW = 0; aW < a1.length; aW++) {
                     const a0 = a1[aW];
                     if (a0.member3586 !== undefined) {
                         a0.member3586.destroy();
                     }
+                    a0.member9275?.destroy();
+                    a0.member9276?.destroy();
                     if (a0.member9263 !== undefined) {
                         rt7Core.gl.deleteBuffer(a0.member491);
                         rt7Core.gl.deleteBuffer(a0.member492);
                     }
                     if (a0.member9264 !== undefined) {
                         rt7Core.gl.deleteBuffer(a0.member491);
-                        for (const buffer of a0.member9264.member9265.member1492) {
-                            buffer.destroy();
+                        for (const region of Object.values(a0.member9265.member1492)) {
+                            region.member3577.destroy();
                         }
                     }
                 }
@@ -181,7 +308,10 @@ export class MapOverlayManager {
         X = 0;
         G.length = 0;
     }
-    static mainDraw(aX, aZ, a9, a1, a0) {
+
+    static mainDraw(aX: number, aZ: World, a9: OverlayBounds, a1: number, a0: number) {
+        let aW: MapOverlaySquare;
+
         if (!k || ao.length === 0) {
             return;
         }
@@ -193,11 +323,11 @@ export class MapOverlayManager {
         E.h = a9.h;
         aG.x = a1;
         aG.y = a0;
-        mat4.set(aZ.member8221(), aj);
-        mat4.set(aZ.member8222(), C);
-        const a6 = 0;
-        for (var a7 = 0; a7 < ao.length; a7++) {
-            var aW = ao[a7];
+        mat4.set(aZ.getViewMatrix(), aj);
+        mat4.set(aZ.getViewProjectionMatrix(), C);
+
+        for (let a7 = 0; a7 < ao.length; a7++) {
+            aW = ao[a7];
             aW.member9266 = false;
             if (aW.member9267 !== O) {
                 const a5 = (aW.member9267 >> 8) & 255;
@@ -215,51 +345,57 @@ export class MapOverlayManager {
         for (let bb = 0; bb < T.length; bb++) {
             const a2 = T[bb].type;
             const a8 = elementCategoryFlashes[a2];
-            for (var a7 = 0; a7 < ao.length; a7++) {
-                var aW = ao[a7];
+            for (let a7 = 0; a7 < ao.length; a7++) {
+                aW = ao[a7];
                 const aY = aW.member9268[a2];
                 if (aY !== undefined) {
                     y(a2, aW.member9262[aY].member7311, aW.member9266, a8);
                 }
             }
         }
-        ah.rt7Core.pushDebugEvent('MapOverlayManager end');
+        client.rt7Core.pushDebugEvent('MapOverlayManager end');
     }
-    static setWorld(aW) {
-        am();
+
+    static setWorld(aW: World) {
+        MapOverlayManager.member9261();
         ai = aW;
-        O = ((ai.member8225() + 1) << 8) | (ai.member8226() + 1);
+        O = ((ai.getMaxSquareX() + 1) << 8) | (ai.getMaxSquareZ() + 1);
         A(O, LODLevel.WORLDMAP_HIGH);
     }
+
     static mainLogic() {
+        let bj: number;
+        let bh: number;
+        let aZ: MapFlash;
+
         if (ai === undefined) {
             return;
         }
         if (!k && !o()) {
             return;
         }
-        const a5 = ai.member8234();
-        for (var bt = 0; bt < a5.length; bt++) {
+        const a5 = ai.getMapSquareQueue();
+        for (let bt = 0; bt < a5.length; bt++) {
             const a3 = a5[bt];
-            const be = a3.member8261;
+            const be = a3.square;
             const bq = (be.getSquareX() << 8) | be.getSquareZ();
-            let aX = false;
+
             if (V[bq] !== undefined) {
-                ao[V[bq]].member4042 = be.member4058();
+                ao[V[bq]].builtLOD = be.getBuiltLOD();
             } else {
                 const br = be.member4718();
                 if (br === null) {
                     continue;
                 }
-                const a6 = br.member4506();
+                const a6 = br.getLocations();
                 if (a6 === null) {
                     continue;
                 }
-                A(bq, be.member4058(), a3.member8262, a3.member8263);
+                A(bq, be.getBuiltLOD(), a3.fineX, a3.fineZ);
                 for (let a9 = 0; a9 < a6.length; a9++) {
                     const aW = a6[a9];
-                    let a2 = a3.member8262 + aW.x * MapConstants.FINE_PER_TILE;
-                    let a1 = a3.member8263 + aW.z * MapConstants.FINE_PER_TILE;
+                    let a2 = a3.fineX + aW.x * MapConstants.FINE_PER_TILE;
+                    let a1 = a3.fineZ + aW.z * MapConstants.FINE_PER_TILE;
                     const msi = aW.config.getMSI();
                     if (msi !== -1) {
                         ao[V[bq]].member9282++;
@@ -290,7 +426,6 @@ export class MapOverlayManager {
                             a0 = 4278190335;
                         }
                         if (aW.shape === LocShape.WALL_STRAIGHT || aW.shape === LocShape.WALL_L) {
-                            var bj, bh;
                             if (aW.angle === 0) {
                                 bj = a2;
                                 bh = a1 + MapConstants.FINE_PER_TILE;
@@ -312,10 +447,8 @@ export class MapOverlayManager {
                                 member9290: a0,
                                 member9291: aW.level
                             });
-                            aX = true;
                         }
                         if (aW.shape === LocShape.WALL_SQUARECORNER) {
-                            var bj, bh;
                             if (aW.angle === 0) {
                                 bj = a2;
                                 bh = a1;
@@ -337,7 +470,6 @@ export class MapOverlayManager {
                                 member9290: a0,
                                 member9291: aW.level
                             });
-                            aX = true;
                         }
                         if (aW.shape === LocShape.WALL_DIAGONAL) {
                             if (aW.angle === 0 || aW.angle == 2) {
@@ -356,7 +488,6 @@ export class MapOverlayManager {
                                 member9290: a0,
                                 member9291: aW.level
                             });
-                            aX = true;
                         }
                     }
                     const mapElement = aW.config.getMapElement();
@@ -376,7 +507,7 @@ export class MapOverlayManager {
             bt--;
         }
         if (I.length !== 0) {
-            for (var bt = 0; bt < I.length; bt++) {
+            for (let bt = 0; bt < I.length; bt++) {
                 const bo = I[bt];
                 let aY = loadMapElement(bo.member9278);
                 if (aY === null) {
@@ -403,7 +534,7 @@ export class MapOverlayManager {
         }
         b();
         for (const id in elementFlashes) {
-            var aZ = elementFlashes[id];
+            aZ = elementFlashes[id];
             if (aZ === undefined) {
                 continue;
             }
@@ -418,7 +549,7 @@ export class MapOverlayManager {
             }
         }
         for (const id in elementCategoryFlashes) {
-            var aZ = elementCategoryFlashes[id];
+            aZ = elementCategoryFlashes[id];
             if (aZ === undefined) {
                 continue;
             }
@@ -433,7 +564,8 @@ export class MapOverlayManager {
             }
         }
     }
-    static member9299(aX, aY, aW) {
+
+    static member9299(aX: number, aY: number, aW: number) {
         aw[0] = aX;
         aw[1] = aY;
         aw[2] = aW;
@@ -443,7 +575,8 @@ export class MapOverlayManager {
             y: E.y + ((aw[1] + 1) * E.h) / 2
         };
     }
-    static member9300(aX, aW, aY) {
+
+    static member9300(aX: number, aW: number, aY: number) {
         aW = E.h - aW;
         mat4.set(C, az);
         const aZ = mat4.inverse(az);
@@ -469,14 +602,16 @@ export class MapOverlayManager {
         vec3.add(M, aw);
         return new CoordFine(0, M[0], M[1], M[2]);
     }
-    static member9101(aX, aW, aY) {
-        const aZ = u(aX, aW, aY);
+
+    static member9101(aX: number, aW: number, aY: number) {
+        const aZ = MapOverlayManager.member9300(aX, aW, aY);
         if (aZ === undefined) {
             return undefined;
         }
         return ai.getCurrentWorldMapArea().member6086(new CoordGrid(aZ));
     }
-    static member9302(aZ, aY, aX) {
+
+    static member9302(aZ: number, aY: number, aX: MapElementType[]) {
         for (let aW = 0; aW < a.length; aW++) {
             const a0 = a[aW];
             if (a0.member9271 && a0.member9270 !== undefined) {
@@ -485,7 +620,8 @@ export class MapOverlayManager {
         }
         return true;
     }
-    static flashElement(element) {
+
+    static flashElement(element: number) {
         const flash = elementFlashes[element];
         if (flash === undefined) {
             elementFlashes[element] = {
@@ -497,7 +633,8 @@ export class MapOverlayManager {
             flash.remainingFlashTics = flashTics;
         }
     }
-    static flashElementCategory(category) {
+
+    static flashElementCategory(category: number) {
         const flash = elementCategoryFlashes[category];
         if (flash === undefined) {
             elementCategoryFlashes[category] = {
@@ -509,15 +646,18 @@ export class MapOverlayManager {
             flash.remainingFlashTics = flashTics;
         }
     }
+
     static member9305() {
         X = 0;
         return MapOverlayManager.member9306();
     }
+
     static member9306() {
         return G[X++];
     }
-    static findNearestElement(be, a8) {
-        const elementId = be.member682();
+
+    static findNearestElement(be: MapElementType, a8: CoordGrid) {
+        const elementId = be.getID();
         const categoryId = be.getCategory();
         let aX = Number.MAX_VALUE;
         const displayCoord = ai.getCurrentWorldMapArea().getDisplayCoord(a8);
@@ -548,17 +688,17 @@ export class MapOverlayManager {
         }
     }
 }
-var ah;
-let D;
-let configProvider;
-let js5ResourceProvider;
-var rt7Core;
-var r = 999999;
-var al = 999998;
-var ap = 999997;
-var g = 0;
-var Q = 1;
-var aQ = 2;
+let client: typeof Client;
+
+let configProvider: typeof ConfigProvider;
+
+let rt7Core: typeof RT7Core;
+const r = 999999;
+const al = 999998;
+const ap = 999997;
+const g = 0;
+const Q = 1;
+const aQ = 2;
 MapOverlayManager.defaultFlashTics = 50;
 MapOverlayManager.defaultFlashLoops = 3;
 const aa = 24;
@@ -574,86 +714,78 @@ MapOverlayManager.member9241 = 2;
 const n = 3 * 4 + 4 * 1;
 const aK = 3 * 4 + 2 * 2;
 let aS = 0;
-var aP = undefined;
+let aP: WebGLBuffer | undefined = undefined;
 const S = {
     x: 0,
     y: 0
 };
-var aG = {
+const aG = {
     x: 0,
     y: 0
 };
-var aw = new Float32Array(3);
-const aJ = new Float32Array(3);
+const aw = new Float32Array(3);
+
 const av = new Float32Array(4);
-const aH = mat4.identity();
-const ag = AABB(new Float32Array([0, 0, 0]), new Float32Array([0, 0, 0]));
-var E = {
+
+const E = {
     x: 0,
     y: 0,
     w: 0,
     h: 0
 };
-var aj = mat4.identity();
-var C = mat4.identity();
-var az = mat4.create();
-var M = new Float32Array(4);
-var H = new Float32Array(4);
-var j = new Array(0);
-var k = false;
-var Z = false;
-const aV = undefined;
-var ai = undefined;
-var O = undefined;
-var I = new Array(0);
-var ao = new Array(0);
-var V = {} as Record<string, any>;
-var aM = true;
-var ar = {} as Record<string, any>;
-const aC = MapOverlayManager.setDisableElement;
-const aA = MapOverlayManager.getDisableElement;
-var aE = {} as { length: number };
-const ay = MapOverlayManager.getDisableElementCategory;
-const aq = {} as Record<string, any>;
-const P = function (aW) {
+const aj = mat4.identity();
+const C = mat4.identity();
+const az = mat4.create();
+const M = new Float32Array(4);
+const H = new Float32Array(4);
+const j: number[] = [];
+let k = false;
+let Z = false;
+
+let ai: World | undefined = undefined;
+let O: number | undefined = undefined;
+const I: { member9267: number; member9278: MapElement }[] = [];
+const ao: MapOverlaySquare[] = [];
+let V: Record<string, number | undefined> = {};
+let aM = true;
+const ar: Record<string, boolean | undefined> = {};
+const aE: { [category: number]: boolean | undefined; length?: number } = {};
+const aq: Record<string, boolean | undefined> = {};
+
+function P(aW: number) {
     if (aq[aW] === undefined || aq[aW] === false) {
         return false;
     }
     return true;
-};
-var T = new Array(0);
-var aL = {} as Record<string, any>;
-var c = false;
-let textFontIDSmall = undefined;
-let textFontIDMedium = undefined;
-let textFontIDLarge = undefined;
-var a = new Array(0);
-var elementFlashes = [];
-var elementCategoryFlashes = [];
-var flashLoops = MapOverlayManager.defaultFlashLoops;
-var flashTics = MapOverlayManager.defaultFlashTics;
-var perpetualFlash = false;
-var X = 0;
-var G = new Array(0);
-var aO = false;
-var h = false;
-var z = false;
-var aF = function () {
+}
+const T: { type: number; priority: number }[] = [];
+const aL: Record<string, number | undefined> = {};
+let c = false;
+let textFontIDSmall: number | undefined;
+let textFontIDMedium: number | undefined;
+let textFontIDLarge: number | undefined;
+const a: MapElement[] = [];
+const elementFlashes: MapFlash[] = [];
+const elementCategoryFlashes: MapFlash[] = [];
+let flashLoops = MapOverlayManager.defaultFlashLoops;
+let flashTics = MapOverlayManager.defaultFlashTics;
+let perpetualFlash = false;
+let X = 0;
+const G: { member9295: number; member9296: number }[] = [];
+let aO = false;
+let h = false;
+let z = false;
+
+function aF() {
     if (ai === undefined) {
         return true;
     } else {
         return false;
     }
-};
-const ae = MapOverlayManager.init;
-const aI = function (aX, aW) {
-    am();
-};
-MapOverlayManager.changeMainState = aI;
-var am = MapOverlayManager.member9261;
-const J = MapOverlayManager.mainDraw;
-var y = function (aZ, a1, aX, aY) {
-    if (!aX && !ay(aZ)) {
+}
+
+function y(aZ: number, a1: MapElement[], aX: boolean, aY?: MapFlash) {
+    if (!aX && !MapOverlayManager.getDisableElementCategory(aZ)) {
         aX = true;
     }
     if (!aX && !aM && !(aZ === al || aZ === ap)) {
@@ -674,10 +806,10 @@ var y = function (aZ, a1, aX, aY) {
             W(a0, aY);
         }
     }
-};
-var N = function (aW) {
+}
+function N(aW: MapElement) {
     if (aW.member9270 !== undefined) {
-        if (!aA(aW.member9270)) {
+        if (!MapOverlayManager.getDisableElement(aW.member9270.getID())) {
             return false;
         }
         if (aW.member9270.member9004() === true) {
@@ -696,13 +828,16 @@ var N = function (aW) {
         }
     }
     return true;
-};
-var m = function (aW) {
+}
+function m(aW: MapElement) {
     if (aW.member9271) {
         a[a.length] = aW;
     }
-};
-var W = function (bE, bv) {
+}
+function W(bE: MapElement, bv?: MapFlash) {
+    let a6: number;
+    let a0: MapElementType;
+
     if (bE.member9263 !== undefined) {
         if (!bE.member9272) {
             B(bE);
@@ -726,25 +861,19 @@ var W = function (bE, bv) {
             let a2 = S.x + a8.member1295.left;
             let bm = S.y + a8.member1295.top;
             if (bE.member9270 !== undefined) {
-                switch (bE.member9270.member9006()) {
-                    case MapElementHorizontalAlignment.member6015:
-                        a2 -= a8.member1292;
-                        break;
-                    case MapElementHorizontalAlignment.member6016:
-                        a2 -= a8.member1292 / 2;
-                        break;
-                    case MapElementHorizontalAlignment.member6017:
-                        break;
+                const horizontalAlignment = bE.member9270.member9006();
+                if (horizontalAlignment === MapElementHorizontalAlignment.member6015) {
+                    a2 -= a8.member1292;
+                } else if (horizontalAlignment === MapElementHorizontalAlignment.member6016) {
+                    a2 -= a8.member1292 / 2;
+                } else if (horizontalAlignment === MapElementHorizontalAlignment.member6017) {
                 }
-                switch (bE.member9270.member9007()) {
-                    case MapElementVerticalAlignment.member8975:
-                        break;
-                    case MapElementVerticalAlignment.member8976:
-                        bm -= a8.member1293 / 2;
-                        break;
-                    case MapElementVerticalAlignment.member8977:
-                        bm -= a8.member1293;
-                        break;
+                const verticalAlignment = bE.member9270.member9007();
+                if (verticalAlignment === MapElementVerticalAlignment.member8975) {
+                } else if (verticalAlignment === MapElementVerticalAlignment.member8976) {
+                    bm -= a8.member1293 / 2;
+                } else if (verticalAlignment === MapElementVerticalAlignment.member8977) {
+                    bm -= a8.member1293;
                 }
             }
             const bt = a2 + a8.member1292;
@@ -765,7 +894,6 @@ var W = function (bE, bv) {
                 }
             }
             if (bv !== undefined && bE.member9276 === undefined) {
-                var a6;
                 if (bv.remainingFlashTics > flashTics / 2) {
                     a6 = ((flashTics - bv.remainingFlashTics) * 2) / flashTics;
                 } else {
@@ -773,31 +901,25 @@ var W = function (bE, bv) {
                 }
                 const a4 = e + (F - e) * a6;
                 const bB = (ak << 8) | (a4 & 255);
-                for (var bF = 0; bF < Y; bF++) {
+                for (let bF = 0; bF < Y; bF++) {
                     const a3 = aU + (bF / (Y - 1)) * (s - aU);
                     const bC = a5 * a3 * 0.5;
                     let aX = S.x;
                     let bA = S.y;
                     if (bE.member9270 !== undefined) {
-                        switch (bE.member9270.member9006()) {
-                            case MapElementHorizontalAlignment.member6015:
-                                aX -= a8.member1292 / 2;
-                                break;
-                            case MapElementHorizontalAlignment.member6016:
-                                break;
-                            case MapElementHorizontalAlignment.member6017:
-                                aX -= a8.member1292 / 2;
-                                break;
+                        const horizontalAlignment1 = bE.member9270.member9006();
+                        if (horizontalAlignment1 === MapElementHorizontalAlignment.member6015) {
+                            aX -= a8.member1292 / 2;
+                        } else if (horizontalAlignment1 === MapElementHorizontalAlignment.member6016) {
+                        } else if (horizontalAlignment1 === MapElementHorizontalAlignment.member6017) {
+                            aX -= a8.member1292 / 2;
                         }
-                        switch (bE.member9270.member9007()) {
-                            case MapElementVerticalAlignment.member8975:
-                                bA -= a8.member1293 / 2;
-                                break;
-                            case MapElementVerticalAlignment.member8976:
-                                break;
-                            case MapElementVerticalAlignment.member8977:
-                                bA += a8.member1293 / 2;
-                                break;
+                        const verticalAlignment1 = bE.member9270.member9007();
+                        if (verticalAlignment1 === MapElementVerticalAlignment.member8975) {
+                            bA -= a8.member1293 / 2;
+                        } else if (verticalAlignment1 === MapElementVerticalAlignment.member8976) {
+                        } else if (verticalAlignment1 === MapElementVerticalAlignment.member8977) {
+                            bA += a8.member1293 / 2;
                         }
                     }
                     rt7Core.member3611.member3769(aX, bA, bC, aa, bB, false);
@@ -817,7 +939,6 @@ var W = function (bE, bv) {
                 false
             );
             if (bv !== undefined && bE.member9276 !== undefined && bE.member9276.isLoaded()) {
-                var a6;
                 if (bv.remainingFlashTics > flashTics / 2) {
                     a6 = ((flashTics - bv.remainingFlashTics) * 2) / flashTics;
                 } else {
@@ -830,25 +951,19 @@ var W = function (bE, bv) {
                 let bb = S.x + a1.member1295.left;
                 let bx = S.y + a1.member1295.top;
                 if (bE.member9270 !== undefined) {
-                    switch (bE.member9270.member9006()) {
-                        case MapElementHorizontalAlignment.member6015:
-                            bb -= a1.member1292;
-                            break;
-                        case MapElementHorizontalAlignment.member6016:
-                            bb -= a1.member1292 / 2;
-                            break;
-                        case MapElementHorizontalAlignment.member6017:
-                            break;
+                    const horizontalAlignment2 = bE.member9270.member9006();
+                    if (horizontalAlignment2 === MapElementHorizontalAlignment.member6015) {
+                        bb -= a1.member1292;
+                    } else if (horizontalAlignment2 === MapElementHorizontalAlignment.member6016) {
+                        bb -= a1.member1292 / 2;
+                    } else if (horizontalAlignment2 === MapElementHorizontalAlignment.member6017) {
                     }
-                    switch (bE.member9270.member9007()) {
-                        case MapElementVerticalAlignment.member8975:
-                            break;
-                        case MapElementVerticalAlignment.member8976:
-                            bx -= (a1.member1293 / 2 + a8.member1293) / 2;
-                            break;
-                        case MapElementVerticalAlignment.member8977:
-                            bx -= (a1.member1293 + a8.member1293) / 2;
-                            break;
+                    const verticalAlignment2 = bE.member9270.member9007();
+                    if (verticalAlignment2 === MapElementVerticalAlignment.member8975) {
+                    } else if (verticalAlignment2 === MapElementVerticalAlignment.member8976) {
+                        bx -= (a1.member1293 / 2 + a8.member1293) / 2;
+                    } else if (verticalAlignment2 === MapElementVerticalAlignment.member8977) {
+                        bx -= (a1.member1293 + a8.member1293) / 2;
                     }
                 }
                 const aY = bb + a1.member1292;
@@ -870,23 +985,18 @@ var W = function (bE, bv) {
         }
     }
     if (bE.member9270 !== undefined && bE.member9270.member3608() !== undefined) {
-        var a0 = bE.member9270;
+        a0 = bE.member9270;
         an(bE.member8994 + a0.member9222(), 0, bE.member8995 + a0.member9223());
-        let bl = undefined;
+        let fontId: number | undefined;
         if (a0.member9221() === MapOverlayManager.member9239) {
-            bl = textFontIDSmall;
+            fontId = textFontIDSmall;
         } else if (a0.member9221() === MapOverlayManager.member9240) {
-            bl = textFontIDMedium;
+            fontId = textFontIDMedium;
         } else if (a0.member9221() === MapOverlayManager.member9241) {
-            bl = textFontIDLarge;
+            fontId = textFontIDLarge;
         }
-        if (bl !== undefined) {
-            bl = ah.fontProvider.member3610(bl);
-            if (bl === null) {
-                bl = undefined;
-            }
-        }
-        if (bl === undefined) {
+        const bl = fontId === undefined ? undefined : client.fontProvider.member3610(fontId);
+        if (bl === undefined || bl === null) {
             return;
         }
         const aW = FontRenderer.member3583(a0.member3608(), undefined, 0, bl, null);
@@ -926,16 +1036,16 @@ var W = function (bE, bv) {
         );
     }
     if (bE.member9270 !== undefined && bE.member9270.member8989() !== undefined) {
-        var a0 = bE.member9270;
+        a0 = bE.member9270;
         const bj = a0.member8989();
         j.length = bj.member9010.length;
-        for (var bF = 0; bF < j.length; bF += 2) {
+        for (let bF = 0; bF < j.length; bF += 2) {
             an(bj.member9010[bF] + bE.member8994, 0, bj.member9010[bF + 1] + bE.member8995);
             j[bF] = S.x;
             j[bF + 1] = S.y;
         }
         rt7Core.member3611.member3768(j, bj.member9011, bj.member9012, false);
-        for (var bF = 0; bF < j.length - 2; bF += 2) {
+        for (let bF = 0; bF < j.length - 2; bF += 2) {
             rt7Core.member3611.member3773(j[bF], j[bF + 1], j[bF + 2], j[bF + 3], 1, bj.member9013[bj.member9014[bF / 2]], false);
         }
         rt7Core.member3611.member3773(
@@ -948,9 +1058,9 @@ var W = function (bE, bv) {
             false
         );
     }
-};
-var o = function () {
-    const aX = ai.member8224();
+}
+function o() {
+    const aX = ai.getWorldMapLabels();
     if (aX === undefined || aX === null) {
         return false;
     }
@@ -968,28 +1078,28 @@ var o = function () {
                     member9278: {
                         member8994: displayCoord.x * MapConstants.FINE_PER_TILE,
                         member8995: displayCoord.z * MapConstants.FINE_PER_TILE,
-                        member9269: aZ.member8258
+                        member9269: aZ.mapElementId
                     }
                 });
             }
         }
     }
     return true;
-};
-var A = function (aZ, aY, aX?: any, aW?: any) {
+}
+function A(aZ: number, aY: number, aX?: number, aW?: number) {
     V[aZ] = ao.length;
     ao[ao.length++] = {
         member9267: aZ,
         member9279: aX,
         member9280: aW,
-        member4042: aY,
-        member9262: new Array(0),
+        builtLOD: aY,
+        member9262: new Array<MapCategory>(),
         member9268: {},
         member9281: false,
         member9282: 0
     };
-};
-var L = function (aZ, aW, aX) {
+}
+function L(aZ: number, aW: number, aX: MapElement) {
     const aY = V[aZ];
     let a1 = ao[aY].member9268[aW];
     if (a1 === undefined) {
@@ -997,14 +1107,14 @@ var L = function (aZ, aW, aX) {
         ao[aY].member9268[aW] = a1;
         ao[aY].member9262[a1] = {
             member9293: aW,
-            member7311: new Array(0)
+            member7311: new Array<MapElement>()
         };
     }
     if (aW === al) {
         if (ao[aY].member9262[a1].member7311.length === 0) {
             ao[aY].member9262[a1].member7311.push({
-                member9010: new Array(0),
-                member9294: new Array(0),
+                member9010: new Array<MapVertex>(),
+                member9294: new Array<number>(),
                 member9263: true,
                 member9272: false
             });
@@ -1024,23 +1134,25 @@ var L = function (aZ, aW, aX) {
         G.push(aX.member9211);
         aX.member9211 = undefined;
     }
-};
-var i = function (aW, aX) {
+}
+function i(aW: number, aX: number) {
     aL[aW] = T.length;
     T.push({
         type: aW,
         priority: aX
     });
     c = true;
-};
-var loadMapElement = function (a1) {
+}
+function loadMapElement(a1: MapElement) {
+    let a0: number | undefined;
+
     if (a1.member9269 !== undefined) {
         const configType = configProvider.getConfigType(Js5ConfigGroup.MELTYPE.groupId, a1.member9269);
         if (configType === null) {
             return null;
         }
-        var a0 = configType.getGraphic$0();
-        let a2 = configType.member9218();
+        a0 = configType.graphic;
+        let a2 = configType.hoverGraphic;
         let a3 = configType.member9230();
         if (configType.member9002()) {
             const aX = configType.member9003();
@@ -1050,8 +1162,8 @@ var loadMapElement = function (a1) {
             if (aX === undefined || !aX.member9004()) {
                 return;
             }
-            a0 = aX.getGraphic$0();
-            a2 = aX.member9218();
+            a0 = aX.graphic;
+            a2 = aX.hoverGraphic;
             a3 = aX.member9230();
         }
         if (!configType.member9226()) {
@@ -1074,20 +1186,21 @@ var loadMapElement = function (a1) {
                 member9296: coordGrid.pack()
             };
         }
-        aq[configType.getCategory] = true;
-        return configType.getCategory();
+        const category = configType.getCategory();
+        aq[category] = true;
+        return category;
     } else if (a1.member9273 !== undefined) {
         const aW = configProvider.getConfigType(Js5ConfigGroup.MSITYPE.groupId, a1.member9273);
         if (aW === null) {
             return null;
         }
-        var a0 = aW.getGraphic$0();
+        a0 = aW.graphic;
         if (a0 === undefined || a0 === -1) {
             console.log('MapOverlayManager.loadMapElement - Cannot load MSI type element, invalid sprite ID');
             return undefined;
         }
         if (a1.member9285 !== undefined) {
-            if (!aW.getResize() || (a1.member9285.width === 1 && a1.member9285.length === 1)) {
+            if (!aW.resize || (a1.member9285.width === 1 && a1.member9285.length === 1)) {
                 a1.member9285 = undefined;
             }
         }
@@ -1101,8 +1214,8 @@ var loadMapElement = function (a1) {
     } else {
         throw new Error('1611 ');
     }
-};
-const x = function (a5) {
+}
+function x(a5: number) {
     const aZ = (a5 >> 8) & 255;
     const aY = a5 & 255;
     const a1 = V[a5];
@@ -1125,25 +1238,24 @@ const x = function (a5) {
         }
         a2.member9298 = a2.member9291;
     }
-};
-var an = function (aX, aY, aW) {
+}
+function an(aX: number, aY: number, aW: number) {
     av[0] = C[0] * aX + C[4] * aY + C[8] * aW + C[12];
     av[1] = C[1] * aX + C[5] * aY + C[9] * aW + C[13];
     av[3] = C[3] * aX + C[7] * aY + C[11] * aW + C[15];
     S.x = E.x + ((av[0] / av[3] + 1) * E.w) / 2;
     S.y = E.y + ((-av[1] / av[3] + 1) * E.h) / 2;
-};
-var u = MapOverlayManager.member9300;
-const au = function (aW, aX) {
+}
+function au(aW: { priority: number }, aX: { priority: number }) {
     return aW.priority - aX.priority;
-};
-var v = function () {
+}
+function v() {
     T.sort(au);
     for (let aW = 0; aW < T.length; aW++) {
         aL[T[aW].type] = aW;
     }
-};
-var b = function () {
+}
+function b() {
     const aZ = aG.x - E.x;
     const aY = aG.y - E.y;
     for (let aW = 0; aW < a.length; aW++) {
@@ -1151,10 +1263,16 @@ var b = function () {
         if (aX.member9274) {
             if (!aX.member9271) {
                 aX.member9271 = true;
-                ah.scriptRunner.member9301(ClientTriggerType.WORLDMAPELEMENTMOUSEOVER, aX.member9269, aX.member9270.getCategory(), aZ, aY);
+                client.scriptRunner.runMouseTrigger(
+                    ClientTriggerType.WORLDMAPELEMENTMOUSEOVER,
+                    aX.member9269,
+                    aX.member9270.getCategory(),
+                    aZ,
+                    aY
+                );
             }
             if (aX.member9271) {
-                ah.scriptRunner.member9301(
+                client.scriptRunner.runMouseTrigger(
                     ClientTriggerType.WORLDMAPELEMENTMOUSEREPEAT,
                     aX.member9269,
                     aX.member9270.getCategory(),
@@ -1164,12 +1282,18 @@ var b = function () {
             }
         } else if (aX.member9271) {
             aX.member9271 = false;
-            ah.scriptRunner.member9301(ClientTriggerType.WORLDMAPELEMENTMOUSELEAVE, aX.member9270, aX.member9270.getCategory(), aZ, aY);
+            client.scriptRunner.runMouseTrigger(
+                ClientTriggerType.WORLDMAPELEMENTMOUSELEAVE,
+                aX.member9269,
+                aX.member9270.getCategory(),
+                aZ,
+                aY
+            );
         }
     }
-};
-var aT = function (aY, a1) {
-    let a0, aZ;
+}
+function aT(aY: MapElement, a1: MapElement) {
+    let a0: number, aZ: number;
     for (let aX = 0; aX < aY.member9010.length; aX++) {
         if (a1.member9290 !== aY.member9010[aX].member7775) {
             continue;
@@ -1209,8 +1333,8 @@ var aT = function (aY, a1) {
     }
     aY.member9294.push(a0);
     aY.member9294.push(aZ);
-};
-var B = function (a3) {
+}
+function B(a3: MapElement) {
     a3.member9272 = true;
     if (a3.member9010.length === 0) {
         return;
@@ -1223,7 +1347,7 @@ var B = function (a3) {
     let aY = new ArrayBuffer(a3.member9294.length * 2);
     let aX = new Uint16Array(aY);
     let a4 = 0;
-    for (var aZ = 0; aZ < a3.member9010.length; aZ++) {
+    for (let aZ = 0; aZ < a3.member9010.length; aZ++) {
         const a2 = a3.member9010[aZ];
         a1[a4++] = a2.x;
         a1[a4++] = a2.y;
@@ -1237,7 +1361,7 @@ var B = function (a3) {
     rt7Core.gl.bindBuffer(rt7Core.gl.ARRAY_BUFFER, a3.member491);
     rt7Core.gl.bufferData(rt7Core.gl.ARRAY_BUFFER, aW, rt7Core.gl.STATIC_DRAW);
     a3.member9308 = 0;
-    for (var aZ = 0; aZ < a3.member9294.length; aZ++) {
+    for (let aZ = 0; aZ < a3.member9294.length; aZ++) {
         aX[a3.member9308++] = a3.member9294[aZ];
     }
     rt7Core.gl.bindBuffer(rt7Core.gl.ELEMENT_ARRAY_BUFFER, a3.member492);
@@ -1249,8 +1373,8 @@ var B = function (a3) {
     aX = undefined;
     a3.member9010 = undefined;
     a3.member9294 = undefined;
-};
-var U = function (aW) {
+}
+function U(aW: MapElement) {
     rt7Core.member3611.member1630();
     const shader = ShaderManager.getShader(ShaderType.member408.id, new EffectList([EffectType.member109]));
     ShaderManager.bindShader(shader, true);
@@ -1263,24 +1387,37 @@ var U = function (aW) {
     rt7Core.gl.drawElements(rt7Core.gl.LINES, aW.member9308, rt7Core.gl.UNSIGNED_SHORT, 0);
     rt7Core.incrementActiveBatchesCount();
     rt7Core.member587();
-};
-var ab = function (bD) {
+}
+function ab(bD: { member7311: MapElement[] }) {
+    let bH: MapElement;
+    let aW: number | undefined;
+    let aX: AtlasBatch;
+    let aZ;
+    let aY;
+    let a3;
+    let a1;
+    let a6;
+    let a4;
+    let a2;
+    let a0;
+    let bh: number;
+
     if (bD.member7311.length === 0) {
         return;
     }
     const bb = {
-        member9309: new Array(0),
-        member9310: new Array(0),
-        member9311: new Array(0),
-        member9294: new Array(0)
+        member9309: new Array<AtlasBatch>(),
+        member9310: new Array<WebGLBuffer>(),
+        member9311: new Array<WebGLBuffer>(),
+        member9294: new Array<number>()
     };
-    for (var bI = 0; bI < bD.member7311.length; bI++) {
-        var bH = bD.member7311[bI];
-        var aW = bH.member3586.member1494();
+    for (let bI = 0; bI < bD.member7311.length; bI++) {
+        bH = bD.member7311[bI];
+        aW = bH.member3586.member1494();
         const bo = bH.member3586.member1539();
         const bq = bo.member1277();
-        var aX;
-        for (var bE = 0; bE < bb.member9309.length; bE++) {
+
+        for (let bE = 0; bE < bb.member9309.length; bE++) {
             if (bb.member9309[bE].texture === bq) {
                 aX = bb.member9309[bE];
             }
@@ -1289,7 +1426,7 @@ var ab = function (bD) {
             bb.member9309.push({
                 texture: bq,
                 member1492: {},
-                member7311: new Array(0)
+                member7311: new Array<MapElement>()
             });
             aX = bb.member9309[bb.member9309.length - 1];
         }
@@ -1309,16 +1446,16 @@ var ab = function (bD) {
         }
         aX.member7311.push(bH);
     }
-    for (var bI = 0; bI < bb.member9309.length; bI++) {
-        var aX = bb.member9309[bI];
+    for (let bI = 0; bI < bb.member9309.length; bI++) {
+        aX = bb.member9309[bI];
         const bF = new ArrayBuffer(aK * aX.member7311.length * 4);
         const br = new Uint16Array(bF);
         const bG = new Float32Array(bF);
         const bl = 5;
         let bj = 0;
-        for (var bE = 0; bE < aX.member7311.length; bE++) {
-            var bH = aX.member7311[bE];
-            var aW = bH.member3586.member1494();
+        for (let bE = 0; bE < aX.member7311.length; bE++) {
+            bH = aX.member7311[bE];
+            aW = bH.member3586.member1494();
             const a9 = (bH.member9283 & 1) === 1 ? aX.member1492[aW].member1293 : aX.member1492[aW].member1292;
             const a7 = (bH.member9283 & 1) === 1 ? aX.member1492[aW].member1292 : aX.member1492[aW].member1293;
             const bC = bH.member8994;
@@ -1327,7 +1464,7 @@ var ab = function (bD) {
             const bv = bC + (MapConstants.FINE_PER_TILE * a9) / 5;
             const be = bH.member9284 ? aX.member1492[aW].member495 : aX.member1492[aW].member493;
             const a8 = bH.member9284 ? aX.member1492[aW].member493 : aX.member1492[aW].member495;
-            var aZ, aY, a3, a1, a6, a4, a2, a0;
+
             if (bH.member9283 === 0) {
                 aZ = a2 = be;
                 aY = a1 = aX.member1492[aW].member496;
@@ -1377,15 +1514,15 @@ var ab = function (bD) {
         const a5 = rt7Core.gl.createBuffer();
         rt7Core.gl.bindBuffer(rt7Core.gl.ARRAY_BUFFER, a5);
         rt7Core.gl.bufferData(rt7Core.gl.ARRAY_BUFFER, bF, rt7Core.gl.STATIC_DRAW);
-        var bh = aX.member7311.length * 6;
+        bh = aX.member7311.length * 6;
         if (bh > aS) {
             if (aP !== undefined) {
                 rt7Core.gl.deleteBuffer(aP);
             }
             const bB = new ArrayBuffer(bh * 2);
             const bA = new Uint16Array(bB);
-            var bh = 0;
-            for (var bE = 0; bE < aX.member7311.length; bE++) {
+            bh = 0;
+            for (let bE = 0; bE < aX.member7311.length; bE++) {
                 bA[bh++] = bE * 4 + 0;
                 bA[bh++] = bE * 4 + 2;
                 bA[bh++] = bE * 4 + 1;
@@ -1403,7 +1540,7 @@ var ab = function (bD) {
         aX.member7311 = undefined;
     }
     bD.member7311.length = 0;
-    for (var bI = 0; bI < bb.member9309.length; bI++) {
+    for (let bI = 0; bI < bb.member9309.length; bI++) {
         bD.member7311.push({
             member9264: true,
             member9265: bb.member9309[bI],
@@ -1411,8 +1548,8 @@ var ab = function (bD) {
             member9308: bb.member9294[bI]
         });
     }
-};
-var aN = function (aW) {
+}
+function aN(aW: MapElement) {
     rt7Core.member3611.member1630();
     rt7Core.setBlendState(true);
     const program = ShaderManager.getShader(ShaderType.member409.id, new EffectList([EffectType.TEXTURE_ATLAS]));
@@ -1427,4 +1564,4 @@ var aN = function (aW) {
     rt7Core.gl.drawElements(rt7Core.gl.TRIANGLES, aW.member9308, rt7Core.gl.UNSIGNED_SHORT, 0);
     rt7Core.incrementActiveBatchesCount();
     rt7Core.member587();
-};
+}

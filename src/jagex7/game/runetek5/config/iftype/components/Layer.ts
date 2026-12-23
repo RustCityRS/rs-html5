@@ -1,32 +1,32 @@
 // 858 bootstrap.er (module 458)
-import { Component } from '../Component';
+import type { ComponentPool } from '../../../../../client/interface/ComponentPool';
+import type { Packet } from '../../../../../bytepacking/Packet';
+import { Component, type ComponentArgs } from '../Component';
+
 const a = 50;
+
 export class Layer extends Component {
-    declare member7444: number;
-    declare member7445: number;
-    declare scrollWidth: number;
-    declare scrollHeight: number;
-    declare member7448: any;
-    declare member7449: any;
-    declare member7450: any[];
-    declare member7451: any;
-    constructor(g, e, n, o, h, i, j, c, m, d, k) {
+    member7444: number = 0;
+    member7445: number = 0;
+    scrollWidth: number = 0;
+    scrollHeight: number = 0;
+    member7448: (Component | undefined)[] | null = null;
+    member7449: (Component | undefined)[] | null = null;
+    member7450: (Component | undefined)[] | null = null;
+    member7451: (Component | undefined)[] | null = null;
+
+    constructor(...args: ComponentArgs) {
         super();
-        this.member7444 = 0;
-        this.member7445 = 0;
-        this.scrollWidth = 0;
-        this.scrollHeight = 0;
-        this.member7448 = null;
-        this.member7449 = null;
-        this.member7450 = null;
-        this.member7451 = null;
-        this.initComponent(g, e, n, o, h, i, j, c, m, d, k);
+        this.initComponent(...args);
     }
-    decodeSpecific(packet, c) {
+
+    decodeSpecific(packet: Packet, c: number) {
+        let d: boolean;
+
         this.scrollWidth = packet.g2();
         this.scrollHeight = packet.g2();
         if (c === -1) {
-            var d = packet.g1() === 1;
+            d = packet.g1() === 1;
         }
         return {
             colour$1: 0,
@@ -34,56 +34,73 @@ export class Layer extends Component {
             clickthrough: d
         };
     }
+
     getScrollX() {
         return this.member7444;
     }
-    member7452(c) {
+
+    member7452(c: number) {
         this.member7444 = c;
     }
+
     getScrollY() {
         return this.member7445;
     }
-    member7453(c) {
+
+    member7453(c: number) {
         this.member7445 = c;
     }
+
     getScrollWidth() {
         return this.scrollWidth;
     }
-    setScrollWidth(scrollWidth) {
+
+    setScrollWidth(scrollWidth: number) {
         this.scrollWidth = scrollWidth;
     }
+
     getScrollHeight() {
         return this.scrollHeight;
     }
-    setScrollHeight(scrollHeight) {
+
+    setScrollHeight(scrollHeight: number) {
         this.scrollHeight = scrollHeight;
     }
+
     member7341() {
         return this.member7448;
     }
-    member7458(c) {
+
+    member7458(c: Component[]) {
         this.member7448 = c;
         this.member7449 = this.member7448;
     }
+
     getStaticChildrenWithOptionalRenderOrder() {
         return this.member7449;
     }
-    member7342(c) {
+
+    member7342(c: Component[]) {
         this.member7449 = c;
     }
+
     member7328() {
         return this.member7450;
     }
-    member7334(c) {
+
+    member7334(c: Component[]) {
         this.member7450 = c;
     }
+
     getDynamicChildrenWithOptionalRenderOrder() {
         return this.member7451;
     }
-    member7335(c) {
+
+    member7335(c: Component[]) {
         this.member7451 = c;
     }
-    member7330(e, d) {
+
+    member7330(e: number, d: Component) {
         if (this.member7450 === null) {
             if (e !== 0) {
                 throw new Error('1218 ' + e);
@@ -93,10 +110,10 @@ export class Layer extends Component {
         } else if (e > 0 && this.member7450[e] === undefined && this.member7450[e - 1] === undefined) {
             throw new Error('1219 ' + e);
         } else if (e === this.member7450.length) {
-            let c = new Array(a);
+            let c = new Array<Component>(a);
             this.member7450 = this.member7450.concat(c);
             if (this.member7450 !== this.member7451) {
-                c = new Array(a);
+                c = new Array<Component>(a);
                 this.member7451 = this.member7451.concat(c);
             }
         }
@@ -105,7 +122,8 @@ export class Layer extends Component {
             this.member7451[e] = d;
         }
     }
-    member7329(e, d) {
+
+    member7329(e: number, d: typeof ComponentPool) {
         if (this.member7450 === null) {
             return;
         }
@@ -122,7 +140,8 @@ export class Layer extends Component {
         d.member7459(this.member7450[e]);
         this.member7450[e] = undefined;
     }
-    member7336(d) {
+
+    member7336(d: typeof ComponentPool) {
         if (this.member7450 === null) {
             return;
         }
@@ -137,7 +156,8 @@ export class Layer extends Component {
             this.member7450[c] = undefined;
         }
     }
-    destroy(d) {
+
+    destroy(d?: typeof ComponentPool) {
         if (this.member7450 === null) {
             return;
         }

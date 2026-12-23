@@ -1,113 +1,98 @@
 // 858 bootstrap.bcw (module 321)
-import { BrowserRuntime } from '../../core/platform/BrowserRuntime';
+import type { FileSuccess, FileFailure, ListSuccess, ReadSuccess } from './CacheStorage';
+import type { WebSqlDatabase, SqlError } from './LegacyStorage';
+import { BrowserRuntime, type QuotaCallback, type QuotaErrorCallback } from '../../core/platform/BrowserRuntime';
 import { Base64 } from '../../core/utils/Base64';
-const b = false;
+
 const a = 'CREATE TABLE IF NOT EXISTS cache ( filename text PRIMARY KEY, data text, updateTime integer );';
 const e = 'SELECT data FROM cache WHERE filename=?;';
 const g = 'INSERT OR REPLACE INTO cache (filename, data, updateTime) VALUES (?, ?, ?);';
 const i = 'DELETE FROM cache WHERE filename=?;';
 const h = 'DELETE FROM cache;';
 const c = 'SELECT * FROM cache;';
-export function WebSQLFileAPI(t, j) {
-    const o = {} as {
-        ready: () => boolean;
-        member3238: () => string;
-        member3560: any;
-        member3558: () => void;
-        writeFile: (z?: any, D?: any, x?: any, E?: any, C?: any) => void;
-        readFile: (x?: any, B?: any, A?: any) => void;
-        deleteFile: (x?: any, z?: any, y?: any) => void;
-        reset: (y?: any, x?: any) => void;
-        listFiles: (z?: any, y?: any) => void;
-    };
-    let s;
-    let k;
-    let u = null;
-    const n = '1.0';
-    const r = 'RuneScape Cache';
-    let v = false;
-    o.ready = function () {
-        return v;
-    };
-    let m = 'WebSQL';
-    o.member3238 = function () {
-        return m;
-    };
-    o.member3560 = undefined;
-    const q = function (y, x?: any) {
-        if (BrowserRuntime.getPrefixedProperty(navigator, 'temporaryStorage') !== undefined) {
-            BrowserRuntime.getPrefixedProperty(navigator, 'temporaryStorage').queryUsageAndQuota(y, x);
-        } else if (BrowserRuntime.getPrefixedProperty(window, 'storageInfo') !== undefined) {
-            BrowserRuntime.getPrefixedProperty(window, 'storageInfo').queryUsageAndQuota(
-                BrowserRuntime.getPrefixedProperty(window, 'storageInfo').TEMPORARY,
-                y,
-                x
-            );
-        }
-    };
-    o.member3558 = function () {
-        q(function (y, x) {
-            const z = Math.floor(y / (1024 * 1024));
-            m = 'Disk:' + z + 'M';
-        });
-    };
-    if (t === undefined || j === undefined) {
-        throw new Error('1415 ');
-    }
-    s = t;
-    k = j;
-    const openDatabase = BrowserRuntime.getPrefixedProperty(window, 'openDatabase');
-    u = openDatabase.call(window, s, '', r, 4 * 1024 * 1024);
-    if (u.version !== n) {
-        u.changeVersion(
-            u.version,
-            n,
-            function (x) {
-                x.executeSql(a);
-            },
-            function (x) {
-                throw new Error('1416 ' + x.member3463);
-            },
-            function () {
-                v = true;
-                if (o.member3560 !== undefined) {
-                    o.member3560();
+
+export class WebSQLFileAPI {
+    member3560: (() => void) | undefined;
+
+    private readonly databaseName: string;
+    private readonly database: WebSqlDatabase | null;
+    private readonly version: string = '1.0';
+    private readonly description: string = 'RuneScape Cache';
+
+    private loaded = false;
+    private status = 'WebSQL';
+
+    constructor(databaseName: string, quota: number) {
+        this.databaseName = databaseName;
+        const openDatabase = BrowserRuntime.getPrefixedProperty(window, 'openDatabase');
+        this.database = openDatabase.call(window, this.databaseName, '', this.description, 4 * 1024 * 1024);
+        if (this.database.version !== this.version) {
+            this.database.changeVersion(
+                this.database.version,
+                this.version,
+                (x) => {
+                    x.executeSql(a);
+                },
+                (x) => {
+                    throw new Error('1416 ' + x.member3463);
+                },
+                () => {
+                    this.loaded = true;
+                    if (this.member3560 !== undefined) {
+                        this.member3560();
+                    }
                 }
+            );
+        } else {
+            this.loaded = true;
+            if (this.member3560 !== undefined) {
+                this.member3560();
             }
-        );
-    } else {
-        v = true;
-        if (o.member3560 !== undefined) {
-            o.member3560();
         }
     }
-    o.writeFile = function (z, D, x, E, C) {
-        if (!v) {
+
+    ready() {
+        return this.loaded;
+    }
+
+    member3238() {
+        return this.status;
+    }
+
+    member3558() {
+        this.queryUsage((y: number, x) => {
+            const z = Math.floor(y / (1024 * 1024));
+            this.status = 'Disk:' + z + 'M';
+        });
+    }
+
+    writeFile(z: string, D: ArrayBuffer, x: boolean, E?: FileSuccess, C?: FileFailure) {
+        if (!this.loaded) {
             throw new Error('1417 ');
         }
-        const y = function () {
+        function y() {
             if (E !== undefined) {
                 E(z);
             }
-        };
-        const B = function (F) {
+        }
+        function B(F: SqlError) {
             if (C !== undefined) {
                 C(z, '');
             }
-        };
-        const A = function (G) {
+        }
+        const A = (G: ArrayBuffer) => {
             const F = Base64.member3780(G);
-            u.transaction(function (H) {
-                H.executeSql(g, [z, F, Date.now()], y, function (I, J) {
+            this.database.transaction((H) => {
+                H.executeSql(g, [z, F, Date.now()], y, (I, J) => {
                     B(J);
                 });
             });
         };
         if (x) {
-            o.readFile(
+            this.readFile(
                 z,
-                function (F, I) {
-                    let G;
+                (F, I) => {
+                    let G: ArrayBuffer;
                     if (I === undefined || I === null || I.byteLength === 0) {
                         G = D;
                     } else {
@@ -118,29 +103,30 @@ export function WebSQLFileAPI(t, j) {
                     }
                     A(G);
                 },
-                function (F, G) {
+                (F, G) => {
                     A(D);
                 }
             );
         } else {
             A(D);
         }
-    };
-    o.readFile = function (x, B, A) {
-        if (!v) {
+    }
+
+    readFile(x: string, B?: ReadSuccess, A?: FileFailure) {
+        if (!this.loaded) {
             throw new Error('1418 ');
         }
-        let z;
-        const y = function (C) {
+
+        function y(C: SqlError) {
             if (A !== undefined) {
                 A(x, '');
             }
-        };
-        u.readTransaction(function (C) {
+        }
+        this.database.readTransaction((C) => {
             C.executeSql(
                 e,
                 [x],
-                function (E, D) {
+                (E, D) => {
                     if (D.rows.length < 1) {
                         if (A !== undefined) {
                             A(x, '');
@@ -152,47 +138,48 @@ export function WebSQLFileAPI(t, j) {
                         B(x, F);
                     }
                 },
-                function (D, E) {
-                    z = 'Error reading from database';
+                (D, E) => {
                     y(E);
                 }
             );
         });
-    };
-    o.deleteFile = function (x, z, y) {
-        if (!v) {
+    }
+
+    deleteFile(x: string, z?: FileSuccess, y?: FileFailure) {
+        if (!this.loaded) {
             throw new Error('1419 ');
         }
-        u.transaction(function (A) {
+        this.database.transaction((A) => {
             A.executeSql(
                 i,
                 [x],
-                function () {
+                () => {
                     if (z !== undefined) {
                         z(x);
                     }
                 },
-                function (B, C) {
+                (B, C) => {
                     if (y !== undefined) {
                         y(x, '');
                     }
                 }
             );
         });
-    };
-    o.reset = function (y, x) {
-        if (!v) {
+    }
+
+    reset(y?: () => void, x?: () => void) {
+        if (!this.loaded) {
             throw new Error('1420 ');
         }
-        v = false;
-        u.transaction(function (z) {
+        this.loaded = false;
+        this.database.transaction((z) => {
             z.executeSql(
                 h,
                 [],
-                function () {
-                    v = true;
-                    if (o.member3560 !== undefined) {
-                        o.member3560();
+                () => {
+                    this.loaded = true;
+                    if (this.member3560 !== undefined) {
+                        this.member3560();
                     }
                     if (y !== undefined) {
                         y();
@@ -201,17 +188,18 @@ export function WebSQLFileAPI(t, j) {
                 x
             );
         });
-    };
-    o.listFiles = function (z, y) {
-        if (!v) {
+    }
+
+    listFiles(z: ListSuccess, y?: FileFailure) {
+        if (!this.loaded) {
             throw new Error('1421 ');
         }
-        const x = {} as Record<string, any>;
-        u.readTransaction(function (A) {
+        const x: Record<string, { name: string; member3781: number; size: number }> = {};
+        this.database.readTransaction((A) => {
             A.executeSql(
                 c,
                 [],
-                function (E, C) {
+                (E, C) => {
                     if (C.rows.length === 0) {
                         z(x);
                         return;
@@ -226,13 +214,24 @@ export function WebSQLFileAPI(t, j) {
                     }
                     z(x);
                 },
-                function (B, C) {
+                (B, C) => {
                     if (y !== undefined) {
                         y('', C.message);
                     }
                 }
             );
         });
-    };
-    return o;
+    }
+
+    private queryUsage(y: QuotaCallback, x?: QuotaErrorCallback) {
+        if (BrowserRuntime.getPrefixedProperty(navigator, 'temporaryStorage') !== undefined) {
+            BrowserRuntime.getPrefixedProperty(navigator, 'temporaryStorage').queryUsageAndQuota(y, x);
+        } else if (BrowserRuntime.getPrefixedProperty(window, 'storageInfo') !== undefined) {
+            BrowserRuntime.getPrefixedProperty(window, 'storageInfo').queryUsageAndQuota(
+                BrowserRuntime.getPrefixedProperty(window, 'storageInfo').TEMPORARY,
+                y,
+                x
+            );
+        }
+    }
 }

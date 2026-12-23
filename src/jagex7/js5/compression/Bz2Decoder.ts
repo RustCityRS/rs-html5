@@ -1,7 +1,8 @@
 // 858 h.hec, bootstrap.zx (module 209)
 import { Bz2State } from './Bz2State';
+
 export class Bz2Decoder {
-    static decompress(I, F, H, E, G) {
+    static decompress(I: ArrayBuffer, F: number, H: ArrayBuffer, E: number, G: number) {
         a.member2636 = new Uint8Array(H);
         a.member2637 = G;
         a.member2641 = new Uint8Array(I);
@@ -22,27 +23,31 @@ export class Bz2Decoder {
         return F;
     }
 }
-const y = 1;
-const j = 2;
-const n = 10;
-const q = 14;
-const D = 0;
-const r = 4;
+
 const h = 4096;
 const x = 16;
-const z = 258;
+
 const m = 23;
 const g = 0;
 const d = 1;
 const v = 6;
 const o = 50;
-const c = 4;
-const A = 2 + 900000 / o;
-var a = Bz2State();
-const C = Bz2Decoder.decompress;
-var b = function (H) {
-    let ab;
-    let aa, F;
+
+const a = new Bz2State();
+
+function b(H: Bz2State) {
+    let af: number;
+    let X: number;
+    let Y: number;
+    let P: number;
+    let am: number;
+    let N: number;
+    let S: number;
+    let O: number;
+    let al: number;
+
+    let ab: number;
+    let aa: number, F: number;
     let an = 0;
     let ai = 0;
     let ac = 0;
@@ -86,11 +91,7 @@ var b = function (H) {
         ab = B(H);
         ab = B(H);
         ab = t(H);
-        if (ab != 0) {
-            H.member2648 = true;
-        } else {
-            H.member2648 = false;
-        }
+        H.member2648 = ab !== 0;
         H.member2653 = 0;
         ab = B(H);
         H.member2653 = (H.member2653 << 8) | (ab & 255);
@@ -99,22 +100,17 @@ var b = function (H) {
         ab = B(H);
         H.member2653 = (H.member2653 << 8) | (ab & 255);
         for (an = 0; an < 16; an++) {
-            ab = t(H);
-            if (ab == 1) {
-                H.member2663[an] = true;
-            } else {
-                H.member2663[an] = false;
-            }
+            H.member2663[an] = t(H);
         }
         for (an = 0; an < 256; an++) {
-            H.member2662[an] = false;
+            H.member2662[an] = 0;
         }
         for (an = 0; an < 16; an++) {
             if (H.member2663[an]) {
                 for (ai = 0; ai < 16; ai++) {
                     ab = t(H);
                     if (ab == 1) {
-                        H.member2662[an * 16 + ai] = true;
+                        H.member2662[an * 16 + ai] = 1;
                     }
                 }
             }
@@ -134,8 +130,8 @@ var b = function (H) {
             }
             H.member2668[an] = ai & 255;
         }
-        var J = new Uint8Array(new ArrayBuffer(v));
-        var af, X;
+        const J = new Uint8Array(new ArrayBuffer(v));
+
         for (X = 0; X < ao; X++) {
             J[X] = X;
         }
@@ -187,7 +183,7 @@ var b = function (H) {
         for (an = 0; an <= 255; an++) {
             H.member2656[an] = 0;
         }
-        var Y, P, am;
+
         am = h - 1;
         for (Y = 256 / x - 1; Y >= 0; Y--) {
             for (P = x - 1; P >= 0; P--) {
@@ -264,14 +260,12 @@ var b = function (H) {
                 }
                 continue;
             } else {
-                var Y, P, am, N, S, O;
-                var al;
                 al = ak - 1;
                 if (al < x) {
                     N = H.member2666[0];
                     ab = H.member2665[N + al];
                     while (al > 3) {
-                        var T = N + al;
+                        const T = N + al;
                         H.member2665[T] = H.member2665[T - 1];
                         H.member2665[T - 1] = H.member2665[T - 2];
                         H.member2665[T - 2] = H.member2665[T - 3];
@@ -367,9 +361,9 @@ var b = function (H) {
         }
     }
     return;
-};
-var u = function (O) {
-    let L;
+}
+function u(O: Bz2State) {
+    let L: number;
     let J = O.member2646;
     let E = O.member2647;
     let G = O.member2657;
@@ -381,7 +375,7 @@ var u = function (O) {
     let F = O.member2643;
     const P = F;
     const R = O.member2673 + 1;
-    let K;
+    let K: number | null;
     member2675: while (true) {
         if (E > 0) {
             while (true) {
@@ -485,17 +479,18 @@ var u = function (O) {
     O.member2641 = Q;
     O.member2642 = N;
     O.member2643 = F;
-};
-var B = function (E) {
+}
+function B(E: Bz2State) {
     return k(8, E);
-};
-var t = function (E) {
+}
+function t(E: Bz2State) {
     return k(1, E);
-};
-var k = function (G, E) {
+}
+function k(G: number, E: Bz2State) {
+    let F: number;
+
     while (true) {
         if (E.member2650 >= G) {
-            var F;
             F = (E.member2649 >> (E.member2650 - G)) & ((1 << G) - 1);
             E.member2650 -= G;
             return F;
@@ -509,9 +504,9 @@ var k = function (G, E) {
             E.member2640++;
         }
     }
-};
-var i = function (F) {
-    let E;
+}
+function i(F: Bz2State) {
+    let E: number;
     F.member2661 = 0;
     for (E = 0; E < 256; E++) {
         if (F.member2662[E]) {
@@ -519,9 +514,9 @@ var i = function (F) {
             F.member2661++;
         }
     }
-};
-var e = function (L, O, J, G, I, K, E) {
-    let H, N, M, F;
+}
+function e(L: Uint32Array, O: Uint32Array, J: Uint32Array, G: Uint8Array, I: number, K: number, E: number) {
+    let H: number, N: number, M: number, F: number;
     H = 0;
     for (N = I; N <= K; N++) {
         for (M = 0; M < E; M++) {
@@ -552,4 +547,4 @@ var e = function (L, O, J, G, I, K, E) {
     for (N = I + 1; N <= K; N++) {
         O[N] = ((L[N - 1] + 1) << 1) - O[N];
     }
-};
+}

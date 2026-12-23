@@ -1,12 +1,12 @@
 // 858 bootstrap.bgu (module 436)
 export class SystemTimer {
-    static member7061() {
-        const d = Date.now();
-        if (d < c) {
+    static currentTimeMillis(): number {
+        const now = Date.now();
+        if (now < previousTime) {
         }
-        c = d;
-        return d;
+        previousTime = now;
+        return now;
     }
 }
-const a = false;
-var c;
+
+let previousTime: number | undefined;

@@ -1,134 +1,111 @@
 // 858 bootstrap.ev (module 747)
+import type { Packet } from '../../../../bytepacking/Packet';
 import { ColourUtils } from '../../../../math/colour/ColourUtils';
-const a = 74;
-export const FloorOverlayType = function (i) {
-    const r = {} as {
-        getRGBA: () => number;
-        getMaterialID: () => number;
-        getMaterialScale: () => number;
-        getColour: () => number;
-        getPriority: () => number;
-        getSmoothEdges: () => boolean;
-        serialize: typeof h;
-        decode: typeof n;
-    };
-    let u;
-    let b = -1;
-    if (i.myID !== undefined && i.myList !== undefined) {
-        b = i.myID;
-        u = i.myList;
-    } else {
-        throw new Error('1102 ');
+
+const OVERLAY_LIGHTNESS = 74;
+
+function overlayRgba(rgb: number): number {
+    if (rgb === 0xff00ff) {
+        return 0;
     }
-    let q = 0;
-    r.getRGBA = function () {
-        return q;
-    };
-    let y = -1;
-    r.getMaterialID = function () {
-        return y;
-    };
-    let x = 1;
-    r.getMaterialScale = function () {
-        return x;
-    };
-    let c = 0;
-    r.getColour = function () {
-        return c;
-    };
-    let priority = 8;
-    r.getPriority = function () {
-        return priority;
-    };
-    let smoothedges = false;
-    r.getSmoothEdges = function () {
-        return smoothedges;
-    };
-    let hardshadows = true;
-    let e = 0;
-    let g = 64;
-    let j = 255;
-    let z = 63;
-    let d = 0;
-    let k = 64;
-    const h = function () {
+    const hsl = ColourUtils.member1443(rgb);
+    // Scale the seven lightness bits before looking up the palette colour.
+    const adjusted = (((hsl & 127) * OVERLAY_LIGHTNESS) / 127) | (hsl & ~127);
+    return (ColourUtils.member1441(adjusted) << 8) | 0xff;
+}
+
+export class FloorOverlayType {
+    private readonly myID: number;
+
+    private rgba: number = 0;
+    private materialId: number = -1;
+    private materialScale: number = 1;
+    private secondaryColour: number = 0;
+    private priority: number = 8;
+    private smoothEdges: boolean = false;
+    private hardShadows: boolean = true;
+
+    constructor(id: number) {
+        this.myID = id;
+    }
+
+    getRGBA() {
+        return this.rgba;
+    }
+
+    getMaterialID() {
+        return this.materialId;
+    }
+
+    getMaterialScale() {
+        return this.materialScale;
+    }
+
+    getColour() {
+        return this.secondaryColour;
+    }
+
+    getPriority() {
+        return this.priority;
+    }
+
+    getSmoothEdges() {
+        return this.smoothEdges;
+    }
+
+    serialize() {
         return {
-            myID: b,
-            rgba: q,
-            member1671: c,
-            textureID: y,
-            textureScale: x,
-            priority,
-            smoothEdges: smoothedges,
-            hardShadows$0: hardshadows
+            myID: this.myID,
+            rgba: this.rgba,
+            member1671: this.secondaryColour,
+            textureID: this.materialId,
+            textureScale: this.materialScale,
+            priority: this.priority,
+            smoothEdges: this.smoothEdges,
+            hardShadows$0: this.hardShadows
         };
-    };
-    r.serialize = h;
-    const n = function (packet) {
-        while (true) {
-            const A = packet.g1();
-            if (A === undefined) {
+    }
+
+    decode(packet: Packet): void {
+        for (;;) {
+            const opcode = packet.g1();
+            if (opcode === undefined) {
                 throw new Error('1103 ');
-                break;
             }
-            if (A === 0) {
-                break;
+            if (opcode === 0) {
+                return;
             }
-            m(packet, A);
+            this.decodeNext(packet, opcode);
         }
-    };
-    r.decode = n;
-    var m = function (packet, C) {
-        if (C === 1) {
-            const B = packet.g3();
-            if (B === 16711935) {
-                q = 0;
-            } else {
-                q = o(B);
+    }
+
+    private decodeNext(packet: Packet, opcode: number): void {
+        if (opcode === 1) {
+            this.rgba = overlayRgba(packet.g3());
+        } else if (opcode === 2) {
+            this.materialId = packet.g1();
+        } else if (opcode === 3) {
+            this.materialId = packet.g2();
+            if (this.materialId === 0xffff) {
+                this.materialId = -1;
             }
-        } else if (C === 2) {
-            y = packet.g1();
-        } else if (C === 3) {
-            y = packet.g2();
-            if (y === 65535) {
-                y = -1;
-            }
-        } else if (C === 5) {
-        } else if (C === 7) {
-            const A = packet.g3();
-            if (A === 16711935) {
-                c = 0;
-            } else {
-                c = o(A);
-            }
-        } else if (C === 8) {
-        } else if (C === 9) {
-            x = packet.g2() / 128;
-        } else if (C === 10) {
-            hardshadows = false;
-        } else if (C === 11) {
-            priority = packet.g1();
-        } else if (C === 12) {
-            smoothedges = true;
-        } else if (C === 13) {
-            e = packet.g3();
-        } else if (C === 14) {
-            g = packet.g1() * 4;
-        } else if (C === 16) {
-            j = packet.g1();
-        } else if (C === 20) {
-            z = packet.g2();
-        } else if (C === 21) {
-            d = packet.g1();
-        } else if (C === 22) {
-            k = packet.g2();
+        } else if (opcode === 7) {
+            this.secondaryColour = overlayRgba(packet.g3());
+        } else if (opcode === 9) {
+            this.materialScale = packet.g2() / 128;
+        } else if (opcode === 10) {
+            this.hardShadows = false;
+        } else if (opcode === 11) {
+            this.priority = packet.g1();
+        } else if (opcode === 12) {
+            this.smoothEdges = true;
+        } else if (opcode === 13) {
+            // The 858 terrain worker does not use the water fog fields.
+            packet.g3();
+        } else if (opcode === 14 || opcode === 16 || opcode === 21) {
+            packet.g1();
+        } else if (opcode === 20 || opcode === 22) {
+            packet.g2();
         }
-    };
-    var o = function (B) {
-        let A = ColourUtils.member1443(B);
-        A = (((A & 127) * a) / 127) | (A & ~127);
-        return (ColourUtils.member1441(A) << 8) | 255;
-    };
-    i = undefined;
-    return r;
-};
+    }
+}

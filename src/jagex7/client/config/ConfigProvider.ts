@@ -30,477 +30,375 @@ import { SeqTypeList } from '../../game/runetek5/config/seqtype/SeqTypeList';
 import { SkyBoxType } from '../../game/runetek5/config/skyboxtype/SkyBoxType';
 import { WaterType } from '../../game/runetek5/config/watertype/WaterType';
 import { CursorType } from '../../game/runetek5/config/cursortype/CursorType';
+import type { Js5ResourceProvider } from '../../js5/Js5ResourceProvider';
+import type { Language } from '../../constants/Language';
+import type { ModeGame } from '../../constants/ModeGame';
+import type { QuickChatManager } from '../chat/QuickChatManager';
+import type { PlayerVarDomain } from '../../game/runetek5/config/vartype/PlayerVarDomain';
+import type { VarBitType } from '../../game/runetek5/config/vartype/bit/VarBitType';
+import type { VarType } from '../../game/runetek5/config/vartype/VarType';
+import type { LocType } from '../../game/runetek5/config/loctype/LocType';
+import type { EnumType } from '../../game/runetek5/config/enumtype/EnumType';
+import type { NPCType } from '../../game/runetek5/config/npctype/NPCType';
+import type { ObjType } from '../../game/runetek5/config/objtype/ObjType';
+import type { SeqType } from '../../game/runetek5/config/seqtype/SeqType';
+import type { EffectAnimType } from '../../game/runetek5/config/effectanimtype/EffectAnimType';
+import type { QuickChatPhraseType } from '../../game/runetek5/config/quickchatphrasetype/QuickChatPhraseType';
+import type { QuickChatCatType } from '../../game/runetek5/config/quickchatcattype/QuickChatCatType';
+import type { BASType } from '../../game/runetek5/config/bastype/BASType';
+import type { MSIType } from '../../game/runetek5/config/msitype/MSIType';
+import type { QuestType } from '../../game/runetek5/config/questtype/QuestType';
+import type { MapElementType } from '../../game/runetek5/config/meltype/MapElementType';
+import type { HitmarkType } from '../../game/runetek5/config/hitmarktype/HitmarkType';
+import type { HeadbarType } from '../../game/runetek5/config/headbartype/HeadbarType';
+import type { SeqGroupType } from '../../game/runetek5/config/seqtype/SeqGroupType';
+
+/** Each JS5 group has one record format. Preserve that type through getConfigType. */
+interface ConfigTypes {
+    [Js5ConfigGroup.FLUTYPE.groupId]: FloorUnderlayType;
+    [Js5ConfigGroup.IDKTYPE.groupId]: IDKType;
+    [Js5ConfigGroup.FLOTYPE.groupId]: FloorOverlayType;
+    [Js5ConfigGroup.INVTYPE.groupId]: InvType;
+    [Js5ConfigGroup.LOCTYPE.groupId]: LocType;
+    [Js5ConfigGroup.ENUMTYPE.groupId]: EnumType;
+    [Js5ConfigGroup.NPCTYPE.groupId]: NPCType;
+    [Js5ConfigGroup.OBJTYPE.groupId]: ObjType;
+    [Js5ConfigGroup.PARAMTYPE.groupId]: ParamType;
+    [Js5ConfigGroup.SEQTYPE.groupId]: SeqType;
+    [Js5ConfigGroup.SPOTTYPE.groupId]: EffectAnimType;
+    [Js5ConfigGroup.STRUCTTYPE.groupId]: StructType;
+    [Js5ConfigGroup.CHATPHRASETYPE.groupId]: QuickChatPhraseType;
+    [Js5ConfigGroup.CHATCATTYPE.groupId]: QuickChatCatType;
+    [Js5ConfigGroup.SKYBOXTYPE.groupId]: SkyBoxType;
+    [Js5ConfigGroup.LIGHTTYPE.groupId]: LightType;
+    [Js5ConfigGroup.BASTYPE.groupId]: BASType;
+    [Js5ConfigGroup.CURSORTYPE.groupId]: CursorType;
+    [Js5ConfigGroup.MSITYPE.groupId]: MSIType;
+    [Js5ConfigGroup.QUESTTYPE.groupId]: QuestType;
+    [Js5ConfigGroup.MELTYPE.groupId]: MapElementType;
+    [Js5ConfigGroup.HITMARKTYPE.groupId]: HitmarkType;
+    [Js5ConfigGroup.HEADBARTYPE.groupId]: HeadbarType;
+    [Js5ConfigGroup.WATERTYPE.groupId]: WaterType;
+    [Js5ConfigGroup.SEQGROUPTYPE.groupId]: SeqGroupType;
+}
+
+type ConfigGroup = keyof ConfigTypes;
+interface ConfigList<T> {
+    list(id: number): T | null;
+    getCapacity?(): number;
+    resetCache(): void;
+    cleanCache(age: number): void;
+}
+type ConfigLists = { [Group in ConfigGroup]?: ConfigList<ConfigTypes[Group]> };
+interface VariableDomain {
+    serialID: number;
+    member7258: boolean;
+    member7259: boolean;
+}
+type PlayerVars = PlayerVarDomain;
+
+const WAIT_FOR_ARCHIVES = 0;
+const CREATE_LISTS = 1;
+const READY = 2;
+let stage = WAIT_FOR_ARCHIVES;
+const configTypeLists: ConfigLists = {};
+let activeLists: ConfigList<ConfigTypes[ConfigGroup]>[] = [];
+
+let js5ResourceProvider: typeof Js5ResourceProvider;
+let language: Language;
+let modeGame: ModeGame;
+let members = false;
+let varDomain: PlayerVars | null = null;
+let enabledGroups: readonly boolean[] | undefined;
+let preloadObjects = false;
+let quickChatManager: typeof QuickChatManager | undefined;
+let preloadChat = false;
+
+let locTypeList: LocTypeList;
+let npcTypeList: NPCTypeList;
+let objTypeList: ObjTypeList;
+let questTypeList: QuestTypeList;
+let quickChatPhraseTypeList: QuickChatPhraseTypeList;
+let varBitTypeList: VarBitTypeList;
+let varClanTypeList: VarTypeList;
+let varClanSettingTypeList: VarTypeList;
+let varClientTypeList: VarTypeList;
+let varNpcTypeList: VarTypeList;
+let varPlayerTypeList: VarTypeList;
+let varPlayerGroupTypeList: VarTypeList;
+
 export class ConfigProvider {
-    declare static init: typeof init;
-    declare static getConfigType: typeof getConfigType;
-    declare static getVarType: typeof getVarType;
-    declare static getVarBitType: typeof getVarBitType;
-    declare static service: typeof service;
+    static init(
+        resources: typeof Js5ResourceProvider,
+        clientLanguage: Language,
+        game: ModeGame,
+        isMembers: boolean,
+        domain: PlayerVars | null,
+        groupFilter?: readonly boolean[],
+        loadObjects = false,
+        chat?: typeof QuickChatManager,
+        loadChat = false
+    ): void {
+        js5ResourceProvider = resources;
+        language = clientLanguage;
+        modeGame = game;
+        members = isMembers;
+        varDomain = domain;
+        enabledGroups = groupFilter;
+        preloadObjects = loadObjects;
+        preloadChat = loadChat;
+        quickChatManager = chat;
+    }
+
     static setMembers(enabled: boolean) {
         members = enabled;
         locTypeList.setMembers(members);
         npcTypeList.setMembers(members);
         objTypeList.setMembers(members);
     }
+
     static getObjTypeList() {
         return objTypeList;
     }
+
     static getQuestTypeList() {
         return questTypeList;
     }
+
     static getChatPhraseTypeList() {
         return quickChatPhraseTypeList;
     }
+
     static getVarBitTypeList() {
         return varBitTypeList;
     }
+
     static getVarClanTypeList() {
         return varClanTypeList;
     }
+
     static getVarClientTypeList() {
         return varClientTypeList;
     }
+
     static getVarPlayerTypeList() {
         return varPlayerTypeList;
     }
+
     static getVarPlayerGroupTypeList() {
         return varPlayerGroupTypeList;
     }
-    static resetCache() {
-        for (let ag = 0; ag < configTypeLists.length; ag++) {
-            if (configTypeLists[ag] !== undefined) {
-                configTypeLists[ag].resetCache();
-            }
+
+    static resetCache(): void {
+        for (const list of activeLists) {
+            list.resetCache();
         }
     }
-    static getCapacity(ag) {
-        return configTypeLists[ag].getCapacity();
+
+    static getCapacity(groupId: ConfigGroup): number {
+        return configTypeLists[groupId].getCapacity();
     }
-}
-let js5ResourceProvider;
-let language;
-let modeGame;
-var members = false;
-let varDomain = null;
-let enabledGroups;
-let preloadObjects = false;
-let quickChatManager;
-let preloadChat = false;
-const WAIT_FOR_ARCHIVES = 0;
-const CREATE_LISTS = 1;
-const READY = 2;
-let stage = WAIT_FOR_ARCHIVES;
-const configTypeLists = new Array(Js5ConfigGroup.member1261 + 1);
-let basTypeList;
-let enumTypeList;
-let effectAnimTypList;
-let floorUnderlayTypeList;
-let floorOverlayTypeList;
-let hitmarkTypeList;
-let headbarTypeList;
-let idkTypeList;
-let invTypeList;
-let lightTypeList;
-let locTypeList;
-let mapElementTypeList;
-let msiTypeList;
-let npcTypeList;
-var objTypeList;
-let paramTypeList;
-var questTypeList;
-let quickChatCatTypeList;
-var quickChatPhraseTypeList;
-let seqGroupTypeList;
-let seqTypeList;
-let skyboxTypeList;
-let varStructTypeList;
-let waterTypeList;
-let cursorTypeList;
-var varBitTypeList;
-var varClanTypeList;
-let varClanSettingTypeList;
-var varClientTypeList;
-let varNpcTypeList;
-var varPlayerTypeList;
-var varPlayerGroupTypeList;
-const init = function (resources, clientLanguage, game, isMembers, domain, groupFilter, loadObjects, chat, loadChat) {
-    js5ResourceProvider = resources;
-    language = clientLanguage;
-    modeGame = game;
-    members = isMembers;
-    varDomain = domain;
-    enabledGroups = groupFilter;
-    preloadObjects = loadObjects;
-    preloadChat = loadChat;
-    quickChatManager = chat;
-};
-ConfigProvider.init = init;
-const getConfigType = function (groupId, id) {
-    if (stage !== READY) {
-        return null;
+
+    static getConfigType<Group extends ConfigGroup>(groupId: Group, id: number): ConfigTypes[Group] | null {
+        if (stage !== READY) {
+            return null;
+        }
+        const types = configTypeLists[groupId];
+        if (types === undefined) {
+            throw new Error('1722 ' + groupId);
+        }
+        return types.list(id);
     }
-    if (configTypeLists[groupId] !== undefined) {
-        return configTypeLists[groupId].list(id);
-    } else {
-        throw new Error('1722 ' + groupId);
+
+    static getVarType(domain: VariableDomain, id: number): VarType | null {
+        if (stage !== READY) {
+            return null;
+        }
+        if (domain === VarDomainType.PLAYER) {
+            return varPlayerTypeList.list(id);
+        } else if (domain === VarDomainType.PLAYER_GROUP) {
+            return varPlayerGroupTypeList.list(id);
+        } else if (domain === VarDomainType.NPC) {
+            return varNpcTypeList.list(id);
+        } else if (domain === VarDomainType.CLIENT) {
+            return varClientTypeList.list(id);
+        } else if (domain === VarDomainType.CLAN) {
+            return varClanTypeList.list(id);
+        } else if (domain === VarDomainType.CLAN_SETTING) {
+            return varClanSettingTypeList.list(id);
+        } else {
+            throw new Error('1723 ' + domain?.serialID);
+        }
     }
-};
-ConfigProvider.getConfigType = getConfigType;
-const getVarType = function (domain, id) {
-    if (stage !== READY) {
-        return null;
+
+    static getVarBitType(id: number): VarBitType | null {
+        return stage === READY ? varBitTypeList.list(id) : null;
     }
-    if (domain === VarDomainType.PLAYER) {
-        return varPlayerTypeList.list(id);
-    } else if (domain === VarDomainType.PLAYER_GROUP) {
-        return varPlayerGroupTypeList.list(id);
-    } else if (domain === VarDomainType.NPC) {
-        return varNpcTypeList.list(id);
-    } else if (domain === VarDomainType.CLIENT) {
-        return varClientTypeList.list(id);
-    } else if (domain === VarDomainType.CLAN) {
-        return varClanTypeList.list(id);
-    } else if (domain === VarDomainType.CLAN_SETTING) {
-        return varClanSettingTypeList.list(id);
-    } else {
-        throw new Error('1723 ' + domain?.serialID);
-    }
-};
-ConfigProvider.getVarType = getVarType;
-const getVarBitType = function (ag) {
-    if (stage !== READY) {
-        return null;
-    }
-    return varBitTypeList.list(ag);
-};
-ConfigProvider.getVarBitType = getVarBitType;
-const service = function () {
-    if (stage === WAIT_FOR_ARCHIVES) {
-        if (
-            js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG) &&
-            js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_LOC) &&
-            js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_ENUM) &&
-            js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_NPC) &&
-            js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_OBJ) &&
-            js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_SEQ) &&
-            js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_SPOT) &&
-            js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_STRUCT)
-        ) {
-            if (quickChatManager !== undefined) {
-                if (
-                    js5ResourceProvider.indexReady(Js5Archive.JS5_QUICKCHAT) &&
-                    js5ResourceProvider.indexReady(Js5Archive.JS5_QUICKCHAT_GLOBAL)
-                ) {
-                    stage = CREATE_LISTS;
-                }
-            } else {
+
+    static service(): void {
+        if (stage === WAIT_FOR_ARCHIVES) {
+            if (archivesReady()) {
                 stage = CREATE_LISTS;
             }
+            return;
         }
-    } else if (stage === CREATE_LISTS) {
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.PARAMTYPE.groupId]) {
-            paramTypeList = ConfigTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.PARAMTYPE,
-                configTypeConstructor: (options) => new ParamType(options)
-            });
-            configTypeLists[Js5ConfigGroup.PARAMTYPE.groupId] = paramTypeList;
+        if (stage === CREATE_LISTS) {
+            createLists();
+            activeLists = Object.values(configTypeLists);
+            stage = READY;
+            return;
         }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.ENUMTYPE.groupId]) {
-            enumTypeList = EnumTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider
-            });
-            configTypeLists[Js5ConfigGroup.ENUMTYPE.groupId] = enumTypeList;
+
+        for (const list of activeLists) {
+            list.cleanCache(2000);
         }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.INVTYPE.groupId]) {
-            invTypeList = ConfigTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.INVTYPE,
-                configTypeConstructor: InvType
-            });
-            configTypeLists[Js5ConfigGroup.INVTYPE.groupId] = invTypeList;
+        if (preloadObjects && !objTypeList.isSearchReady()) {
+            objTypeList.updateSearchIndex();
         }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.OBJTYPE.groupId]) {
-            objTypeList = ObjTypeList({
-                modeGame,
-                language,
-                member9867: members,
-                js5ResourceProvider,
-                configProvider: ConfigProvider
-            });
-            configTypeLists[Js5ConfigGroup.OBJTYPE.groupId] = objTypeList;
-        }
-        if (quickChatManager !== undefined) {
-            if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.CHATCATTYPE.groupId]) {
-                quickChatCatTypeList = QuickChatCatTypeList({
-                    modeGame,
-                    language,
-                    js5ResourceProvider
-                });
-                configTypeLists[Js5ConfigGroup.CHATCATTYPE.groupId] = quickChatCatTypeList;
-            }
-            if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.CHATPHRASETYPE.groupId]) {
-                quickChatPhraseTypeList = QuickChatPhraseTypeList({
-                    modeGame,
-                    language,
-                    js5ResourceProvider,
-                    quickChatManager
-                });
-                configTypeLists[Js5ConfigGroup.CHATPHRASETYPE.groupId] = quickChatPhraseTypeList;
-            }
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.VAR_BIT.groupId]) {
-            varBitTypeList = VarBitTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                configProvider: ConfigProvider
-            });
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.VAR_CLAN.groupId]) {
-            varClanTypeList = VarTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.VAR_CLAN,
-                domain$2: VarDomainType.CLAN
-            });
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.VAR_CLAN_SETTING.groupId]) {
-            varClanSettingTypeList = VarTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.VAR_CLAN_SETTING,
-                domain$2: VarDomainType.CLAN_SETTING
-            });
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.VAR_CLIENT.groupId]) {
-            varClientTypeList = VarTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.VAR_CLIENT,
-                domain$2: VarDomainType.CLIENT
-            });
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.VAR_NPC.groupId]) {
-            varNpcTypeList = VarTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.VAR_NPC,
-                domain$2: VarDomainType.NPC
-            });
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.VAR_PLAYER.groupId]) {
-            varPlayerTypeList = VarTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.VAR_PLAYER,
-                domain$2: VarDomainType.PLAYER
-            });
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.STRUCTTYPE.groupId]) {
-            varStructTypeList = ConfigTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.STRUCTTYPE,
-                configTypeConstructor: StructType,
-                archive: Js5Archive.JS5_CONFIG_STRUCT
-            });
-            configTypeLists[Js5ConfigGroup.STRUCTTYPE.groupId] = varStructTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.VAR_PLAYER_GROUP.groupId]) {
-            varPlayerGroupTypeList = VarTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.VAR_PLAYER_GROUP,
-                domain$2: VarDomainType.PLAYER_GROUP
-            });
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.BASTYPE.groupId]) {
-            basTypeList = BASTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider
-            });
-            configTypeLists[Js5ConfigGroup.BASTYPE.groupId] = basTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.SPOTTYPE.groupId]) {
-            effectAnimTypList = EffectAnimTypeList({
-                js5ResourceProvider
-            });
-            configTypeLists[Js5ConfigGroup.SPOTTYPE.groupId] = effectAnimTypList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.FLUTYPE.groupId]) {
-            floorUnderlayTypeList = ConfigTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.FLUTYPE,
-                configTypeConstructor: FloorUnderlayType
-            });
-            configTypeLists[Js5ConfigGroup.FLUTYPE.groupId] = floorUnderlayTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.FLOTYPE.groupId]) {
-            floorOverlayTypeList = ConfigTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.FLOTYPE,
-                configTypeConstructor: FloorOverlayType
-            });
-            configTypeLists[Js5ConfigGroup.FLOTYPE.groupId] = floorOverlayTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.HITMARKTYPE.groupId]) {
-            hitmarkTypeList = HitmarkTypeList({
-                js5ResourceProvider,
-                configProvider: ConfigProvider,
-                member8577: varDomain
-            });
-            configTypeLists[Js5ConfigGroup.HITMARKTYPE.groupId] = hitmarkTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.HEADBARTYPE.groupId]) {
-            headbarTypeList = HeadbarTypeList({
-                js5ResourceProvider
-            });
-            configTypeLists[Js5ConfigGroup.HEADBARTYPE.groupId] = headbarTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.LIGHTTYPE.groupId]) {
-            lightTypeList = ConfigTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.LIGHTTYPE,
-                configTypeConstructor: LightType
-            });
-            configTypeLists[Js5ConfigGroup.LIGHTTYPE.groupId] = lightTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.IDKTYPE.groupId]) {
-            idkTypeList = ConfigTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.IDKTYPE,
-                configTypeConstructor: IDKType
-            });
-            configTypeLists[Js5ConfigGroup.IDKTYPE.groupId] = idkTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.LOCTYPE.groupId]) {
-            locTypeList = LocTypeList({
-                modeGame,
-                language,
-                member8576: members,
-                js5ResourceProvider,
-                configProvider: ConfigProvider,
-                member8577: varDomain
-            });
-            configTypeLists[Js5ConfigGroup.LOCTYPE.groupId] = locTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.MELTYPE.groupId]) {
-            mapElementTypeList = MapElementTypeList({
-                js5ResourceProvider,
-                configProvider: ConfigProvider,
-                member8577: varDomain
-            });
-            configTypeLists[Js5ConfigGroup.MELTYPE.groupId] = mapElementTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.MSITYPE.groupId]) {
-            msiTypeList = MSITypeList({
-                js5ResourceProvider
-            });
-            configTypeLists[Js5ConfigGroup.MSITYPE.groupId] = msiTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.NPCTYPE.groupId]) {
-            npcTypeList = NPCTypeList({
-                modeGame,
-                language,
-                member8576: members,
-                js5ResourceProvider,
-                configProvider: ConfigProvider,
-                member8577: varDomain
-            });
-            configTypeLists[Js5ConfigGroup.NPCTYPE.groupId] = npcTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.QUESTTYPE.groupId]) {
-            questTypeList = QuestTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                configProvider: ConfigProvider
-            });
-            configTypeLists[Js5ConfigGroup.QUESTTYPE.groupId] = questTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.SEQGROUPTYPE.groupId]) {
-            seqGroupTypeList = SeqGroupTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider
-            });
-            configTypeLists[Js5ConfigGroup.SEQGROUPTYPE.groupId] = seqGroupTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.SEQTYPE.groupId]) {
-            seqTypeList = SeqTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                seqGroupTypeList
-            });
-            configTypeLists[Js5ConfigGroup.SEQTYPE.groupId] = seqTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.SKYBOXTYPE.groupId]) {
-            skyboxTypeList = ConfigTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.SKYBOXTYPE,
-                configTypeConstructor: SkyBoxType
-            });
-            configTypeLists[Js5ConfigGroup.SKYBOXTYPE.groupId] = skyboxTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.WATERTYPE.groupId]) {
-            waterTypeList = ConfigTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.WATERTYPE,
-                configTypeConstructor: WaterType
-            });
-            configTypeLists[Js5ConfigGroup.WATERTYPE.groupId] = waterTypeList;
-        }
-        if (enabledGroups === undefined || enabledGroups[Js5ConfigGroup.CURSORTYPE.groupId]) {
-            cursorTypeList = ConfigTypeList({
-                modeGame,
-                language,
-                js5ResourceProvider,
-                group: Js5ConfigGroup.CURSORTYPE,
-                configTypeConstructor: CursorType
-            });
-            configTypeLists[Js5ConfigGroup.CURSORTYPE.groupId] = cursorTypeList;
-        }
-        stage = READY;
-    } else if (stage === READY) {
-        for (let ag = 0; ag < configTypeLists.length; ag++) {
-            if (configTypeLists[ag] !== undefined) {
-                configTypeLists[ag].cleanCache(2000);
-            }
-        }
-        if (preloadObjects && !objTypeList.member9476()) {
-            objTypeList.member9866();
-        }
-        if (preloadChat && !quickChatPhraseTypeList.member9628()) {
-            quickChatPhraseTypeList.member9766();
+        if (preloadChat && !quickChatPhraseTypeList.isSearchReady()) {
+            quickChatPhraseTypeList.preloadSearchIndex();
         }
     }
-};
-ConfigProvider.service = service;
+}
+
+function archivesReady(): boolean {
+    return (
+        js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG) &&
+        js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_LOC) &&
+        js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_ENUM) &&
+        js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_NPC) &&
+        js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_OBJ) &&
+        js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_SEQ) &&
+        js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_SPOT) &&
+        js5ResourceProvider.indexReady(Js5Archive.JS5_CONFIG_STRUCT) &&
+        (quickChatManager === undefined ||
+            (js5ResourceProvider.indexReady(Js5Archive.JS5_QUICKCHAT) && js5ResourceProvider.indexReady(Js5Archive.JS5_QUICKCHAT_GLOBAL)))
+    );
+}
+
+function enabled(group: { groupId: number }): boolean {
+    return enabledGroups === undefined || enabledGroups[group.groupId];
+}
+
+function createLists(): void {
+    const base = { modeGame, language, js5ResourceProvider };
+    const withVars = { js5ResourceProvider, configProvider: ConfigProvider, varValueProvider: varDomain };
+    const entities = { ...base, ...withVars, allowMembers: members };
+    let seqGroupTypeList: SeqGroupTypeList | undefined;
+    if (enabled(Js5ConfigGroup.PARAMTYPE)) {
+        configTypeLists[Js5ConfigGroup.PARAMTYPE.groupId] = new ConfigTypeList<ParamType>(
+            js5ResourceProvider,
+            Js5ConfigGroup.PARAMTYPE,
+            ParamType
+        );
+    }
+    if (enabled(Js5ConfigGroup.ENUMTYPE)) {
+        configTypeLists[Js5ConfigGroup.ENUMTYPE.groupId] = new EnumTypeList(js5ResourceProvider);
+    }
+    if (enabled(Js5ConfigGroup.INVTYPE)) {
+        configTypeLists[Js5ConfigGroup.INVTYPE.groupId] = new ConfigTypeList(js5ResourceProvider, Js5ConfigGroup.INVTYPE, InvType);
+    }
+    if (enabled(Js5ConfigGroup.OBJTYPE)) {
+        configTypeLists[Js5ConfigGroup.OBJTYPE.groupId] = objTypeList = new ObjTypeList({
+            ...base,
+            allowMembers: members,
+            configProvider: ConfigProvider
+        });
+    }
+    if (quickChatManager !== undefined && enabled(Js5ConfigGroup.CHATCATTYPE)) {
+        configTypeLists[Js5ConfigGroup.CHATCATTYPE.groupId] = new QuickChatCatTypeList(js5ResourceProvider);
+    }
+    if (quickChatManager !== undefined && enabled(Js5ConfigGroup.CHATPHRASETYPE)) {
+        configTypeLists[Js5ConfigGroup.CHATPHRASETYPE.groupId] = quickChatPhraseTypeList = new QuickChatPhraseTypeList(
+            js5ResourceProvider,
+            quickChatManager
+        );
+    }
+    if (enabled(Js5ConfigGroup.VAR_BIT)) {
+        varBitTypeList = new VarBitTypeList(js5ResourceProvider, ConfigProvider);
+    }
+    if (enabled(Js5ConfigGroup.VAR_CLAN)) {
+        varClanTypeList = new VarTypeList(js5ResourceProvider, Js5ConfigGroup.VAR_CLAN, VarDomainType.CLAN);
+    }
+    if (enabled(Js5ConfigGroup.VAR_CLAN_SETTING)) {
+        varClanSettingTypeList = new VarTypeList(js5ResourceProvider, Js5ConfigGroup.VAR_CLAN_SETTING, VarDomainType.CLAN_SETTING);
+    }
+    if (enabled(Js5ConfigGroup.VAR_CLIENT)) {
+        varClientTypeList = new VarTypeList(js5ResourceProvider, Js5ConfigGroup.VAR_CLIENT, VarDomainType.CLIENT);
+    }
+    if (enabled(Js5ConfigGroup.VAR_NPC)) {
+        varNpcTypeList = new VarTypeList(js5ResourceProvider, Js5ConfigGroup.VAR_NPC, VarDomainType.NPC);
+    }
+    if (enabled(Js5ConfigGroup.VAR_PLAYER)) {
+        varPlayerTypeList = new VarTypeList(js5ResourceProvider, Js5ConfigGroup.VAR_PLAYER, VarDomainType.PLAYER);
+    }
+    if (enabled(Js5ConfigGroup.STRUCTTYPE)) {
+        configTypeLists[Js5ConfigGroup.STRUCTTYPE.groupId] = new ConfigTypeList(
+            js5ResourceProvider,
+            Js5ConfigGroup.STRUCTTYPE,
+            StructType,
+            Js5Archive.JS5_CONFIG_STRUCT
+        );
+    }
+    if (enabled(Js5ConfigGroup.VAR_PLAYER_GROUP)) {
+        varPlayerGroupTypeList = new VarTypeList(js5ResourceProvider, Js5ConfigGroup.VAR_PLAYER_GROUP, VarDomainType.PLAYER_GROUP);
+    }
+    if (enabled(Js5ConfigGroup.BASTYPE)) {
+        configTypeLists[Js5ConfigGroup.BASTYPE.groupId] = new BASTypeList(js5ResourceProvider);
+    }
+    if (enabled(Js5ConfigGroup.SPOTTYPE)) {
+        configTypeLists[Js5ConfigGroup.SPOTTYPE.groupId] = new EffectAnimTypeList(js5ResourceProvider);
+    }
+    if (enabled(Js5ConfigGroup.FLUTYPE)) {
+        configTypeLists[Js5ConfigGroup.FLUTYPE.groupId] = new ConfigTypeList(
+            js5ResourceProvider,
+            Js5ConfigGroup.FLUTYPE,
+            FloorUnderlayType
+        );
+    }
+    if (enabled(Js5ConfigGroup.FLOTYPE)) {
+        configTypeLists[Js5ConfigGroup.FLOTYPE.groupId] = new ConfigTypeList(js5ResourceProvider, Js5ConfigGroup.FLOTYPE, FloorOverlayType);
+    }
+    if (enabled(Js5ConfigGroup.HITMARKTYPE)) {
+        configTypeLists[Js5ConfigGroup.HITMARKTYPE.groupId] = new HitmarkTypeList(withVars);
+    }
+    if (enabled(Js5ConfigGroup.HEADBARTYPE)) {
+        configTypeLists[Js5ConfigGroup.HEADBARTYPE.groupId] = new HeadbarTypeList(js5ResourceProvider);
+    }
+    if (enabled(Js5ConfigGroup.LIGHTTYPE)) {
+        configTypeLists[Js5ConfigGroup.LIGHTTYPE.groupId] = new ConfigTypeList(js5ResourceProvider, Js5ConfigGroup.LIGHTTYPE, LightType);
+    }
+    if (enabled(Js5ConfigGroup.IDKTYPE)) {
+        configTypeLists[Js5ConfigGroup.IDKTYPE.groupId] = new ConfigTypeList(js5ResourceProvider, Js5ConfigGroup.IDKTYPE, IDKType);
+    }
+    if (enabled(Js5ConfigGroup.LOCTYPE)) {
+        configTypeLists[Js5ConfigGroup.LOCTYPE.groupId] = locTypeList = new LocTypeList(entities);
+    }
+    if (enabled(Js5ConfigGroup.MELTYPE)) {
+        configTypeLists[Js5ConfigGroup.MELTYPE.groupId] = new MapElementTypeList(withVars);
+    }
+    if (enabled(Js5ConfigGroup.MSITYPE)) {
+        configTypeLists[Js5ConfigGroup.MSITYPE.groupId] = new MSITypeList(js5ResourceProvider);
+    }
+    if (enabled(Js5ConfigGroup.NPCTYPE)) {
+        configTypeLists[Js5ConfigGroup.NPCTYPE.groupId] = npcTypeList = new NPCTypeList(entities);
+    }
+    if (enabled(Js5ConfigGroup.QUESTTYPE)) {
+        configTypeLists[Js5ConfigGroup.QUESTTYPE.groupId] = questTypeList = new QuestTypeList(js5ResourceProvider, ConfigProvider);
+    }
+    if (enabled(Js5ConfigGroup.SEQGROUPTYPE)) {
+        configTypeLists[Js5ConfigGroup.SEQGROUPTYPE.groupId] = seqGroupTypeList = new SeqGroupTypeList(js5ResourceProvider);
+    }
+    if (enabled(Js5ConfigGroup.SEQTYPE)) {
+        configTypeLists[Js5ConfigGroup.SEQTYPE.groupId] = new SeqTypeList(js5ResourceProvider, seqGroupTypeList);
+    }
+    if (enabled(Js5ConfigGroup.SKYBOXTYPE)) {
+        configTypeLists[Js5ConfigGroup.SKYBOXTYPE.groupId] = new ConfigTypeList(js5ResourceProvider, Js5ConfigGroup.SKYBOXTYPE, SkyBoxType);
+    }
+    if (enabled(Js5ConfigGroup.WATERTYPE)) {
+        configTypeLists[Js5ConfigGroup.WATERTYPE.groupId] = new ConfigTypeList(js5ResourceProvider, Js5ConfigGroup.WATERTYPE, WaterType);
+    }
+    if (enabled(Js5ConfigGroup.CURSORTYPE)) {
+        configTypeLists[Js5ConfigGroup.CURSORTYPE.groupId] = new ConfigTypeList(js5ResourceProvider, Js5ConfigGroup.CURSORTYPE, CursorType);
+    }
+}

@@ -1,83 +1,95 @@
 // 858 f.dnp, g.eug, bootstrap.bvh (module 106)
-import { Effect } from '../effects/Effect';
+import type { Framebuffer } from '../../../hal/render/rendertargets/Framebuffer';
+import type { RT7Core } from '../RT7Core';
+import { Effect, type EffectParameters, type EffectContext } from '../effects/Effect';
 import { EffectId } from '../effects/EffectId';
-export function PickingEffect(c) {
-    let e = null;
-    let rt7Core;
-    if (c.rt7Core !== undefined) {
-        e = Effect({
+
+export class PickingEffect extends Effect {
+    private readonly rt7Core: typeof RT7Core;
+
+    private i: number;
+    private g: number;
+    private h: Framebuffer | null = null;
+    private d: Uint8Array | null = null;
+
+    private readonly b = new Float32Array([0, 0, 0]);
+
+    constructor(options: EffectParameters) {
+        super({
             member526: EffectId.member505
         });
-        rt7Core = c.rt7Core;
-    } else {
-        throw new Error('941 ');
+        this.rt7Core = options.rt7Core;
     }
-    let i, g;
-    let h = null;
-    e.member908 = function () {
-        return h;
-    };
-    let d = null;
-    e.member909 = function () {
-        return d;
-    };
-    const b = new Float32Array([0, 0, 0]);
-    e.member910 = function () {
-        b[0]++;
-        if (b[0] === 255) {
-            b[0] = 0;
-            b[1]++;
-            if (b[1] === 255) {
-                b[1] = 0;
-                b[2]++;
+
+    member908() {
+        return this.h;
+    }
+
+    member909() {
+        return this.d;
+    }
+
+    member910() {
+        this.b[0]++;
+        if (this.b[0] === 255) {
+            this.b[0] = 0;
+            this.b[1]++;
+            if (this.b[1] === 255) {
+                this.b[1] = 0;
+                this.b[2]++;
             }
         }
-        return b;
-    };
-    e.enableInner = function () {};
-    e.disableInner = function () {
-        e.clearInner();
-    };
-    e.clearInner = function () {
-        h.decRefCount();
-        h = null;
-    };
-    e.member583 = function () {};
-    e.member519 = function (k) {
-        if (!e.isEnabled()) {
+        return this.b;
+    }
+
+    enableInner() {}
+
+    disableInner() {
+        this.clearInner();
+    }
+
+    clearInner() {
+        this.h.decRefCount();
+        this.h = null;
+    }
+
+    member583() {}
+
+    beginInner(k: EffectContext) {
+        if (!this.isEnabled()) {
             throw new Error('942 ');
         }
-        i = Math.floor(rt7Core.viewportWidth / 4);
-        g = Math.floor(rt7Core.viewportHeight / 4);
-        if (h === null || h.getWidth() !== i || h.getHeight() !== g) {
-            if (h !== null) {
-                h.decRefCount();
+        this.i = Math.floor(this.rt7Core.viewportWidth / 4);
+        this.g = Math.floor(this.rt7Core.viewportHeight / 4);
+        if (this.h === null || this.h.getWidth() !== this.i || this.h.getHeight() !== this.g) {
+            if (this.h !== null) {
+                this.h.decRefCount();
             }
-            h = rt7Core.createTexture(i, g, true, false, false);
-            h.incRefCount();
-            d = new Uint8Array(i * g * 4);
+            this.h = this.rt7Core.createTexture(this.i, this.g, true, false, false);
+            this.h.incRefCount();
+            this.d = new Uint8Array(this.i * this.g * 4);
         }
-        rt7Core.bindOnscreenFramebuffer(h);
-        rt7Core.setViewport(0, 0, h.getWidth(), h.getHeight());
-        rt7Core.gl.clear(rt7Core.gl.COLOR_BUFFER_BIT | rt7Core.gl.DEPTH_BUFFER_BIT);
-        b[0] = 0;
-        b[1] = 0;
-        b[2] = 0;
-    };
-    e.member521 = function () {
-        if (!e.isEnabled()) {
+        this.rt7Core.bindOnscreenFramebuffer(this.h);
+        this.rt7Core.setViewport(0, 0, this.h.getWidth(), this.h.getHeight());
+        this.rt7Core.gl.clear(this.rt7Core.gl.COLOR_BUFFER_BIT | this.rt7Core.gl.DEPTH_BUFFER_BIT);
+        this.b[0] = 0;
+        this.b[1] = 0;
+        this.b[2] = 0;
+    }
+
+    endInner() {
+        if (!this.isEnabled()) {
             throw new Error('943 ');
         }
-        rt7Core.gl.readPixels(0, 0, i, g, rt7Core.gl.RGBA, rt7Core.gl.UNSIGNED_BYTE, d);
-        rt7Core.bindOnscreenFramebuffer(null);
-    };
-    e.member911 = function () {
-        if (h === null) {
+        this.rt7Core.gl.readPixels(0, 0, this.i, this.g, this.rt7Core.gl.RGBA, this.rt7Core.gl.UNSIGNED_BYTE, this.d);
+        this.rt7Core.bindOnscreenFramebuffer(null);
+    }
+
+    member911() {
+        if (this.h === null) {
             return null;
         } else {
-            return h.getColorTexture();
+            return this.h.getColorTexture();
         }
-    };
-    c = undefined;
-    return e;
+    }
 }

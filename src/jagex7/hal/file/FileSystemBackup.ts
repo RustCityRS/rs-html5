@@ -1,73 +1,65 @@
 // 858 bootstrap.bbe (module 688)
-export function FileSystemBackup(h) {
-    const b = {} as { log: (n?: any) => void };
-    let g = {} as { log: () => void };
-    g.log = function () {};
-    if (h !== undefined && h.member9811 !== undefined) {
-        g = h.member9811;
-    } else if (h === undefined || h.silent !== true) {
-    }
-    let i;
-    if (h !== undefined && h.member9812 !== undefined) {
-        i = h.member9812;
-    }
-    let a = undefined;
-    let c = new Array();
-    const d = function (m) {};
-    let j = function (m) {
-        m.root.getFile(
-            i,
-            {
-                create: true,
-                member9813: true
-            },
-            function (n) {
-                a = n;
-            },
-            d
+import type { LegacyFile, LegacyFileSystem } from './LegacyStorage';
+
+export class FileSystemBackup {
+    private readonly filename: string | undefined;
+
+    private file: LegacyFile | undefined;
+    private lines: string[] = [];
+    private writing = false;
+
+    constructor(options?: { member9812?: string; silent?: boolean }) {
+        this.filename = options?.member9812;
+        self.window.requestFileSystem(
+            self.window.TEMPORARY,
+            5 * 1024 * 1024,
+            (fs) => this.rotate(fs),
+            () => {}
         );
-        j = undefined;
-    };
-    const k = function (m) {
-        m.root.getFile(
-            i,
-            {},
-            function (n) {
-                n.moveTo(m.root, i + '.backup', function (o) {
-                    j(m);
-                });
+    }
+
+    log(message: string): void {
+        this.lines.push(message + '\n');
+        if (this.file === undefined || this.writing) {
+            return;
+        }
+        this.writing = true;
+        this.file.createWriter(
+            (writer) => {
+                writer.onwriteend = writer.onerror = () => {
+                    this.writing = false;
+                };
+                writer.seek(writer.length);
+                const blob = new Blob(this.lines, { type: 'text/plain' });
+                this.lines = [];
+                writer.write(blob);
             },
-            function (n) {
-                if (n.name === 'InvalidModificationError' || n.code === DOMException.INVALID_MODIFICATION_ERR) {
-                    j(m);
-                } else {
-                    d(n);
+            () => {}
+        );
+    }
+
+    private rotate(fs: LegacyFileSystem): void {
+        const create = () => {
+            fs.root.getFile(
+                this.filename,
+                { create: true, member9813: true },
+                (file) => {
+                    this.file = file;
+                },
+                () => {}
+            );
+        };
+        fs.root.getFile(
+            this.filename,
+            {},
+            (file) => {
+                file.moveTo(fs.root, this.filename + '.backup', create);
+            },
+            (error) => {
+                if (error.name === 'InvalidModificationError' || error.code === DOMException.INVALID_MODIFICATION_ERR) {
+                    create();
                 }
             }
         );
-    };
-    self.window.requestFileSystem(self.window.TEMPORARY, 5 * 1024 * 1024, k, d);
-    let e = false;
-    b.log = function (n) {
-        c.push(n + '\n');
-        if (a !== undefined && e === false) {
-            e = true;
-            a.createWriter(function (o) {
-                o.onwriteend = function (q) {
-                    e = false;
-                };
-                o.onerror = function (q) {
-                    e = false;
-                };
-                o.seek(o.length);
-                const blob = new Blob(c, {
-                    type: 'text/plain'
-                });
-                c = Array();
-                o.write(blob);
-            }, d);
-        }
-    };
-    h = undefined;
-    return b;
+    }
 }

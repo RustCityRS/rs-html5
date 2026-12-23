@@ -9,6 +9,10 @@ require('./js5-signed.cjs');
 require('./js5-lzma.cjs');
 require('./runtime.cjs');
 require('./audio-stream.cjs');
+require('./combined-location-audio.cjs');
+require('./anim-frame.cjs');
+require('./model-raw.cjs');
+require('./priority-list.cjs');
 
 let client;
 before(async () => {
@@ -26,6 +30,443 @@ function compare(name, expected, observe) {
         assert.deepEqual(structuredClone(observe(client)), expected);
     });
 }
+
+test('858 water records decode all 30 opcodes and stop at the terminator', () => {
+    const { WaterType, Packet } = client;
+    const water = new WaterType(42);
+    assert.equal(water.baseRgba, 1365822685);
+    assert.equal(water.foamRgba, 0xffffff03);
+    assert.equal(water.specularFactor, 800);
+    assert.equal(water.normalMaterialId, -1);
+    const bytes = Uint8Array.of(
+        1,
+        0,
+        1,
+        2,
+        1,
+        128,
+        3,
+        0,
+        2,
+        4,
+        0,
+        128,
+        5,
+        0,
+        192,
+        6,
+        18,
+        52,
+        86,
+        7,
+        0,
+        90,
+        0,
+        30,
+        8,
+        0,
+        8,
+        9,
+        0,
+        9,
+        10,
+        2,
+        0,
+        11,
+        0,
+        11,
+        12,
+        254,
+        220,
+        186,
+        152,
+        13,
+        0,
+        13,
+        14,
+        0,
+        14,
+        15,
+        128,
+        0,
+        0,
+        1,
+        16,
+        0,
+        16,
+        17,
+        0,
+        17,
+        18,
+        8,
+        19,
+        16,
+        20,
+        0,
+        32,
+        21,
+        0,
+        21,
+        22,
+        0,
+        22,
+        23,
+        23,
+        24,
+        75,
+        25,
+        3,
+        0,
+        26,
+        0,
+        64,
+        0,
+        128,
+        1,
+        0,
+        27,
+        0,
+        27,
+        28,
+        255,
+        254,
+        29,
+        0,
+        29,
+        30,
+        0,
+        30,
+        0,
+        99
+    );
+    const packet = new Packet(undefined, bytes.buffer);
+    water.decode(packet);
+    assert.equal(packet.g1(), 99);
+    assert.deepEqual(structuredClone(water), {
+        id: 42,
+        diffuseMaterialId: 1,
+        normalMaterialId: 29,
+        materialScale: 1.5,
+        secondaryDiffuseMaterialId: 2,
+        secondaryNormalMaterialId: 30,
+        secondaryMaterialScale: 0.5,
+        blendDuration: 21,
+        blendMaskMaterialId: 22,
+        blendMaskScale: 23,
+        blendMaskSpeed: 0.75,
+        foamMaterialId: 9,
+        foamMaterialScale: 2,
+        foamDepth: 14,
+        foamRgba: 0x80000001,
+        reflectionStrength: 0.75,
+        secondaryNormalStrength: 0.25,
+        normalStrength: 0.5,
+        fresnelBias: 0.125,
+        specularShininess: 3,
+        sunColour: [0.25, 0.5, 1],
+        specularFactor: 27,
+        waterColour: 0x123456,
+        colourEndDistance: 90,
+        colourStartDistance: 30,
+        baseRgba: 0xfedcba98,
+        opacityDepth: 13,
+        edgeFadeDistance: 11,
+        waveAmplitude: 8,
+        wavelength: 16,
+        waveDepth: 17,
+        heightOffset: -2
+    });
+    assert.throws(() => water.decode(new Packet(undefined, Uint8Array.of(1, 0, 1).buffer)), /1707/);
+});
+
+test('water patches wait for every material and preserve signed positions across the worker boundary', () => {
+    const { WaterLoader, WaterType, Packet } = client;
+    const loader = new WaterLoader({ squareX: 1, squareZ: 2 });
+    const records = new Packet(57);
+    records.p1(2);
+    for (const id of [5, 7]) {
+        records.p1(-1);
+        records.p1(3);
+        records.p1(2);
+        records.p1(4);
+        records.p2(-12);
+        records.pFloatArray([0, 1, 0, 0]);
+        records.p2(10);
+        records.p1(-25);
+        records.p1(50);
+        records.p2(id);
+    }
+    const resources = {
+        fileReady: () => true,
+        getFile: () => new Packet(undefined, records.getData())
+    };
+    const calls = [];
+    let ready = false;
+    const configs = {
+        getConfigType(group, id) {
+            calls.push(id);
+            return ready || id === 7 ? new WaterType(id) : null;
+        }
+    };
+    assert.equal(loader.load(resources, configs), false);
+    assert.equal(loader.getWaterPatches(), null);
+    assert.deepEqual(calls, [5, 7]);
+    ready = true;
+    assert.equal(loader.load(resources, configs), true);
+    const [first, second] = structuredClone(loader.getWaterPatches());
+    assert.deepEqual(Array.from(first.origin), [-256, -12, 1792]);
+    assert.deepEqual([first.width, first.length, first.gridSize, first.depth], [1024, 2048, 150, 10]);
+    assert.deepEqual([first.flowX, first.flowZ], [-0.5, 1]);
+    assert.deepEqual([first.material.id, second.material.id], [5, 7]);
+    assert.equal(first.flowRotation.length, 9);
+    loader.destroy();
+    assert.equal(loader.isLoaded(), false);
+    assert.equal(loader.load({ fileReady: () => false }, configs), false);
+    assert.equal(loader.load({ fileReady: () => undefined }, configs), true);
+    assert.equal(loader.getWaterPatches().length, 0);
+});
+
+test('varbits wait for the base variable and update only the selected bits', () => {
+    const { VarBitTypeList, VarDomainType, Packet } = client;
+    const bytes = Uint8Array.of(1, 0, 0, 23, 2, 4, 6, 0);
+    let reads = 0;
+    const resources = {
+        getIndex: () => ({ getGroupFileArrayLength: () => 10 }),
+        getFile() {
+            reads++;
+            return new Packet(undefined, bytes.buffer);
+        }
+    };
+    const base = { getID: () => 23 };
+    const list = new VarBitTypeList(resources, {
+        getVarType(domain, id) {
+            assert.equal(domain, VarDomainType.PLAYER);
+            assert.equal(id, 23);
+            return reads === 1 ? null : base;
+        }
+    });
+
+    assert.equal(list.list(4), null);
+    const variable = list.list(4);
+    assert.equal(variable.getID(), 4);
+    assert.equal(variable.getBaseVar(), base);
+    assert.equal(variable.getVarbitValue(0xd3), 5);
+    assert.equal(variable.setVarbitValue(0xd3, 2), 0xa3);
+    assert.throws(() => variable.setVarbitValue(0, 8), /864/);
+    assert.equal(list.list(4), variable);
+    assert.equal(reads, 2);
+});
+
+test('script triggers waiting for data are retried once per tick in their original order', async () => {
+    const { ScriptRunner, ClientTriggerType } = (await loadClient('src', 'boot.ts')).api;
+    const calls = [];
+    let pending = true;
+    ScriptRunner.init({
+        interfaceManager: { member7628: () => ({}) },
+        clientScriptHelpers: {
+            service() {},
+            getByTrigger(trigger, id) {
+                calls.push(id);
+                return pending ? null : undefined;
+            }
+        }
+    });
+    ScriptRunner.runTrigger(ClientTriggerType.JCOINS_UPDATED, 1, -1);
+    ScriptRunner.runMouseTrigger(ClientTriggerType.WORLDMAPELEMENTMOUSEOVER, 2, -1, 10, 20);
+    ScriptRunner.mainLogic();
+    assert.deepEqual(calls, [1, 2, 1, 2]);
+    pending = false;
+    ScriptRunner.mainLogic();
+    ScriptRunner.mainLogic();
+    assert.deepEqual(calls, [1, 2, 1, 2, 1, 2]);
+});
+
+test('858 item decoding preserves signed offsets, palette slots, cursors and repeated params', () => {
+    const { ObjType, Packet } = client;
+    const item = new ObjType(42, {}, [], [], 0);
+    const bytes = Uint8Array.of(
+        2,
+        65,
+        0,
+        7,
+        255,
+        254,
+        8,
+        0,
+        9,
+        12,
+        0,
+        0,
+        1,
+        0,
+        16,
+        18,
+        0,
+        10,
+        42,
+        3,
+        128,
+        0,
+        255,
+        44,
+        0,
+        13,
+        45,
+        0,
+        2,
+        142,
+        0,
+        8,
+        154,
+        0,
+        9,
+        165,
+        249,
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        4,
+        1,
+        0,
+        0,
+        2,
+        65,
+        0,
+        249,
+        1,
+        0,
+        1,
+        0,
+        1,
+        255,
+        255,
+        255,
+        253,
+        0
+    );
+    const packet = new Packet(undefined, bytes.buffer);
+    item.decode(packet);
+    assert.equal(packet.getPos(), bytes.length);
+    assert.equal(item.getName(), 'A');
+    assert.deepEqual([...item.offset2d], [-2, 9, 0]);
+    assert.equal(item.cost, 256);
+    assert.equal(item.members, true);
+    assert.equal(item.multiStackSize, 10);
+    assert.equal(item.getStackable(), 2);
+    assert.deepEqual([...item.recolourPalette], [-128, 0, -1]);
+    assert.deepEqual([...item.recolourIndices], [0, -1, 1, 2]);
+    assert.deepEqual([...item.retextureIndices], [-1, 0]);
+    assert.deepEqual([...item.groundCursors], [8, -1, -1, -1, -1, -1]);
+    assert.deepEqual([...item.inventoryCursors], [-1, -1, -1, -1, 9]);
+    assert.equal(item.getParam(65537, 0), -3);
+    assert.equal(item.getStringParam(2, ''), 'A');
+});
+
+test('CS2 leaves unused operand arrays and switch tables null', () => {
+    function decode(...instruction) {
+        const bytes = Uint8Array.of(0, ...instruction, 0, 0, 0, 1, ...new Uint8Array(13), 0, 1);
+        return client.ClientScript.decode({ scriptID: 2, data: new client.Packet(undefined, bytes.buffer), configProvider: {} });
+    }
+    const text = decode(0, 66, 2, 65, 0);
+    assert.equal(text.getIntOperands(), null);
+    assert.equal(text.getObjectOperands()[0], 'A');
+    assert.equal(text.getSwitchTables(), null);
+    const integer = decode(2, 214, 0, 0, 0, 5);
+    assert.equal(integer.getObjectOperands(), null);
+    assert.equal(integer.getIntOperands()[0], 5);
+    assert.equal(integer.getSwitchTables(), null);
+});
+
+test('input bindings match buffered presses with exact modifiers and all currently held keys', async () => {
+    const { api, context } = await loadClient('src', 'jagex7/game/runetek5/config/defaults/MiniMenuDefaults.ts');
+    const { Keyboard, InputEventFactory } = api;
+    function decode(...bytes) {
+        const packet = new client.Packet(undefined, Uint8Array.of(...bytes).buffer);
+        const binding = InputEventFactory.member3116(packet);
+        assert.equal(packet.getPos(), bytes.length);
+        return binding;
+    }
+    Keyboard.init(undefined, false, false);
+    const { onkeydown, onkeypress, onkeyup } = context.document;
+    const press = decode(1, 65, 5);
+    const held = decode(2, 2, 16, 65);
+    const mouse = decode(0, 2, 0, 1, 16);
+    onkeydown({ keyCode: 16 });
+    onkeydown({ keyCode: 17 });
+    onkeydown({ keyCode: 65 });
+    onkeypress({ charCode: 65 });
+    const keys = [null, Keyboard.member3110()];
+    assert.equal(press.eventOccurred(undefined, keys, 1), false);
+    assert.equal(press.eventOccurred(undefined, keys, 2), true);
+    assert.equal(decode(1, 65, 3).eventOccurred(undefined, keys, 2), false);
+    assert.equal(held.eventOccurred(undefined, [], 0), true);
+    assert.equal(mouse.eventOccurred({ button: 2 }, keys, 2), true);
+    onkeyup({ keyCode: 16 });
+    assert.equal(held.eventOccurred(undefined, keys, 2), false);
+    assert.equal(mouse.eventOccurred({ button: 2 }, keys, 2), false);
+    assert.equal(press.eventOccurred(undefined, keys, 2), true);
+});
+
+test('group updates replace join XP, membership and sparse variable values', () => {
+    const { PlayerGroupMember, Packet } = client;
+    const types = {
+        getSkillDefaults: () => ({ skills: [{ getLevelFromFineXP: (xp) => xp / 10 }] }),
+        getVarPlayerTypeList: () => ({ decodeValue: (packet) => ({ id: packet.g2(), value: packet.g4() }) })
+    };
+    function decode(flags, xp, id, value) {
+        const bytes = Uint8Array.of(65, 0, flags, 1, 0, 0, 0, xp, 0, 1, 0, id, 0, 0, 0, value, 0, 5, 0, 0, 0);
+        const packet = new Packet(undefined, bytes.buffer);
+        const member = new PlayerGroupMember(packet, types);
+        assert.equal(packet.getPos(), bytes.length);
+        return member;
+    }
+    const member = decode(0, 10, 3, 97);
+    assert.equal(member.member2989().member2920('3'), 97);
+    member.member2995(decode(1, 80, 4, 23));
+    assert.equal(member.member2981(0).member2974(), 80);
+    assert.equal(member.member2981(0).member2978(), 8);
+    assert.equal(member.member2982(), true);
+    assert.equal(member.member2989().member2920('3'), undefined);
+    assert.equal(member.member2989().member2920('4'), 23);
+});
+
+test('delayed model changes keep separate recolour and retexture slots on the same component', async () => {
+    const { IfModel, ComponentType } = client;
+    const model = new IfModel(undefined, 42, 7, 7, -1, ComponentType.MODEL);
+    const { api } = await loadClient('src', 'jagex7/client/logic/DelayedStateChange.ts', { worker: true });
+    const changes = api.DelayedStateChange;
+    const id = model.getCombinedID();
+    const interfaces = {
+        getStaticComponent(componentId) {
+            assert.equal(componentId, id);
+            return model;
+        }
+    };
+    changes.init({ interfaceManager: { member7628: () => interfaces } });
+    changes.member7505(true, id, 1, 101, 102);
+    changes.member7505(true, id, 3, 201, 202);
+    changes.member7505(true, id, 1, 301, 302);
+    changes.member7506(true, id, 1, 401, 402);
+    changes.mainLogic();
+    assert.deepEqual([model.member7362[1], model.member7363[1]], [301, 302]);
+    assert.deepEqual([model.member7362[3], model.member7363[3]], [201, 202]);
+    assert.deepEqual([model.member7364[1], model.member7365[1]], [401, 402]);
+});
+
+test('cc_triggerop consumes an operation number and targets the active component', () => {
+    const calls = [];
+    const component = { getInterfaceID: () => 123, getStaticID: () => 4 };
+    const state = { activeComponent: { member6988: () => component }, intStack: [7], intStackPointer: 1 };
+    client.ScriptRunner.init({ interfaceManager: { member7628: () => ({}), member7521: (...args) => calls.push(args) } });
+    client.ClientScriptOpCode._cc_triggerop.execute(state);
+    assert.equal(state.intStackPointer, 0);
+    assert.deepEqual(calls, [[component, 123, 4, 7, '']]);
+});
 
 compare(
     'all 1,224 CS2 opcodes, operand widths and handler registrations',
@@ -152,7 +593,7 @@ compare(
             0,
             1 // parameters and empty switch table
         );
-        const script = ClientScript({ scriptID: 1, data: new Packet(undefined, bytes.buffer), configProvider: {} });
+        const script = ClientScript.decode({ scriptID: 1, data: new Packet(undefined, bytes.buffer), configProvider: {} });
         const state = new ClientScriptState({}, script);
         state.intOperands = script.getIntOperands();
         state.objectOperands = script.getObjectOperands();
@@ -303,13 +744,17 @@ compare(
     ({ Packet, CP1252 }) => {
         const packet = new Packet(128);
         const values = [0, 1, 127, 128, 255, 32767];
-        for (const value of values) packet.pSmart1or2(value);
+        for (const value of values) {
+            packet.pSmart1or2(value);
+        }
         assert.throws(() => packet.pSmart1or2(32768));
         packet.pFloat(-1.5);
         packet.pFloatArray([0.25, Math.PI, -0]);
         packet.pjstr('RuneTek', true);
         const encoded = CP1252.encodeString('€Œš™Ÿß?');
-        for (const byte of encoded) packet.p1(byte);
+        for (const byte of encoded) {
+            packet.p1(byte);
+        }
         packet.p1(0);
         packet.p4(0xded0cafe);
         packet.p2(0x1122);
@@ -335,11 +780,21 @@ compare(
 
 test('packed coordinates, tile centers, cached fine positions and CS2 conversions', () => {
     const { CoordGrid, ClientScriptOpCode: ops } = client;
+    const state = new client.ClientScriptState(
+        {},
+        {
+            getIntLocalCount: () => 0,
+            getStringLocalCount: () => 0,
+            getLongLocalCount: () => 0
+        }
+    );
     const packed = [-1];
     const edges = [0, 1, 7, 8, 64, 3200, 16382, 16383];
     for (let level = 0; level < 4; level++) {
         for (const x of edges) {
-            for (const z of edges) packed.push((level << 28) | (x << 14) | z);
+            for (const z of edges) {
+                packed.push((level << 28) | (x << 14) | z);
+            }
         }
     }
     for (const value of packed) {
@@ -348,7 +803,8 @@ test('packed coordinates, tile centers, cached fine positions and CS2 conversion
         for (const center of [false, true]) {
             const fine = grid.toFine(center);
             assert.equal(fine, cached);
-            const state = { intStack: [value, Number(center)], intStackPointer: 2, objectStack: [], objectStackPointer: 0 };
+            state.intStack.set([value, Number(center)]);
+            state.intStackPointer = 2;
             ops._coord_gridtofine.execute(state);
             assert.deepEqual([...state.objectStack[0].position], [...fine.position]);
             ops._coord_finetogrid.execute(state);
@@ -380,7 +836,9 @@ compare(
         copy.init({ level: 1, x: 512, z: -1 });
         const packet = new Packet(13);
         packet.p1(3);
-        for (const value of [-512, 256, 4096]) packet.p4(value);
+        for (const value of [-512, 256, 4096]) {
+            packet.p4(value);
+        }
         packet.setPos(0);
         const decoded = BaseVarType.COORDFINE.decode(packet);
         assert.equal(packet.getRemaining(), 0);
@@ -406,7 +864,7 @@ compare(
     },
     ({ InvType, LocType, Packet }) => {
         const data = (bytes) => new Packet(undefined, Uint8Array.from(bytes).buffer);
-        const inv = InvType({ myID: 1, myList: {} });
+        const inv = new InvType();
         inv.decode(data([2, 0, 10, 4, 2, 0, 1, 0, 3, 0, 2, 0, 4, 0]));
         const stock = inv.getStockObjs().map((id, i) => [id, inv.getStockCounts(i)]);
         assert.equal(inv.getStockLength(), 2);
@@ -445,7 +903,9 @@ compare(
             const packet = new Packet(compressed.length + (type ? 9 : 5));
             packet.p1(type);
             packet.p4(compressed.length);
-            if (type) packet.p4(raw.length);
+            if (type) {
+                packet.p4(raw.length);
+            }
             packet.pArrayBuffer(compressed.buffer, compressed.byteOffset, compressed.length);
             const decoded = Js5Compression.decompress(packet);
             assert.ok(raw.equals(decoded.getArray()));
@@ -474,7 +934,9 @@ compare('weighted LRU eviction, recency, expiry and reset', [1, 2, 3, -1, -3, 4,
         cacheAddListener: (value) => events.push(value.id),
         cacheRemoveListener: (value) => events.push(-value.id)
     });
-    for (const id of [1, 2, 3]) cache.put({ id }, 1, id);
+    for (const id of [1, 2, 3]) {
+        cache.put({ id }, 1, id);
+    }
     assert.equal(cache.find(2).id, 2);
     cache.put({ id: 4 }, 2, 4);
     assert.equal(cache.getRemaining(), 0);
@@ -534,7 +996,7 @@ compare(
         root.addChild(child);
         root.setPositionXYZ(10, 20, 30);
         child.setPositionXYZ(1, 2, 3);
-        child.setAABB(new AABB({ minPoint: Float32Array.of(-1, -2, -3), maxPoint: Float32Array.of(1, 2, 3) }));
+        child.setAABB(AABB.acquire({ minPoint: Float32Array.of(-1, -2, -3), maxPoint: Float32Array.of(1, 2, 3) }));
         const snapshot = () => {
             const bounds = child.getWorldBoundingBox();
             return [[...child.getWorldTransform()], [...bounds.getMinPoint()], [...bounds.getMaxPoint()]];
@@ -587,7 +1049,9 @@ for (const name of ['CapabilitiesWorker', 'AssetWorker', 'AssetWorker2', 'Js5Wor
                 break;
             case 'AssetWorker2':
                 send(new ArrayBuffer(4));
-                for (const tick of intervals.keys()) tick();
+                for (const tick of intervals.keys()) {
+                    tick();
+                }
                 break;
             case 'Js5Worker':
                 assert.throws(() => send({ messageType: -1 }), /1062/);
@@ -665,10 +1129,14 @@ test('all 801 revision 858 modules have unique IDs in the TypeScript tree', () =
     const { readdirSync, readFileSync } = require('node:fs');
     const ids = new Map();
     for (const file of readdirSync('src', { recursive: true })) {
-        if (!file.endsWith('.ts')) continue;
+        if (!file.endsWith('.ts')) {
+            continue;
+        }
         const header = readFileSync('src/' + file, 'utf8').split('\n', 1)[0];
         const id = header.match(/\bmodule (\d+)\b/)?.[1];
-        if (id === undefined) continue;
+        if (id === undefined) {
+            continue;
+        }
         assert.ok(!ids.has(id), 'Repeated module ID ' + id + ' in ' + file + ' and ' + ids.get(id));
         ids.set(id, file);
     }
@@ -720,4 +1188,112 @@ test('numeric and named launchers agree on all 52 parameters, including optional
     assert.equal(parameters.MODEWHERE.value, client.ModeWhere.LOCAL);
     assert.equal(parameters.WORLD_PORT.value, 18858);
     assert.equal(parameters.UNDER_13.value, false);
+});
+
+function createOverlays() {
+    let cycle = 0;
+    const types = new Map();
+    const defaults = { maxHeadbarsSimultaneous: 2, maxHeadbarsQueued: 2, maxHitmarks: 2 };
+    const bars = new client.HitmarksAndHeadbars({
+        gameStateManager: { getGameCycle: () => cycle, getGraphicsDefaults: () => defaults },
+        configProvider: { getConfigType: (_group, id) => types.get(id) ?? null }
+    });
+    return {
+        bars,
+        types,
+        advance: (value) => {
+            cycle = value;
+        }
+    };
+}
+
+test('headbar updates replace matching cycles, preserve future events and release expired queues', () => {
+    const { bars, types, advance } = createOverlays();
+    const type = new client.HeadbarType(3, {});
+    types.set(3, type);
+    const add = (startCycle, endHealth) => bars.addHeadbar({ id: 3, startCycle, startHealth: 255, endHealth, duration: 4 });
+    add(1, 50);
+    const first = bars.getHeadbars()[0].getFirst();
+    assert.ok(first instanceof client.Headbar);
+    add(1, 80);
+    assert.equal(first.endHealth, 80);
+    assert.equal(bars.getHeadbars()[0].getFirst(), first);
+    const expires = 1 + 4 + type.stickTime;
+    add(expires + 7, 120);
+    advance(expires - 1);
+    assert.equal(bars.getHeadbars()[0].getLength(), 2);
+    advance(expires);
+    assert.equal(bars.getHeadbars()[0].getFirst().endHealth, 120);
+    advance(expires + 7 + 4 + type.stickTime);
+    assert.equal(bars.getHeadbars().length, 0);
+    assert.equal(bars.hasHeadbars(), false);
+});
+
+test('headbars order by display priority and evict only a lower-priority bar at capacity', () => {
+    const { bars, types } = createOverlays();
+    function add(id, display, priority) {
+        types.set(id, { myID: id, showPriority: display, hidePriority: priority, stickTime: 10 });
+        bars.addHeadbar({ id, startCycle: 0, startHealth: 255, endHealth: 10, duration: 1 });
+    }
+    const ids = () => Array.from(bars.getHeadbars(), (q) => q.getFirst().type.myID);
+    add(1, 5, 9);
+    add(2, 2, 4);
+    assert.deepEqual(ids(), [2, 1]);
+    add(3, 1, 10);
+    assert.deepEqual(ids(), [2, 1]);
+    add(4, 3, 5);
+    assert.deepEqual(ids(), [2, 4]);
+    bars.removeHeadbar(2);
+    assert.deepEqual(ids(), [4]);
+});
+
+test('hitmarks cycle through slots, respect replacement rules and carry secondary damage', () => {
+    const { bars, types } = createOverlays();
+    types.set(1, { replaceMode: 1, duration: 30 });
+    const add = (value, cycle) => bars.addHitmark(1, value, 2, 17, cycle, 1);
+    add(5, 0);
+    add(10, 1);
+    add(4, 2);
+    assert.equal(bars.hitmarks[0].value, 5);
+    add(8, 3);
+    assert.ok(bars.hitmarks[0] instanceof client.Hitmark);
+    assert.equal(bars.hitmarks[0].secondaryValue, 17);
+    assert.equal(bars.hitmarks[0].expiryCycle, 34);
+    add(1, 32);
+    assert.deepEqual(
+        Array.from(bars.hitmarks, (mark) => mark.value),
+        [8, 1]
+    );
+});
+
+test('CS2 transmit hooks preserve argument and trigger order and support clearing', (t) => {
+    let hooks;
+    const requested = t.mock.method(client.ClientScriptHelpers, 'requestScript', () => {});
+    const state = new client.ClientScriptState({}, { getIntLocalCount: () => 0, getLongLocalCount: () => 0, getStringLocalCount: () => 0 });
+    state.activeComponent.member6990({
+        getHooks: () => hooks,
+        setHooks: (value) => {
+            hooks = value;
+        }
+    });
+    const op = client.ClientScriptOpCode._cc_setonvartransmit;
+    state.intStack.set([77, 23, 100, 150, 2]);
+    state.intStackPointer = 5;
+    state.objectStack[0] = 'message';
+    state.objectStack[1] = 'isY';
+    state.objectStackPointer = 2;
+    op.execute(state);
+    assert.equal(state.intStackPointer, 0);
+    assert.equal(state.objectStackPointer, 0);
+    assert.deepEqual(Array.from(requested.mock.calls[0].arguments), [77]);
+    assert.deepEqual(
+        Array.from(hooks.getOnVarTransmit().hookArguments, (arg) => arg.value),
+        [23, 'message']
+    );
+    assert.deepEqual(Array.from(hooks.getOnVarTransmitList()), [100, 150]);
+    state.intStack[state.intStackPointer++] = -1;
+    state.objectStack[state.objectStackPointer++] = '';
+    op.execute(state);
+    assert.equal(hooks.getOnVarTransmit(), null);
+    assert.equal(requested.mock.callCount(), 1);
 });

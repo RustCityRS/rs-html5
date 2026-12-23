@@ -1,57 +1,83 @@
 // 858 bootstrap.sl (module 391)
+import type { WaterPatch } from '../../../../../graphics/runetek7/water/WaterPatch';
+import type { Js5ResourceProvider } from '../../../../../js5/Js5ResourceProvider';
+import type { SerializedTerrainPatch } from '../../../../../graphics/runetek7/terrain/TerrainPatch';
+import type { CompositeMap } from '../../../scene/entities/MapSquare';
 import { AssetJob } from '../../AssetJob';
 import { AssetJobType } from '../../AssetJobType';
 import { AssetWorkerMessage } from '../../AssetWorkerMessage';
 import { Js5Archive } from '../../../config/Js5Archive';
 import { MapFileType } from '../../../map/MapFileType';
 import { Js5FetchPriority } from '../../../../../constants/Js5FetchPriority';
+
+export interface TerrainLighting {
+    worldMap3DViewLightingX: number;
+    worldMap3DViewLightingY: number;
+    worldMap3DViewLightingZ: number;
+    level?: number;
+    member1605: number;
+    member1606: number;
+}
+export interface BuiltTerrainLevel {
+    tileHeights: Float32Array<ArrayBuffer>[];
+    tileLinks: Float32Array<ArrayBuffer>[];
+    tileUnderwaterHeights?: Float32Array<ArrayBuffer>[];
+    member1607: SerializedTerrainPatch;
+}
+
 export class BuildTerrainMain extends AssetJob {
-    declare squareX: any;
-    declare squareZ: any;
-    declare requestedLod: any;
-    declare member1644: any;
-    declare member1566: any;
-    declare buildWorld: any;
-    declare member1640: any;
-    declare member4544: any;
-    constructor(e, squareX, squareZ, lod, terrain, h, buildWorld) {
-        if (e === undefined || squareX === undefined || squareZ === undefined || lod === undefined) {
-            throw new Error('1391 ');
-        }
-        super(AssetJobType.BUILD_TERRAIN, AssetWorkerMessage.BUILD_TERRAIN, e);
+    readonly squareX: number;
+    readonly squareZ: number;
+    readonly requestedLod: number;
+    readonly compositeMap?: CompositeMap;
+    readonly waterPatches: WaterPatch[] | null;
+    readonly lighting?: TerrainLighting;
+
+    terrainData: ArrayBuffer[] | null = null;
+    builtTerrain: BuiltTerrainLevel[] | null = null;
+
+    constructor(
+        priority: number,
+        squareX: number,
+        squareZ: number,
+        requestedLod: number,
+        compositeMap: CompositeMap | undefined,
+        waterPatches: WaterPatch[] | null,
+        lighting?: TerrainLighting
+    ) {
+        super(AssetJobType.BUILD_TERRAIN, AssetWorkerMessage.BUILD_TERRAIN, priority);
         this.squareX = squareX;
         this.squareZ = squareZ;
-        this.requestedLod = lod;
-        this.member1644 = terrain;
-        this.member1566 = h;
-        this.buildWorld = buildWorld;
-        this.member1640 = null;
-        this.member4544 = null;
+        this.requestedLod = requestedLod;
+        this.compositeMap = compositeMap;
+        this.waterPatches = waterPatches;
+        this.lighting = lighting;
     }
-    runFirst(resourceProvider, configProvider) {
-        if (this.member1644 === undefined) {
-            if (this.member1640 === null) {
+
+    runFirst(resourceProvider: typeof Js5ResourceProvider, _configs?: object) {
+        if (this.compositeMap === undefined) {
+            if (this.terrainData === null) {
                 const h = this.fetchTerrainData(resourceProvider, this.squareX, this.squareZ);
                 if (h === null) {
                     return null;
                 } else if (h === undefined) {
                     return undefined;
                 } else {
-                    this.member1640 = [h.getData()];
+                    this.terrainData = [h.getData()];
                 }
             }
         } else {
-            if (this.member1644.squareList.length < 1) {
+            if (this.compositeMap.squareList.length < 1) {
                 return undefined;
             }
-            if (this.member1640 === null) {
-                const d = new Array(this.member1644.squareList.length);
+            if (this.terrainData === null) {
+                const d = new Array<ArrayBuffer>(this.compositeMap.squareList.length);
                 let i = true;
-                for (let g = 0; g < this.member1644.squareList.length; g++) {
+                for (let g = 0; g < this.compositeMap.squareList.length; g++) {
                     const e = this.fetchTerrainData(
                         resourceProvider,
-                        this.member1644.squareList[g].squareX,
-                        this.member1644.squareList[g].squareZ
+                        this.compositeMap.squareList[g].squareX,
+                        this.compositeMap.squareList[g].squareZ
                     );
                     if (e === null) {
                         i = false;
@@ -62,42 +88,45 @@ export class BuildTerrainMain extends AssetJob {
                     }
                 }
                 if (i) {
-                    this.member1640 = d;
+                    this.terrainData = d;
                 } else {
                     return null;
                 }
             }
         }
-        const b = {
+        const request = {
             squareX: this.squareX,
             squareZ: this.squareZ,
-            member1644: this.member1644,
-            member1640: this.member1640,
+            member1644: this.compositeMap,
+            member1640: this.terrainData,
             requestedLod: this.requestedLod,
-            member1566: this.member1566,
-            buildWorld: this.buildWorld
+            member1566: this.waterPatches,
+            buildWorld: this.lighting
         };
-        const c = this.member1640;
+        const buffers = this.terrainData;
         return {
-            member2865: b,
-            member2866: c
+            member2865: request,
+            member2866: buffers
         };
     }
-    fetchTerrainData(resourceProvider, squareX, squareY) {
-        const groupID = squareX | (squareY << 7);
+
+    fetchTerrainData(resourceProvider: typeof Js5ResourceProvider, squareX: number, squareZ: number) {
+        const groupID = squareX | (squareZ << 7);
         const fileReady = resourceProvider.fileReady(Js5Archive.JS5_MAPS, groupID, MapFileType.FLOOR_NXT);
         if (fileReady === undefined) {
             return undefined;
         } else if (fileReady === false) {
             return null;
         } else {
-            return resourceProvider.getFile(Js5Archive.JS5_MAPS, groupID, MapFileType.FLOOR_NXT, Js5FetchPriority.member841);
+            return resourceProvider.getFile(Js5Archive.JS5_MAPS, groupID, MapFileType.FLOOR_NXT, Js5FetchPriority.COPY);
         }
     }
-    member2867(b) {
-        this.member4544 = b;
+
+    member2867(builtTerrain: BuiltTerrainLevel[]) {
+        this.builtTerrain = builtTerrain;
     }
+
     member2868() {
-        return this.member4544;
+        return this.builtTerrain;
     }
 }

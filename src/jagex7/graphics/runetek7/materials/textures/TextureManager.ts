@@ -1,7 +1,12 @@
 // 858 f.dcv, g.euu, bootstrap.bqw (module 154)
+import type { RT7Core } from '../../RT7Core';
+import type { DummyRT7Core } from '../../DummyRT7Core';
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
+import type { Js5ArchiveSettings } from '../../../../js5/Js5ArchiveSettings';
+import type { SpriteAtlasManager } from '../sprites/SpriteAtlasManager';
 import { LRUCache } from '../../../../datastructure/LRUCache';
 import { TextureAtlasManager } from './TextureAtlasManager';
-import { TextureAtlasesInfo } from './TextureAtlasesInfo';
+import { TextureAtlasesInfo, type TextureAtlasesOptions } from './TextureAtlasesInfo';
 import { RGBAImage } from '../../../../image/RGBAImage';
 import { SpriteAtlasReference } from '../sprites/SpriteAtlasReference';
 import { Texture2D } from '../../../../hal/render/textures/Texture2D';
@@ -9,15 +14,70 @@ import { MaterialManager } from '../MaterialManager';
 import { TextureCube } from '../../../../hal/render/textures/TextureCube';
 import { Priority } from '../../../../constants/Priority';
 import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
+
+type Archive = Js5ArchiveSettings;
+export type TextureRenderer = (typeof RT7Core & { member562?: typeof DummyRT7Core.member562 }) | (typeof DummyRT7Core & { gl?: undefined });
+interface TextureManagerOptions {
+    rt7Core?: TextureRenderer;
+    js5ResourceProvider?: typeof Js5ResourceProvider;
+    texturesDiffusePngJs5?: Archive;
+    texturesHdrPngJs5?: Archive;
+    spritesJs5?: Archive;
+    textureFloatSupported?: boolean;
+}
+
+interface TextureData {
+    texels: ArrayBuffer;
+    texelsHdr: boolean;
+    width: number;
+    height: number;
+}
+
 export class TextureManager {
-    declare static init: typeof init;
-    declare static mainLogic: typeof mainLogic;
-    declare static mainDraw: typeof mainDraw;
-    declare static applyAnisotropicFilter: typeof c;
+    static init(params: TextureManagerOptions) {
+        if (params.rt7Core !== undefined) {
+            rt7Core = params.rt7Core;
+            js5ResourceProvider = params.js5ResourceProvider;
+            texturesDiffusePngJs5 = params.texturesDiffusePngJs5;
+            texturesHdrPngJs5 = params.texturesHdrPngJs5;
+
+            textureFloatSupported = rt7Core.isTextureFloatSupported();
+        } else {
+            textureFloatSupported = params.textureFloatSupported;
+        }
+        TextureAtlasManager.init({
+            rt7Core,
+            textureManager: TextureManager,
+            buildTextureAtlas: (params: TextureAtlasesOptions) => new TextureAtlasesInfo(params)
+        });
+        RGBAImage.init({
+            rt7Core,
+            textureManager: TextureManager,
+            js5ResourceProvider,
+            member1490: (atlas: SpriteAtlasManager | null, slot: number) => new SpriteAtlasReference(atlas, slot)
+        });
+    }
+
+    static mainLogic() {
+        TextureAtlasManager.mainLogic();
+        RGBAImage.mainLogic();
+    }
+
+    static mainDraw() {
+        TextureAtlasManager.mainDraw();
+        RGBAImage.mainDraw();
+        textureCache.clean(100);
+    }
+
+    static applyAnisotropicFilter() {
+        TextureAtlasManager.applyAnisotropicFilter();
+    }
+
     static isTextureFloatSupported() {
         return textureFloatSupported;
     }
-    static getTexture(id, size, hdr) {
+
+    static getTexture(id: number, size: number, hdr: boolean): Texture2D | null | undefined {
         const cacheKey = id + Math.pow(2, 36 + TEXTURE_TYPE_DIFFUSE) + (hdr ? 1 : 0) * Math.pow(2, 35);
         const cached = textureCache.find(cacheKey);
         if (cached !== null) {
@@ -38,7 +98,8 @@ export class TextureManager {
             return undefined;
         }
     }
-    static getCubemapTexture(id) {
+
+    static getCubemapTexture(id: number): TextureCube | null | undefined {
         if (!MaterialManager.hasMaterials()) {
             return null;
         }
@@ -63,8 +124,9 @@ export class TextureManager {
         }
         return new TextureCube(rt7Core, size, size, textureData.texels, false);
     }
-    static getTextureData(type, id, size, hdr) {
-        let js5 = undefined;
+
+    static getTextureData(type: number, id: number, size: number, hdr: boolean): TextureData | null | undefined {
+        let js5: Archive | undefined;
         if (type === TEXTURE_TYPE_DIFFUSE || type === TEXTURE_TYPE_CUBEMAP) {
             js5 = texturesDiffusePngJs5;
         } else if (type === TEXTURE_TYPE_HDR) {
@@ -77,7 +139,7 @@ export class TextureManager {
         if (type !== TEXTURE_TYPE_DIFFUSE && hdr) {
             throw new Error('1625 ');
         }
-        let hdrReady = undefined;
+        let hdrReady: boolean | undefined;
         if (hdr && rt7Core.isTextureFloatSupported()) {
             hdrReady = js5ResourceProvider.fileReady(texturesHdrPngJs5, id, 0, Priority.LOW);
         }
@@ -87,11 +149,11 @@ export class TextureManager {
         if (!diffuseReady || hdrReady === false) {
             return null;
         }
-        const diffuseFile = js5ResourceProvider.getFile(js5, id, 0, Js5FetchPriority.member841);
+        const diffuseFile = js5ResourceProvider.getFile(js5, id, 0, Js5FetchPriority.COPY);
         let texels = diffuseFile.getData();
         let texelsHdr = false;
         if (hdrReady) {
-            const hdrFile = js5ResourceProvider.getFile(texturesHdrPngJs5, id, 0, Js5FetchPriority.member841);
+            const hdrFile = js5ResourceProvider.getFile(texturesHdrPngJs5, id, 0, Js5FetchPriority.COPY);
             const hdrPixels = new Uint8Array(hdrFile.getData());
             const diffusePixels = new Uint8Array(texels);
             const combined = new Float32Array(size * size * 4);
@@ -115,65 +177,23 @@ export class TextureManager {
         };
     }
 }
-var rt7Core;
-var js5ResourceProvider;
-var TEXTURE_TYPE_DIFFUSE = 0;
-const TEXTURE_TYPE_NORMAL = 1;
-const d = 2;
-var TEXTURE_TYPE_HDR = 3;
-var TEXTURE_TYPE_CUBEMAP = 4;
-var texturesDiffusePngJs5;
-var texturesHdrPngJs5;
-let spritesJs5;
-var textureFloatSupported = false;
-let j;
-var textureCache = new LRUCache({
+let rt7Core: TextureRenderer | undefined;
+let js5ResourceProvider: typeof Js5ResourceProvider | undefined;
+const TEXTURE_TYPE_DIFFUSE = 0;
+const TEXTURE_TYPE_HDR = 3;
+const TEXTURE_TYPE_CUBEMAP = 4;
+let texturesDiffusePngJs5: Archive | undefined;
+let texturesHdrPngJs5: Archive | undefined;
+
+let textureFloatSupported = false;
+const textureCache = new LRUCache<Texture2D>({
     cacheSize: 16384 * 512,
-    cacheAddListener: function (node) {
+    cacheAddListener(node) {
         node.incRefCount();
     },
-    cacheRemoveListener: function (node) {
+    cacheRemoveListener(node) {
         node.decRefCount();
     }
 });
-const init = function (params) {
-    if (params.rt7Core !== undefined) {
-        rt7Core = params.rt7Core;
-        js5ResourceProvider = params.js5ResourceProvider;
-        texturesDiffusePngJs5 = params.texturesDiffusePngJs5;
-        texturesHdrPngJs5 = params.texturesHdrPngJs5;
-        spritesJs5 = params.spritesJs5;
-        textureFloatSupported = rt7Core.isTextureFloatSupported();
-    } else {
-        textureFloatSupported = params.textureFloatSupported;
-    }
-    TextureAtlasManager.init({
-        rt7Core,
-        textureManager: TextureManager,
-        buildTextureAtlas: (params) => new TextureAtlasesInfo(params)
-    });
-    RGBAImage.init({
-        rt7Core,
-        textureManager: TextureManager,
-        js5ResourceProvider,
-        member1490: (atlas, slot) => new SpriteAtlasReference(atlas, slot)
-    });
-};
-TextureManager.init = init;
-const getCubemapTexture = TextureManager.getCubemapTexture;
-var getTextureData = TextureManager.getTextureData;
-const mainLogic = function () {
-    TextureAtlasManager.mainLogic();
-    RGBAImage.mainLogic();
-};
-TextureManager.mainLogic = mainLogic;
-const mainDraw = function () {
-    TextureAtlasManager.mainDraw();
-    RGBAImage.mainDraw();
-    textureCache.clean(100);
-};
-TextureManager.mainDraw = mainDraw;
-const c = function () {
-    TextureAtlasManager.applyAnisotropicFilter();
-};
-TextureManager.applyAnisotropicFilter = c;
+
+const getTextureData = TextureManager.getTextureData;

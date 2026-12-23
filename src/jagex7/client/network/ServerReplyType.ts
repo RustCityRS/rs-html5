@@ -34,13 +34,14 @@ const ServerReplyTypeEntries = {
         member10054: 10
     }
 };
-export const ServerReplyType = ServerReplyTypeEntries as typeof ServerReplyTypeEntries & { byId: any; namesById: any };
-const b = new Array(15);
-const d = new Array(15);
-for (let e in ServerReplyType) {
-    const a = ServerReplyType[e];
-    b[a.member10054] = a;
-    d[a.member10054] = e;
+interface ReplyType {
+    member10054: number;
 }
-ServerReplyType.byId = b;
-ServerReplyType.namesById = d;
+const byId = new Array<ReplyType | undefined>(15);
+const namesById = new Array<string | undefined>(15);
+for (const [name, reply] of Object.entries(ServerReplyTypeEntries)) {
+    byId[reply.member10054] = reply;
+    namesById[reply.member10054] = name;
+}
+
+export const ServerReplyType = { ...ServerReplyTypeEntries, byId, namesById } as const;

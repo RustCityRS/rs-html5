@@ -1,10 +1,15 @@
 // 858 bootstrap.bon (module 718)
+import type { VarType } from '../../../game/runetek5/config/vartype/VarType';
+import type { CoordFine } from '../../../game/shared/movement/CoordFine';
+import type { EntityVarDomain } from '../../../game/runetek5/config/vartype/EntityVarDomain';
+import type { Model } from '../../../graphics/runetek5/model/Model';
+import type { ModelRT7 } from '../../../graphics/runetek7/model/ModelRT7';
 import { MoveSpeed } from '../../../game/runetek5/movement/MoveSpeed';
 import { EntityType } from '../../../game/runetek5/scene/EntityType';
-import { PathingEntity } from './PathingEntity';
+import { type EntityVariableValue, type PathingEntityOptions, type EntityUpdate, PathingEntity } from './PathingEntity';
 import { NPCConstants } from '../NPCConstants';
 import { VarDomainType } from '../../../game/runetek5/config/vartype/constants/VarDomainType';
-import { HardCodedSprites } from '../../draw/HardCodedSprites';
+import { HardCodedSprites, type HeadIconSprite } from '../../draw/HardCodedSprites';
 import { NPCHeadIconCustomisation } from '../../../game/runetek5/config/npctype/NPCHeadIconCustomisation';
 import { EntityIcon } from '../../../game/runetek5/scene/entities/EntityIcon';
 import { AABB } from '../../../math/primitives/AABB';
@@ -19,7 +24,8 @@ import { ReflectionManager } from '../../../graphics/runetek7/reflection/Reflect
 import { UpdateMask } from '../../network/UpdateMask';
 import { AnimationDependencies } from '../../../game/runetek5/scene/entities/AnimationDependencies';
 import { BaseVarType } from '../../../game/runetek5/config/vartype/BaseVarType';
-import { Packet } from '../../../bytepacking/Packet';
+import { type PacketLong, Packet } from '../../../bytepacking/Packet';
+import type { NPCType } from '../../../game/runetek5/config/npctype/NPCType';
 import { NPCTypeCustomisation } from '../../../game/runetek5/config/npctype/NPCTypeCustomisation';
 import { AngleConversion } from '../../../math/conversion/AngleConversion';
 import { SoundSystem } from '../../../game/runetek5/audio/SoundSystem';
@@ -27,158 +33,163 @@ import { SoundType } from '../../../game/runetek5/audio/SoundType';
 import { SubBussType } from '../../../game/runetek5/audio/SubBussType';
 import { SoundShape } from '../../../game/runetek5/audio/SoundShape';
 import { DrawOrder } from '../../../graphics/runetek7/renderer/DrawOrder';
-const a = false;
+
 const d = 8;
 const b = new Int32Array(MoveSpeed.COUNT);
+
 export class NPCEntity extends PathingEntity {
-    declare member10006: number;
-    declare member10007: number;
-    declare member10008: any;
-    declare member7496: any;
-    declare member10009: number;
-    declare member10010: any[];
-    declare member10011: any[];
-    declare vislevel: number;
-    declare member10012: any;
-    declare member10013: any[];
-    declare member10015: any;
-    declare member10016: any;
-    declare member10017: any;
-    declare member10018: any;
-    declare member10019: any;
-    declare member10020: any;
-    declare member10014: EntityIcon;
-    declare member4179: any;
-    constructor(e) {
-        e.entityType = EntityType.NPC;
-        super(e);
-        this.member10006 = -1;
-        this.member10007 = -1;
-        this.member10008 = null;
-        this.member7496 = null;
-        this.member10009 = 0;
+    npcTypeID: number = -1;
+    resolvedTypeID: number = -1;
+    baseNPCType: NPCType | null = null;
+
+    member10009: number = 0;
+
+    readonly member10010: number[];
+    readonly member10011: number[];
+
+    vislevel: number = 0;
+    headIconCustomisation?: NPCHeadIconCustomisation;
+    headIconSprites: (HeadIconSprite | null | undefined)[] | undefined;
+    bodyModel: Model | null = null;
+    bodyModelRT7: ModelRT7 | null = null;
+    headModel: Model | null = null;
+    headModelRT7: ModelRT7 | null = null;
+    bodyCustomisation?: NPCTypeCustomisation;
+    headCustomisation?: NPCTypeCustomisation | null;
+    member10014: EntityIcon;
+
+    constructor(options: Omit<PathingEntityOptions, 'entityType'>) {
+        super({ ...options, entityType: EntityType.NPC });
+        this.npcType = null;
         this.member10010 = new Array(NPCConstants.member10000);
         this.member10011 = new Array(NPCConstants.member10000);
-        this.vislevel = 0;
-        this.member10012 = undefined;
-        this.member10013 = undefined;
-        this.member10015 = null;
-        this.member10016 = null;
-        this.member10017 = null;
-        this.member10018 = null;
-        this.member10019 = undefined;
-        this.member10020 = undefined;
     }
+
     member9114() {
-        return this.member10006;
+        return this.npcTypeID;
     }
+
     member10021() {
-        return this.member10008;
+        return this.baseNPCType;
     }
+
     member9510() {
-        return this.member7496;
+        return this.npcType;
     }
+
     getParentLayer$0() {
         return this.getSlotID() + 1;
     }
-    member10022(e, h, g) {
+
+    member10022(e: number, h: number, g: number) {
         this.member10010[e] = h;
         this.member10011[e] = g;
     }
-    member9508(e) {
+
+    member9508(e: number) {
         return this.member10010[e];
     }
-    member9509(e) {
+
+    member9509(e: number) {
         return this.member10011[e];
     }
+
     getVisLevel() {
         return this.vislevel;
     }
-    member7626() {
+
+    getVarDomainType() {
         return VarDomainType.NPC;
     }
-    member10023() {
-        return this.member10012;
+
+    getHeadIconCustomisation() {
+        return this.headIconCustomisation;
     }
-    member10024(e) {
-        this.member10012 = e;
-        if (this.member10013 === undefined) {
-            this.member10013 = new Array(d);
+
+    setHeadIconCustomisation(e: NPCHeadIconCustomisation) {
+        this.headIconCustomisation = e;
+        if (this.headIconSprites === undefined) {
+            this.headIconSprites = new Array(d);
         }
     }
+
     getHeadIcons() {
-        if (this.member10013 !== undefined) {
-            const i = this.member10012 !== undefined ? this.member10012.getGraphic$1() : this.member7496.headicon_id;
-            const h = this.member10012 !== undefined ? this.member10012.getIndex() : this.member7496.headicon_subid;
+        if (this.headIconSprites !== undefined) {
+            const i = this.headIconCustomisation !== undefined ? this.headIconCustomisation.getHeadIconIDs() : this.npcType.headIconIDs;
+            const h =
+                this.headIconCustomisation !== undefined ? this.headIconCustomisation.getHeadIconSubIDs() : this.npcType.headIconSubIDs;
             if (i !== undefined && h !== undefined) {
                 for (let e = 0; e < i.length; e++) {
                     if (i[e] < 0 || h[e] < 0) {
-                        this.member10013[e] = undefined;
+                        this.headIconSprites[e] = undefined;
                         continue;
                     }
                     let spriteFromGroupID = undefined;
                     spriteFromGroupID = HardCodedSprites.getSpriteFromGroupID(i[e], true);
                     if (spriteFromGroupID === null) {
-                        this.member10013[e] = null;
+                        this.headIconSprites[e] = null;
                     } else if (spriteFromGroupID === undefined) {
-                        this.member10013[e] = undefined;
+                        this.headIconSprites[e] = undefined;
                     } else {
-                        this.member10013[e] = spriteFromGroupID[h[e]];
+                        this.headIconSprites[e] = spriteFromGroupID[h[e]];
                     }
                 }
-                return this.member10013;
+                return this.headIconSprites;
             }
         }
         return null;
     }
-    member9883(e, h, g) {
-        if (this.member10012 === undefined) {
-            if (this.member7496 !== null && this.member7496 !== undefined) {
-                this.member10024(
-                    NPCHeadIconCustomisation({
-                        member7496: this.member7496
+
+    member9883(e: number, h: number, g: number) {
+        if (this.headIconCustomisation === undefined) {
+            if (this.npcType !== null && this.npcType !== undefined) {
+                this.setHeadIconCustomisation(
+                    new NPCHeadIconCustomisation({
+                        npcType: this.npcType
                     })
                 );
             } else {
-                this.member10024(
-                    NPCHeadIconCustomisation({
-                        member8452: true
+                this.setHeadIconCustomisation(
+                    new NPCHeadIconCustomisation({
+                        pending: true
                     })
                 );
             }
         }
-        this.member10012.member8360(e, h, g);
+        this.headIconCustomisation.setIcon(e, h, g);
     }
-    setHeadIcons(g, e) {
-        if (this.member10012 === undefined) {
-            if (this.member7496 !== null && this.member7496 !== undefined) {
-                this.member10024(
-                    NPCHeadIconCustomisation({
-                        member7496: this.member7496
+
+    setHeadIcons(g: Array<number | null>, e: Array<number | null>) {
+        if (this.headIconCustomisation === undefined) {
+            if (this.npcType !== null && this.npcType !== undefined) {
+                this.setHeadIconCustomisation(
+                    new NPCHeadIconCustomisation({
+                        npcType: this.npcType
                     })
                 );
             } else {
-                this.member10024(
-                    NPCHeadIconCustomisation({
-                        member8450: g,
-                        member8451: e
+                this.setHeadIconCustomisation(
+                    new NPCHeadIconCustomisation({
+                        headIconIDs: g,
+                        headIconSubIDs: e
                     })
                 );
                 return;
             }
         }
-        this.member10012.member8446(g, e);
+        this.headIconCustomisation.setIcons(g, e);
     }
+
     member10025() {
         if (this.member10014 !== undefined) {
             return this.member10014;
         }
-        if (this.member7496 === undefined || this.member7496 === null) {
+        if (this.npcType === undefined || this.npcType === null) {
             return undefined;
         }
-        let e = this.member7496;
-        if (this.member7496.getIcon() === -1) {
-            e = this.member10008;
+        let e = this.npcType;
+        if (this.npcType.getIcon() === -1) {
+            e = this.baseNPCType;
         }
         if (e.getIcon() === -1) {
             return undefined;
@@ -192,29 +203,33 @@ export class NPCEntity extends PathingEntity {
         });
         return this.member10014;
     }
-    member10026(e) {
+
+    member10026(e: number) {
         this.member10009 = e;
     }
+
     member9732() {
         return this.member10009;
     }
+
     member7702() {
-        if (this.getSharedVertex4 !== -1) {
-            return this.getSharedVertex4;
+        if (this.basTypeId !== -1) {
+            return this.basTypeId;
         }
         let bas = -1;
-        if (this.member7496 !== undefined) {
-            bas = this.member7496.getBAS();
+        if (this.npcType !== undefined) {
+            bas = this.npcType.getBAS();
         }
-        if (bas === -1 && this.member10008 !== null) {
-            bas = this.member10008.getBAS();
+        if (bas === -1 && this.baseNPCType !== null) {
+            bas = this.baseNPCType.getBAS();
         }
         return bas;
     }
+
     getOverlayHeight() {
         let overlayHeight = -1;
-        if (this.member7496 !== null && this.member7496 !== undefined) {
-            overlayHeight = this.member7496.getOverlayHeight();
+        if (this.npcType !== null && this.npcType !== undefined) {
+            overlayHeight = this.npcType.getOverlayHeight();
         }
         if (overlayHeight !== -1) {
             return overlayHeight;
@@ -222,31 +237,36 @@ export class NPCEntity extends PathingEntity {
             return this.member7763();
         }
     }
-    member10027(e) {
-        this.member10019 = e;
+
+    setBodyCustomisation(e?: NPCTypeCustomisation) {
+        this.bodyCustomisation = e;
     }
-    member10028() {
-        return this.member10019;
+
+    getBodyCustomisation() {
+        return this.bodyCustomisation;
     }
-    member10029(e) {
-        this.member10020 = e;
+
+    setHeadCustomisation(e: NPCTypeCustomisation | undefined | null) {
+        this.headCustomisation = e;
     }
-    member10030() {
-        return this.member10020;
+
+    getHeadCustomisation() {
+        return this.headCustomisation;
     }
-    member10031(h) {
+
+    setBodyModelRT7(h: ModelRT7 | null) {
         if (h !== null && h !== undefined) {
             h.incRefCount();
-            let clickbox = this.member7496.getClickbox();
+            let clickbox = this.npcType.getClickbox();
             if (clickbox !== null) {
-                clickbox = AABB(clickbox);
+                clickbox = AABB.acquire(clickbox);
                 this.setAABB(clickbox);
             } else {
                 clickbox = h.getAABB();
                 if (clickbox !== null) {
-                    clickbox = AABB(clickbox);
-                    if (this.member7496 !== undefined) {
-                        const pickSizeShift = this.member7496.getPickSizeShift();
+                    clickbox = AABB.acquire(clickbox);
+                    if (this.npcType !== undefined) {
+                        const pickSizeShift = this.npcType.getPickSizeShift();
                         if (pickSizeShift > 0) {
                             clickbox.scale(Math.pow(2, pickSizeShift));
                         }
@@ -255,194 +275,213 @@ export class NPCEntity extends PathingEntity {
                 }
             }
         }
-        if (this.member10016 !== null && this.member10016 !== undefined) {
-            this.member10016.decRefCount();
+        if (this.bodyModelRT7 !== null && this.bodyModelRT7 !== undefined) {
+            this.bodyModelRT7.decRefCount();
         }
-        this.member10016 = h;
+        this.bodyModelRT7 = h;
     }
-    member10032(e) {
+
+    setHeadModelRT7(e: ModelRT7 | null) {
         if (e !== null && e !== undefined) {
             e.incRefCount();
         }
-        if (this.member10018 !== null && this.member10018 !== undefined) {
-            this.member10018.decRefCount();
+        if (this.headModelRT7 !== null && this.headModelRT7 !== undefined) {
+            this.headModelRT7.decRefCount();
         }
-        this.member10018 = e;
+        this.headModelRT7 = e;
     }
+
     member4329() {
         this.member7706();
-        this.member10015 = null;
-        this.member10031(null);
-        this.member10017 = null;
-        this.member10032(null);
+        this.bodyModel = null;
+        this.setBodyModelRT7(null);
+        this.headModel = null;
+        this.setHeadModelRT7(null);
     }
-    member10033(e) {
-        if (this.member10006 !== e && this.client.miniMenu.isOpen() && this.client.miniMenu.member9734(this.getSlotID())) {
+
+    member10033(e: number) {
+        if (this.npcTypeID !== e && this.client.miniMenu.isOpen() && this.client.miniMenu.member9734(this.getSlotID())) {
             this.client.miniMenu.member9427();
         }
-        if (this.member10006 !== e) {
-            this.member7496 = this.member10008 = null;
+        if (this.npcTypeID !== e) {
+            this.npcType = this.baseNPCType = null;
         }
-        this.member10006 = e;
-        const h = (this.member7678() * MapConstants.FINE_PER_TILE) / 2;
-        const g = (this.member7678() * MapConstants.FINE_PER_TILE) / 2;
-        this.setAABB(AABB(new Float32Array([-h, 0, -g]), new Float32Array([h, MapConstants.FINE_PER_ZONE, g])));
+        this.npcTypeID = e;
+        const h = (this.getSize() * MapConstants.FINE_PER_TILE) / 2;
+        const g = (this.getSize() * MapConstants.FINE_PER_TILE) / 2;
+        this.setAABB(AABB.acquire(new Float32Array([-h, 0, -g]), new Float32Array([h, MapConstants.FINE_PER_ZONE, g])));
         this.member4329();
-        this.member10012 = undefined;
-        this.member10013 = undefined;
+        this.headIconCustomisation = undefined;
+        this.headIconSprites = undefined;
     }
+
     member10034() {
-        let bas = this.member7496.getBAS();
-        if (bas === -1 && this.member10008 !== null) {
-            bas = this.member10008.getBAS();
+        let bas = this.npcType.getBAS();
+        if (bas === -1 && this.baseNPCType !== null) {
+            bas = this.baseNPCType.getBAS();
         }
         this.member7701(bas);
-        this.member7718(this.member7496.member7678());
-        this.member7615(this.member7496.getTurnSpeed() * SequenceConstants.member2825);
-        this.member2984(this.member7496.getName());
-        this.vislevel = this.member7496.getVisLevel();
-        if (this.member10012 !== undefined) {
-            this.member10012.member8449(this.member7496);
-        } else if (this.member7496.headicon_id !== undefined) {
-            this.member10013 = new Array(d);
+        this.member7718(this.npcType.getSize());
+        this.member7615(this.npcType.getTurnSpeed() * SequenceConstants.member2825);
+        this.member2984(this.npcType.getName());
+        this.vislevel = this.npcType.getVisLevel();
+        if (this.headIconCustomisation !== undefined) {
+            this.headIconCustomisation.applyNPCType(this.npcType);
+        } else if (this.npcType.headIconIDs !== undefined) {
+            this.headIconSprites = new Array(d);
         } else {
-            this.member10013 = undefined;
+            this.headIconSprites = undefined;
         }
-        let clickbox = this.member7496.getClickbox();
+        let clickbox = this.npcType.getClickbox();
         if (clickbox !== null) {
-            clickbox = AABB(clickbox);
+            clickbox = AABB.acquire(clickbox);
             this.setAABB(clickbox);
         } else {
-            const pickSizeShift = this.member7496.getPickSizeShift();
+            const pickSizeShift = this.npcType.getPickSizeShift();
             if (pickSizeShift > 0) {
                 this.getAABB().scale(Math.pow(2, pickSizeShift));
             }
         }
     }
+
     member10035() {
-        if (this.member10008 === null && this.member10006 !== -1) {
-            this.member10008 = this.client.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, this.member10006);
-            if (this.member10008 === null) {
+        if (this.baseNPCType === null && this.npcTypeID !== -1) {
+            this.baseNPCType = this.client.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, this.npcTypeID);
+            if (this.baseNPCType === null) {
                 return;
             }
-            if (this.member10008.isMultiNPC()) {
-                this.member7496 = this.member10008.getMultiNPC();
-                if (this.member7496 === undefined) {
+            if (this.baseNPCType.isMultiNPC()) {
+                this.npcType = this.baseNPCType.getMultiNPC();
+                if (this.npcType === undefined) {
                     return;
                 }
-                if (this.member7496 === null) {
-                    this.member10008 = null;
+                if (this.npcType === null) {
+                    this.baseNPCType = null;
                     return;
                 }
             } else {
-                this.member7496 = this.member10008;
+                this.npcType = this.baseNPCType;
             }
             this.member10034();
         }
     }
-    member7428() {
-        if (this.member10016 !== null) {
-            return this.member10016;
+
+    getBodyModelRT7() {
+        if (this.bodyModelRT7 !== null) {
+            return this.bodyModelRT7;
         }
         this.member10035();
-        if (this.member7496 === null) {
+        if (this.npcType === null) {
             return null;
         }
-        if (this.member7496 === undefined) {
+        if (this.npcType === undefined) {
             return undefined;
         }
-        this.member10031(this.member7496.member7428(this.client.rt7Core, this.client.assetBuilder, this.member10036(), this.member10019));
-        return this.member10016;
+        this.setBodyModelRT7(
+            this.npcType.getBodyModelRT7(this.client.rt7Core, this.client.assetBuilder, this.member10036(), this.bodyCustomisation)
+        );
+        return this.bodyModelRT7;
     }
-    member7429() {
-        if (this.member10015 !== null) {
-            return this.member10015;
+
+    getBodyModel() {
+        if (this.bodyModel !== null) {
+            return this.bodyModel;
         }
         this.member10035();
-        if (this.member7496 === null) {
+        if (this.npcType === null) {
             return null;
         }
-        if (this.member7496 === undefined) {
+        if (this.npcType === undefined) {
             return undefined;
         }
-        this.member10015 = this.member7496.member7429(this.client.rt7Core, this.client.assetBuilder, this.member10036(), this.member10019);
-        return this.member10015;
+        this.bodyModel = this.npcType.getBodyModel(
+            this.client.rt7Core,
+            this.client.assetBuilder,
+            this.member10036(),
+            this.bodyCustomisation
+        );
+        return this.bodyModel;
     }
+
     member10036() {
         return AssetPriority.member4282;
-        const g = this.member7690().member7599();
+        const g = this.getHitmarksAndHeadbars().hitmarks;
         for (let e = 0; e < g.length; e++) {
-            if (g[e] !== undefined && g[e].member7568() > this.client.gameStateManager.getGameCycle()) {
+            if (g[e] !== undefined && g[e].expiryCycle > this.client.gameStateManager.getGameCycle()) {
                 return AssetPriority.member4282;
             }
         }
         return AssetPriority.member4291;
     }
-    member7426() {
-        if (this.member10018 !== null) {
-            return this.member10018;
+
+    getHeadModelRT7() {
+        if (this.headModelRT7 !== null) {
+            return this.headModelRT7;
         }
         this.member10035();
-        if (this.member7496 === null) {
+        if (this.npcType === null) {
             return null;
         }
-        if (this.member7496 === undefined) {
+        if (this.npcType === undefined) {
             return undefined;
         }
-        this.member10032(this.member7496.member7426(this.client.rt7Core, this.member10020));
-        return this.member10018;
+        this.setHeadModelRT7(this.npcType.getHeadModelRT7(this.client.rt7Core, this.headCustomisation));
+        return this.headModelRT7;
     }
-    member7427() {
-        if (this.member10017 !== null) {
-            return this.member10017;
+
+    getHeadModel() {
+        if (this.headModel !== null) {
+            return this.headModel;
         }
         this.member10035();
-        if (this.member7496 === null) {
+        if (this.npcType === null) {
             return null;
         }
-        if (this.member7496 === undefined) {
+        if (this.npcType === undefined) {
             return undefined;
         }
-        this.member10017 = this.member7496.member7427(this.member10020);
-        return this.member10017;
+        this.headModel = this.npcType.getHeadModel(this.headCustomisation);
+        return this.headModel;
     }
-    member7904(g, e, h) {
-        this.member7694(
-            EntityChatLine({
-                text: g,
-                member7775: e,
-                member7776: h,
-                member7777: Date.now() + 1000 * this.client.gameStateManager.getGraphicsDefaults().member8656(),
+
+    showChat(text: string, colour: number, effect: number): void {
+        this.setChatLine(
+            new EntityChatLine({
+                text,
+                colour,
+                effect,
+                expires: Date.now() + 1000 * this.client.gameStateManager.getGraphicsDefaults().npcChatTimeout,
                 client: this.client
             })
         );
     }
-    member3408(e, j, m, n, i) {
+
+    member3408(e: number, j: Float32Array, m: Float32Array, n: Float32Array, i: number) {
         if (this.member4074(e)) {
-            if (this.member10008 === null) {
+            if (this.baseNPCType === null) {
                 this.member4076(false);
                 return;
             }
-            const multiNPC = this.member10008.getMultiNPC();
+            const multiNPC = this.baseNPCType.getMultiNPC();
             if (multiNPC === undefined) {
                 this.destroy();
-                this.member7496 = multiNPC;
-                this.member10007 = -1;
-            } else if (multiNPC !== null && (this.member7428() === null || this.member10007 !== multiNPC.member682())) {
-                if (this.member10008.isMultiNPC()) {
+                this.npcType = multiNPC;
+                this.resolvedTypeID = -1;
+            } else if (multiNPC !== null && (this.getBodyModelRT7() === null || this.resolvedTypeID !== multiNPC.getID())) {
+                if (this.baseNPCType.isMultiNPC()) {
                     this.destroy();
                 }
-                this.member7496 = multiNPC;
-                this.member10007 = multiNPC.member682();
+                this.npcType = multiNPC;
+                this.resolvedTypeID = multiNPC.getID();
                 this.member10034();
             }
-            if (this.member7496 === null || this.member7496 === undefined) {
+            if (this.npcType === null || this.npcType === undefined) {
                 this.member4076(false);
                 return;
             }
             if (this.member7635[3] > 0) {
-                if (this.member7496.member8548() > 0) {
-                    this.member7680(this.member7496.member8548());
+                if (this.npcType.getFadeInDurationMs() > 0) {
+                    this.member7680(this.npcType.getFadeInDurationMs());
                 } else {
                     this.member7635[3] = 0;
                 }
@@ -450,7 +489,7 @@ export class NPCEntity extends PathingEntity {
             this.member7713(undefined, j, m, n, i);
             const effectState = EffectManager.getEffectState();
             const h = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
-            if (h && !this.member7496.member4383()) {
+            if (h && !this.npcType.castsShadow()) {
                 this.member4078(false);
                 return;
             }
@@ -466,7 +505,7 @@ export class NPCEntity extends PathingEntity {
         }
         if (ReflectionManager.member1194()) {
             if (!this.member4179) {
-                this.member4179 = this.getWorld().member4194(this);
+                this.member4179 = this.getWorld().updateReflectionVisibility(this);
             }
             if (!this.member4079()) {
                 this.member4078(false);
@@ -474,7 +513,8 @@ export class NPCEntity extends PathingEntity {
             }
         }
     }
-    member7918(packet) {
+
+    member7918(packet: Packet) {
         let e = packet.g1();
         if ((e & UpdateMask.member7852) !== 0) {
             e += packet.g1() << 8;
@@ -487,11 +527,43 @@ export class NPCEntity extends PathingEntity {
         }
         return e;
     }
-    member7669(packet, aJ) {
+
+    member7669(packet: Packet, aJ?: EntityUpdate) {
+        let aM: boolean;
+        let q: number;
+        let C: number;
+        let v: Packet;
+        let ab: Record<number, EntityVariableValue>;
+        let G;
+        let Y;
+        let P: BaseVarType | null;
+        let J: VarType | null;
+        let T: string | number | PacketLong | CoordFine;
+        let s: EntityVarDomain;
+        let I: number;
+        let aw;
+        let O: number;
+        let F;
+        let aL: number;
+        let z: number[] | null;
+        let h;
+        let ad: number;
+        let ap: number[] | null;
+        let an: number;
+        let aj: number;
+        let R: number;
+        let E: number;
+        let ae: number;
+        let ao: number;
+        let af: number;
+        let t: number;
+        let m: boolean;
+        let am: string;
+        let aq: number;
+        let ag: number;
+
         if (aJ === undefined) {
-            aJ = {};
-            aJ.member10037 = this.member7918(packet);
-            aJ.member4259 = new AnimationDependencies();
+            aJ = { member10037: this.member7918(packet), member4259: new AnimationDependencies() };
         }
         let K = aJ.member10037;
         let ak = true;
@@ -531,8 +603,8 @@ export class NPCEntity extends PathingEntity {
             K ^= UpdateMask.member7873;
         }
         if ((K & UpdateMask.member7866) !== 0) {
-            var aM = true;
-            var q, C, v;
+            aM = true;
+
             if (aJ.member10038 === undefined) {
                 q = packet.gsize2();
                 C = packet.getPos();
@@ -540,13 +612,13 @@ export class NPCEntity extends PathingEntity {
             } else {
                 v = aJ.member10038;
             }
-            var ab: any = {};
-            var G = v.gArrayBuffer;
-            var Y = v.g1.call(v);
-            for (var A = 0; A < Y; A++) {
-                var P = BaseVarType.getByID(v.g1_alt2());
+            ab = {};
+            G = v.gArrayBuffer;
+            Y = v.g1.call(v);
+            for (let A = 0; A < Y; A++) {
+                P = BaseVarType.getByID(v.g1_alt2());
                 const aH = v.g2();
-                var J = this.client.configProvider.getVarType(VarDomainType.NPC, aH);
+                J = this.client.configProvider.getVarType(VarDomainType.NPC, aH);
                 if (J === null) {
                     if (aJ.member10038 === undefined) {
                         aJ.member10038 = new Packet(q);
@@ -558,7 +630,7 @@ export class NPCEntity extends PathingEntity {
                     ak = false;
                     break;
                 }
-                var T;
+
                 if (J === undefined || J.getScriptVarType().baseVarType !== P) {
                     throw new Error('1521 ');
                 } else {
@@ -567,7 +639,7 @@ export class NPCEntity extends PathingEntity {
                 ab[aH] = T;
             }
             if (aM) {
-                var s = this.member7675();
+                s = this.member7675();
                 s.clear();
                 for (const key in ab) {
                     s.member2921(Number(key), ab[key]);
@@ -577,9 +649,9 @@ export class NPCEntity extends PathingEntity {
         }
         if ((K & UpdateMask.member7864) !== 0) {
             const ah = packet.g1_alt1();
-            const B = new Array(d);
-            const aG = new Array(d);
-            for (var A = 0; A < d; A++) {
+            const B = new Array<number>(d);
+            const aG = new Array<number>(d);
+            for (let A = 0; A < d; A++) {
                 if ((ah & (1 << A)) !== 0) {
                     B[A] = packet.gSmart2or4null();
                     aG[A] = packet.gSmart1or2null();
@@ -592,68 +664,67 @@ export class NPCEntity extends PathingEntity {
             K ^= UpdateMask.member7864;
         }
         if ((K & UpdateMask.member7861) !== 0) {
-            var v;
             if (aJ.member10039 === undefined) {
                 v = packet;
             } else {
                 v = aJ.member10039;
             }
-            var C = v.getPos();
-            var I = v.g1_alt1();
+            C = v.getPos();
+            I = v.g1_alt1();
             if ((I & 1) === 1) {
-                this.member10029(null);
+                this.setHeadCustomisation(null);
                 K ^= UpdateMask.member7861;
             } else {
-                var q = v.gsize2();
-                if (this.member7496 === null) {
+                q = v.gsize2();
+                if (this.npcType === null) {
                     if (aJ.member10039 === undefined) {
                         aJ.member10039 = new Packet(q + 3);
-                        var G = v.gArrayBuffer;
+                        G = v.gArrayBuffer;
                         v.setPos(C);
                         G.call(v, aJ.member10039.getData(), 0, q + 3);
                     }
                     aJ.member10039.setPos(0);
                     ak = false;
                 } else {
-                    var aw = undefined;
+                    aw = undefined;
                     if ((I & 2) === 2) {
-                        var O = this.member7496.getHeadModels().length;
+                        O = this.npcType.getHeadModels().length;
                         aw = new Array(O);
-                        for (var A = 0; A < O; A++) {
+                        for (let A = 0; A < O; A++) {
                             aw[A] = v.gSmart2or4null();
                         }
                     }
-                    var F = undefined;
+                    F = undefined;
                     if ((I & 4) === 4) {
-                        var aL = 0;
-                        var z = this.member7496.getRecolD();
+                        aL = 0;
+                        z = this.npcType.getRecolD();
                         if (z != null) {
                             aL = z.length;
                         }
                         F = new Array(aL);
-                        for (var A = 0; A < aL; A++) {
+                        for (let A = 0; A < aL; A++) {
                             F[A] = v.g2();
                         }
                     }
-                    var h = undefined;
+                    h = undefined;
                     if ((I & 8) === 8) {
-                        var ad = 0;
-                        var ap = this.member7496.getRetexD();
+                        ad = 0;
+                        ap = this.npcType.getRetexD();
                         if (ap != null) {
                             ad = ap.length;
                         }
                         h = new Array(ad);
-                        for (var A = 0; A < ad; A++) {
+                        for (let A = 0; A < ad; A++) {
                             h[A] = v.g2_alt1();
                         }
                     }
-                    var an = NPCTypeCustomisation.member7501();
-                    this.member10029(
-                        NPCTypeCustomisation({
-                            member2145: an,
-                            member7492: aw,
-                            recol_d: F,
-                            member2602: h
+                    an = NPCTypeCustomisation.nextHeadKey();
+                    this.setHeadCustomisation(
+                        new NPCTypeCustomisation({
+                            key: an,
+                            models: aw,
+                            recolourDest: F,
+                            retextureDest: h
                         })
                     );
                     K ^= UpdateMask.member7861;
@@ -662,98 +733,97 @@ export class NPCEntity extends PathingEntity {
             }
         }
         if ((K & UpdateMask.member7851) !== 0) {
-            var aj = packet.g2_alt2();
+            aj = packet.g2_alt2();
             if (aj === 65535) {
                 aj = -1;
             }
-            var R = packet.g4s_alt2();
-            var E = R >> 16;
+            R = packet.g4s_alt2();
+            E = R >> 16;
             E <<= MapConstants.TILE_BITS_SCALE;
-            var ae: any = R & 65535;
-            var ao = packet.g1();
-            var af = ((ao & 7) * Math.PI) / 4;
-            var t = (ao >> 3) & 15;
+            ae = R & 65535;
+            ao = packet.g1();
+            af = ((ao & 7) * Math.PI) / 4;
+            t = (ao >> 3) & 15;
             if (t === 15) {
                 t = -1;
             }
-            var m = ((ao >> 7) & 1) === 1;
+            m = ((ao >> 7) & 1) === 1;
             this.client.spotAnimationList.member7920(aj, E, ae, af, t, m, this, 0, ac);
             K ^= UpdateMask.member7851;
         }
         if ((K & UpdateMask.member7848) !== 0) {
             const au = packet.gjstr();
-            this.member7904(au, 0, 0);
+            this.showChat(au, 0, 0);
             K ^= UpdateMask.member7848;
         }
         if ((K & UpdateMask.member7872) !== 0) {
-            var aj = packet.g2_alt3();
+            aj = packet.g2_alt3();
             if (aj === 65535) {
                 aj = -1;
             }
-            var R = packet.g4s_alt3();
-            var E = R >> 16;
+            R = packet.g4s_alt3();
+            E = R >> 16;
             E <<= MapConstants.TILE_BITS_SCALE;
-            var ae: any = R & 65535;
-            var ao = packet.g1_alt1();
-            var af = ((ao & 7) * Math.PI) / 4;
-            var t = (ao >> 3) & 15;
+            ae = R & 65535;
+            ao = packet.g1_alt1();
+            af = ((ao & 7) * Math.PI) / 4;
+            t = (ao >> 3) & 15;
             if (t === 15) {
                 t = -1;
             }
-            var m = ((ao >> 7) & 1) === 1;
+            m = ((ao >> 7) & 1) === 1;
             this.client.spotAnimationList.member7920(aj, E, ae, af, t, m, this, 4, ac);
             K ^= UpdateMask.member7872;
         }
         if ((K & UpdateMask.member7858) !== 0) {
-            var v;
             if (aJ.member10040 === undefined) {
                 v = packet;
             } else {
                 v = aJ.member10040;
             }
-            var C = v.getPos();
-            var I = v.g1();
+            C = v.getPos();
+            I = v.g1();
             if ((I & 1) === 1) {
-                this.member10027(undefined);
+                this.setBodyCustomisation(undefined);
                 K ^= UpdateMask.member7858;
             } else {
-                var q = v.gsize2();
-                if (this.member7496 === null) {
+                q = v.gsize2();
+                if (this.npcType === null) {
                     if (aJ.member10040 === undefined) {
                         aJ.member10040 = new Packet(q + 3);
-                        var G = v.gArrayBuffer;
+                        G = v.gArrayBuffer;
                         v.setPos(C);
                         G.call(v, aJ.member10040.getData(), 0, q + 3);
                     }
                     aJ.member10040.setPos(0);
                     ak = false;
                 } else {
-                    var aw = undefined;
+                    aw = undefined;
                     let i = undefined;
                     let ai = undefined;
                     let at = undefined;
                     if ((I & 2) === 2) {
-                        var O = this.member7496.getModels$1().length;
+                        O = this.npcType.getModels().length;
                         aw = new Array(O);
                         if ((I & 16) === 16) {
                             i = new Array(O);
                             ai = new Array(O);
                             at = new Array(O);
                         }
-                        for (var A = 0; A < O; A++) {
+                        for (let A = 0; A < O; A++) {
                             aw[A] = v.gSmart2or4null();
                             if ((I & 16) === 16 && aw[A] !== -1) {
                                 i[A] = v.gFloat();
                                 if (ai[A] === undefined) {
                                     ai[A] = new Array(3);
                                 }
-                                for (var X = 0; X < 3; X++) {
+                                for (let X = 0; X < 3; X++) {
                                     ai[A][X] = v.g2s_alt2();
                                 }
                                 if (at[A] === undefined) {
                                     at[A] = new Array(3);
                                 }
-                                for (var X = 0; X < 3; X++) {
+                                for (let X = 0; X < 3; X++) {
                                     at[A][X] = v.g2s_alt1();
                                     if (X === 1) {
                                         at[A][X] = -at[A][X];
@@ -762,40 +832,40 @@ export class NPCEntity extends PathingEntity {
                             }
                         }
                     }
-                    var F = undefined;
+                    F = undefined;
                     if ((I & 4) === 4) {
-                        var aL = 0;
-                        var z = this.member7496.getRecolD();
+                        aL = 0;
+                        z = this.npcType.getRecolD();
                         if (z !== null) {
                             aL = z.length;
                         }
                         F = new Array(aL);
-                        for (var A = 0; A < aL; A++) {
+                        for (let A = 0; A < aL; A++) {
                             F[A] = v.g2();
                         }
                     }
-                    var h = undefined;
+                    h = undefined;
                     if ((I & 8) === 8) {
-                        var ad = 0;
-                        var ap = this.member7496.getRetexD();
+                        ad = 0;
+                        ap = this.npcType.getRetexD();
                         if (ap !== null) {
                             ad = ap.length;
                         }
                         h = new Array(ad);
-                        for (var A = 0; A < ad; A++) {
+                        for (let A = 0; A < ad; A++) {
                             h[A] = v.g2_alt1();
                         }
                     }
-                    var an = NPCTypeCustomisation.member7500();
-                    this.member10027(
-                        NPCTypeCustomisation({
-                            member2145: an,
-                            member7492: aw,
-                            member7493: i,
-                            member7494: ai,
-                            member7495: at,
-                            recol_d: F,
-                            member2602: h
+                    an = NPCTypeCustomisation.nextBodyKey();
+                    this.setBodyCustomisation(
+                        new NPCTypeCustomisation({
+                            key: an,
+                            models: aw,
+                            modelScales: i,
+                            modelRotations: ai,
+                            modelTranslations: at,
+                            recolourDest: F,
+                            retextureDest: h
                         })
                     );
                     K ^= UpdateMask.member7858;
@@ -804,30 +874,29 @@ export class NPCEntity extends PathingEntity {
             }
         }
         if ((K & UpdateMask.member7869) !== 0) {
-            const M = packet.g1s();
-            const L = packet.g1s_alt2();
-            const H = packet.g1s();
-            const ar = packet.g1();
-            const o = packet.g2_alt1();
-            const W = packet.g2_alt2();
+            packet.g1s();
+            packet.g1s_alt2();
+            packet.g1s();
+            packet.g1();
+            packet.g2_alt1();
+            packet.g2_alt2();
             K ^= UpdateMask.member7869;
         }
         if ((K & UpdateMask.member7862) !== 0) {
-            var am, C;
             if (aJ.member10041 === undefined) {
                 C = packet.getPos();
                 am = packet.gjstr();
             } else {
                 am = aJ.member10041;
             }
-            if (this.member7496 === null || this.member7428() === null) {
+            if (this.npcType === null || this.getBodyModelRT7() === null) {
                 if (aJ.member10041 === undefined) {
                     aJ.member10041 = am;
                 }
                 ak = false;
             } else {
                 if (am === '') {
-                    this.member2984(this.member7496.getName());
+                    this.member2984(this.npcType.getName());
                 } else {
                     this.member2984(am);
                 }
@@ -839,20 +908,20 @@ export class NPCEntity extends PathingEntity {
             K ^= UpdateMask.member7850;
         }
         if ((K & UpdateMask.member7863) !== 0) {
-            var vislevel;
+            let vislevel: number;
             if (aJ.member10042 === undefined) {
                 vislevel = packet.g2();
             } else {
                 vislevel = aJ.member10042;
             }
             if (vislevel === 65535) {
-                if (this.member7496 === null) {
+                if (this.npcType === null) {
                     if (aJ.member10042 === undefined) {
                         aJ.member10042 = vislevel;
                     }
                     ak = false;
                 } else {
-                    this.vislevel = this.member7496.getVisLevel();
+                    this.vislevel = this.npcType.getVisLevel();
                     K ^= UpdateMask.member7863;
                 }
             } else {
@@ -861,59 +930,59 @@ export class NPCEntity extends PathingEntity {
             }
         }
         if ((K & UpdateMask.member7855) !== 0) {
-            var aj = packet.g2_alt1();
+            aj = packet.g2_alt1();
             if (aj === 65535) {
                 aj = -1;
             }
-            var R = packet.g4s_alt1();
-            var E = R >> 16;
+            R = packet.g4s_alt1();
+            E = R >> 16;
             E <<= MapConstants.TILE_BITS_SCALE;
-            var ae: any = R & 65535;
-            var ao = packet.g1_alt2();
-            var af = ((ao & 7) * Math.PI) / 4;
-            var t = (ao >> 3) & 15;
+            ae = R & 65535;
+            ao = packet.g1_alt2();
+            af = ((ao & 7) * Math.PI) / 4;
+            t = (ao >> 3) & 15;
             if (t === 15) {
                 t = -1;
             }
-            var m = ((ao >> 7) & 1) === 1;
+            m = ((ao >> 7) & 1) === 1;
             this.client.spotAnimationList.member7920(aj, E, ae, af, t, m, this, 1, ac);
             K ^= UpdateMask.member7855;
         }
         if ((K & UpdateMask.member7871) !== 0) {
-            var aj = packet.g2_alt1();
+            aj = packet.g2_alt1();
             if (aj === 65535) {
                 aj = -1;
             }
-            var R = packet.g4s_alt2();
-            var E = R >> 16;
+            R = packet.g4s_alt2();
+            E = R >> 16;
             E <<= MapConstants.TILE_BITS_SCALE;
-            var ae: any = R & 65535;
-            var ao = packet.g1_alt3();
-            var af = ((ao & 7) * Math.PI) / 4;
-            var t = (ao >> 3) & 15;
+            ae = R & 65535;
+            ao = packet.g1_alt3();
+            af = ((ao & 7) * Math.PI) / 4;
+            t = (ao >> 3) & 15;
             if (t === 15) {
                 t = -1;
             }
-            var m = ((ao >> 7) & 1) === 1;
+            m = ((ao >> 7) & 1) === 1;
             this.client.spotAnimationList.member7920(aj, E, ae, af, t, m, this, 3, ac);
             K ^= UpdateMask.member7871;
         }
         if ((K & UpdateMask.member7870) !== 0) {
-            var aj = packet.g2();
+            aj = packet.g2();
             if (aj === 65535) {
                 aj = -1;
             }
-            var R = packet.g4s_alt3();
-            var E = R >> 16;
+            R = packet.g4s_alt3();
+            E = R >> 16;
             E <<= MapConstants.TILE_BITS_SCALE;
-            var ae: any = R & 65535;
-            var ao = packet.g1_alt1();
-            var af = ((ao & 7) * Math.PI) / 4;
-            var t = (ao >> 3) & 15;
+            ae = R & 65535;
+            ao = packet.g1_alt1();
+            af = ((ao & 7) * Math.PI) / 4;
+            t = (ao >> 3) & 15;
             if (t === 15) {
                 t = -1;
             }
-            var m = ((ao >> 7) & 1) === 1;
+            m = ((ao >> 7) & 1) === 1;
             this.client.spotAnimationList.member7920(aj, E, ae, af, t, m, this, 2, ac);
             K ^= UpdateMask.member7870;
         }
@@ -926,7 +995,7 @@ export class NPCEntity extends PathingEntity {
         if ((K & UpdateMask.member7867) !== 0) {
             const ay = packet.getArray()[packet.getPos()];
             packet.setPos(packet.getPos() + 1);
-            for (var A = 0; A < ay; A++) {
+            for (let A = 0; A < ay; A++) {
                 const al = packet.g1();
                 const y = packet.g4s_alt3();
                 const k = packet.g3();
@@ -939,8 +1008,8 @@ export class NPCEntity extends PathingEntity {
             const aF = packet.g1s_alt1();
             const av = packet.g1s_alt1();
             const aE = packet.g1s();
-            const aK = packet.g1s_alt1();
-            const aI = packet.g1s_alt2();
+            packet.g1s_alt1();
+            packet.g1s_alt2();
             const aC = packet.g2_alt1();
             const aB = packet.g2_alt1();
             const aD = AngleConversion.member4655(packet.g2_alt1());
@@ -957,8 +1026,8 @@ export class NPCEntity extends PathingEntity {
             K ^= UpdateMask.member7853;
         }
         if ((K & UpdateMask.member7865) !== 0) {
-            var aM = true;
-            var q, C, v;
+            aM = true;
+
             if (aJ.member10043 === undefined) {
                 q = packet.gsize2();
                 C = packet.getPos();
@@ -966,13 +1035,13 @@ export class NPCEntity extends PathingEntity {
             } else {
                 v = aJ.member10043;
             }
-            var ab: any = {} as Record<string, any>;
-            var G = v.gArrayBuffer;
-            var Y = v.g1.call(v);
-            for (var A = 0; A < Y; A++) {
-                var P = BaseVarType.getByID(v.g1_alt3());
+            ab = {};
+            G = v.gArrayBuffer;
+            Y = v.g1.call(v);
+            for (let A = 0; A < Y; A++) {
+                P = BaseVarType.getByID(v.g1_alt3());
                 const aH = v.g2();
-                var J = this.client.configProvider.getVarType(VarDomainType.NPC, aH);
+                J = this.client.configProvider.getVarType(VarDomainType.NPC, aH);
                 if (J === null) {
                     if (aJ.member10043 === undefined) {
                         aJ.member10043 = new Packet(q);
@@ -984,7 +1053,7 @@ export class NPCEntity extends PathingEntity {
                     ak = false;
                     break;
                 }
-                var T;
+
                 if (J === undefined || J.getScriptVarType().baseVarType !== P) {
                     throw new Error('1520 ');
                 } else {
@@ -993,7 +1062,7 @@ export class NPCEntity extends PathingEntity {
                 ab[aH] = T;
             }
             if (aM) {
-                var s = this.member7675();
+                s = this.member7675();
                 for (const key in ab) {
                     s.member2921(Number(key), ab[key]);
                 }
@@ -1001,7 +1070,7 @@ export class NPCEntity extends PathingEntity {
             }
         }
         if ((K & UpdateMask.member7846) !== 0) {
-            for (var A = 0; A < MoveSpeed.COUNT; A++) {
+            for (let A = 0; A < MoveSpeed.COUNT; A++) {
                 b[A] = packet.gSmart2or4null();
             }
             const x = packet.g1_alt1();
@@ -1010,9 +1079,8 @@ export class NPCEntity extends PathingEntity {
         }
         if ((K & UpdateMask.member7849) !== 0) {
             const Z = packet.g1();
-            for (var A = 0; A < Z; A++) {
-                var aq,
-                    ag = -1;
+            for (let A = 0; A < Z; A++) {
+                ag = -1;
                 let ax = -1,
                     Q = -1;
                 aq = packet.gSmart1or2();
@@ -1028,25 +1096,25 @@ export class NPCEntity extends PathingEntity {
                     ax = packet.g1_alt1();
                 }
                 const V = packet.gSmart1or2();
-                this.member7690().member7603(aq, ax, ag, Q, this.client.gameStateManager.getGameCycle(), V);
+                this.getHitmarksAndHeadbars().addHitmark(aq, ax, ag, Q, this.client.gameStateManager.getGameCycle(), V);
             }
             const S = packet.g1();
-            for (var A = 0; A < S; A++) {
+            for (let A = 0; A < S; A++) {
                 const aa = packet.gSmart1or2();
                 const U = packet.gSmart1or2();
                 if (U != 32767) {
-                    var ae: any = packet.gSmart1or2();
+                    ae = packet.gSmart1or2();
                     const g = packet.g1_alt1();
                     const e = U > 0 ? packet.g1_alt1() : g;
-                    this.member7690().member7609({
+                    this.getHitmarksAndHeadbars().addHeadbar({
                         id: aa,
-                        member3295: ae + this.client.gameStateManager.getGameCycle(),
-                        member7566: g,
-                        member7567: e,
+                        startCycle: ae + this.client.gameStateManager.getGameCycle(),
+                        startHealth: g,
+                        endHealth: e,
                         duration: U
                     });
                 } else {
-                    this.member7690().member7608(aa);
+                    this.getHitmarksAndHeadbars().removeHeadbar(aa);
                 }
             }
             K ^= UpdateMask.member7849;
@@ -1062,19 +1130,21 @@ export class NPCEntity extends PathingEntity {
             return aJ;
         }
     }
+
     member4279() {
-        if (this.member10008 !== null && this.member10008.isMultiNPC() === true) {
-            const multiNPC = this.member10008.getMultiNPC(this.client.gameState, this.client.gameState);
+        if (this.baseNPCType !== null && this.baseNPCType.isMultiNPC() === true) {
+            const multiNPC = this.baseNPCType.getMultiNPC();
             if (multiNPC === undefined || multiNPC === null) {
                 return false;
             }
         }
         return true;
     }
+
     member4093() {
-        let multiNPC = this.member10008;
+        let multiNPC = this.baseNPCType;
         if (multiNPC !== null && multiNPC.isMultiNPC() === true) {
-            multiNPC = multiNPC.getMultiNPC(this.client.gameState, this.client.gameState);
+            multiNPC = multiNPC.getMultiNPC();
         }
         if (multiNPC !== undefined && multiNPC !== null) {
             const configType = this.client.configProvider.getConfigType(Js5ConfigGroup.BASTYPE.groupId, this.member7702());
@@ -1126,8 +1196,9 @@ export class NPCEntity extends PathingEntity {
         }
         this.member4096();
     }
+
     member7697() {
-        if (this.member10008 === null || this.member7496 === undefined) {
+        if (this.baseNPCType === null || this.npcType === undefined) {
             return this.member7667;
         }
         const userDetails = this.client.getUserDetails();
@@ -1138,29 +1209,29 @@ export class NPCEntity extends PathingEntity {
         if (!this.member7698()) {
             e++;
         }
-        if (this.member7690().member7602()) {
+        if (this.getHitmarksAndHeadbars().hasHeadbars()) {
             e += 2;
         }
-        if (this.member7678() < 5) {
-            e += (5 - this.member7678()) << 2;
+        if (this.getSize() < 5) {
+            e += (5 - this.getSize()) << 2;
         }
         const h = this.client.mainLogicManager.member7927();
         if (h === DrawOrder.member7816) {
-            if (this.member10008.getFollower()) {
+            if (this.baseNPCType.getFollower()) {
                 e += 64;
             } else {
                 e += 128;
             }
         } else if (h === DrawOrder.member7817) {
-            if (this.member10008.getFollower()) {
+            if (this.baseNPCType.getFollower()) {
                 e += 32;
             } else {
                 e += 64;
             }
         }
-        if (this.member10008.getDrawAbove()) {
+        if (this.baseNPCType.getDrawAbove()) {
             e += 1024;
-        } else if (!this.member10008.getDrawBelow()) {
+        } else if (!this.baseNPCType.getDrawBelow()) {
             e += 256;
         }
         if (userDetails !== undefined && userDetails.member7928() === this.getParentLayer$0()) {

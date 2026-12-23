@@ -1,15 +1,12 @@
 // 858 bootstrap.buf (module 715)
-export const NPCConstants = {} as {
-    member9995: number;
-    member9996: any;
-    member9997: any;
-    member9998: number;
-    member9999: any;
-    member10000: number;
-};
-NPCConstants.member9995 = 15;
-NPCConstants.member9996 = 1 << NPCConstants.member9995;
-NPCConstants.member9997 = 1 << 10;
-NPCConstants.member9998 = 15;
-NPCConstants.member9999 = 1 << NPCConstants.member9998;
-NPCConstants.member10000 = 6;
+const NPC_SLOT_BITS = 15;
+const NPC_TYPE_BITS = 15;
+
+export const NPCConstants = {
+    member9995: NPC_SLOT_BITS,
+    member9996: 1 << NPC_SLOT_BITS,
+    member9997: 1 << 10,
+    member9998: NPC_TYPE_BITS,
+    member9999: 1 << NPC_TYPE_BITS,
+    member10000: 6
+} as const;

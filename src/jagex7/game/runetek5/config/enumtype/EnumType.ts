@@ -1,202 +1,149 @@
 // 858 bootstrap.cau (module 769)
+import type { Packet } from '../../../../bytepacking/Packet';
 import { CP1252 } from '../../../../core/stringtools/CP1252';
 import { ScriptVarType } from '../vartype/ScriptVarType';
-export function EnumType(g) {
-    const t = {} as {
-        getInputType: () => any;
-        getLegacyInputType: () => any;
-        getOutputType: () => any;
-        getLegacyOutputType: () => any;
-        getOutputCount: typeof j;
-        decode: typeof o;
-        member9335: typeof i;
-        member9333: typeof h;
-        member9336: typeof e;
-        member9338: typeof b;
-    };
-    let x;
-    let a = -1;
-    if (g.myID !== undefined && g.myList !== undefined) {
-        a = g.myID;
-        x = g.myList;
-    } else {
-        throw new Error('1790 ');
+
+type EnumValue = number | string;
+type EnumKey = number | string;
+
+export class EnumType {
+    private inputType: ScriptVarType | null | undefined;
+    private outputType: ScriptVarType | null | undefined;
+    private legacyInputType: number | undefined;
+    private legacyOutputType: number | undefined;
+    private defaultInt: number = 0;
+    private defaultString: string = 'null';
+    private entries: Record<number, EnumValue> | null = null;
+    private entryArray: EnumValue[] | null = null;
+    private outputCount: number = 0;
+    private inverse: Record<EnumValue, EnumKey[]> | null = null;
+
+    getInputType() {
+        return this.inputType;
     }
-    let byID;
-    t.getInputType = function () {
-        return byID;
-    };
-    let m;
-    t.getLegacyInputType = function () {
-        return m;
-    };
-    let d;
-    t.getOutputType = function () {
-        return d;
-    };
-    let v;
-    t.getLegacyOutputType = function () {
-        return v;
-    };
-    let z = 0;
-    let y = 'null';
-    let u = null;
-    let A = null;
-    let c = 0;
-    t.getOutputCount = function () {
-        return c;
-    };
-    let r = null;
-    const o = function (packet) {
-        while (true) {
-            const B = packet.g1();
-            if (B === undefined) {
+
+    getLegacyInputType() {
+        return this.legacyInputType;
+    }
+
+    getOutputType() {
+        return this.outputType;
+    }
+
+    getLegacyOutputType() {
+        return this.legacyOutputType;
+    }
+
+    getOutputCount() {
+        return this.outputCount;
+    }
+
+    getInt(key: number) {
+        return (this.getEntry(key) ?? this.defaultInt) as number;
+    }
+
+    getOutputString(key: number) {
+        return (this.getEntry(key) ?? this.defaultString) as string;
+    }
+
+    containsValue(value: EnumValue) {
+        return this.getKeys(value) !== undefined;
+    }
+
+    decode(packet: Packet): void {
+        for (;;) {
+            const opcode = packet.g1();
+            if (opcode === undefined) {
                 throw new Error('1791 ');
-                break;
             }
-            if (B === 0) {
-                break;
+            if (opcode === 0) {
+                return;
             }
-            n(packet, B);
+            this.decodeNext(packet, opcode);
         }
-    };
-    t.decode = o;
-    var n = function (packet, D) {
-        if (D === 1) {
-            m = CP1252.decodeChar(packet.g1());
-        } else if (D === 2) {
-            v = CP1252.decodeChar(packet.g1());
-        } else if (D === 3) {
-            y = packet.gjstr();
-        } else if (D === 4) {
-            z = packet.g4s();
-        } else if (D === 5 || D === 6) {
-            c = packet.g2();
-            u = {};
-            for (var G = 0; G < c; G++) {
-                var F = packet.g4s();
-                var E;
-                if (D === 5) {
-                    E = packet.gjstr();
-                } else {
-                    E = packet.g4s();
-                }
-                u[F] = E;
+    }
+
+    private decodeNext(packet: Packet, opcode: number): void {
+        if (opcode === 1) {
+            this.legacyInputType = CP1252.decodeChar(packet.g1());
+        } else if (opcode === 2) {
+            this.legacyOutputType = CP1252.decodeChar(packet.g1());
+        } else if (opcode === 3) {
+            this.defaultString = packet.gjstr();
+        } else if (opcode === 4) {
+            this.defaultInt = packet.g4s();
+        } else if (opcode === 5 || opcode === 6) {
+            this.outputCount = packet.g2();
+            this.entries = {};
+            for (let i = 0; i < this.outputCount; i++) {
+                const key = packet.g4s();
+                this.entries[key] = opcode === 5 ? packet.gjstr() : packet.g4s();
             }
-        } else if (D === 7 || D === 8) {
-            const B = packet.g2();
-            c = packet.g2();
-            A = new Array(B);
-            for (var G = 0; G < c; G++) {
-                var F = packet.g2();
-                if (D === 7) {
-                    A[F] = packet.gjstr();
-                } else {
-                    A[F] = packet.g4s();
-                }
+        } else if (opcode === 7 || opcode === 8) {
+            const capacity = packet.g2();
+            this.outputCount = packet.g2();
+            this.entryArray = new Array<EnumValue>(capacity);
+            for (let i = 0; i < this.outputCount; i++) {
+                const key = packet.g2();
+                this.entryArray[key] = opcode === 7 ? packet.gjstr() : packet.g4s();
             }
-        } else if (D === 101) {
-            var C = packet.gSmart1or2();
-            byID = ScriptVarType.getByID(C);
-            if (byID !== null) {
-                m = byID.legacyChar.charCodeAt(0);
+        } else if (opcode === 101) {
+            const id = packet.gSmart1or2();
+            this.inputType = ScriptVarType.getByID(id);
+            if (this.inputType !== null) {
+                this.legacyInputType = this.inputType.legacyChar.charCodeAt(0);
             } else {
-                console.log('Null input type: ' + C);
+                console.log('Null input type: ' + id);
             }
-        } else if (D === 102) {
-            var C = packet.gSmart1or2();
-            d = ScriptVarType.getByID(C);
-            if (d !== null) {
-                v = d.legacyChar.charCodeAt(0);
+        } else if (opcode === 102) {
+            const id = packet.gSmart1or2();
+            this.outputType = ScriptVarType.getByID(id);
+            if (this.outputType !== null) {
+                this.legacyOutputType = this.outputType.legacyChar.charCodeAt(0);
             } else {
-                console.log('Null output type: ' + C);
+                console.log('Null output type: ' + id);
             }
         }
-    };
-    const i = function (C) {
-        const B = k(C);
-        if (B === undefined) {
-            return z;
-        } else {
-            return B;
+    }
+
+    private getEntry(key: number): EnumValue | undefined {
+        if (this.entryArray === null) {
+            return this.entries?.[key];
         }
-    };
-    t.member9335 = i;
-    const h = function (C) {
-        const B = k(C);
-        if (B === undefined) {
-            return y;
-        } else {
-            return B;
-        }
-    };
-    t.member9333 = h;
-    var k = function (B) {
-        if (A !== null) {
-            if (B < 0 || B >= A.length) {
-                return undefined;
-            } else {
-                return A[B];
-            }
-        } else if (u !== null) {
-            return u[B];
-        } else {
+        if (key < 0 || key >= this.entryArray.length) {
             return undefined;
         }
-    };
-    const e = function (B) {
-        if (c === 0) {
-            return false;
-        }
-        if (r === null) {
-            s();
-        }
-        return r[B] !== undefined;
-    };
-    t.member9336 = e;
-    const b = function (B) {
-        if (c === 0) {
-            return undefined;
-        }
-        if (r === null) {
-            s();
-        }
-        return r[B];
-    };
-    t.member9338 = b;
-    const j = function () {
-        return c;
-    };
-    t.getOutputCount = j;
-    var s = function () {
-        r = {};
-        if (A !== null) {
-            for (let E = 0; E < A.length; E++) {
-                if (A[E] === undefined) {
+        return this.entryArray[key];
+    }
+
+    private buildInverse(): void {
+        this.inverse = {};
+        // The HTML5 VM receives numeric array indices but string keys for object-backed entries.
+        if (this.entryArray !== null) {
+            for (let key = 0; key < this.entryArray.length; key++) {
+                const value = this.entryArray[key];
+                if (value === undefined) {
                     continue;
                 }
-                var C = A[E];
-                var D = r[C];
-                if (D === undefined) {
-                    D = new Array(0);
-                    r[C] = D;
-                }
-                D[D.length] = E;
+                (this.inverse[value] ??= []).push(key);
             }
-        } else if (u !== null) {
-            for (let B in u) {
-                var C = u[B];
-                var D = r[C];
-                if (D === undefined) {
-                    D = new Array(0);
-                    r[C] = D;
-                }
-                D[D.length] = B;
+        } else if (this.entries !== null) {
+            for (const key in this.entries) {
+                const value = this.entries[key];
+                (this.inverse[value] ??= []).push(key);
             }
         } else {
             throw new Error('1792 ');
         }
-    };
-    g = undefined;
-    return t;
+    }
+
+    getKeys(value: EnumValue): EnumKey[] | undefined {
+        if (this.outputCount === 0) {
+            return undefined;
+        }
+        if (this.inverse === null) {
+            this.buildInverse();
+        }
+        return this.inverse[value];
+    }
 }

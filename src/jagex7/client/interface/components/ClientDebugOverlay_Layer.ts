@@ -1,10 +1,14 @@
 // 858 bootstrap.mv (module 596)
-export function ClientDebugOverlay_Layer(b) {
-    b.drawComponent = function (g, d, c, e) {};
-    b.member6341 = function () {
-        return true;
-    };
-    b.updateContent = function (r, c, q, n, o, s, k, m, j, i, h, g, e, d) {
-        c.debugOverlay.setPos(q + this.getDataWidth(), n);
-    };
+import type { Client } from '../../../../Client';
+import type { Component } from '../../../game/runetek5/config/iftype/Component';
+import type { InterfaceManager } from '../InterfaceManager';
+
+export function configureDebugOverlay(component: Component): void {
+    component.drawComponent = () => {};
+    component.member6341 = () => true;
+    component.updateContent = updatePosition;
+
+    function updatePosition(this: Component, _manager: typeof InterfaceManager, client: typeof Client, x: number, y: number): void {
+        client.debugOverlay.setPos(x + this.getDataWidth(), y);
+    }
 }

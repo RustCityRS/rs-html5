@@ -1,70 +1,47 @@
 // 858 bootstrap.bme (module 743)
+import type { BASTypeList } from './BASTypeList';
+import type { Packet } from '../../../../bytepacking/Packet';
+
 export class BASType {
-    myList: any = undefined;
-    myID: any = undefined;
-    declare ready: number;
-    declare randomreadyanim: any[];
-    declare randomreadyanim_weight: any[];
-    declare randomreadyanim_totalweight: number;
-    declare readyanim_l: number;
-    declare readyanim_r: number;
-    declare walkanim: number;
-    declare walkanim_b: number;
-    declare walkanim_l: number;
-    declare walkanim_r: number;
-    declare member10115: number;
-    declare member10116: number;
-    declare runanim: number;
-    declare runanim_b: number;
-    declare runanim_l: number;
-    declare runanim_r: number;
-    declare member10121: number;
-    declare member10122: number;
-    declare crawlanim: number;
-    declare crawlanim_b: number;
-    declare crawlanim_l: number;
-    declare crawlanim_r: number;
-    declare member10127: number;
-    declare member10128: number;
-    declare xof: number;
-    declare yof: number;
-    declare member10131: number;
-    declare member10132: number;
-    declare member10133: number;
-    declare member8564: number;
-    declare overlayheight: number;
-    declare spotshadow: boolean;
-    constructor(myID, myList) {
-        if (myID !== undefined && myList !== undefined) {
-            this.myID = myID;
-            this.myList = myList;
-        } else {
-            throw new Error('1522 ');
-        }
-        this.ready = -1;
-        this.randomreadyanim = null;
-        this.randomreadyanim_weight = null;
-        this.randomreadyanim_totalweight = 0;
-        this.readyanim_l = -1;
-        this.readyanim_r = -1;
-        this.walkanim = -1;
-        this.walkanim_b = -1;
-        this.walkanim_l = -1;
-        this.walkanim_r = -1;
-        this.member10115 = -1;
-        this.member10116 = -1;
-        this.runanim = -1;
-        this.runanim_b = -1;
-        this.runanim_l = -1;
-        this.runanim_r = -1;
-        this.member10121 = -1;
-        this.member10122 = -1;
-        this.crawlanim = -1;
-        this.crawlanim_b = -1;
-        this.crawlanim_l = -1;
-        this.crawlanim_r = -1;
-        this.member10127 = -1;
-        this.member10128 = -1;
+    readonly myList: BASTypeList | undefined;
+    readonly myID: number | undefined;
+
+    ready: number = -1;
+    randomreadyanim: number[] | null = null;
+    randomreadyanim_weight: number[] | null = null;
+    randomreadyanim_totalweight: number = 0;
+    readyanim_l: number = -1;
+    readyanim_r: number = -1;
+    walkanim: number = -1;
+    walkanim_b: number = -1;
+    walkanim_l: number = -1;
+    walkanim_r: number = -1;
+    member10115: number = -1;
+    member10116: number = -1;
+    runanim: number = -1;
+    runanim_b: number = -1;
+    runanim_l: number = -1;
+    runanim_r: number = -1;
+    member10121: number = -1;
+    member10122: number = -1;
+    crawlanim: number = -1;
+    crawlanim_b: number = -1;
+    crawlanim_l: number = -1;
+    crawlanim_r: number = -1;
+    member10127: number = -1;
+    member10128: number = -1;
+    xof: number;
+    yof: number;
+    member10131: number;
+    member10132: number;
+    member10133: number;
+    member8564: number;
+    overlayheight: number;
+    spotshadow: boolean;
+
+    constructor(id: number, list: BASTypeList) {
+        this.myID = id;
+        this.myList = list;
         ((this.xof = 0), (this.yof = 0));
         ((this.member10131 = 0), (this.member10132 = 0));
         this.member10133 = -1;
@@ -72,96 +49,124 @@ export class BASType {
         this.overlayheight = -1;
         this.spotshadow = true;
     }
+
     getReadyAnim() {
         return this.ready;
     }
+
     getRandomReadyAnims() {
         return this.randomreadyanim;
     }
+
     getRandomReadyAnimWeights() {
         return this.randomreadyanim_weight;
     }
+
     getReadyAnimL() {
         return this.readyanim_l;
     }
+
     getReadyAnimR() {
         return this.readyanim_r;
     }
+
     getWalkAnim() {
         return this.walkanim;
     }
+
     getWalkAnimB() {
         return this.walkanim_b;
     }
+
     getWalkAnimL() {
         return this.walkanim_l;
     }
+
     getWalkAnimR() {
         return this.walkanim_r;
     }
+
     member7756() {
         return this.member10115;
     }
+
     member7757() {
         return this.member10116;
     }
+
     getRunAnim() {
         return this.runanim;
     }
+
     getRunAnimB() {
         return this.runanim_b;
     }
+
     getRunAnimL() {
         return this.runanim_l;
     }
+
     getRunAnimR() {
         return this.runanim_r;
     }
+
     member7758() {
         return this.member10121;
     }
+
     member7759() {
         return this.member10122;
     }
+
     getCrawlAnim() {
         return this.crawlanim;
     }
+
     getCrawlAnimB() {
         return this.crawlanim_b;
     }
+
     getCrawlAnimL() {
         return this.crawlanim_l;
     }
+
     getCrawlAnimR() {
         return this.crawlanim_r;
     }
+
     member7760() {
         return this.member10127;
     }
+
     member7761() {
         return this.member10128;
     }
+
     getOffsetX() {
         return this.xof;
     }
+
     getOffsetY() {
         return this.yof;
     }
+
     member7740() {
         return this.member10131;
     }
+
     member7741() {
         return this.member10132;
     }
+
     getOverlayHeight() {
         return this.overlayheight;
     }
-    decode(packet) {
+
+    decode(packet: Packet) {
         while (true) {
             const b = packet.g1();
             if (b === undefined) {
                 throw new Error('1523 ');
-                break;
             }
             if (b === 0) {
                 break;
@@ -169,7 +174,10 @@ export class BASType {
             this.decodeNext(packet, b);
         }
     }
-    decodeNext(packet, opcode) {
+
+    decodeNext(packet: Packet, opcode: number) {
+        let b: number;
+
         if (opcode === 1) {
             this.ready = packet.gSmart2or4null();
             this.walkanim = packet.gSmart2or4null();
@@ -193,7 +201,7 @@ export class BASType {
             this.xof = packet.g1() * 4;
             this.yof = packet.g1() * 4;
         } else if (opcode === 27) {
-            var b = packet.g1();
+            b = packet.g1();
             packet.setPos(packet.getPos() + b * 2);
         } else if (opcode === 28) {
             b = packet.g1();
@@ -265,6 +273,7 @@ export class BASType {
             packet.setPos(packet.getPos() + 1 + 3 * 2);
         }
     }
+
     member7711() {
         if (this.ready !== -1) {
             return this.ready;

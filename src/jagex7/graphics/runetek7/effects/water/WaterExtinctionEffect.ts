@@ -1,71 +1,78 @@
 // 858 f.eeu, g.evj, bootstrap.hd (module 107)
-import { Effect } from '../Effect';
+import type { GLProgram } from '../../../../hal/render/shaders/GLProgram';
+import type { RT7Core } from '../../RT7Core';
+import { Effect, type EffectParameters } from '../Effect';
 import { EffectId } from '../EffectId';
 import { ShaderElement } from '../../materials/shaders/ShaderElement';
-export function WaterExtinctionEffect(d) {
-    let g = null;
-    let rt7Core;
-    let h;
-    let e;
-    let b;
-    let j = false;
-    let c = null;
-    if (d.rt7Core !== undefined) {
-        g = Effect({
+
+export class WaterExtinctionEffect extends Effect {
+    private readonly rt7Core: typeof RT7Core;
+
+    private h: number;
+    private e: number;
+    private b: number;
+    private j = false;
+    private c: GLProgram | null = null;
+
+    constructor(options: EffectParameters) {
+        super({
             member526: EffectId.member504
         });
-        rt7Core = d.rt7Core;
-    } else {
-        throw new Error('1212 ');
+        this.rt7Core = options.rt7Core;
     }
-    g.enableInner = function () {
-        j = false;
-    };
-    g.disableInner = function () {
-        j = false;
-    };
-    g.clearInner = function () {
-        c = null;
-        j = false;
-    };
-    g.member583 = function () {
-        c = null;
-        j = false;
-    };
-    g.member912 = function (k) {
-        if (h !== k) {
-            h = k;
-            j = false;
+
+    enableInner() {
+        this.j = false;
+    }
+
+    disableInner() {
+        this.j = false;
+    }
+
+    clearInner() {
+        this.c = null;
+        this.j = false;
+    }
+
+    member583() {
+        this.c = null;
+        this.j = false;
+    }
+
+    member912(k: number) {
+        if (this.h !== k) {
+            this.h = k;
+            this.j = false;
         }
-    };
-    g.member913 = function (m, k) {
-        if (e !== m || b !== k) {
-            e = m;
-            b = k;
-            j = false;
+    }
+
+    member913(m: number, k: number) {
+        if (this.e !== m || this.b !== k) {
+            this.e = m;
+            this.b = k;
+            this.j = false;
         }
-    };
-    g.bind = function (program) {
-        if (g.isEnabled()) {
-            if (program !== c || !j) {
-                rt7Core.gl.uniform3f(
+    }
+
+    bind(program: GLProgram) {
+        if (this.isEnabled()) {
+            if (program !== this.c || !this.j) {
+                this.rt7Core.gl.uniform3f(
                     program.getUniformLocation(ShaderElement.member210.id),
-                    ((h >> 16) & 255) / 255,
-                    ((h >> 8) & 255) / 255,
-                    (h & 255) / 255
+                    ((this.h >> 16) & 255) / 255,
+                    ((this.h >> 8) & 255) / 255,
+                    (this.h & 255) / 255
                 );
-                rt7Core.gl.uniform1f(program.getUniformLocation(ShaderElement.member211.id), e);
-                rt7Core.gl.uniform1f(program.getUniformLocation(ShaderElement.member212.id), b);
-                c = program;
-                j = true;
+                this.rt7Core.gl.uniform1f(program.getUniformLocation(ShaderElement.member211.id), this.e);
+                this.rt7Core.gl.uniform1f(program.getUniformLocation(ShaderElement.member212.id), this.b);
+                this.c = program;
+                this.j = true;
             }
-        } else if (program !== c || !j) {
-            rt7Core.gl.uniform1f(program.getUniformLocation(ShaderElement.member211.id), -999999999);
-            rt7Core.gl.uniform1f(program.getUniformLocation(ShaderElement.member212.id), -999999999);
-            c = program;
-            j = true;
+        } else if (program !== this.c || !this.j) {
+            this.rt7Core.gl.uniform1f(program.getUniformLocation(ShaderElement.member211.id), -999999999);
+            this.rt7Core.gl.uniform1f(program.getUniformLocation(ShaderElement.member212.id), -999999999);
+            this.c = program;
+            this.j = true;
         }
-    };
-    d = undefined;
-    return g;
+    }
 }

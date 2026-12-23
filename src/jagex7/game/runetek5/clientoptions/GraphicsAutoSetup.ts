@@ -1,4 +1,6 @@
 // 858 bootstrap.je (module 312)
+import type { Framebuffer } from '../../../hal/render/rendertargets/Framebuffer';
+import type { RT7Core } from '../../../graphics/runetek7/RT7Core';
 import { CreateSphere } from '../../../graphics/graphicutils/createprimitive/CreateSphere';
 import { CreateCylinder } from '../../../graphics/graphicutils/createprimitive/CreateCylinder';
 import { ModelRT7 } from '../../../graphics/runetek7/model/ModelRT7';
@@ -12,26 +14,80 @@ import { vec3 } from '../../../glMatrix/vec3';
 import { ViewCamera } from '../../../graphics/view/ViewCamera';
 import { mat3 } from '../../../glMatrix/mat3';
 import { MessageBox } from '../load/MessageBox';
-const h = true;
+
 const t = 500;
-const n = true;
-const k = false;
+
 export class GraphicsAutoSetup {
-    declare static member3736: number;
-    declare static member3737: number;
-    declare static member3738: number;
-    declare static FXAA: number;
-    declare static member502: number;
-    declare static member3739: number;
-    declare static member3740: number;
-    declare static member3742: typeof e;
-    declare static member3743: typeof c;
-    declare static getProfileResult: typeof D;
-    declare static mainDraw: typeof B;
+    static member3736: number;
+    static member3737: number;
+    static member3738: number;
+    static FXAA: number;
+    static member502: number;
+    static member3739: number;
+    static member3740: number;
+
+    static member3742() {
+        return maxTextureSize;
+    }
+
+    static member3743() {
+        return fps;
+    }
+
+    static getProfileResult(F: number) {
+        if (F === GraphicsAutoSetup.member3739) {
+            return GraphicsAutoSetup.member3743();
+        }
+        if (F === GraphicsAutoSetup.member3740) {
+            return GraphicsAutoSetup.member3742();
+        }
+        return profiles[F].fps ?? 0;
+    }
+
+    static mainDraw() {
+        const F = Date.now();
+        if (r === 1) {
+            GameShell.member3556(F);
+            E = F;
+        } else if (r > 2 && F - E > t) {
+            GameShell.member3556(F);
+            profiles[b].fps = GameShell.getFPS();
+            if (b === GraphicsAutoSetup.member3736 || profiles[b].fps <= profiles[GraphicsAutoSetup.member3736].fps) {
+                b++;
+                r = 0;
+                if (b === GraphicsAutoSetup.member502 && C() === false) {
+                    profiles[b].fps = 0;
+                    b++;
+                }
+                if (b === profiles.length) {
+                    g();
+                    return;
+                }
+            } else {
+                b = 0;
+                r = 0;
+            }
+        }
+        renderer.bindOnscreenFramebuffer(a);
+        renderer.setViewport(0, 0, renderer.getCanvasWidth(), renderer.getCanvasHeight());
+        renderer.setClipping(0, 0, renderer.getCanvasWidth(), renderer.getCanvasHeight());
+        renderer.gl.clearColor(1, 0, 1, 1);
+        renderer.gl.clear(renderer.gl.COLOR_BUFFER_BIT | renderer.gl.DEPTH_BUFFER_BIT);
+        EffectManager.member1267(EffectManager.member1265());
+        if (profiles[b].prepare()) {
+            r++;
+        }
+        renderer.bindOnscreenFramebuffer(null);
+        renderer.setViewport(0, 0, renderer.getCanvasWidth(), renderer.getCanvasHeight());
+        renderer.setClipping(0, 0, renderer.getCanvasWidth(), renderer.getCanvasHeight());
+        renderer.enableDepth();
+    }
+
     static isProfiling() {
         return o;
     }
-    static init(I) {
+
+    static init(I: typeof RT7Core) {
         if (renderer !== undefined) {
             return;
         }
@@ -42,26 +98,27 @@ export class GraphicsAutoSetup {
         y.incRefCount();
         const H = 64000;
         let G = 0.5 * (Math.sqrt(2 * H + 1) + 1);
-        const J = CreateSphere({
+        const J = new CreateSphere({
             member3735: Math.ceil(G),
             rgba: 4278190335
         });
         G = (H - 1) / 2;
-        const F = CreateCylinder({
+        const F = new CreateCylinder({
             member3735: Math.ceil(G),
             rgba: 16711935
         });
-        i = new ModelRT7(undefined, J.member2008(), renderer);
+        i = new ModelRT7(undefined, J.getModel(), renderer);
         i.incRefCount();
-        modelRT7 = new ModelRT7(undefined, F.member2008(), renderer);
+        modelRT7 = new ModelRT7(undefined, F.getModel(), renderer);
         modelRT7.incRefCount();
-        q = FXAAEffect({
+        q = new FXAAEffect({
             rt7Core: renderer
         });
-        u = BloomEffect({
+        u = new BloomEffect({
             rt7Core: renderer
         });
     }
+
     static member3744() {
         b = 0;
         r = 0;
@@ -69,6 +126,7 @@ export class GraphicsAutoSetup {
         fps = GameShell.getFPS();
         maxTextureSize = renderer.getMaxTextureSize();
     }
+
     static destroy() {
         a.decRefCount();
         a = undefined;
@@ -90,98 +148,50 @@ GraphicsAutoSetup.FXAA = 3;
 GraphicsAutoSetup.member502 = 4;
 GraphicsAutoSetup.member3739 = -1;
 GraphicsAutoSetup.member3740 = -2;
-var renderer;
-var o = false;
-var a = null;
-var y;
-var modelRT7;
-var i;
-let q;
-let u;
-let b;
-let r;
-let E;
-let maxTextureSize;
-const e = function () {
-    return maxTextureSize;
-};
-GraphicsAutoSetup.member3742 = e;
-let fps;
-const c = function () {
-    return fps;
-};
-GraphicsAutoSetup.member3743 = c;
-const j = Array();
-const g = function () {
+let renderer: typeof RT7Core | undefined;
+let o = false;
+let a: Framebuffer | null | undefined = null;
+let y: Framebuffer | undefined;
+let modelRT7: ModelRT7 | undefined;
+let i: ModelRT7 | undefined;
+let q: FXAAEffect | undefined;
+let u: BloomEffect | undefined;
+let b: number;
+let r: number;
+let E: number;
+let maxTextureSize: number;
+
+let fps: number;
+
+interface GraphicsProfile {
+    name: string;
+    fps?: number;
+    prepare(): boolean;
+}
+
+const profiles: GraphicsProfile[] = [];
+
+function g() {
     o = false;
     GraphicsAutoSetup.destroy();
-};
-const D = function (F) {
-    if (F === GraphicsAutoSetup.member3739) {
-        return c();
-    }
-    if (F === GraphicsAutoSetup.member3740) {
-        return e();
-    }
-    let G = j[F].member3745;
-    if (G === undefined) {
-        G = 0;
-    }
-    return G;
-};
-GraphicsAutoSetup.getProfileResult = D;
-const C = function () {
+}
+
+function C() {
     return renderer.isColourBufferFloatSupported();
-};
-const B = function () {
-    const F = Date.now();
-    if (r === 1) {
-        GameShell.member3556(F);
-        E = F;
-    } else if (r > 2 && F - E > t) {
-        GameShell.member3556(F);
-        j[b].member3745 = GameShell.getFPS();
-        if (b === GraphicsAutoSetup.member3736 || j[b].member3745 <= j[GraphicsAutoSetup.member3736].member3745) {
-            b++;
-            r = 0;
-            if (b === GraphicsAutoSetup.member502 && C() === false) {
-                j[b].member3745 = 0;
-                b++;
-            }
-            if (b === j.length) {
-                g();
-                return;
-            }
-        } else {
-            b = 0;
-            r = 0;
-        }
-    }
-    renderer.bindOnscreenFramebuffer(a);
-    renderer.setViewport(0, 0, renderer.getCanvasWidth(), renderer.getCanvasHeight());
-    renderer.setClipping(0, 0, renderer.getCanvasWidth(), renderer.getCanvasHeight());
-    renderer.gl.clearColor(1, 0, 1, 1);
-    renderer.gl.clear(renderer.gl.COLOR_BUFFER_BIT | renderer.gl.DEPTH_BUFFER_BIT);
-    EffectManager.member1267(EffectManager.member1265());
-    if (j[b].member3748()) {
-        r++;
-    }
-    renderer.bindOnscreenFramebuffer(null);
-    renderer.setViewport(0, 0, renderer.getCanvasWidth(), renderer.getCanvasHeight());
-    renderer.setClipping(0, 0, renderer.getCanvasWidth(), renderer.getCanvasHeight());
-    renderer.enableDepth();
-};
-GraphicsAutoSetup.mainDraw = B;
-j[GraphicsAutoSetup.member3736] = {
+}
+
+profiles[GraphicsAutoSetup.member3736] = {
     name: '',
-    member3748: function () {
+    prepare() {
         return true;
     }
 };
 const d = false;
-j[GraphicsAutoSetup.member3737] = {
+profiles[GraphicsAutoSetup.member3737] = {
     name: '',
-    member3748: function () {
+    prepare() {
+        let H: number | boolean | undefined;
+
         const Q = 10;
         const S = 10;
         const K = 10;
@@ -215,9 +225,9 @@ j[GraphicsAutoSetup.member3737] = {
                 viewTransforms.projectionMatrix
             );
         }
-        const R = ViewCamera();
+        const R = new ViewCamera();
         R.getViewMatrix(viewTransforms.viewMatrix);
-        R.member3620(viewTransforms.member3435);
+        R.getViewDirection(viewTransforms.member3435);
         const F = mat4.identity();
         const I = mat4.create();
         const G = mat3.identity();
@@ -229,11 +239,11 @@ j[GraphicsAutoSetup.member3737] = {
             N[1] = S / 2 - Math.random() * S;
             N[2] = K;
             mat4.translate(F, N, I);
-            var H;
+
             if (M % 2) {
-                H = modelRT7.member1630(0, viewTransforms, I, G, undefined, true);
+                H = modelRT7.member1630(0, viewTransforms, I, G, undefined, true, undefined);
             } else {
-                H = i.member1630(0, viewTransforms, I, G, undefined, true);
+                H = i.member1630(0, viewTransforms, I, G, undefined, true, undefined);
             }
             if (!H) {
                 return false;
@@ -243,9 +253,9 @@ j[GraphicsAutoSetup.member3737] = {
         return true;
     }
 };
-j[GraphicsAutoSetup.member3738] = {
+profiles[GraphicsAutoSetup.member3738] = {
     name: '',
-    member3748: function () {
+    prepare() {
         for (let H = 0; H < 128; H++) {
             const I = Math.random() * renderer.getCanvasWidth();
             const G = Math.random() * renderer.getCanvasHeight();
@@ -257,7 +267,7 @@ j[GraphicsAutoSetup.member3738] = {
         return true;
     }
 };
-const s = function (K, I) {
+function s(K: FXAAEffect | BloomEffect, I: number) {
     renderer.bindOnscreenFramebuffer(y);
     renderer.gl.clear(renderer.gl.COLOR_BUFFER_BIT | renderer.gl.DEPTH_BUFFER_BIT);
     const J = Math.random() * renderer.getCanvasWidth();
@@ -270,17 +280,17 @@ const s = function (K, I) {
         K.perform(y.getColorTexture(), a);
     }
     renderer.bindOnscreenFramebuffer(a);
-};
-j[GraphicsAutoSetup.FXAA] = {
+}
+profiles[GraphicsAutoSetup.FXAA] = {
     name: '',
-    member3748: function () {
+    prepare() {
         s(q, 48);
         return true;
     }
 };
-j[GraphicsAutoSetup.member502] = {
+profiles[GraphicsAutoSetup.member502] = {
     name: '',
-    member3748: function () {
+    prepare() {
         s(u, 16);
         return true;
     }

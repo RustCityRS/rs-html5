@@ -1,25 +1,16 @@
 // 858 bootstrap.zh (module 764)
-export function AudioDefaults(a) {
-    const d = {} as { member10299: () => number };
-    let b = -1;
-    d.member10299 = function () {
-        return b;
-    };
-    if (a.data !== undefined) {
-        const packet = a.data;
-        while (true) {
-            const c = packet.g1();
-            if (c === 0) {
-                break;
-            } else if (c === 1) {
-                b = packet.g2();
+import type { Packet } from '../../../../bytepacking/Packet';
+
+export class AudioDefaults {
+    readonly titleScreenSong: number = -1;
+
+    constructor(packet: Packet) {
+        for (let opcode = packet.g1(); opcode !== 0; opcode = packet.g1()) {
+            if (opcode === 1) {
+                this.titleScreenSong = packet.g2();
             } else {
-                throw new Error('1715 ' + c);
+                throw new Error('1715 ' + opcode);
             }
         }
-    } else {
-        throw new Error('1716 ');
     }
-    a = undefined;
-    return d;
 }

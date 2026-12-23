@@ -1,17 +1,22 @@
 // 858 f.dvh, g.fih, h.guj, bootstrap.oo (module 123)
 export class BigInt {
-    static powMod(t, bj, bh) {
+    static powMod(t: number[], bj: number[], bh: number[]) {
         const T = expand(t, bh.length);
         powMod_(T, trim(bj, 2), trim(bh, 2), 0);
         return trim(T, 1);
     }
-    static str2bigInt(bq, bt, T) {
-        let bh, bl, bj, bo, bm, t;
+
+    static str2bigInt(bq: string, bt: number, T: number) {
+        let bh: number;
+        let bl: number;
+        let bo: number[];
+        let bm: number[];
+        let t: number;
         let br = bq.length;
         if (bt == -1) {
-            bo = new Array(0);
+            bo = new Array<number>(0);
             for (;;) {
-                bm = new Array(bo.length + 1);
+                bm = new Array<number>(bo.length + 1);
                 for (bl = 0; bl < bo.length; bl++) {
                     bm[bl + 1] = bo[bl];
                 }
@@ -27,7 +32,7 @@ export class BigInt {
                 }
             }
             if (bo.length < T) {
-                bm = new Array(T);
+                bm = new Array<number>(T);
                 copy_(bm, bo);
                 return bm;
             }
@@ -47,7 +52,7 @@ export class BigInt {
         }
         for (br = bo.length; br > 0 && !bo[br - 1]; br--) {}
         br = T > br + 1 ? T : br + 1;
-        bm = new Array(br);
+        bm = new Array<number>(br);
         t = br < bo.length ? br : bo.length;
         for (bl = 0; bl < t; bl++) {
             bm[bl] = bo[bl];
@@ -57,9 +62,10 @@ export class BigInt {
         }
         return bm;
     }
-    static bigInt2str(bj, bh) {
-        let T,
-            bl,
+
+    static bigInt2str(bj: number[], bh: number) {
+        let T: number,
+            bl: number,
             bm = '';
         if (g.length != bj.length) {
             g = dup(bj);
@@ -86,20 +92,19 @@ export class BigInt {
 let bpe = 0;
 let mask = 0;
 let G = mask + 1;
-var a6 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_=!@#$%^&*()[]{}|;:,.<>/?`~ \\\'"+-';
+const a6 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_=!@#$%^&*()[]{}|;:,.<>/?`~ \\\'"+-';
 for (bpe = 0; 1 << (bpe + 1) > 1 << bpe; bpe++) {}
 bpe >>= 1;
 mask = (1 << bpe) - 1;
 G = mask + 1;
-let X = new Array(0);
+const X = new Array<number>(0);
 let aN = X;
 let q = X;
-const m = X;
-const k = X;
+
 let j = X;
 let i = X;
 let h = X;
-var g = X;
+let g = X;
 let e = X;
 let ap = X;
 let aY = X;
@@ -112,13 +117,7 @@ let eg_A = X;
 let eg_B = X;
 let eg_C = X;
 let eg_D = X;
-const ai = X;
-const ah = X;
-const ag = X;
-const aH = X;
-const R = X;
-const Q = X;
-const aE = X;
+
 let primes = X;
 let ak = X;
 let ab = X;
@@ -132,13 +131,13 @@ let J = X;
 let Y = X;
 let ae = X;
 let ac = X;
-let O = X;
-let N = X;
+
 let aR = X;
 let a1 = X;
-const findPrimes = function (bl) {
-    let t, bh, bj, T;
-    bh = new Array(bl);
+
+function findPrimes(bl: number) {
+    let t: number, bh: number[], bj: number, T: number[];
+    bh = new Array<number>(bl);
     for (t = 0; t < bl; t++) {
         bh[t] = 0;
     }
@@ -152,13 +151,13 @@ const findPrimes = function (bl) {
         bh[bj] = bh[bj - 1] + 1;
         for (; bh[bj] < bl && bh[bh[bj]]; bh[bj]++) {}
     }
-    T = new Array(bj);
+    T = new Array<number>(bj);
     for (t = 0; t < bj; t++) {
         T[t] = bh[t];
     }
     return T;
-};
-const millerRabinInt = function (T, t) {
+}
+function millerRabinInt(T: number[], t: number) {
     if (aL.length != T.length) {
         aL = dup(T);
         H = dup(T);
@@ -166,9 +165,9 @@ const millerRabinInt = function (T, t) {
     }
     copyInt_(S, t);
     return millerRabin(T, S);
-};
-var millerRabin = function (bj, bh) {
-    let T, bl, t, bm;
+}
+function millerRabin(bj: number[], bh: number[]) {
+    let T: number, bl: number, t: number, bm: number;
     if (aL.length != bj.length) {
         aL = dup(bj);
         H = dup(bj);
@@ -209,25 +208,25 @@ var millerRabin = function (bj, bh) {
         }
     }
     return 1;
-};
-const bitSize = function (t) {
-    let bh, bj, T;
+}
+function bitSize(t: number[]) {
+    let bh: number, bj: number, T: number;
     for (bh = t.length - 1; t[bh] == 0 && bh > 0; bh--) {}
     for (bj = 0, T = t[bh]; T; T >>= 1, bj++) {}
     bj += bpe * bh;
     return bj;
-};
-var expand = function (t, bh) {
+}
+function expand(t: number[], bh: number) {
     const T = int2bigInt(0, (t.length > bh ? t.length : bh) * bpe, 0);
     copy_(T, t);
     return T;
-};
-const randTruePrime = function (t) {
+}
+function randTruePrime(t: number) {
     const T = int2bigInt(0, t, 0);
     randTruePrime_(T, t);
     return trim(T, 1);
-};
-const randProbPrime = function (t) {
+}
+function randProbPrime(t: number) {
     if (t >= 600) {
         return randProbPrimeRounds(t, 2);
     }
@@ -259,9 +258,9 @@ const randProbPrime = function (t) {
         return randProbPrimeRounds(t, 27);
     }
     return randProbPrimeRounds(t, 40);
-};
-var randProbPrimeRounds = function (bh, bm) {
-    let bj, T, t, bl;
+}
+function randProbPrimeRounds(bh: number, bm: number) {
+    let bj: number[], T: number, t: number, bl: number;
     bl = 30000;
     bj = int2bigInt(0, bh, 0);
     if (primes.length == 0) {
@@ -293,51 +292,51 @@ var randProbPrimeRounds = function (bh, bm) {
             return bj;
         }
     }
-};
-const mod = function (t, bh) {
+}
+function mod(t: number[], bh: number[]) {
     const T = dup(t);
     mod_(T, bh);
     return trim(T, 1);
-};
-const addInt = function (t, bh) {
+}
+function addInt(t: number[], bh: number) {
     const T = expand(t, t.length + 1);
     addInt_(T, bh);
     return trim(T, 1);
-};
-const mult = function (t, bh) {
+}
+function mult(t: number[], bh: number[]) {
     const T = expand(t, t.length + bh.length);
     mult_(T, bh);
     return trim(T, 1);
-};
+}
 
-const sub = function (t, bh) {
+function sub(t: number[], bh: number[]) {
     const T = expand(t, t.length > bh.length ? t.length + 1 : bh.length + 1);
     sub_(T, bh);
     return trim(T, 1);
-};
-const add = function (t, bh) {
+}
+function add(t: number[], bh: number[]) {
     const T = expand(t, t.length > bh.length ? t.length + 1 : bh.length + 1);
     add_(T, bh);
     return trim(T, 1);
-};
-const inverseMod = function (t, bj) {
+}
+function inverseMod(t: number[], bj: number[]) {
     const T = expand(t, bj.length);
-    let bh;
+    let bh: number;
     bh = inverseMod_(T, bj);
     return bh ? trim(T, 1) : null;
-};
-const multMod = function (t, bj, bh) {
+}
+function multMod(t: number[], bj: number[], bh: number[]) {
     const T = expand(t, bh.length);
     multMod_(T, bj, bh);
     return trim(T, 1);
-};
-var randTruePrime_ = function (bv, bA) {
-    let bt, bl, bm, bx, bo, bj, t, br, T, bh, bq;
+}
+function randTruePrime_(bv: number[], bA: number) {
+    let bt: number, bl: number, bm: number, bx: number, bo: number, bj: number, t: number, br: number, T: number, bh: number, bq: number;
     if (primes.length == 0) {
         primes = findPrimes(30000);
     }
     if (ak.length == 0) {
-        ak = new Array(512);
+        ak = new Array<number>(512);
         for (bo = 0; bo < 512; bo++) {
             ak[bo] = Math.pow(2, bo / 511 - 1);
         }
@@ -351,8 +350,8 @@ var randTruePrime_ = function (bv, bA) {
         a2 = dup(bv);
         J = dup(bv);
         ac = dup(bv);
-        O = dup(bv);
-        N = dup(bv);
+        dup(bv);
+        dup(bv);
         ae = dup(bv);
         Y = dup(bv);
         ab = dup(bv);
@@ -450,16 +449,16 @@ var randTruePrime_ = function (bv, bA) {
             }
         }
     }
-};
-const randBigInt = function (bj, bh) {
-    let T, t;
+}
+function randBigInt(bj: number, bh: number) {
+    let T: number, t: number[];
     T = Math.floor((bj - 1) / bpe) + 2;
     t = int2bigInt(0, 0, T);
     randBigInt_(t, bj, bh);
     return t;
-};
-var randBigInt_ = function (T, bl, bj) {
-    let t, bh;
+}
+function randBigInt_(T: number[], bl: number, bj: number) {
+    let t: number, bh: number;
     for (t = 0; t < T.length; t++) {
         T[t] = 0;
     }
@@ -471,17 +470,17 @@ var randBigInt_ = function (T, bl, bj) {
     if (bj == 1) {
         T[bh - 1] |= 1 << ((bl - 1) % bpe);
     }
-};
-const GCD = function (t, bj) {
-    let T, bh;
+}
+function GCD(t: number[], bj: number[]) {
+    let T: number[], bh: number[];
     T = dup(t);
     bh = dup(bj);
     GCD_(T, bh);
     return T;
-};
-var GCD_ = function (bv, bt) {
+}
+function GCD_(bv: number[], bt: number[]) {
     let X: number;
-    let br, bq, T, bo, bm, bl, t, bj, bh;
+    let br: number, bq: number, T: number, bo: number, bm: number, bl: number, t: number, bj: number, bh: number;
     if (ap.length != bv.length) {
         ap = dup(bv);
     }
@@ -543,20 +542,20 @@ var GCD_ = function (bv, bt) {
         bv[0] = bt[0];
         bt[0] = X;
     }
-};
-var inverseMod_ = function (T, bh) {
+}
+function inverseMod_(T: number[], bh: number[]) {
     const t = 1 + 2 * Math.max(T.length, bh.length);
     if (!(T[0] & 1) && !(bh[0] & 1)) {
         copyInt_(T, 0);
         return 0;
     }
     if (eg_u.length != t) {
-        eg_u = new Array(t);
-        U = new Array(t);
-        eg_A = new Array(t);
-        eg_B = new Array(t);
-        eg_C = new Array(t);
-        eg_D = new Array(t);
+        eg_u = new Array<number>(t);
+        U = new Array<number>(t);
+        eg_A = new Array<number>(t);
+        eg_B = new Array<number>(t);
+        eg_C = new Array<number>(t);
+        eg_D = new Array<number>(t);
     }
     copy_(eg_u, T);
     copy_(U, bh);
@@ -610,11 +609,10 @@ var inverseMod_ = function (T, bh) {
             return 1;
         }
     }
-};
-const inverseModInt = function (bh, bm) {
-    let bj = 1,
-        T = 0,
-        bl;
+}
+function inverseModInt(bh: number, bm: number) {
+    let bj = 1;
+    let T = 0;
     for (;;) {
         if (bh == 1) {
             return bj;
@@ -633,16 +631,16 @@ const inverseModInt = function (bh, bm) {
         bj -= T * Math.floor(bh / bm);
         bh %= bm;
     }
-};
-const eGCD_ = function (x, y, v, a, b) {
+}
+function eGCD_(x: number[], y: number[], v: number[], a: number[], b: number[]) {
     let g = 0;
     const t = Math.max(x.length, y.length);
     if (eg_u.length != t) {
-        eg_u = new Array(t);
-        eg_A = new Array(t);
-        eg_B = new Array(t);
-        eg_C = new Array(t);
-        eg_D = new Array(t);
+        eg_u = new Array<number>(t);
+        eg_A = new Array<number>(t);
+        eg_B = new Array<number>(t);
+        eg_C = new Array<number>(t);
+        eg_D = new Array<number>(t);
     }
     while (!(x[0] & 1) && !(y[0] & 1)) {
         halve_(x);
@@ -701,12 +699,12 @@ const eGCD_ = function (x, y, v, a, b) {
             return;
         }
     }
-};
-var negative = function (t) {
+}
+function negative(t: number[]) {
     return (t[t.length - 1] >> (bpe - 1)) & 1;
-};
-const greaterShift = function (bh, bo, bj) {
-    let T,
+}
+function greaterShift(bh: number[], bo: number[], bj: number) {
+    let T: number,
         bm = bh.length,
         bl = bo.length;
     const t = bm + bj < bl ? bm + bj : bl;
@@ -728,9 +726,9 @@ const greaterShift = function (bh, bo, bj) {
         }
     }
     return 0;
-};
-var greater = function (bh, bj) {
-    let T;
+}
+function greater(bh: number[], bj: number[]) {
+    let T: number;
     const t = bh.length < bj.length ? bh.length : bj.length;
     for (T = bh.length; T < bj.length; T++) {
         if (bj[T]) {
@@ -750,10 +748,15 @@ var greater = function (bh, bj) {
         }
     }
     return 0;
-};
-var divide_ = function (bA, bv, t, T) {
-    let bq, bo;
-    let bl, bh, bm, bj, br, bx, bt;
+}
+function divide_(bA: number[], bv: number[], t: number[], T: number[]) {
+    let bq: number, bo: number;
+    let bl: number;
+    let bm: number;
+    let bj: number;
+    let br: number;
+    let bx: number;
+    let bt: number;
     copy_(T, bA);
     for (bo = bv.length; bv[bo - 1] == 0; bo--) {}
     bt = bv[bo - 1];
@@ -796,9 +799,9 @@ var divide_ = function (bA, bv, t, T) {
     }
     rightShift_(bv, bx);
     rightShift_(T, bx);
-};
-var carry_ = function (bj) {
-    let bh, T, bl, t;
+}
+function carry_(bj: number[]) {
+    let bh: number, T: number, bl: number, t: number;
     T = bj.length;
     bl = 0;
     for (bh = 0; bh < T; bh++) {
@@ -811,26 +814,26 @@ var carry_ = function (bj) {
         bj[bh] = bl & mask;
         bl = (bl >> bpe) - t;
     }
-};
-var modInt = function (T, bj) {
-    let t,
+}
+function modInt(T: number[], bj: number) {
+    let t: number,
         bh = 0;
     for (t = T.length - 1; t >= 0; t--) {
         bh = (bh * G + T[t]) % bj;
     }
     return bh;
-};
-var int2bigInt = function (bj, bl, bm) {
-    let bh, T;
+}
+function int2bigInt(bj: number, bl: number, bm: number) {
+    let T: number;
     T = Math.ceil(bl / bpe) + 1;
     T = bm > T ? bm : T;
-    const bo = new Array(T);
+    const bo = new Array<number>(T);
     copyInt_(bo, bj);
     return bo;
-};
-const aQ = BigInt.str2bigInt;
-var equalsInt = function (T, bh) {
-    let t;
+}
+
+function equalsInt(T: number[], bh: number) {
+    let t: number;
     if (T[0] != bh) {
         return 0;
     }
@@ -840,9 +843,9 @@ var equalsInt = function (T, bh) {
         }
     }
     return 1;
-};
-var equals = function (bh, bj) {
-    let T;
+}
+function equals(bh: number[], bj: number[]) {
+    let T: number;
     const t = bh.length < bj.length ? bh.length : bj.length;
     for (T = 0; T < t; T++) {
         if (bh[T] != bj[T]) {
@@ -863,25 +866,24 @@ var equals = function (bh, bj) {
         }
     }
     return 1;
-};
-var isZero = function (T) {
-    let t;
+}
+function isZero(T: number[]) {
+    let t: number;
     for (t = 0; t < T.length; t++) {
         if (T[t]) {
             return 0;
         }
     }
     return 1;
-};
-const bigInt2str_ = BigInt.bigInt2str;
-var dup = function (T) {
-    let t;
-    const bh = new Array(T.length);
+}
+
+function dup(T: number[]) {
+    const bh = new Array<number>(T.length);
     copy_(bh, T);
     return bh;
-};
-var copy_ = function (bh, bj) {
-    let T;
+}
+function copy_(bh: number[], bj: number[]) {
+    let T: number;
     const t = bh.length < bj.length ? bh.length : bj.length;
     for (T = 0; T < t; T++) {
         bh[T] = bj[T];
@@ -889,16 +891,16 @@ var copy_ = function (bh, bj) {
     for (T = t; T < bh.length; T++) {
         bh[T] = 0;
     }
-};
-var copyInt_ = function (T, bj) {
-    let t, bh;
+}
+function copyInt_(T: number[], bj: number) {
+    let t: number, bh: number;
     for (bh = bj, t = 0; t < T.length; t++) {
         T[t] = bh & mask;
         bh >>= bpe;
     }
-};
-var addInt_ = function (bj, bm) {
-    let bh, T, bl, t;
+}
+function addInt_(bj: number[], bm: number) {
+    let bh: number, T: number, bl: number, t: number;
     bj[0] += bm;
     T = bj.length;
     bl = 0;
@@ -915,9 +917,9 @@ var addInt_ = function (bj, bm) {
             return;
         }
     }
-};
-var rightShift_ = function (bh, bj) {
-    let T;
+}
+function rightShift_(bh: number[], bj: number) {
+    let T: number;
     const t = Math.floor(bj / bpe);
     if (t) {
         for (T = 0; T < bh.length - t; T++) {
@@ -932,16 +934,16 @@ var rightShift_ = function (bh, bj) {
         bh[T] = mask & ((bh[T + 1] << (bpe - bj)) | (bh[T] >> bj));
     }
     bh[T] >>= bj;
-};
-var halve_ = function (T) {
-    let t;
+}
+function halve_(T: number[]) {
+    let t: number;
     for (t = 0; t < T.length - 1; t++) {
         T[t] = mask & ((T[t + 1] << (bpe - 1)) | (T[t] >> 1));
     }
     T[t] = (T[t] >> 1) | (T[t] & (G >> 1));
-};
-var leftShift_ = function (bh, bj) {
-    let T;
+}
+function leftShift_(bh: number[], bj: number) {
+    let T: number;
     const t = Math.floor(bj / bpe);
     if (t) {
         for (T = bh.length; T >= t; T--) {
@@ -959,9 +961,9 @@ var leftShift_ = function (bh, bj) {
         bh[T] = mask & ((bh[T] << bj) | (bh[T - 1] >> (bpe - bj)));
     }
     bh[T] = mask & (bh[T] << bj);
-};
-var multInt_ = function (bj, bm) {
-    let bh, T, bl, t;
+}
+function multInt_(bj: number[], bm: number) {
+    let bh: number, T: number, bl: number, t: number;
     if (!bm) {
         return;
     }
@@ -977,20 +979,20 @@ var multInt_ = function (bj, bm) {
         bj[bh] = bl & mask;
         bl = (bl >> bpe) - t;
     }
-};
-var divInt_ = function (T, bl) {
-    let t,
+}
+function divInt_(T: number[], bl: number) {
+    let t: number,
         bh = 0,
-        bj;
+        bj: number;
     for (t = T.length - 1; t >= 0; t--) {
         bj = bh * G + T[t];
         T[t] = Math.floor(bj / bl);
         bh = bj % bl;
     }
     return bh;
-};
-var linComb_ = function (bj, bq, bl, bh) {
-    let T, bo, t, bm;
+}
+function linComb_(bj: number[], bq: number[], bl: number, bh: number) {
+    let T: number, bo: number, t: number, bm: number;
     t = bj.length < bq.length ? bj.length : bq.length;
     bm = bj.length;
     for (bo = 0, T = 0; T < t; T++) {
@@ -1003,9 +1005,9 @@ var linComb_ = function (bj, bq, bl, bh) {
         bj[T] = bo & mask;
         bo >>= bpe;
     }
-};
-var linCombShift_ = function (bj, bq, bh, bl) {
-    let T, bo, t, bm;
+}
+function linCombShift_(bj: number[], bq: number[], bh: number, bl: number) {
+    let T: number, bo: number, t: number, bm: number;
     t = bj.length < bl + bq.length ? bj.length : bl + bq.length;
     bm = bj.length;
     for (bo = 0, T = bl; T < t; T++) {
@@ -1018,9 +1020,9 @@ var linCombShift_ = function (bj, bq, bh, bl) {
         bj[T] = bo & mask;
         bo >>= bpe;
     }
-};
-var addShift_ = function (bh, bo, bj) {
-    let T, bm, t, bl;
+}
+function addShift_(bh: number[], bo: number[], bj: number) {
+    let T: number, bm: number, t: number, bl: number;
     t = bh.length < bj + bo.length ? bh.length : bj + bo.length;
     bl = bh.length;
     for (bm = 0, T = bj; T < t; T++) {
@@ -1033,9 +1035,9 @@ var addShift_ = function (bh, bo, bj) {
         bh[T] = bm & mask;
         bm >>= bpe;
     }
-};
-var subShift_ = function (bh, bo, bj) {
-    let T, bm, t, bl;
+}
+function subShift_(bh: number[], bo: number[], bj: number) {
+    let T: number, bm: number, t: number, bl: number;
     t = bh.length < bj + bo.length ? bh.length : bj + bo.length;
     bl = bh.length;
     for (bm = 0, T = bj; T < t; T++) {
@@ -1048,9 +1050,11 @@ var subShift_ = function (bh, bo, bj) {
         bh[T] = bm & mask;
         bm >>= bpe;
     }
-};
-var sub_ = function (bh, bm) {
-    let T, bl, t, bj;
+}
+function sub_(bh: number[], bm: number[]) {
+    let T: number;
+    let bl: number;
+    let t: number;
     t = bh.length < bm.length ? bh.length : bm.length;
     for (bl = 0, T = 0; T < t; T++) {
         bl += bh[T] - bm[T];
@@ -1062,9 +1066,11 @@ var sub_ = function (bh, bm) {
         bh[T] = bl & mask;
         bl >>= bpe;
     }
-};
-var add_ = function (bh, bm) {
-    let T, bl, t, bj;
+}
+function add_(bh: number[], bm: number[]) {
+    let T: number;
+    let bl: number;
+    let t: number;
     t = bh.length < bm.length ? bh.length : bm.length;
     for (bl = 0, T = 0; T < t; T++) {
         bl += bh[T] + bm[T];
@@ -1076,11 +1082,11 @@ var add_ = function (bh, bm) {
         bh[T] = bl & mask;
         bl >>= bpe;
     }
-};
-var mult_ = function (T, bh) {
-    let t;
+}
+function mult_(T: number[], bh: number[]) {
+    let t: number;
     if (aN.length != 2 * T.length) {
-        aN = new Array(2 * T.length);
+        aN = new Array<number>(2 * T.length);
     }
     copyInt_(aN, 0);
     for (t = 0; t < bh.length; t++) {
@@ -1089,8 +1095,8 @@ var mult_ = function (T, bh) {
         }
     }
     copy_(T, aN);
-};
-var mod_ = function (t, T) {
+}
+function mod_(t: number[], T: number[]) {
     if (i.length != t.length) {
         i = dup(t);
     } else {
@@ -1100,11 +1106,11 @@ var mod_ = function (t, T) {
         h = dup(t);
     }
     divide_(i, T, h, t);
-};
-var multMod_ = function (T, bj, bh) {
-    let t;
+}
+function multMod_(T: number[], bj: number[], bh: number[]) {
+    let t: number;
     if (q.length != 2 * T.length) {
-        q = new Array(2 * T.length);
+        q = new Array<number>(2 * T.length);
     }
     copyInt_(q, 0);
     for (t = 0; t < bj.length; t++) {
@@ -1114,13 +1120,17 @@ var multMod_ = function (T, bj, bh) {
     }
     mod_(q, bh);
     copy_(T, q);
-};
-var squareMod_ = function (bo, t) {
-    let bj, bh, T, bm, bl, br, bq;
+}
+function squareMod_(bo: number[], t: number[]) {
+    let bj: number;
+    let bh: number;
+    let bm: number;
+    let bl: number;
+    let bq: number;
     for (bl = bo.length; bl > 0 && !bo[bl - 1]; bl--) {}
     bq = bl > t.length ? 2 * bl : 2 * t.length;
     if (q.length != bq) {
-        q = new Array(bq);
+        q = new Array<number>(bq);
     }
     copyInt_(q, 0);
     for (bj = 0; bj < bl; bj++) {
@@ -1136,16 +1146,16 @@ var squareMod_ = function (bo, t) {
     }
     mod_(q, t);
     copy_(bo, q);
-};
-var trim = function (bh, T) {
-    let t, bj;
+}
+function trim(bh: number[], T: number) {
+    let t: number, bj: number[];
     for (t = bh.length; t > 0 && !bh[t - 1]; t--) {}
-    bj = new Array(t + T);
+    bj = new Array<number>(t + T);
     copy_(bj, bh);
     return bj;
-};
-var powMod_ = function (t, bo, bm, _arg3?: unknown) {
-    let bl, bj, T, bh;
+}
+function powMod_(t: number[], bo: number[], bm: number[], _arg3?: unknown) {
+    let bl: number, bj: number, T: number, bh: number;
     if (e.length != bm.length) {
         e = dup(bm);
     }
@@ -1191,13 +1201,13 @@ var powMod_ = function (t, bo, bm, _arg3?: unknown) {
             mont_(t, j, bm, bh);
         }
     }
-};
-var mont_ = function (bt, bo, T, bv) {
-    let bj, bh, bm, bq, bx, br;
+}
+function mont_(bt: number[], bo: number[], T: number[], bv: number) {
+    let bj: number, bh: number, bm: number, bq: number, bx: number, br: number;
     let bA = T.length;
     let bl = bo.length;
     if (aY.length != bA) {
-        aY = new Array(bA);
+        aY = new Array<number>(bA);
     }
     copyInt_(aY, 0);
     for (; bA > 0 && T[bA - 1] == 0; bA--) {}
@@ -1277,5 +1287,5 @@ var mont_ = function (bt, bo, T, bv) {
         sub_(aY, T);
     }
     copy_(bt, aY);
-};
-var r = int2bigInt(1, 1, 1);
+}
+const r = int2bigInt(1, 1, 1);

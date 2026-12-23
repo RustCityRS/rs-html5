@@ -1,4 +1,6 @@
 // 858 bootstrap.bst (module 681)
+import type { ViewTransforms } from '../../../graphics/view/ViewTransforms';
+import type { DrawableQueueManager } from '../../../graphics/runetek7/renderer/DrawableQueueManager';
 import { FastPool } from '../../../datastructure/FastPool';
 import { vec3 } from '../../../glMatrix/vec3';
 import { quat4 } from '../../../glMatrix/quat4';
@@ -17,6 +19,13 @@ import { RenderPassType } from '../../../graphics/runetek7/constants/RenderPassT
 import { EffectId } from '../../../graphics/runetek7/effects/EffectId';
 import { DrawableSortFlags } from '../../../graphics/runetek7/renderer/DrawableSortFlags';
 import { AngleUtils } from '../../../math/AngleUtils';
+
+import type { Client } from '../../../../Client';
+import type { GraphNode } from '../../../graphics/runetek7/scenegraph/GraphNode';
+import type { World } from '../../../game/runetek5/scene/World';
+import type { ModelRT7 } from '../../../graphics/runetek7/model/ModelRT7';
+import type { EffectAnimType } from '../../../game/runetek5/config/effectanimtype/EffectAnimType';
+
 // Reused scratch buffers start with the same zeroes as a fresh allocation.
 function clearScratchBuffer(this: Float32Array): void {
     this.fill(0);
@@ -24,315 +33,320 @@ function clearScratchBuffer(this: Float32Array): void {
 const d = new FastPool(() => vec3.create(), clearScratchBuffer, undefined, 50);
 const a = new FastPool(() => quat4.create(), clearScratchBuffer, undefined, 50);
 const c = new FastPool(() => mat3.create(), clearScratchBuffer, undefined, 25);
-interface ProjAnimEntity extends Entity {
-    member1999: (Y?: any) => boolean;
-    build: (aa?: any) => boolean;
-    gatherDrawCommands: (ad?: any, ac?: any, ab?: any, aa?: any, Z?: any) => void;
-    mainDraw: (ac?: any, ab?: any, aa?: any, Z?: any) => void;
-    member3408: (Y?: any, aa?: any, ab?: any, ac?: any, Z?: any) => void;
-    member4073: () => void;
-    member9792: (Z?: any) => void;
-    destroy: () => void;
+export interface ProjectileRequest {
+    member6315: number;
+    member873: number;
+    member875: number;
+    member6316: number;
+    member6317: number;
+    member6318: boolean;
+    member6319: number;
+    member6320: number;
+    member6321: number;
+    member6322: number;
+    member6323: number;
+    member6324: number;
+    member6325: number;
+    member6326: number;
+    member1788: number;
 }
-export function ProjectileAnimation(h) {
-    let ProjAnimEntity: ProjAnimEntity;
-    let X;
-    let U;
-    let C;
-    let y;
-    let B;
-    let z;
-    let T;
-    let S;
-    let s;
-    let r;
-    let R;
-    let o;
-    let x;
-    let v;
-    let u;
-    let t;
-    let configType = null;
-    let V = null;
-    let particleSystem = null;
-    let animationWrapper = null;
-    let animationBlender = new AnimationBlender();
-    let O = undefined;
-    let i = false;
-    let P = 0;
-    let E = 0;
-    let n = 0;
-    let j = 0;
-    let I = 0;
-    const A = d.get();
-    const G = d.get();
-    const J = a.get();
-    const D = a.get();
-    const m = c.get();
-    const q = [1, 0, 0];
-    const g = [0, 1, 0];
-    if (
-        h.node !== undefined &&
-        h.parent !== undefined &&
-        h.world !== undefined &&
-        h.level !== undefined &&
-        h.client !== undefined &&
-        h.member6315 !== undefined &&
-        h.member873 !== undefined &&
-        h.member875 !== undefined &&
-        h.member6316 !== undefined &&
-        h.member6317 !== undefined &&
-        h.member6318 !== undefined &&
-        h.member6319 !== undefined &&
-        h.member6320 !== undefined &&
-        h.member6321 !== undefined &&
-        h.member6322 !== undefined &&
-        h.member6323 !== undefined &&
-        h.member6324 !== undefined &&
-        h.member6325 !== undefined &&
-        h.member6326 !== undefined &&
-        h.member1788 !== undefined
-    ) {
-        ProjAnimEntity = new Entity(h.node, h.parent, h.world, EntityType.PROJANIM, h.level) as ProjAnimEntity;
-        X = h.client;
-        U = h.member6315;
-        C = h.member873;
-        y = h.member875;
-        B = h.member6316;
-        z = h.member6317;
-        x = h.member6318;
-        v = h.member6319;
-        u = h.member6320;
-        t = h.member6321;
-        T = h.member6322;
-        S = h.member6323;
-        s = h.member6324;
-        r = h.member6325;
-        o = h.member6326;
-        if (h.member1788 === 255) {
-            R = -1;
+interface ProjectileRequestOptions extends ProjectileRequest {
+    client: typeof Client;
+    parent: GraphNode | null;
+    node: GraphNode;
+    world: World | null;
+    level: number;
+}
+
+export class ProjectileAnimation extends Entity {
+    private readonly client: typeof Client;
+    private readonly spotId: number;
+    private readonly startCycle: number;
+    private readonly endCycle: number;
+    private readonly sourceId: number;
+    private readonly targetId: number;
+    private readonly startX: number;
+    private readonly startZ: number;
+    private readonly endX: number;
+    private readonly endZ: number;
+    private readonly angle: number;
+    private readonly startDistance: number;
+    private readonly followTerrain: boolean;
+    private readonly startHeight: number;
+    private readonly endHeight: number;
+    private readonly sourceSlot: number;
+
+    private configType: EffectAnimType | null = null;
+    private model: ModelRT7 | null = null;
+    private particleSystem: ParticleSystem | null = null;
+    private animationWrapper: AnimationWrapper | null = null;
+    private animationBlender: AnimationBlender | undefined = new AnimationBlender();
+    private activeBlender: AnimationBlender | undefined;
+    private built = false;
+    private velocityX = 0;
+    private velocityZ = 0;
+    private horizontalSpeed = 0;
+    private velocityY = 0;
+    private accelerationY = 0;
+
+    private readonly position = d.get();
+    private readonly destination = d.get();
+    private readonly yaw = a.get();
+    private readonly pitch = a.get();
+    private readonly normalMatrix = c.get();
+    private readonly xAxis = [1, 0, 0];
+    private readonly yAxis = [0, 1, 0];
+
+    constructor(options: ProjectileRequestOptions) {
+        super();
+        this.initEntity(options.node, options.parent, options.world, EntityType.PROJANIM, options.level);
+        this.client = options.client;
+        this.spotId = options.member6315;
+        this.startCycle = options.member873;
+        this.endCycle = options.member875;
+        this.sourceId = options.member6316;
+        this.targetId = options.member6317;
+        this.followTerrain = options.member6318;
+        this.startHeight = options.member6319;
+        this.endHeight = options.member6320;
+        this.sourceSlot = options.member6321;
+        this.startX = options.member6322;
+        this.startZ = options.member6323;
+        this.endX = options.member6324;
+        this.endZ = options.member6325;
+        this.startDistance = options.member6326;
+        if (options.member1788 === 255) {
+            this.angle = -1;
         } else {
-            R = h.member1788 * ((2 * Math.PI) / 255);
+            this.angle = options.member1788 * ((2 * Math.PI) / 255);
         }
-    } else {
-        throw new Error('1393 ');
+        this.setStartPosition();
+        this.updateVelocity(true);
     }
-    ProjAnimEntity.member1999 = function (Y) {
-        return Y > y;
-    };
-    ProjAnimEntity.build = function (aa) {
-        if (configType === null) {
-            configType = X.configProvider.getConfigType(Js5ConfigGroup.SPOTTYPE.groupId, U);
-            if (configType === null) {
+
+    member1999(Y: number) {
+        return Y > this.endCycle;
+    }
+
+    build(aa: number) {
+        if (this.configType === null) {
+            this.configType = this.client.configProvider.getConfigType(Js5ConfigGroup.SPOTTYPE.groupId, this.spotId);
+            if (this.configType === null) {
                 return false;
             }
         }
-        if (V === null) {
-            V = configType.member6958(X.rt7Core);
-            if (V === null) {
+        if (this.model === null) {
+            this.model = this.configType.getModelRT7(this.client.rt7Core);
+            if (this.model === null) {
                 return false;
             }
-            V.incRefCount();
+            this.model.incRefCount();
         }
-        if (particleSystem === null && V.member2101() !== undefined) {
-            particleSystem = new ParticleSystem({
-                rt7Core: X.rt7Core
+        if (this.particleSystem === null && this.model.member2101() !== undefined) {
+            this.particleSystem = new ParticleSystem({
+                rt7Core: this.client.rt7Core
             });
         }
-        i = true;
-        if (animationWrapper === null) {
-            const seq = configType.getSeq();
+        this.built = true;
+        if (this.animationWrapper === null) {
+            const seq = this.configType.getSeq();
             if (seq === -1) {
                 return true;
             }
-            animationWrapper = new AnimationWrapper({
+            this.animationWrapper = new AnimationWrapper({
                 id: seq,
-                configProvider: X.configProvider,
+                configProvider: this.client.configProvider,
                 member4233: AnimationConstants.member369
             });
         }
-        if (!animationWrapper.isLoaded()) {
-            const Z = configType.member2008();
+        if (!this.animationWrapper.isLoaded()) {
+            const Z = this.configType.getModel();
             if (Z === null) {
                 return true;
             }
-            animationWrapper.build(X.configProvider, X.assetBuilder, AssetPriority.member104, U, Z, aa);
+            this.animationWrapper.build(this.client.configProvider, this.client.assetBuilder, AssetPriority.member104, this.spotId, Z, aa);
         }
-        animationWrapper.update(aa, 0);
+        this.animationWrapper.update(aa, 0);
         return true;
-    };
-    const M = ProjAnimEntity.build;
-    ProjAnimEntity.gatherDrawCommands = function (ad, ac, ab, aa, Z) {
-        mat4.member334(ab, m);
-        V.gatherDrawCommands(ad, aa, ac, ab, m, O, false, Z, undefined);
-        if (particleSystem !== null) {
+    }
+
+    gatherDrawCommands(ad: DrawableQueueManager, ac: ViewTransforms, ab: Float32Array, aa: number, Z: number) {
+        mat4.member334(ab, this.normalMatrix);
+        this.model.gatherDrawCommands(ad, aa, ac, ab, this.normalMatrix, this.activeBlender, false, Z, undefined);
+        if (this.particleSystem !== null) {
             const effectState = EffectManager.getEffectState();
             ad.setDrawGathering(RenderPassType.member96, false);
             if (!effectState.member522(EffectId.SUNLIGHT_SHADOWS)) {
-                particleSystem.gatherDrawCommands(ad, ac);
+                this.particleSystem.gatherDrawCommands(ad, ac);
             }
             ad.decreaseDrawCount(RenderPassType.member96);
         }
-    };
-    ProjAnimEntity.mainDraw = function (ac, ab, aa, Z) {
-        mat4.member334(ab, m);
-        V.member1630(aa, ac, ab, m, O, false, Z, undefined);
-        if (particleSystem !== null) {
+    }
+
+    mainDraw(ac: ViewTransforms, ab: Float32Array, aa: number, Z: number) {
+        mat4.member334(ab, this.normalMatrix);
+        this.model.member1630(aa, ac, ab, this.normalMatrix, this.activeBlender, false, Z, undefined);
+        if (this.particleSystem !== null) {
             const effectState = EffectManager.getEffectState();
             if (!effectState.member522(EffectId.SUNLIGHT_SHADOWS) && !effectState.member522(EffectId.member96)) {
-                particleSystem.mainDraw(ac);
+                this.particleSystem.mainDraw(ac);
             }
         }
-    };
-    ProjAnimEntity.member3408 = function (Y, aa, ab, ac, Z) {
-        if (ProjAnimEntity.member4074(Y)) {
-            if (!i || Z < C) {
-                ProjAnimEntity.member4076(false);
+    }
+
+    member3408(Y: number, aa: Float32Array, ab: Float32Array, ac: Float32Array, Z: number) {
+        if (this.member4074(Y)) {
+            if (!this.built || Z < this.startCycle) {
+                this.member4076(false);
                 return;
             }
-            if (animationWrapper !== null && animationWrapper.isLoaded()) {
-                animationWrapper.member1998(animationBlender, false);
-                O = animationBlender;
+            if (this.animationWrapper !== null && this.animationWrapper.isLoaded()) {
+                this.animationWrapper.member1998(this.animationBlender, false);
+                this.activeBlender = this.animationBlender;
             } else {
-                O = undefined;
+                this.activeBlender = undefined;
             }
-            ProjAnimEntity.member4073();
-            if (particleSystem !== null) {
-                V.member2128(particleSystem, aa, O);
+            this.member4073();
+            if (this.particleSystem !== null) {
+                this.model.member2128(this.particleSystem, aa, this.activeBlender);
             }
-            ProjAnimEntity.member4076(true);
-        } else if (!ProjAnimEntity.member4075()) {
+            this.member4076(true);
+        } else if (!this.member4075()) {
             return;
         }
-        ProjAnimEntity.member4078(true);
-    };
-    ProjAnimEntity.member4073 = function () {
-        if (animationWrapper !== null && animationWrapper.isModifiesAlpha()) {
-            ProjAnimEntity.member4072(DrawableSortFlags.member4143);
+        this.member4078(true);
+    }
+
+    member4073() {
+        if (this.animationWrapper !== null && this.animationWrapper.isModifiesAlpha()) {
+            this.member4072(DrawableSortFlags.member4143);
             return;
         }
         let Y = 0;
-        if (particleSystem !== null) {
+        if (this.particleSystem !== null) {
             Y |= DrawableSortFlags.FLAG_ALPHA_LAST;
         }
-        if (V !== null) {
-            if (V.member2121()) {
+        if (this.model !== null) {
+            if (this.model.member2121()) {
                 Y |= DrawableSortFlags.FLAG_ALPHA_LAST;
             }
-            if (V.member2122()) {
+            if (this.model.member2122()) {
                 Y |= DrawableSortFlags.FLAG_OPAQUE;
             }
         }
-        ProjAnimEntity.member4072(Y);
-    };
-    ProjAnimEntity.member9792 = function (Z) {
-        if (Z >= C) {
-            updateVelocity(false);
-            ProjAnimEntity.getNode().getTranslation(A);
-            A[0] += P;
-            A[2] += E;
-            if (x) {
-                A[1] = ProjAnimEntity.getWorld().getHeightMap().member4086(ProjAnimEntity.member4081(), G[0], G[2], true) + v;
-            } else if (R !== -1) {
-                A[1] += j + 0.5 * I;
-                j += I;
+        this.member4072(Y);
+    }
+
+    member9792(Z: number) {
+        if (Z >= this.startCycle) {
+            this.updateVelocity(false);
+            this.getNode().getTranslation(this.position);
+            this.position[0] += this.velocityX;
+            this.position[2] += this.velocityZ;
+            if (this.followTerrain) {
+                this.position[1] =
+                    this.getWorld().getHeightMap().member4086(this.member4081(), this.destination[0], this.destination[2], true) +
+                    this.startHeight;
+            } else if (this.angle !== -1) {
+                this.position[1] += this.velocityY + 0.5 * this.accelerationY;
+                this.velocityY += this.accelerationY;
             } else {
-                A[1] += j;
+                this.position[1] += this.velocityY;
             }
-            ProjAnimEntity.getNode().setPosition(A);
-            const Y = Math.atan2(j, n);
-            quat4.fromAngleAxis(q, Y, J);
-            const aa = AngleUtils.member4432(P, E);
-            quat4.fromAngleAxis(g, aa, D);
-            quat4.multiply(D, J);
-            ProjAnimEntity.getNode().setRotationQuat(D);
-        }
-    };
-    function updateVelocity(initial: boolean) {
-        const target = Q(z);
-        let level: number;
-        if (target !== undefined) {
-            target.getPosition(G);
-            level = target.member4081();
-        } else if (s !== undefined && r !== undefined) {
-            G[0] = s;
-            G[2] = r;
-            level = ProjAnimEntity.member4081();
-        } else {
-            return;
-        }
-        ProjAnimEntity.getNode().getTranslation(A);
-        const remaining = y + 1 - X.gameStateManager.getGameCycle();
-        P = (G[0] - A[0]) / remaining;
-        E = (G[2] - A[2]) / remaining;
-        n = Math.sqrt(P * P + E * E);
-        if (initial && R !== -1) {
-            j = n * Math.tan(R);
-            return;
-        }
-        const targetHeight = ProjAnimEntity.getWorld().getHeightMap().member4086(level, G[0], G[2], true) + u;
-        if (R === -1) {
-            j = (targetHeight - A[1]) / remaining;
-        } else {
-            I = (2 * (targetHeight - A[1] - j * remaining)) / (remaining * remaining);
+            this.getNode().setPosition(this.position);
+            const Y = Math.atan2(this.velocityY, this.horizontalSpeed);
+            quat4.fromAngleAxis(this.xAxis, Y, this.yaw);
+            const aa = AngleUtils.member4432(this.velocityX, this.velocityZ);
+            quat4.fromAngleAxis(this.yAxis, aa, this.pitch);
+            quat4.multiply(this.pitch, this.yaw);
+            this.getNode().setRotationQuat(this.pitch);
         }
     }
-    const F = function () {
+
+    destroy() {
+        if (this.model !== null) {
+            this.model.decRefCount();
+            this.model = null;
+        }
+        this.animationWrapper = null;
+        this.animationBlender = undefined;
+        this.activeBlender = undefined;
+        this.configType = null;
+        if (this.particleSystem !== null) {
+            this.particleSystem.destroy();
+        }
+        this.getNode().removeFromParent();
+        d.destruct(this.position);
+        d.destruct(this.destination);
+        a.destruct(this.yaw);
+        a.destruct(this.pitch);
+        c.destruct(this.normalMatrix);
+    }
+
+    private updateVelocity(initial: boolean) {
+        const target = this.getTarget(this.targetId);
+        let level: number;
+        if (target !== undefined) {
+            target.getPosition(this.destination);
+            level = target.member4081();
+        } else if (this.endX !== undefined && this.endZ !== undefined) {
+            this.destination[0] = this.endX;
+            this.destination[2] = this.endZ;
+            level = this.member4081();
+        } else {
+            return;
+        }
+        this.getNode().getTranslation(this.position);
+        const remaining = this.endCycle + 1 - this.client.gameStateManager.getGameCycle();
+        this.velocityX = (this.destination[0] - this.position[0]) / remaining;
+        this.velocityZ = (this.destination[2] - this.position[2]) / remaining;
+        this.horizontalSpeed = Math.sqrt(this.velocityX * this.velocityX + this.velocityZ * this.velocityZ);
+        if (initial && this.angle !== -1) {
+            this.velocityY = this.horizontalSpeed * Math.tan(this.angle);
+            return;
+        }
+        const targetHeight =
+            this.getWorld().getHeightMap().member4086(level, this.destination[0], this.destination[2], true) + this.endHeight;
+        if (this.angle === -1) {
+            this.velocityY = (targetHeight - this.position[1]) / remaining;
+        } else {
+            this.accelerationY = (2 * (targetHeight - this.position[1] - this.velocityY * remaining)) / (remaining * remaining);
+        }
+    }
+
+    private setStartPosition() {
         let ac = 0;
-        const aa = Q(B);
+        const aa = this.getTarget(this.sourceId);
         if (aa !== undefined) {
-            aa.getPosition(A);
+            aa.getPosition(this.position);
             ac = aa.member4081();
         } else {
-            A[0] = T;
-            A[2] = S;
-            ac = ProjAnimEntity.member4081();
+            this.position[0] = this.startX;
+            this.position[2] = this.startZ;
+            ac = this.member4081();
         }
-        A[1] = ProjAnimEntity.getWorld().getHeightMap().member4086(ac, A[0], A[2], true) + v;
-        const Y = s - T;
-        const Z = r - S;
+        this.position[1] = this.getWorld().getHeightMap().member4086(ac, this.position[0], this.position[2], true) + this.startHeight;
+        const Y = this.endX - this.startX;
+        const Z = this.endZ - this.startZ;
         if (Y !== 0 || Z !== 0) {
             const ab = Math.sqrt(Y * Y + Z * Z);
-            A[0] += (Y * o) / ab;
-            A[2] += (Z * o) / ab;
+            this.position[0] += (Y * this.startDistance) / ab;
+            this.position[2] += (Z * this.startDistance) / ab;
         }
-        if (x) {
-            A[1] += v;
+        if (this.followTerrain) {
+            this.position[1] += this.startHeight;
         }
-        ProjAnimEntity.getNode().setPosition(A);
-    };
-    var Q = function (Z) {
+        this.getNode().setPosition(this.position);
+    }
+
+    private getTarget(Z: number) {
         if (Z !== 0) {
-            var Y;
             if (Z < 0) {
-                return X.playerList.getPlayer(-Z - 1);
+                return this.client.playerList.getPlayer(-Z - 1);
             } else {
-                return X.npcList.getNPC(Z - 1);
+                return this.client.npcList.getNPC(Z - 1);
             }
         }
         return undefined;
-    };
-    ProjAnimEntity.destroy = function () {
-        if (V !== null) {
-            V.decRefCount();
-            V = null;
-        }
-        animationWrapper = null;
-        animationBlender = undefined;
-        O = undefined;
-        configType = null;
-        if (particleSystem !== null) {
-            particleSystem.destroy();
-        }
-        ProjAnimEntity.getNode().removeFromParent();
-        d.destruct(A);
-        d.destruct(G);
-        a.destruct(J);
-        a.destruct(D);
-        c.destruct(m);
-    };
-    F();
-    updateVelocity(true);
-    h = undefined;
-    return ProjAnimEntity;
+    }
 }

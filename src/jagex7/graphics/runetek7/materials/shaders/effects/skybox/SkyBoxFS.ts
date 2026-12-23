@@ -1,12 +1,16 @@
 // 858 f.ejd, g.fbs, bootstrap.ql (module 22)
+import type { ShaderInput } from '../../../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../../../effects/EffectList';
 import { EffectType } from '../../../../effects/EffectType';
 import { LightScatteringEffectShader } from '../lightscattering/LightScatteringEffectShader';
 import { ShaderElement } from '../../ShaderElement';
+
 export class SkyBoxFS {
     static member283() {
         return '';
     }
-    static getSource(b) {
+
+    static getSource(b: EffectList) {
         let c = `precision mediump float;
 
 varying vec3 _iq;
@@ -61,8 +65,9 @@ void main(void) {
         c += '}\n';
         return c;
     }
-    static getShaderConstants(b) {
-        const c = new Array(0);
+
+    static getShaderConstants(b: EffectList): ShaderInput[] {
+        const c = new Array<ShaderInput>(0);
         if (b.isEnabled(EffectType.LIGHT_SCATTERING)) {
             c.push(ShaderElement.uCameraPosition);
             c.push(ShaderElement.member150);

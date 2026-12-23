@@ -1,7 +1,9 @@
 // 858 f.dhj, g.fid, bootstrap.bdp (module 30)
+import type { EffectList } from '../../../effects/EffectList';
 import { EffectType } from '../../../effects/EffectType';
+
 export class ShadowMapFiltering {
-    static member309(e) {
+    static member309(e: EffectList) {
         let g = `
 float ShadowMapTap(sampler2D shadowMap, vec2 shadowTexCoords) {
 `;
@@ -13,7 +15,8 @@ float ShadowMapTap(sampler2D shadowMap, vec2 shadowTexCoords) {
         g += '}\n';
         return g;
     }
-    static getSource(e) {
+
+    static getSource(e: EffectList) {
         let i = '\n';
         i +=
             `precision mediump float;
@@ -135,5 +138,5 @@ float _kp(vec4 _ke, sampler2D shadowMap, float _kc, vec4 pixelViewSpace, float _
     }
 }
 const b = 2;
-var a = b / 2 - 0.5;
-var d = 1 / (b * b);
+const a = b / 2 - 0.5;
+const d = 1 / (b * b);

@@ -1,11 +1,24 @@
 // 858 bootstrap.zl (module 430)
-import { BufferHeap } from '../../../../../core/memory/BufferHeap';
+import type { SpriteAtlasReference } from '../../../../../graphics/runetek7/materials/sprites/SpriteAtlasReference';
+import type { RT7Core } from '../../../../../graphics/runetek7/RT7Core';
+import type { Js5ResourceProvider } from '../../../../../js5/Js5ResourceProvider';
+import type { ConfigProvider } from '../../../../../client/config/ConfigProvider';
+import type { PlayerModel } from '../../../player/PlayerModel';
+import type { GraphicsDefaults } from '../../defaults/GraphicsDefaults';
+import type { Language } from '../../../../../constants/Language';
+import type { BitmapFont } from '../../../../../graphics/runetek7/fonts/BitmapFont';
+import type { ObjType } from '../../objtype/ObjType';
+import type { Framebuffer } from '../../../../../hal/render/rendertargets/Framebuffer';
+import type { ModelRT7 } from '../../../../../graphics/runetek7/model/ModelRT7';
+import type { GLProgram } from '../../../../../hal/render/shaders/GLProgram';
+import type { Texture2D } from '../../../../../hal/render/textures/Texture2D';
+import type { Packet } from '../../../../../bytepacking/Packet';
 import { mat4 } from '../../../../../glMatrix/mat4';
 import { ViewTransforms } from '../../../../../graphics/view/ViewTransforms';
 import { vec3 } from '../../../../../glMatrix/vec3';
 import { mat3 } from '../../../../../glMatrix/mat3';
 import { ViewCamera } from '../../../../../graphics/view/ViewCamera';
-import { Component } from '../Component';
+import { Component, type ComponentArgs } from '../Component';
 import { ObjCountMode } from '../ObjCountMode';
 import { RGBAImage } from '../../../../../image/RGBAImage';
 import { EffectManager } from '../../../../../graphics/runetek7/effects/EffectManager';
@@ -21,11 +34,24 @@ import { FontRenderer } from '../../../../../graphics/runetek7/fonts/FontRendere
 import { TextAlignment } from '../../../../../graphics/runetek7/fonts/TextAlignment';
 import { Js5ConfigGroup } from '../../Js5ConfigGroup';
 import { EffectState } from '../../../../../graphics/runetek7/effects/EffectState';
+
+interface QuadBufferPair {
+    member491: WebGLBuffer;
+    member492: WebGLBuffer;
+}
+
+export interface ComponentTexture {
+    texture: Texture2D;
+    member495: number;
+    member496: number;
+    member1295: { left: number; top: number; right: number; bottom: number };
+}
+
 const D = 36;
 const g = 32;
 const s = 100000;
 const J = 10000000;
-let q;
+let q: EffectState | undefined;
 const u = mat4.create();
 const F = mat4.identity();
 const viewTransforms = new ViewTransforms(
@@ -35,53 +61,53 @@ const viewTransforms = new ViewTransforms(
     vec3.create()
 );
 const H = mat3.identity();
-let G = ViewCamera();
+let G: ViewCamera | undefined = new ViewCamera();
 G.getViewMatrix(viewTransforms.viewMatrix);
-G.member3620(viewTransforms.member3435);
+G.getViewDirection(viewTransforms.member3435);
 G = undefined;
 const c = vec3.create();
 const t = new Float32Array(4);
-let k;
-let colorTexture;
-let d;
-let A;
+let k: Framebuffer | undefined;
+let colorTexture: Texture2D | undefined;
+let d: Texture2D | undefined;
+let A: QuadBufferPair | undefined;
 const o = mat4.create();
-let r;
+let r: Framebuffer | undefined;
+
 export class Sprite extends Component {
-    declare graphic: number;
-    declare member6888: number;
-    declare member6889: boolean;
-    declare member6890: number;
-    declare member6891: number;
-    declare member6892: boolean;
-    declare member6893: boolean;
-    declare member6894: boolean;
-    declare member6895: boolean;
-    declare member6896: number;
-    declare member6897: number;
-    declare member6898: any;
-    declare member6899: boolean;
-    declare member6900: number;
-    declare member6901: number;
-    declare member6902: number;
-    declare member6903: number;
-    declare member6904: number;
-    declare member6905: number;
-    declare member6906: number;
-    declare member6907: any;
-    declare member1280: any;
-    declare member6934: any;
-    declare member6936: any;
-    declare member6938: any;
-    declare member6952: any;
-    constructor(P, O, V, W, Q, R, S, M, U, N, T) {
+    graphic: number;
+    member6888: number;
+    member6889: boolean;
+    member6890: number;
+    member6891: number;
+    member6892: boolean;
+    member6893: boolean;
+    member6894: boolean;
+    member6895: boolean;
+    member6896: number;
+    member6897: number;
+    member6898: number;
+    member6899: boolean;
+    member6900: number;
+    member6901: number;
+    member6902: number;
+    member6903: number;
+    member6904: number;
+    member6905: number;
+    member6906: number;
+    member6907: ComponentTexture | null | undefined;
+    member1280: number | undefined;
+    member6934: unknown;
+    member6936: unknown;
+    member6938: unknown;
+    member6952: SpriteAtlasReference | undefined;
+
+    constructor(...args: ComponentArgs) {
         super();
         this.member6885();
-        this.initComponent(P, O, V, W, Q, R, S, M, U, N, T);
+        this.initComponent(...args);
     }
-    member6886(M, O, Q, P, N) {
-        this.bindComponent(M, O, Q, P, N);
-    }
+
     member6885() {
         this.graphic = -1;
         this.member6888 = 0;
@@ -107,11 +133,13 @@ export class Sprite extends Component {
         this.member1280 = undefined;
         this.member6908();
     }
+
     member6909() {
         this.member6885();
         this.clearComponent();
     }
-    decodeSpecific(packet, M) {
+
+    decodeSpecific(packet: Packet, M: number) {
         this.graphic = packet.g4s();
         this.member6888 = packet.g2();
         const Q = packet.g1();
@@ -131,134 +159,176 @@ export class Sprite extends Component {
             alpha: P
         };
     }
+
     getGraphic$0() {
         return this.graphic;
     }
-    setGraphicId(graphic) {
+
+    setGraphicId(graphic: number) {
         this.graphic = graphic;
         this.member1280 = undefined;
     }
+
     member6911() {
         return this.member6888;
     }
-    member6912(M) {
+
+    member6912(M: number) {
         this.member6888 = M;
     }
+
     member6913() {
         return this.member6889;
     }
-    member6914(M) {
+
+    member6914(M: boolean) {
         this.member6889 = M;
     }
-    member6915(M) {
+
+    member6915(M: number) {
         this.member6890 = M;
         this.member1280 = undefined;
     }
+
     member6916() {
         return this.member6890;
     }
+
     member6917() {
         return this.member6891;
     }
-    member6918(M) {
+
+    member6918(M: number) {
         this.member6891 = M;
         this.member1280 = undefined;
     }
+
     member6919() {
         return this.member6892;
     }
-    member6920(M) {
+
+    member6920(M: boolean) {
         this.member6892 = M;
     }
+
     member6921() {
         return this.member6893;
     }
-    member6922(M) {
+
+    member6922(M: boolean) {
         this.member6893 = M;
     }
-    member6923(M) {
+
+    member6923(M: boolean) {
         this.member6894 = M;
         this.member1280 = undefined;
     }
+
     member6924() {
         return this.member6895;
     }
-    member6925(M) {
+
+    member6925(M: boolean) {
         this.member6895 = M;
     }
+
     getObjId() {
         return this.member6896;
     }
-    member6926(M) {
+
+    member6926(M: number) {
         this.member6896 = M;
     }
-    member6927() {
+
+    getObjCount() {
         return this.member6897;
     }
-    member6928(M) {
+
+    member6928(M: number) {
         this.member6897 = M;
     }
-    member6929(M) {
+
+    member6929(M: number) {
         this.member6898 = M;
     }
+
     member6930() {
         return this.member6898;
     }
+
     member6931() {
         return this.member6899;
     }
-    member6932(M) {
+
+    member6932(M: boolean) {
         this.member6899 = M;
     }
+
     member6933() {
         return this.member6900;
     }
-    member3199(M) {
+
+    member3199(M: unknown) {
         this.member6934 = M;
     }
-    member6935(M) {
+
+    member6935(M: unknown) {
         this.member6936 = M;
     }
-    member6937(M) {
+
+    member6937(M: unknown) {
         this.member6938 = M;
     }
+
     member6939() {
         return this.member6936;
     }
+
     member6940() {
         return this.member6938;
     }
-    member6941(M) {
+
+    member6941(M: number) {
         this.member6903 = M;
     }
+
     member6942() {
         return this.member6903;
     }
-    member6943(M) {
+
+    member6943(M: number) {
         this.member6904 = M;
     }
+
     member6944() {
         return this.member6904;
     }
-    member6945(M) {
+
+    member6945(M: number) {
         this.member6905 = M;
     }
+
     member6946() {
         return this.member6905;
     }
+
     member6947() {
         return this.member6906;
     }
-    member6948(M) {
+
+    member6948(M: number) {
         this.member6906 = M;
     }
+
     member6949() {
         return this.member6907;
     }
-    member6950(M) {
+
+    member6950(M: ComponentTexture | null | undefined) {
         this.member6907 = M;
     }
-    member6951(_arg0?: unknown, _arg1?: unknown) {
+
+    member6951(_renderer?: typeof RT7Core, _resources?: typeof Js5ResourceProvider) {
         if (this.graphic === -1) {
             return undefined;
         }
@@ -276,6 +346,7 @@ export class Sprite extends Component {
             return null;
         }
     }
+
     member6953() {
         if (this.member6952 === undefined) {
             this.member6951();
@@ -290,6 +361,7 @@ export class Sprite extends Component {
         const N = M.member1285(this.member6952.member1494());
         return N.member1292;
     }
+
     member6954() {
         if (this.member6952 === undefined) {
             this.member6951();
@@ -304,12 +376,14 @@ export class Sprite extends Component {
         const N = M.member1285(this.member6952.member1494());
         return N.member1293;
     }
+
     member6908() {
         if (this.member6952 !== undefined) {
             this.member6952.destroy();
             this.member6952 = undefined;
         }
     }
+
     destroy() {
         this.member6908();
         if (this.member6907 !== undefined && this.member6907 !== null) {
@@ -317,7 +391,17 @@ export class Sprite extends Component {
         }
         this.member6907 = undefined;
     }
-    member6963(rt7Core, js5ResourceProvider, N, P, ad, T, Y, W) {
+
+    member6963(
+        rt7Core: typeof RT7Core,
+        js5ResourceProvider: typeof Js5ResourceProvider,
+        N: typeof ConfigProvider,
+        P: PlayerModel | null | undefined,
+        ad: Language,
+        T: number,
+        Y: BitmapFont,
+        W: GraphicsDefaults
+    ) {
         const X = this.getComponentList().member6964();
         if (!this.member6931()) {
             P = undefined;
@@ -334,14 +418,14 @@ export class Sprite extends Component {
         const af = this.member6916();
         const O = 255 | (this.member6917() << 8);
         const Q = this.member6930();
-        const aj = m(this.getObjId(), this.member6927(), P !== undefined, af, O, Q);
+        const aj = m(this.getObjId(), this.getObjCount(), P !== undefined, af, O, Q);
         if (aj !== 0) {
-            var R: any = X.find(aj);
-            if (R !== null) {
-                return R;
+            const cached = X.find(aj);
+            if (cached !== null) {
+                return cached;
             }
         }
-        const ag = this.member6927();
+        const ag = this.getObjCount();
         let configType = N.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, this.getObjId());
         if (configType === null) {
             return null;
@@ -350,20 +434,20 @@ export class Sprite extends Component {
         if (configType === null) {
             return null;
         }
-        const U = configType.member6958(rt7Core, P);
+        const U = configType.getModelRT7(rt7Core, P);
         let S = U !== null && U.member2130();
         let ab = -1;
         let Z = true;
-        if (configType.getCertTemplate() !== -1) {
-            ab = configType.getCertLink();
+        if (configType.certTemplate !== -1) {
+            ab = configType.certLink;
             Z = false;
-        } else if (configType.getShardTemplate() !== -1) {
-            ab = configType.getShardLink();
+        } else if (configType.shardTemplate !== -1) {
+            ab = configType.shardLink;
             Z = false;
-        } else if (configType.getLentTemplate() !== -1) {
-            ab = configType.getLentLink();
-        } else if (configType.getBoughtTemplate() !== -1) {
-            ab = configType.getBoughtLink();
+        } else if (configType.lentTemplate !== -1) {
+            ab = configType.lentLink;
+        } else if (configType.boughtTemplate !== -1) {
+            ab = configType.boughtLink;
         }
         let ah = undefined;
         if (ab !== -1) {
@@ -375,7 +459,7 @@ export class Sprite extends Component {
             if (ah === null) {
                 return null;
             }
-            const M = ah.member6958(rt7Core, P);
+            const M = ah.getModelRT7(rt7Core, P);
             S = M !== null && M.member2130() && S;
         }
         S = S && Y !== null;
@@ -383,7 +467,7 @@ export class Sprite extends Component {
             return null;
         }
         if (q === undefined) {
-            q = EffectState({
+            q = new EffectState({
                 rt7Core: rt7Core,
                 js5ResourceProvider: js5ResourceProvider
             });
@@ -410,7 +494,7 @@ export class Sprite extends Component {
         if (!ai) {
             return null;
         }
-        var R: any = {
+        const R = {
             texture: V.texture,
             member495: V.member495,
             member496: V.member496,
@@ -425,7 +509,7 @@ export class Sprite extends Component {
         return R;
     }
 }
-var n = function (gl, M) {
+function n(gl: typeof RT7Core, M: EffectState) {
     let O = false;
     if (r === undefined) {
         r = gl.createTexture(D, g, true, false, false);
@@ -441,15 +525,16 @@ var n = function (gl, M) {
         r.resetColorRenderbufferTexture();
     }
     gl.gl.clear(gl.gl.DEPTH_BUFFER_BIT | gl.gl.COLOR_BUFFER_BIT);
-};
-const x = {
+}
+const x: { texture?: Texture2D; width?: number; height?: number; member495?: number; member496?: number } = {
     texture: undefined,
     width: undefined,
     height: undefined,
     member495: undefined,
     member496: undefined
 };
-var j = function (M) {
+
+function j(M: typeof RT7Core) {
     M.bindOnscreenFramebuffer(null);
     M.popViewportClipping();
     EffectManager.member1267(EffectManager.member1265());
@@ -459,25 +544,25 @@ var j = function (M) {
     x.member495 = 1;
     x.member496 = 1;
     return x;
-};
-const createColourTag = function (M) {
+}
+function createColourTag(M: number) {
     return '<col=' + M.toString(16) + '>';
-};
-const formatObjCount = function (M, N, O) {
+}
+function formatObjCount(M: number, N: Language, O: GraphicsDefaults) {
     if (M < s) {
-        return createColourTag(O.member6955()) + M + '</col>';
+        return createColourTag(O.invHundredColour) + M + '</col>';
     }
     if (M < J) {
-        return createColourTag(O.member6956()) + Math.floor(M / 1000) + LocalisedText.member6842[N.id] + '</col>';
+        return createColourTag(O.invThousandColour) + Math.floor(M / 1000) + LocalisedText.member6842[N.id] + '</col>';
     }
-    return createColourTag(O.member6957()) + Math.floor(M / 1000000) + LocalisedText.member6840[N.id] + '</col>';
-};
-const I = function (P, M, O, N) {
+    return createColourTag(O.invMillionColour) + Math.floor(M / 1000000) + LocalisedText.member6840[N.id] + '</col>';
+}
+function I(P: ModelRT7, M: Float32Array | undefined, O: Float32Array, N: number) {
     return P.member1630(N, viewTransforms, O, H, undefined, false, undefined, M);
-};
-const K = function (M, program, N, V, O, P, U, R) {
+}
+function K(M: typeof RT7Core, program: GLProgram, N: Framebuffer, V: number, O: number, P: Float32Array, U: QuadBufferPair, R: boolean) {
     M.bindOnscreenFramebuffer(N);
-    let T, S;
+    let T: number, S: number;
     if (N !== null) {
         T = V === null ? N.getWidth() : V;
         S = O === null ? N.getHeight() : O;
@@ -496,8 +581,8 @@ const K = function (M, program, N, V, O, P, U, R) {
     M.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.aVertexPosition.id), 2, M.gl.FLOAT, false, 16, 0);
     M.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.uTextureAtlas.id), 2, M.gl.FLOAT, false, 16, 8);
     M.gl.drawElements(M.gl.TRIANGLES, 6, M.gl.UNSIGNED_SHORT, 0);
-};
-const C = function (gl, V, O, U, R, S, Q, T) {
+}
+function C(gl: typeof RT7Core, V: Texture2D, O: Framebuffer, U: number, R: number, S: number, Q: number, T: Float32Array) {
     const program = ShaderManager.getShader(ShaderType.member403.id, undefined);
     ShaderManager.bindShader(program, true);
     const N = gl.bindTexture(TextureUnits.member539, V.getTextureId(), gl.gl.TEXTURE_2D);
@@ -506,8 +591,8 @@ const C = function (gl, V, O, U, R, S, Q, T) {
     program.setUniform(ShaderElement.member221, T);
     K(gl, program, O, U, R, o, A, false);
     gl.member587();
-};
-const i = function (gl, P, R, M, O, Q) {
+}
+function i(gl: typeof RT7Core, P: Texture2D, R: Framebuffer, M: number, O: number, Q: Float32Array) {
     const program = ShaderManager.getShader(ShaderType.member404.id, undefined);
     ShaderManager.bindShader(program, true);
     const S = gl.bindTexture(TextureUnits.member539, P.getTextureId(), gl.gl.TEXTURE_2D);
@@ -517,22 +602,37 @@ const i = function (gl, P, R, M, O, Q) {
     gl.gl.uniform4f(program.getUniformLocation(ShaderElement.member225.id), Q[0], Q[1], Q[2], Q[3]);
     K(gl, program, R, M, O, o, A, false);
     gl.member587();
-};
-var v = function (gl, ab, ae, ad, O, M, R, Q, aa, U, W, V) {
-    const Y = ab.member6958(gl, Q);
+}
+function v(
+    gl: typeof RT7Core,
+    ab: ObjType,
+    ae: number,
+    ad: number,
+    O: number,
+    M: boolean,
+    R: number,
+    Q: PlayerModel | null | undefined,
+    aa: Language,
+    U: number,
+    W: BitmapFont,
+    V: GraphicsDefaults
+) {
+    let af: number | boolean | undefined;
+
+    const Y = ab.getModelRT7(gl, Q);
     if (Y === null || Y === undefined) {
         throw new Error('1199 ');
     }
-    let description = ab.getDescription();
+    let zoom2d = ab.zoom2d;
     if (M) {
-        description = Math.floor(description * 1.5);
+        zoom2d = Math.floor(zoom2d * 1.5);
     } else if (ad === 2) {
-        description = Math.floor(description * 1.04);
+        zoom2d = Math.floor(zoom2d * 1.04);
     }
-    description = description << MapConstants.TILE_BITS_SCALE;
+    zoom2d = zoom2d << MapConstants.TILE_BITS_SCALE;
     const aabb = Y.getAABB();
-    const X = ab.get2dAngle();
-    const ac = ab.get2dOffset();
+    const X = ab.angle2d;
+    const ac = ab.offset2d;
     const N = ac[1] << MapConstants.TILE_BITS_SCALE;
     c[0] = ac[0] << MapConstants.TILE_BITS_SCALE;
     c[1] = -(aabb.getMaxPoint()[1] / 2 + N);
@@ -541,7 +641,7 @@ var v = function (gl, ab, ae, ad, O, M, R, Q, aa, U, W, V) {
     mat4.translate(u, c);
     mat4.rotateY(u, AngleConversion.member4656(X[1]));
     mat4.rotateZ(u, AngleConversion.member4656(X[2]));
-    u[14] += description;
+    u[14] += zoom2d;
     if (k === undefined) {
         k = gl.createTexture(D, g, true, false, false);
         k.incRefCount();
@@ -560,7 +660,7 @@ var v = function (gl, ab, ae, ad, O, M, R, Q, aa, U, W, V) {
         k.setColorRenderbufferTexture(colorTexture);
         gl.gl.clear(gl.gl.DEPTH_BUFFER_BIT | gl.gl.COLOR_BUFFER_BIT);
         t[0] = t[1] = t[2] = ad === 2 ? 1 : -1;
-        var af = I(Y, t, u, U);
+        af = I(Y, t, u, U);
         if (af) {
             gl.enableDepth();
             k.setColorRenderbufferTexture(d);
@@ -585,7 +685,7 @@ var v = function (gl, ab, ae, ad, O, M, R, Q, aa, U, W, V) {
         gl.bindOnscreenFramebuffer(k);
         k.setColorRenderbufferTexture(colorTexture);
         gl.gl.clear(gl.gl.DEPTH_BUFFER_BIT | gl.gl.COLOR_BUFFER_BIT);
-        var af = I(Y, undefined, u, U);
+        af = I(Y, undefined, u, U);
         if (af) {
             gl.enableDepth();
             let P = r;
@@ -616,9 +716,9 @@ var v = function (gl, ab, ae, ad, O, M, R, Q, aa, U, W, V) {
         gl.disableDepth();
     }
     return true;
-};
-const B = [undefined];
-var m = function (U, R, P, N, O, T) {
+}
+
+function m(U: number, R: number, P: boolean, N: number, O: number, T: number) {
     let V = U;
     let Q = 20;
     let M = 0;
@@ -646,7 +746,7 @@ var m = function (U, R, P, N, O, T) {
     V += Math.pow(2, Q++) * (O !== 0 ? 1 : 0);
     V += Math.pow(2, Q++) * (P ? 1 : 0);
     return V;
-};
-var b;
-var a;
-var h;
+}
+let b;
+let a;
+let h;

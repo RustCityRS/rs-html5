@@ -1,110 +1,90 @@
 // 858 bootstrap.bae (module 779)
+import type { PacketLong, Packet } from '../../../../bytepacking/Packet';
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
+import type { VarDomainType } from './constants/VarDomainType';
 import { LRUCache } from '../../../../datastructure/LRUCache';
 import { Js5Archive } from '../Js5Archive';
 import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
 import { VarType } from './VarType';
 import { BaseVarType } from './BaseVarType';
-export function VarTypeList(client) {
-    const e = {} as {
-        getCapacity: () => number;
-        list: typeof i;
-        resetCache: typeof h;
-        cleanCache: typeof g;
-        member3000: typeof c;
-        member10306: typeof a;
-    };
-    let n = null;
-    let m = null;
-    let d = null;
-    let js5ResourceProvider = null;
-    let j;
-    let groupFileArrayLength = 0;
-    e.getCapacity = function () {
-        return groupFileArrayLength;
-    };
-    const lruCache = new LRUCache({
-        cacheSize: 1024
-    });
-    if (
-        client.modeGame !== undefined &&
-        client.language !== undefined &&
-        client.js5ResourceProvider !== null &&
-        client.group !== undefined &&
-        client.domain$2 !== undefined
+
+interface VarValue {
+    readonly id: number;
+    readonly value: number | string | PacketLong;
+}
+
+export class VarTypeList {
+    private readonly lruCache = new LRUCache<VarType>({ cacheSize: 1024 });
+    private readonly capacity: number;
+
+    constructor(
+        private readonly resources: typeof Js5ResourceProvider,
+        private readonly group: { groupId: number; priority: number },
+        private readonly domain: VarDomainType
     ) {
-        n = client.modeGame;
-        m = client.language;
-        js5ResourceProvider = client.js5ResourceProvider;
-        j = client.group;
-        d = client.domain$2;
-        groupFileArrayLength = js5ResourceProvider.getIndex(Js5Archive.JS5_CONFIG).getGroupFileArrayLength(j.groupId);
-    } else {
-        throw new Error('1702 ');
+        this.capacity = resources.getIndex(Js5Archive.JS5_CONFIG).getGroupFileArrayLength(group.groupId);
     }
-    const i = function (t) {
-        let varType = lruCache.find(t);
-        if (varType === null) {
-            const file = js5ResourceProvider.getFile(Js5Archive.JS5_CONFIG, j.groupId, t, Js5FetchPriority.member840, j.priority);
-            if (file === null) {
-                return null;
-            }
-            varType = new VarType(t, d);
-            if (file !== undefined) {
-                varType.decode(file);
-            }
-            lruCache.put(varType, 1, t);
-        }
-        return varType;
-    };
-    e.list = i;
-    const h = function () {
-        lruCache.reset();
-    };
-    e.resetCache = h;
-    const g = function (r) {
-        lruCache.clean(r);
-    };
-    e.cleanCache = g;
-    const c = function (packet) {
-        const v = packet.g2();
-        const s = i(v);
-        if (s === null) {
+
+    getCapacity(): number {
+        return this.capacity;
+    }
+
+    resetCache(): void {
+        this.lruCache.reset();
+    }
+
+    cleanCache(age: number): void {
+        this.lruCache.clean(age);
+    }
+
+    decodeValue(packet: Packet): VarValue | null {
+        const id = packet.g2();
+        const type = this.list(id);
+        if (type === null) {
             return null;
         }
-        let u;
-        const r = s.scriptVarType.baseVarType;
-        if (r === BaseVarType.INTEGER) {
-            u = packet.g4();
-        } else if (r === BaseVarType.LONG) {
-            u = packet.g8();
-        } else if (r === BaseVarType.STRING) {
-            u = packet.gjstr();
-        } else if (r === BaseVarType.COORDFINE) {
-            throw new Error();
-        } else {
-            throw new Error();
+
+        const base = type.scriptVarType.baseVarType;
+        if (base === BaseVarType.INTEGER) {
+            return { id, value: packet.g4() };
         }
-        return {
-            id: v,
-            value: u
-        };
-    };
-    e.member3000 = c;
-    const a = function (t, packet) {
-        packet.p2(t.id);
-        const s = i(t.id);
-        const r = s.scriptVarType.baseVarType;
-        if (r === BaseVarType.INTEGER) {
-            packet.p4(t.value);
-        } else if (r === BaseVarType.LONG) {
-            packet.p8(t.value);
-        } else if (r === BaseVarType.STRING) {
-            packet.pjstr(t.value, true);
-        } else {
-            throw new Error();
+        if (base === BaseVarType.LONG) {
+            return { id, value: packet.g8() };
         }
-    };
-    e.member10306 = a;
-    client = undefined;
-    return e;
+        if (base === BaseVarType.STRING) {
+            return { id, value: packet.gjstr() };
+        }
+        throw new Error('Unsupported variable type for ' + id);
+    }
+
+    encodeValue({ id, value }: VarValue, packet: Packet): void {
+        packet.p2(id);
+        const base = this.list(id).scriptVarType.baseVarType;
+        if (base === BaseVarType.INTEGER) {
+            packet.p4(value as number);
+        } else if (base === BaseVarType.LONG) {
+            packet.p8(value as PacketLong);
+        } else if (base === BaseVarType.STRING) {
+            packet.pjstr(value as string, true);
+        } else {
+            throw new Error('Unsupported variable type for ' + id);
+        }
+    }
+
+    list(id: number): VarType | null {
+        const cached = this.lruCache.find(id);
+        if (cached !== null) {
+            return cached;
+        }
+        const file = this.resources.getFile(Js5Archive.JS5_CONFIG, this.group.groupId, id, Js5FetchPriority.SHARED, this.group.priority);
+        if (file === null) {
+            return null;
+        }
+        const type = new VarType(id, this.domain);
+        if (file !== undefined) {
+            type.decode(file);
+        }
+        this.lruCache.put(type, 1, id);
+        return type;
+    }
 }

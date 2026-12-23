@@ -1,87 +1,73 @@
 // 858 bootstrap.bfj (module 796)
+import type { ConfigProvider } from '../config/ConfigProvider';
 import { SortUtils } from '../../core/utils/SortUtils';
 import { QuickChatDynamicCommand } from '../../game/shared/framework/chat/QuickChatDynamicCommand';
 import { Js5ConfigGroup } from '../../game/runetek5/config/Js5ConfigGroup';
+
+const MAX_RESULTS = 50;
+
 export class QuickChatManager {
-    static init(g) {
-        d = g;
+    private static configProvider: typeof ConfigProvider;
+    private static results: number[] | undefined;
+    private static resultIndex = 0;
+
+    static init(provider: typeof ConfigProvider): void {
+        QuickChatManager.configProvider = provider;
     }
-    static member9632() {
-        if (b === undefined) {
+
+    static findNext(): number {
+        const results = QuickChatManager.results;
+        if (results === undefined || QuickChatManager.resultIndex >= results.length) {
             return -1;
         }
-        if (a >= b.length) {
-            return -1;
-        }
-        return b[a++];
+        return results[QuickChatManager.resultIndex++];
     }
-    static member9633() {
-        a = 0;
+
+    static restartSearch(): void {
+        QuickChatManager.resultIndex = 0;
     }
-    static member9631() {
-        if (b === undefined) {
-            return -1;
-        }
-        return b.length;
+
+    static getResultCount(): number {
+        return QuickChatManager.results?.length ?? -1;
     }
-    static member9630(m, j) {
-        m = m.toLowerCase();
-        const o = [];
-        const s = [];
-        const chatPhraseTypeList = d.getChatPhraseTypeList();
-        const g = j ? chatPhraseTypeList.member9764() : chatPhraseTypeList.getCapacity();
-        const i = j ? chatPhraseTypeList.getCapacity() : 0;
-        const n = i + g;
-        for (let q = i; q < n; q++) {
-            const k = chatPhraseTypeList.member9765(q);
-            if (!k.member8605) {
+
+    static find(query: string, global: boolean): void {
+        const search = query.toLowerCase();
+        const ids: number[] = [];
+        const names: string[] = [];
+        const phrases = QuickChatManager.configProvider.getChatPhraseTypeList();
+        const start = global ? phrases.localCount : 0;
+        const end = global ? start + phrases.globalCount : phrases.localCount;
+        for (let index = start; index < end; index++) {
+            const phrase = phrases.searchIndex[index];
+            if (!phrase.searchable || !phrase.text.toLowerCase().includes(search)) {
                 continue;
             }
-            if (k.text.toLowerCase().indexOf(m) === -1) {
-                continue;
-            }
-            if (o.length >= 50) {
-                b = undefined;
-                a = 0;
+            if (ids.length >= MAX_RESULTS) {
+                QuickChatManager.results = undefined;
+                QuickChatManager.resultIndex = 0;
                 return;
             }
-            let h = q;
-            if (j) {
-                h = q - i + chatPhraseTypeList.member8612();
-            }
-            o.push(h);
-            s.push(k.text);
+            ids.push(phrase.id);
+            names.push(phrase.text);
         }
-        SortUtils.member1787(c, s, o);
-        b = o;
-        a = 0;
+        SortUtils.member1787((left, right) => left.localeCompare(right), names, ids);
+        QuickChatManager.results = ids;
+        QuickChatManager.resultIndex = 0;
     }
-    static member8613(k, i, j) {
+
+    static decodeCommand(command: QuickChatDynamicCommand, params: Uint16Array, value: number): string | null | undefined {
         if (
-            k === QuickChatDynamicCommand.member8584 ||
-            k === QuickChatDynamicCommand.member8591 ||
-            k === QuickChatDynamicCommand.member8592 ||
-            k === QuickChatDynamicCommand.member8596
+            command === QuickChatDynamicCommand.LISTDIALOG ||
+            command === QuickChatDynamicCommand.ENUM_STRING ||
+            command === QuickChatDynamicCommand.ENUM_STRING_CLAN ||
+            command === QuickChatDynamicCommand.ENUM_STRING_STATBASE
         ) {
-            const configType = d.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, i[0]);
-            if (configType === null) {
-                return null;
-            }
-            return configType.member9333(j);
+            const type = QuickChatManager.configProvider.getConfigType(Js5ConfigGroup.ENUMTYPE.groupId, params[0]);
+            return type === null ? null : type.getOutputString(value);
+        } else if (command === QuickChatDynamicCommand.OBJDIALOG || command === QuickChatDynamicCommand.OBJTRADEDIALOG) {
+            const obj = QuickChatManager.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, value);
+            return obj === null ? null : obj.getName();
         }
-        if (k === QuickChatDynamicCommand.member8588 || k === QuickChatDynamicCommand.member8595) {
-            const g = d.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, j);
-            if (g === null) {
-                return null;
-            }
-            return g.getName();
-        }
-        return undefined;
     }
 }
-var d;
-var b;
-var a = 0;
-var c = function (h, g) {
-    return h.localeCompare(g);
-};

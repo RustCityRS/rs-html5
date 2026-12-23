@@ -6,7 +6,7 @@ export const MoveSpeed = {
     member6113: 2,
     member6114: 3,
     COUNT: 4,
-    member6116: function (a) {
+    member6116(a: number) {
         return a + 1;
     }
 };

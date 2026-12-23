@@ -1,14 +1,14 @@
 // 858 bootstrap.bf (module 599)
+import type { InterfaceManager } from '../InterfaceManager';
+import type { Client } from '../../../../Client';
 import { Text } from '../../../game/runetek5/config/iftype/components/Text';
 import { LocalisedText } from '../../../core/stringtools/LocalisedText';
 import { HardCodedSprites } from '../../draw/HardCodedSprites';
 import { Js5ConfigGroup } from '../../../game/runetek5/config/Js5ConfigGroup';
 import { ComponentClientCode } from '../../../game/runetek5/config/iftype/ComponentClientCode';
 import { FontRenderer } from '../../../graphics/runetek7/fonts/FontRenderer';
+
 export class ClientText extends Text {
-    constructor(e, d, m, n, g, h, i, b, k, c, j) {
-        super(e, d, m, n, g, h, i, b, k, c, j);
-    }
     formatCount(b: number, languageId: number): string {
         let c = '' + b;
         for (let d = c.length - 3; d > 0; d -= 3) {
@@ -22,7 +22,8 @@ export class ClientText extends Text {
         }
         return ' <col=ffff00>' + c + '</col>';
     }
-    drawComponent(i, b, h, g) {
+
+    drawComponent(i: typeof InterfaceManager, b: typeof Client, h: number, g: number) {
         const c = this.member3610(b.fontProvider);
         if (c === null || c === undefined) {
             return;
@@ -31,14 +32,14 @@ export class ClientText extends Text {
         if (k === null) {
             k = null;
         }
-        let text;
+        let text: string;
         if (this.getObjId() !== -1) {
             const configType = b.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, this.getObjId());
             if (configType === null) {
                 return;
             }
             text = configType.getName();
-            const e = this.member6927();
+            const e = this.getObjCount();
             if ((configType.getStackable() === 1 || e !== 1) && e !== -1) {
                 text = '<col=ff9040>' + text + '</col> x' + this.formatCount(e, b.clientParameters.LANG.value.id);
             }

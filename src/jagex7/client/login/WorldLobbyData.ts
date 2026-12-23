@@ -1,81 +1,84 @@
 // 858 bootstrap.ej (module 708)
 import { GameShell } from '../../framework/baseapp/GameShell';
-export function WorldLobbyData(d) {
-    const WorldLobbyData = {} as {
-        getWorldID: () => any;
-        setWorldID: (i?: any) => void;
-        member8152: () => any;
-        member9937: (i?: any) => void;
-        member9938: () => any;
-        member9939: (i?: any) => void;
-        member9940: () => any;
-        member9941: (i?: any) => void;
-        member8153: () => any;
-        equals: (i?: any) => boolean;
-        getHTTPURL: () => string;
-        getWSURL: () => string;
-    };
-    let worldId;
-    WorldLobbyData.getWorldID = function () {
-        return worldId;
-    };
-    WorldLobbyData.setWorldID = function (i) {
-        worldId = i;
-    };
-    let b;
-    WorldLobbyData.member8152 = function () {
-        return b;
-    };
-    WorldLobbyData.member9937 = function (i) {
-        b = i;
-    };
-    let h;
-    WorldLobbyData.member9938 = function () {
-        return h;
-    };
-    WorldLobbyData.member9939 = function (i) {
-        h = i;
-    };
-    let g;
-    WorldLobbyData.member9940 = function () {
-        return g;
-    };
-    WorldLobbyData.member9941 = function (i) {
-        g = i;
-    };
-    WorldLobbyData.member8153 = function () {
+
+interface WorldAddress {
+    worldId: number;
+    host: string;
+    port: number;
+    securePort: number;
+}
+
+export class WorldLobbyData {
+    private worldId: number;
+    private host: string;
+    private port: number;
+    private securePort: number;
+
+    constructor(address: WorldAddress) {
+        this.worldId = address.worldId;
+        this.host = address.host;
+        this.port = address.port;
+        this.securePort = address.securePort;
+    }
+
+    getWorldID() {
+        return this.worldId;
+    }
+
+    setWorldID(i: number) {
+        this.worldId = i;
+    }
+
+    member8152() {
+        return this.host;
+    }
+
+    member9937(i: string) {
+        this.host = i;
+    }
+
+    member9938() {
+        return this.port;
+    }
+
+    member9939(i: number) {
+        this.port = i;
+    }
+
+    member9940() {
+        return this.securePort;
+    }
+
+    member9941(i: number) {
+        this.securePort = i;
+    }
+
+    member8153() {
         const settings = GameShell.getSettings();
-        return settings.isSecure() ? g : h;
-    };
-    WorldLobbyData.equals = function (i) {
-        if (worldId !== i.getWorldID()) {
+        return settings.isSecure() ? this.securePort : this.port;
+    }
+
+    equals(i: WorldLobbyData): boolean {
+        if (this.worldId !== i.getWorldID()) {
             return false;
         }
-        if (b !== i.member8152()) {
+        if (this.host !== i.member8152()) {
             return false;
         }
-        if (h !== i.member9938()) {
+        if (this.port !== i.member9938()) {
             return false;
         }
-        if (g !== i.member9940()) {
+        if (this.securePort !== i.member9940()) {
             return false;
         }
         return true;
-    };
-    if (d.worldId !== undefined && d.host !== undefined && d.port !== undefined && d.securePort !== undefined) {
-        worldId = d.worldId;
-        b = d.host;
-        h = d.port;
-        g = d.securePort;
-    } else {
-        throw new Error('1530 ');
     }
-    WorldLobbyData.getHTTPURL = function () {
-        return (GameShell.getSettings().isSecure() ? 'https://' : 'http://') + b + ':' + WorldLobbyData.member8153();
-    };
-    WorldLobbyData.getWSURL = function () {
-        return (GameShell.getSettings().isSecure() ? 'wss://' : 'ws://') + b + ':' + WorldLobbyData.member8153();
-    };
-    d = undefined;
-    return WorldLobbyData;
+
+    getHTTPURL() {
+        return (GameShell.getSettings().isSecure() ? 'https://' : 'http://') + this.host + ':' + this.member8153();
+    }
+
+    getWSURL() {
+        return (GameShell.getSettings().isSecure() ? 'wss://' : 'ws://') + this.host + ':' + this.member8153();
+    }
 }

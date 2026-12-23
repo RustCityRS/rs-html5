@@ -1,177 +1,214 @@
 // 858 bootstrap.ep (module 711)
+import type { GWCWorld } from '../../game/shared/framework/gwc/GWCWorld';
+import type { Client } from '../../../Client';
 import { GWCClient } from '../../game/shared/framework/gwc/GWCClient';
 import { WorldLobbyData } from './WorldLobbyData';
 import { ClientProt } from '../../game/runetek5/network/protocol/ClientProt';
 import { Packet } from '../../bytepacking/Packet';
+
 export class WorldSwitcher {
-    declare static init: typeof B;
-    declare static getGWCWorld: typeof E;
-    declare static setGWCWorld: typeof C;
-    declare static autoWorld: typeof y;
-    declare static fetchWorldList: typeof v;
-    declare static decodeWorldList: typeof u;
-    declare static firstWorld: typeof s;
-    declare static nextWorld: typeof q;
-    declare static listSort: typeof listSort;
-    declare static member9984: typeof m;
-    declare static member9985: typeof k;
-    declare static member9986: typeof j;
-    declare static member9987: typeof i;
+    static init(
+        gameClient: typeof Client,
+        world: WorldLobbyData,
+        lobby: WorldLobbyData | undefined,
+        streaming: WorldLobbyData | undefined
+    ) {
+        client = gameClient;
+        initialWorldAddress = worldAddress = world;
+        initialLobbyAddress = lobbyAddress = lobby;
+        initialStreamingAddress = streamingAddress = streaming;
+    }
+
+    static getGWCWorld(K: number) {
+        return GWCClient.getWorld(K);
+    }
+
+    static setGWCWorld(worldId: number, M: string, K: number, N: number) {
+        if (worldAddress !== null) {
+            if (worldAddress.getWorldID() === worldId && worldAddress.member8152() === M) {
+                return;
+            }
+            worldAddress.setWorldID(worldId);
+            worldAddress.member9937(M);
+            worldAddress.member9939(K);
+            worldAddress.member9941(N);
+        } else {
+            worldAddress = new WorldLobbyData({
+                worldId: worldId,
+                host: M,
+                port: K,
+                securePort: N
+            });
+        }
+        return true;
+    }
+
+    static autoWorld() {
+        if (suggestedWorldAddress.getWorldID() !== -1) {
+            WorldSwitcher.setGWCWorld(
+                suggestedWorldAddress.getWorldID(),
+                suggestedWorldAddress.member8152(),
+                suggestedWorldAddress.member9938(),
+                suggestedWorldAddress.member9940()
+            );
+        }
+    }
+
+    static fetchWorldList() {
+        if (fetchingWorldList) {
+            return false;
+        } else if (lastWorldListFetch > Date.now() - 1000) {
+            return true;
+        } else {
+            const connection = client.connectionManager.getConnection();
+            const L = connection.createGameMessage(ClientProt.WORLDLIST_FETCH);
+            L.packet.p4(GWCClient.getWorldListLength());
+            connection.sendClientMessage(L);
+            fetchingWorldList = true;
+            return false;
+        }
+    }
+
+    static decodeWorldList(O: Packet, P: number) {
+        const M = O.g1() === 1;
+        if (packet === null) {
+            packet = new Packet(20000);
+        }
+        packet.pArrayBuffer(O.getData(), O.getPos(), P);
+        if (M) {
+            packet.setPos(0);
+            GWCClient.decode(packet);
+            worldList = new Array(GWCClient.getCount());
+            let N = 0;
+            for (let minWorldID = GWCClient.getMinWorldID(); minWorldID <= GWCClient.getMaxWorldID(); minWorldID++) {
+                const world = GWCClient.getWorld(minWorldID);
+                if (world !== undefined) {
+                    worldList[N++] = world;
+                }
+            }
+            fetchingWorldList = false;
+            lastWorldListFetch = Date.now();
+            packet = null;
+        }
+    }
+
+    static firstWorld() {
+        worldListIndex = 0;
+        return WorldSwitcher.nextWorld();
+    }
+
+    static nextWorld() {
+        if (worldListIndex < worldList.length) {
+            return worldList[worldListIndex++];
+        }
+        return null;
+    }
+
+    static listSort(L: number, N: boolean, K: number, M: boolean) {
+        quicksort(0, worldList.length - 1, L, N, K, M);
+    }
+
+    static member9984() {
+        savedWorldAddress = new WorldLobbyData({
+            worldId: worldAddress.getWorldID(),
+            host: worldAddress.member8152(),
+            port: worldAddress.member9938(),
+            securePort: worldAddress.member9940()
+        });
+    }
+
+    static member9985() {
+        if (savedWorldAddress !== undefined) {
+            WorldSwitcher.setGWCWorld(
+                savedWorldAddress.getWorldID(),
+                savedWorldAddress.member8152(),
+                savedWorldAddress.member9938(),
+                savedWorldAddress.member9940()
+            );
+        }
+    }
+
+    static member9986(K: boolean) {
+        h = K;
+    }
+
+    static member9987() {
+        return h;
+    }
+
     static member8151() {
-        return H;
+        return lobbyAddress;
     }
+
     static member7110() {
-        return g;
+        return worldAddress;
     }
+
     static member9977() {
-        return a;
+        return streamingAddress;
     }
+
     static member7024() {
-        return e;
+        return initialWorldAddress;
     }
+
     static member9978() {
-        return A;
+        return initialLobbyAddress;
     }
+
     static member9979() {
-        return F;
+        return initialStreamingAddress;
     }
-    static member9980(K) {
-        o = K;
+
+    static member9980(K: WorldLobbyData) {
+        suggestedWorldAddress = K;
     }
+
     static member9981() {
-        return o;
+        return suggestedWorldAddress;
     }
+
     static member9982() {
-        return J;
+        return fetchingWorldList;
     }
+
     static member9983() {
-        return b;
+        return lastWorldListFetch;
     }
-    static setLobby(K, worldId, N, M) {
-        if (H === null) {
-            H = WorldLobbyData({
+
+    static setLobby(K: string, worldId: number, N: number, M: number) {
+        if (lobbyAddress === null) {
+            lobbyAddress = new WorldLobbyData({
                 host: K,
                 worldId: worldId,
                 port: N,
                 securePort: M
             });
         } else {
-            H.member9937(K);
-            H.setWorldID(worldId);
-            H.member9939(N);
-            H.member9941(M);
+            lobbyAddress.member9937(K);
+            lobbyAddress.setWorldID(worldId);
+            lobbyAddress.member9939(N);
+            lobbyAddress.member9941(M);
         }
     }
 }
-let D;
-var H = null;
-var g = null;
-var a = null;
-var c = undefined;
-var h = false;
-var e = null;
-var A = null;
-var F = null;
-var o = null;
-var c = null;
-var h = false;
-var J = false;
-var b = 0;
-let packet = null;
-let worldList = new Array(0);
-let r = 999999;
-const B = function (L, N, M, K) {
-    D = L;
-    e = g = N;
-    A = H = M;
-    F = a = K;
-};
-WorldSwitcher.init = B;
-const E = function (K) {
-    return GWCClient.getWorld(K);
-};
-WorldSwitcher.getGWCWorld = E;
-const C = function (worldId, M, K, N) {
-    if (g !== null) {
-        if (g.getWorldID() === worldId && g.member8152() === M) {
-            return;
-        }
-        g.setWorldID(worldId);
-        g.member9937(M);
-        g.member9939(K);
-        g.member9941(N);
-    } else {
-        g = WorldLobbyData({
-            worldId: worldId,
-            host: M,
-            port: K,
-            securePort: N
-        });
-    }
-    return true;
-};
-WorldSwitcher.setGWCWorld = C;
-const y = function () {
-    if (o.getWorldID() !== -1) {
-        C(o.getWorldID(), o.member8152(), o.member9938(), o.member9940());
-    }
-};
-WorldSwitcher.autoWorld = y;
-const v = function () {
-    if (J) {
-        return false;
-    } else if (b > Date.now() - 1000) {
-        return true;
-    } else {
-        const connection = D.connectionManager.getConnection();
-        const L = connection.createGameMessage(ClientProt.WORLDLIST_FETCH);
-        L.packet.p4(GWCClient.getWorldListLength());
-        connection.sendClientMessage(L);
-        J = true;
-        return false;
-    }
-};
-WorldSwitcher.fetchWorldList = v;
-const u = function (O, P) {
-    const M = O.g1() === 1;
-    if (packet === null) {
-        packet = new Packet(20000);
-    }
-    packet.pArrayBuffer(O.getData(), O.getPos(), P);
-    if (M) {
-        packet.setPos(0);
-        GWCClient.decode(packet);
-        worldList = new Array(GWCClient.getCount());
-        let N = 0;
-        for (let minWorldID = GWCClient.getMinWorldID(); minWorldID <= GWCClient.getMaxWorldID(); minWorldID++) {
-            const world = GWCClient.getWorld(minWorldID);
-            if (world !== undefined) {
-                worldList[N++] = world;
-            }
-        }
-        J = false;
-        b = Date.now();
-        packet = null;
-    }
-};
-WorldSwitcher.decodeWorldList = u;
-const s = function () {
-    r = 0;
-    return q();
-};
-WorldSwitcher.firstWorld = s;
-var q = function () {
-    if (r < worldList.length) {
-        return worldList[r++];
-    }
-    return null;
-};
-WorldSwitcher.nextWorld = q;
-const listSort = function (L, N, K, M) {
-    quicksort(0, worldList.length - 1, L, N, K, M);
-};
-WorldSwitcher.listSort = listSort;
-var quicksort = function (left, right, L, T, K, S) {
+let client: typeof Client;
+let lobbyAddress: WorldLobbyData | null | undefined = null;
+let worldAddress: WorldLobbyData | null = null;
+let streamingAddress: WorldLobbyData | null | undefined = null;
+let initialWorldAddress: WorldLobbyData | null = null;
+let initialLobbyAddress: WorldLobbyData | null | undefined = null;
+let initialStreamingAddress: WorldLobbyData | null | undefined = null;
+let suggestedWorldAddress: WorldLobbyData | null = null;
+let savedWorldAddress: WorldLobbyData | null = null;
+let h = false;
+let fetchingWorldList = false;
+let lastWorldListFetch = 0;
+let packet: Packet | null = null;
+let worldList: GWCWorld[] = [];
+let worldListIndex = 999999;
+
+function quicksort(left: number, right: number, L: number, T: boolean, K: number, S: boolean) {
     if (left < right) {
         const pivot = Math.floor((left + right) / 2);
         let swap = left;
@@ -191,8 +228,8 @@ var quicksort = function (left, right, L, T, K, S) {
         quicksort(left, swap - 1, L, T, K, S);
         quicksort(swap + 1, right, L, T, K, S);
     }
-};
-var compareTo = function (leftWorld, rightWorld, O, R, sortType, sortAsc) {
+}
+function compareTo(leftWorld: GWCWorld, rightWorld: GWCWorld, O: number, R: boolean, sortType: number, sortAsc: boolean) {
     const P = compareToInner(leftWorld, rightWorld, O, R);
     if (P !== 0) {
         if (R) {
@@ -210,8 +247,8 @@ var compareTo = function (leftWorld, rightWorld, O, R, sortType, sortAsc) {
     } else {
         return N;
     }
-};
-var compareToInner = function (leftWorld, rightWorld, worldSortType, sortAsc) {
+}
+function compareToInner(leftWorld: GWCWorld, rightWorld: GWCWorld, worldSortType: number, sortAsc: boolean) {
     if (worldSortType === 1) {
         let leftPop = leftWorld.getPopulation(),
             rightPop = rightWorld.getPopulation();
@@ -272,27 +309,4 @@ var compareToInner = function (leftWorld, rightWorld, worldSortType, sortAsc) {
         return leftPing - rightPing;
     }
     return leftWorld.member9546() - rightWorld.member9546();
-};
-const m = function () {
-    c = WorldLobbyData({
-        worldId: g.getWorldID(),
-        host: g.member8152(),
-        port: g.member9938(),
-        securePort: g.member9940()
-    });
-};
-WorldSwitcher.member9984 = m;
-const k = function () {
-    if (c !== undefined) {
-        C(c.getWorldID(), c.member8152(), c.member9938(), c.member9940());
-    }
-};
-WorldSwitcher.member9985 = k;
-const j = function (K) {
-    h = K;
-};
-WorldSwitcher.member9986 = j;
-const i = function () {
-    return h;
-};
-WorldSwitcher.member9987 = i;
+}

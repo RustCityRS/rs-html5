@@ -1,70 +1,72 @@
 // 858 bootstrap.yt (module 503)
-export function StockmarketListing(k) {
-    const e = {} as {
-        member8279: () => any;
-        member8280: (n?: any) => void;
-        member8281: () => any;
-        member8282: (n?: any) => void;
-        member8283: () => any;
-        member8284: () => any;
-        member8285: () => any;
-        member8286: () => any;
-        member8287: () => any;
-    };
-    let g;
-    e.member8279 = function () {
-        return g;
-    };
-    e.member8280 = function (n) {
-        g = n;
-    };
-    let i;
-    e.member8281 = function () {
-        return i;
-    };
-    e.member8282 = function (n) {
-        i = n;
-    };
-    let c;
-    e.member8283 = function () {
-        return c;
-    };
-    let h;
-    e.member8284 = function () {
-        return h;
-    };
-    let b;
-    e.member8285 = function () {
-        return b;
-    };
-    let j;
-    e.member8286 = function () {
-        return j;
-    };
-    let d;
-    e.member8287 = function () {
-        return d;
-    };
-    if (k.member8288 === true) {
-        g = 0;
-        i = 0;
-        c = 0;
-        h = 0;
-        b = 0;
-        j = 0;
-        d = 0;
-    } else if (k.data !== undefined) {
-        const m = k.data.g1s();
-        g = m & 7;
-        i = m >> 3;
-        c = k.data.g2();
-        h = k.data.g4();
-        b = k.data.g4();
-        j = k.data.g4();
-        d = k.data.g4();
-    } else {
-        throw new Error('1407 ');
+import type { Packet } from '../../../bytepacking/Packet';
+
+export class StockmarketListing {
+    private status: number;
+    private type: number;
+
+    private readonly objectId: number;
+    private readonly price: number;
+    private readonly count: number;
+    private readonly completedCount: number;
+    private readonly completedGold: number;
+
+    constructor(options: { member8288?: boolean; data?: Packet }) {
+        if (options.member8288 === true) {
+            this.status = 0;
+            this.type = 0;
+            this.objectId = 0;
+            this.price = 0;
+            this.count = 0;
+            this.completedCount = 0;
+            this.completedGold = 0;
+        } else if (options.data !== undefined) {
+            const m = options.data.g1s();
+            this.status = m & 7;
+            this.type = m >> 3;
+            this.objectId = options.data.g2();
+            this.price = options.data.g4();
+            this.count = options.data.g4();
+            this.completedCount = options.data.g4();
+            this.completedGold = options.data.g4();
+        } else {
+            throw new Error('1407 ');
+        }
     }
-    k = undefined;
-    return e;
+
+    member8279() {
+        return this.status;
+    }
+
+    member8280(n: number) {
+        this.status = n;
+    }
+
+    member8281() {
+        return this.type;
+    }
+
+    member8282(n: number) {
+        this.type = n;
+    }
+
+    member8283() {
+        return this.objectId;
+    }
+
+    member8284() {
+        return this.price;
+    }
+
+    member8285() {
+        return this.count;
+    }
+
+    member8286() {
+        return this.completedCount;
+    }
+
+    member8287() {
+        return this.completedGold;
+    }
 }

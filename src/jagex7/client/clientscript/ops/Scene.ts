@@ -1,15 +1,12 @@
 // 858 bootstrap.cay (module 614)
+import { client } from '../ScriptContext';
 import { CoordGrid } from '../../../game/shared/movement/CoordGrid';
 import { ClientScriptOpCode } from '../../../game/runetek5/script/ClientScriptOpCode';
 import { CoordFine } from '../../../game/shared/movement/CoordFine';
-export const Scene = {} as { init: typeof d };
-let client;
+
 const coordGrid = new CoordGrid();
-const d = function (e) {
-    client = e;
-};
-Scene.init = d;
-ClientScriptOpCode._coord.execute = function (state) {
+
+ClientScriptOpCode._coord.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         const player = userDetails.getPlayer();
@@ -21,19 +18,19 @@ ClientScriptOpCode._coord.execute = function (state) {
     }
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._coordx.execute = function (state) {
+ClientScriptOpCode._coordx.execute = (state) => {
     const e = state.intStack[--state.intStackPointer];
     state.intStack[state.intStackPointer++] = (e >> 14) & 16383;
 };
-ClientScriptOpCode._coordy.execute = function (state) {
+ClientScriptOpCode._coordy.execute = (state) => {
     const e = state.intStack[--state.intStackPointer];
     state.intStack[state.intStackPointer++] = e >> 28;
 };
-ClientScriptOpCode._coordz.execute = function (state) {
+ClientScriptOpCode._coordz.execute = (state) => {
     const e = state.intStack[--state.intStackPointer];
     state.intStack[state.intStackPointer++] = e & 16383;
 };
-ClientScriptOpCode._coord_fine.execute = function (state) {
+ClientScriptOpCode._coord_fine.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         const player = userDetails.getPlayer();
@@ -44,24 +41,24 @@ ClientScriptOpCode._coord_fine.execute = function (state) {
         state.objectStack[state.objectStackPointer++] = new CoordFine();
     }
 };
-ClientScriptOpCode._coordx_fine.execute = function (state) {
-    const e = state.objectStack[--state.objectStackPointer];
+ClientScriptOpCode._coordx_fine.execute = (state) => {
+    const e = state.popCoordFine();
     state.intStack[state.intStackPointer++] = Math.floor(e.position[0]);
 };
-ClientScriptOpCode._coordy_fine.execute = function (state) {
-    const e = state.objectStack[--state.objectStackPointer];
+ClientScriptOpCode._coordy_fine.execute = (state) => {
+    const e = state.popCoordFine();
     state.intStack[state.intStackPointer++] = Math.floor(e.position[1]);
 };
-ClientScriptOpCode._coordz_fine.execute = function (state) {
-    const e = state.objectStack[--state.objectStackPointer];
+ClientScriptOpCode._coordz_fine.execute = (state) => {
+    const e = state.popCoordFine();
     state.intStack[state.intStackPointer++] = Math.floor(e.position[2]);
 };
-ClientScriptOpCode._coordlevel_fine.execute = function (state) {
-    const e = state.objectStack[--state.objectStackPointer];
+ClientScriptOpCode._coordlevel_fine.execute = (state) => {
+    const e = state.popCoordFine();
     state.intStack[state.intStackPointer++] = e.level;
 };
-ClientScriptOpCode._movecoord_fine.execute = function (state) {
-    const coordFine = new CoordFine(state.objectStack[--state.objectStackPointer]);
+ClientScriptOpCode._movecoord_fine.execute = (state) => {
+    const coordFine = new CoordFine(state.popCoordFine());
     state.intStackPointer -= 4;
     coordFine.level += state.intStack[state.intStackPointer];
     coordFine.position[0] += state.intStack[state.intStackPointer + 1];
@@ -69,14 +66,14 @@ ClientScriptOpCode._movecoord_fine.execute = function (state) {
     coordFine.position[2] += state.intStack[state.intStackPointer + 3];
     state.objectStack[state.objectStackPointer++] = coordFine;
 };
-ClientScriptOpCode._coord_gridtofine.execute = function (state) {
+ClientScriptOpCode._coord_gridtofine.execute = (state) => {
     state.intStackPointer -= 2;
     const h = state.intStack[state.intStackPointer];
     const e = state.intStack[state.intStackPointer + 1] === 1;
     const g = new CoordGrid(h);
     state.objectStack[state.objectStackPointer++] = g.toFine(e);
 };
-ClientScriptOpCode._coord_finetogrid.execute = function (state) {
-    const e = new CoordGrid(state.objectStack[--state.objectStackPointer]);
+ClientScriptOpCode._coord_finetogrid.execute = (state) => {
+    const e = new CoordGrid(state.popCoordFine());
     state.intStack[state.intStackPointer++] = e.pack();
 };

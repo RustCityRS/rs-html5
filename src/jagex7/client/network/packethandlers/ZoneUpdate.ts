@@ -1,4 +1,5 @@
 // 858 bootstrap.cci (module 680)
+import { client } from '../PacketContext';
 import { CoordGrid } from '../../../game/shared/movement/CoordGrid';
 import { CoordFine } from '../../../game/shared/movement/CoordFine';
 import { vec3 } from '../../../glMatrix/vec3';
@@ -12,30 +13,25 @@ import { SoundSystem } from '../../../game/runetek5/audio/SoundSystem';
 import { SoundType } from '../../../game/runetek5/audio/SoundType';
 import { SubBussType } from '../../../game/runetek5/audio/SubBussType';
 import { SoundShape } from '../../../game/runetek5/audio/SoundShape';
+
 export class ZoneUpdate {
-    declare static init: typeof init;
     static member9788() {
         return base.level;
     }
 }
-let client;
-const g = false;
-var base = new CoordGrid();
+
+const base = new CoordGrid();
 let coordFine = new CoordFine();
 const i = new CoordFine();
-const c = vec3.create();
 const h = new CoordFine();
-const init = function (k) {
-    client = k;
-};
-ZoneUpdate.init = init;
-ServerProt.UPDATE_ZONE_PARTIAL_FOLLOWS.handler = function (packet, size) {
+
+ServerProt.UPDATE_ZONE_PARTIAL_FOLLOWS.handler = (packet, size) => {
     const worldOrigin = client.mainLogicManager.getWorldOrigin();
     base.level = packet.g1_alt1();
     base.z = packet.g1s_alt1() * MapConstants.TILES_PER_ZONE + worldOrigin.z;
     base.x = packet.g1s() * MapConstants.TILES_PER_ZONE + worldOrigin.x;
 };
-ServerProt.UPDATE_ZONE_FULL_FOLLOWS.handler = function (packet, size) {
+ServerProt.UPDATE_ZONE_FULL_FOLLOWS.handler = (packet, size) => {
     const worldOrigin = client.mainLogicManager.getWorldOrigin();
     base.level = packet.g1_alt1();
     base.x = packet.g1s() * MapConstants.TILES_PER_ZONE + worldOrigin.x;
@@ -65,7 +61,7 @@ ServerProt.UPDATE_ZONE_FULL_FOLLOWS.handler = function (packet, size) {
     coordFine.position[2] %= k;
     locationContainer.member4493(coordFine, i);
 };
-ServerProt.UPDATE_ZONE_PARTIAL_ENCLOSED.handler = function (packet, size) {
+ServerProt.UPDATE_ZONE_PARTIAL_ENCLOSED.handler = (packet, size) => {
     const worldOrigin = client.mainLogicManager.getWorldOrigin();
     base.z = packet.g1s_alt3() * MapConstants.TILES_PER_ZONE + worldOrigin.z;
     base.level = packet.g1_alt1();
@@ -83,7 +79,7 @@ ServerProt.UPDATE_ZONE_PARTIAL_ENCLOSED.handler = function (packet, size) {
         }
     }
 };
-ServerProt.LOC_ADD_CHANGE.handler = function (packet, size) {
+ServerProt.LOC_ADD_CHANGE.handler = (packet, size) => {
     const properties = packet.g1_alt3();
     const angle = properties & 3;
     const shape = properties >> 2;
@@ -92,7 +88,7 @@ ServerProt.LOC_ADD_CHANGE.handler = function (packet, size) {
     const coord = packet.g1();
     const tileX = base.x + ((coord >> 4) & 7);
     const tileZ = base.z + (coord & 7);
-    const request = ChangeLocationRequest({
+    const request = new ChangeLocationRequest({
         type,
         tileX$0: tileX,
         tileZ$0: tileZ,
@@ -105,7 +101,11 @@ ServerProt.LOC_ADD_CHANGE.handler = function (packet, size) {
     client.interfaceManager.member9122();
 };
 ZoneProt.LOC_ADD_CHANGE.handler = ServerProt.LOC_ADD_CHANGE.handler;
-ServerProt.LOC_CUSTOMISE.handler = function (packet, size) {
+ServerProt.LOC_CUSTOMISE.handler = (packet, size) => {
+    let k;
+    let C;
+    let G;
+
     const E = packet.g1_alt3();
     const q = base.x + ((E >> 4) & 7);
     const n = base.z + (E & 7);
@@ -118,41 +118,40 @@ ServerProt.LOC_CUSTOMISE.handler = function (packet, size) {
     if (s === LocShape.CENTREPIECE_DIAGONAL) {
         s = LocShape.CENTREPIECE_STRAIGHT;
     }
-    let customisation;
+    let customisation: LocTypeCustomisation;
     if ((o & 1) === 0) {
-        var k, C, G;
         if ((o & 2) !== 0) {
             const t = packet.g1();
             k = new Array(t);
-            for (var F = 0; F < t; F++) {
+            for (let F = 0; F < t; F++) {
                 k[F] = packet.g4();
             }
         }
-        var C;
+
         if ((o & 4) !== 0) {
             const B = packet.g1();
             C = new Array(B);
-            for (var F = 0; F < B; F++) {
+            for (let F = 0; F < B; F++) {
                 C[F] = packet.g2();
             }
         }
-        var G;
+
         if ((o & 8) !== 0) {
             const D = packet.g1();
             G = new Array(D);
-            for (var F = 0; F < D; F++) {
+            for (let F = 0; F < D; F++) {
                 G[F] = packet.g2();
             }
         }
         if (k !== undefined || C !== undefined || G !== undefined) {
-            customisation = LocTypeCustomisation({
-                model$0: k,
-                recol_d: C,
-                member2602: G
+            customisation = new LocTypeCustomisation({
+                models: k,
+                recolourDest: C,
+                retextureDest: G
             });
         }
     }
-    const A = ChangeLocationRequest({
+    const A = new ChangeLocationRequest({
         type: y,
         tileX$0: q,
         tileZ$0: n,
@@ -165,7 +164,7 @@ ServerProt.LOC_CUSTOMISE.handler = function (packet, size) {
     client.changeLocationRequestManager.addRequest(A);
 };
 ZoneProt.LOC_CUSTOMISE.handler = ServerProt.LOC_CUSTOMISE.handler;
-ServerProt.LOC_DEL.handler = function (packet, size) {
+ServerProt.LOC_DEL.handler = (packet, size) => {
     const v = packet.g1_alt1();
     const o = packet.g1_alt3();
     const u = base.x + ((o >> 4) & 7);
@@ -173,7 +172,7 @@ ServerProt.LOC_DEL.handler = function (packet, size) {
     const q = v & 3;
     const s = v >> 2;
     const layer = LocShape.getLayer(s);
-    const k = ChangeLocationRequest({
+    const k = new ChangeLocationRequest({
         type: -1,
         tileX$0: u,
         tileZ$0: r,
@@ -186,7 +185,7 @@ ServerProt.LOC_DEL.handler = function (packet, size) {
     client.interfaceManager.member9122();
 };
 ZoneProt.LOC_DEL.handler = ServerProt.LOC_DEL.handler;
-ServerProt.LOC_ANIM.handler = function (packet, size) {
+ServerProt.LOC_ANIM.handler = (packet, size) => {
     const m = packet.g1_alt2();
     const k = packet.g4();
     const s = packet.g1_alt3();
@@ -196,7 +195,7 @@ ServerProt.LOC_ANIM.handler = function (packet, size) {
     const r = y & 3;
     const t = y >> 2;
     const layer = LocShape.getLayer(t);
-    const n = ChangeLocationRequest({
+    const n = new ChangeLocationRequest({
         tileX$0: x,
         tileZ$0: u,
         level: base.level,
@@ -209,7 +208,7 @@ ServerProt.LOC_ANIM.handler = function (packet, size) {
     client.changeLocationRequestManager.addRequest(n);
 };
 ZoneProt.LOC_ANIM.handler = ServerProt.LOC_ANIM.handler;
-ServerProt.MAP_PROJANIM.handler = function (packet, size) {
+ServerProt.MAP_PROJANIM.handler = (packet, size) => {
     const gameCycle = client.gameStateManager.getGameCycle();
     const u = packet.g1();
     const m = (u & 128) !== 0;
@@ -255,7 +254,7 @@ ServerProt.MAP_PROJANIM.handler = function (packet, size) {
     });
 };
 ZoneProt.MAP_PROJANIM.handler = ServerProt.MAP_PROJANIM.handler;
-ServerProt.MAP_PROJANIM_HALFSQ.handler = function (packet, size) {
+ServerProt.MAP_PROJANIM_HALFSQ.handler = (packet, size) => {
     const gameCycle = client.gameStateManager.getGameCycle();
     const G = packet.g1();
     let B = base.x * 2 + ((G >> 4) & 15);
@@ -308,8 +307,8 @@ ServerProt.MAP_PROJANIM_HALFSQ.handler = function (packet, size) {
     });
 };
 ZoneProt.MAP_PROJANIM_HALFSQ.handler = ServerProt.MAP_PROJANIM_HALFSQ.handler;
-ServerProt.MAP_ANIM.handler = function (packet, size) {
-    const y = client.gameStateManager.getGameCycle();
+ServerProt.MAP_ANIM.handler = (packet, size) => {
+    client.gameStateManager.getGameCycle();
     const r = packet.g1();
     const v = base.x + ((r >> 4) & 7);
     const k = base.z + (r & 7);
@@ -323,7 +322,7 @@ ServerProt.MAP_ANIM.handler = function (packet, size) {
     packet.g2s();
     const q = (v + 0.5) * MapConstants.FINE_PER_TILE;
     const m = (k + 0.5) * MapConstants.FINE_PER_TILE;
-    const o = client.sceneManager.getActiveWorld().member4082().isLinkBelow(v, k) && base.level < 3 ? 1 : 0;
+    const o = client.sceneManager.getActiveWorld().getLinkMap().isLinkBelow(v, k) && base.level < 3 ? 1 : 0;
     z += client.sceneManager
         .getActiveWorld()
         .getHeightMap()
@@ -345,7 +344,7 @@ ServerProt.MAP_ANIM.handler = function (packet, size) {
     }
 };
 ZoneProt.MAP_ANIM.handler = ServerProt.MAP_ANIM.handler;
-ServerProt.OBJ_ADD.handler = function (packet, size) {
+ServerProt.OBJ_ADD.handler = (packet, size) => {
     const m = packet.g1_alt2();
     const r = base.x + ((m >> 4) & 7);
     const s = base.z + (m & 7);
@@ -360,7 +359,7 @@ ServerProt.OBJ_ADD.handler = function (packet, size) {
     }
 };
 ZoneProt.OBJ_ADD.handler = ServerProt.OBJ_ADD.handler;
-ServerProt.OBJ_DEL.handler = function (packet, size) {
+ServerProt.OBJ_DEL.handler = (packet, size) => {
     const k = packet.g1();
     const o = base.x + ((k >> 4) & 7);
     const q = base.z + (k & 7);
@@ -371,7 +370,7 @@ ServerProt.OBJ_DEL.handler = function (packet, size) {
     client.objStackManager.member9790(new CoordFine(h), m);
 };
 ZoneProt.OBJ_DEL.handler = ServerProt.OBJ_DEL.handler;
-ServerProt.OBJ_REVEAL.handler = function (packet, size) {
+ServerProt.OBJ_REVEAL.handler = (packet, size) => {
     const o = packet.g1_alt3();
     const t = base.x + ((o >> 4) & 7);
     const r = base.z + (o & 7);
@@ -390,7 +389,7 @@ ServerProt.OBJ_REVEAL.handler = function (packet, size) {
     }
 };
 ZoneProt.OBJ_REVEAL.handler = ServerProt.OBJ_REVEAL.handler;
-ServerProt.OBJ_COUNT.handler = function (packet, size) {
+ServerProt.OBJ_COUNT.handler = (packet, size) => {
     const n = packet.g1();
     const t = base.x + ((n >> 4) & 7);
     const q = base.z + (n & 7);
@@ -400,11 +399,11 @@ ServerProt.OBJ_COUNT.handler = function (packet, size) {
     const s = packet.g2();
     const r = packet.g2();
     const m = packet.g2();
-    const u = client.getUserDetails().getSlotID();
+    client.getUserDetails().getSlotID();
     client.objStackManager.member9791(new CoordFine(h), s, r, m);
 };
 ZoneProt.OBJ_COUNT.handler = ServerProt.OBJ_COUNT.handler;
-ServerProt.SOUND_AREA.handler = function (packet, size) {
+ServerProt.SOUND_AREA.handler = (packet, size) => {
     const q = packet.g1();
     const o = packet.g2();
     const A = packet.g1();
@@ -421,6 +420,7 @@ ServerProt.SOUND_AREA.handler = function (packet, size) {
     const y = client.objStackManager.member8375(h);
     if (y) {
         const activeWorld = client.sceneManager.getActiveWorld();
+        const c = vec3.create();
         c[0] = h.position[0];
         c[2] = h.position[2];
         c[1] = activeWorld.getHeightMap().member4086(h.level, c[0], c[2], true);
@@ -436,14 +436,14 @@ ServerProt.SOUND_AREA.handler = function (packet, size) {
                 maxDistance: k
             },
             c,
-            0,
+            h.level,
             v,
             x
         );
     }
 };
 ZoneProt.SOUND_AREA.handler = ServerProt.SOUND_AREA.handler;
-ZoneProt.SOUND_VORBIS_AREA.handler = function (packet, u) {
+ZoneProt.SOUND_VORBIS_AREA.handler = (packet, u) => {
     const r = packet.g1();
     const q = packet.g2();
     const C = packet.g1();
@@ -461,6 +461,7 @@ ZoneProt.SOUND_VORBIS_AREA.handler = function (packet, u) {
     const z = client.objStackManager.member8375(h);
     if (z) {
         const activeWorld = client.sceneManager.getActiveWorld();
+        const c = vec3.create();
         c[0] = h.position[0];
         c[2] = h.position[2];
         c[1] = activeWorld.getHeightMap().member4086(h.level, c[0], c[2], true);
@@ -477,7 +478,7 @@ ZoneProt.SOUND_VORBIS_AREA.handler = function (packet, u) {
                 maxDistance: m
             },
             c,
-            0,
+            h.level,
             x,
             y
         );

@@ -1,4 +1,5 @@
 // 858 bootstrap.bxf (module 761)
+import type { LightSource } from '../../../game/runetek5/scene/entities/LightSource';
 import { mat4 } from '../../../glMatrix/mat4';
 import { mat3 } from '../../../glMatrix/mat3';
 import { AABB } from '../../../math/primitives/AABB';
@@ -15,21 +16,64 @@ import { EffectManager } from '../../../graphics/runetek7/effects/EffectManager'
 import { EffectId } from '../../../graphics/runetek7/effects/EffectId';
 import { ReflectionManager } from '../../../graphics/runetek7/reflection/ReflectionManager';
 import { DrawableSortFlags } from '../../../graphics/runetek7/renderer/DrawableSortFlags';
+
+import type { Client } from '../../../../Client';
+import type { GraphNode } from '../../../graphics/runetek7/scenegraph/GraphNode';
+import type { World } from '../../../game/runetek5/scene/World';
+import type { ModelRT7 } from '../../../graphics/runetek7/model/ModelRT7';
+import type { DrawableQueueManager } from '../../../graphics/runetek7/renderer/DrawableQueueManager';
+import type { ViewTransforms } from '../../../graphics/view/ViewTransforms';
+import type { ObjType } from '../../../game/runetek5/config/objtype/ObjType';
+import type { LinkMap } from '../../../game/runetek5/scene/LinkMap';
+
 const e = new Float32Array(3);
-const g = mat4.identity();
+
 const d = mat3.create();
-const h = AABB(new Float32Array(3), new Float32Array(3));
-const c = AABB(new Float32Array(3), new Float32Array(3));
+const h = AABB.acquire(new Float32Array(3), new Float32Array(3));
+const c = AABB.acquire(new Float32Array(3), new Float32Array(3));
 const coordFine = new CoordFine();
-export function ObjStackEntity(options) {
-    let entity = null;
-    let i;
-    let serverLocationFine;
-    let sorted = false;
-    const allObjs = new Array();
-    const displayObjs = new Array(3);
-    let u = undefined;
-    const m = function (D, I, G, E) {
+
+interface ObjStackOptions {
+    client: typeof Client;
+    parent: GraphNode | null;
+    node: GraphNode;
+    world: World | null;
+    member10295: CoordFine;
+}
+interface StackEntry {
+    objTypeID: number;
+    count: number;
+    member2375: ModelRT7 | null;
+    member4585: Float32Array | null;
+    member10296?: boolean;
+}
+
+export class ObjStackEntity extends Entity {
+    private readonly client: typeof Client;
+    private readonly serverLocationFine: CoordFine;
+
+    private sorted = false;
+
+    private readonly allObjs: StackEntry[] = [];
+    private readonly displayObjs = new Array<StackEntry | undefined>(3);
+
+    private pointLights: PointLightList | undefined;
+
+    constructor(options: ObjStackOptions) {
+        super();
+        this.initEntity(options.node, options.parent, options.world, EntityType.OBJECT, options.member10295.level);
+        this.client = options.client;
+        this.serverLocationFine = options.member10295;
+        options.node.setPosition(this.serverLocationFine.position);
+        this.updatePosition();
+        this.member4067(
+            new Capsule({
+                empty: true
+            })
+        );
+    }
+
+    member4373(D: LinkMap, I: number, G: number, E: number) {
         for (let F = I - 1; F >= 0; F--) {
             for (let C = G - 1; C < G + 1; C++) {
                 for (let H = E - 1; H < E + 1; H++) {
@@ -40,158 +84,133 @@ export function ObjStackEntity(options) {
             }
         }
         return undefined;
-    };
-    const x = function () {
-        const node = entity.getNode();
-        const C = entity.member4088(0, 0, true);
-        node.setPositionY(C);
-        if (C !== -1) {
-            node.getTranslation(e);
-            entity.member4055(
-                m(
-                    entity.getWorld().member4082(),
-                    entity.getLevel(),
-                    Math.floor(e[0] / MapConstants.FINE_PER_TILE),
-                    Math.floor(e[2] / MapConstants.FINE_PER_TILE)
-                )
-            );
-        }
-    };
-    if (
-        options.node !== undefined &&
-        options.parent !== undefined &&
-        options.world !== undefined &&
-        options.client !== undefined &&
-        options.member10295 !== undefined
-    ) {
-        entity = new Entity(options.node, options.parent, options.world, EntityType.OBJECT, options.member10295.level);
-        i = options.client;
-        serverLocationFine = options.member10295;
-        options.node.setPosition(serverLocationFine.position);
-        x();
-        entity.member4067(
-            new Capsule({
-                empty: true
-            })
-        );
-    } else {
-        throw new Error('1129 ');
     }
-    entity.member8376 = function () {
-        return serverLocationFine;
-    };
-    entity.getLength = function () {
-        return allObjs.length;
-    };
-    entity.member9478 = function (C) {
-        return allObjs[C];
-    };
-    entity.member4373 = m;
-    entity.member8377 = function (D, C) {
-        allObjs.push({
+
+    member8376() {
+        return this.serverLocationFine;
+    }
+
+    getLength() {
+        return this.allObjs.length;
+    }
+
+    member9478(C: number) {
+        return this.allObjs[C];
+    }
+
+    member8377(D: number, C: number) {
+        this.allObjs.push({
             objTypeID: D,
             count: C,
             member2375: null,
             member4585: null
         });
-        sorted = false;
-        z();
-    };
-    entity.member8379 = function (E) {
-        for (let C = 0; C < allObjs.length; C++) {
-            const D = allObjs[C];
+        this.sorted = false;
+        this.sortObjects();
+    }
+
+    member8379(E: number) {
+        for (let C = 0; C < this.allObjs.length; C++) {
+            const D = this.allObjs[C];
             if (D.objTypeID === E) {
-                allObjs.splice(C, 1);
-                A();
+                this.allObjs.splice(C, 1);
+                this.updateDisplayedObjects();
                 break;
             }
         }
-    };
-    entity.member9791 = function (E, F, G) {
-        for (let C = 0; C < allObjs.length; C++) {
-            const D = allObjs[C];
+    }
+
+    member9791(E: number, F: number, G: number) {
+        for (let C = 0; C < this.allObjs.length; C++) {
+            const D = this.allObjs[C];
             if (D.objTypeID === E && D.count === F) {
                 D.count = G;
-                sorted = false;
+                this.sorted = false;
                 break;
             }
         }
-    };
-    entity.build = function () {
-        z();
-        const node = entity.getNode();
+    }
+
+    build() {
+        this.sortObjects();
+        const node = this.getNode();
         if (!node.hasParent()) {
-            const sceneRootNode = entity.getWorld().getSceneRootNode();
+            const sceneRootNode = this.getWorld().getSceneRootNode();
             sceneRootNode.addChild(node);
-            entity.setParent(sceneRootNode);
+            this.setParent(sceneRootNode);
         }
         if (node.getPositionY() === -1) {
-            x();
+            this.updatePosition();
         }
-        for (let D = 0; D < displayObjs.length; D++) {
-            if (displayObjs[D] === undefined) {
+        for (let D = 0; D < this.displayObjs.length; D++) {
+            if (this.displayObjs[D] === undefined) {
                 continue;
             }
-            if (displayObjs[D].member2375 === null) {
-                const configType = i.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, displayObjs[D].objTypeID);
+            if (this.displayObjs[D].member2375 === null) {
+                const configType = this.client.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, this.displayObjs[D].objTypeID);
                 if (configType === null) {
                     continue;
                 }
-                displayObjs[D].member2375 = configType.member9864(i.rt7Core, displayObjs[D].count);
-                if (displayObjs[D].member2375 !== null) {
-                    displayObjs[D].member2375.incRefCount();
+                this.displayObjs[D].member2375 = configType.getCountModelRT7(this.client.rt7Core, this.displayObjs[D].count);
+                if (this.displayObjs[D].member2375 !== null) {
+                    this.displayObjs[D].member2375.incRefCount();
                 }
             }
         }
-        if (u === undefined) {
-            const G = entity.getWorld();
-            coordFine.level = entity.getLevel();
-            vec3.set(entity.getWorldPosition(), coordFine.position);
-            const I = new Array(PointLightConstants.MAX_MODEL_POINTLIGHTS);
-            const F = entity.getWorld().member4374(coordFine, I, false);
-            if (F === -1) {
+        if (this.pointLights === undefined) {
+            coordFine.level = this.getLevel();
+            vec3.set(this.getWorldPosition(), coordFine.position);
+            const lights = new Array<LightSource>(PointLightConstants.MAX_MODEL_POINTLIGHTS);
+            const count = this.getWorld().collectPointLights(coordFine, lights, false);
+            if (count === -1) {
                 return;
             }
-            I.length = F;
-            u = new PointLightList(I);
+            lights.length = count;
+            this.pointLights = new PointLightList(lights);
         }
-    };
-    entity.gatherDrawCommands = function (I, H, G, F, E) {
-        for (let C = displayObjs.length - 1; C >= 0; C--) {
-            const D = displayObjs[C];
+    }
+
+    gatherDrawCommands(I: DrawableQueueManager, H: ViewTransforms, G: Float32Array, F: number, E: number) {
+        for (let C = this.displayObjs.length - 1; C >= 0; C--) {
+            const D = this.displayObjs[C];
             if (D === undefined || D.member2375 === null) {
                 continue;
             }
             D.member2375.gatherDrawCommands(I, F, H, D.member4585, d, undefined, false, E, undefined);
         }
-    };
-    entity.mainDraw = function (H, G, F, E) {
-        for (let C = displayObjs.length - 1; C >= 0; C--) {
-            const D = displayObjs[C];
+    }
+
+    mainDraw(H: ViewTransforms, G: Float32Array, F: number, E: number) {
+        for (let C = this.displayObjs.length - 1; C >= 0; C--) {
+            const D = this.displayObjs[C];
             if (D === undefined || D.member2375 === null) {
                 continue;
             }
             D.member2375.member1630(F, H, D.member4585, d, undefined, false, E, undefined);
         }
-    };
-    entity.member3408 = function (L, U, I, Z, S) {
+    }
+
+    member3408(L: number, U: Float32Array, I: Float32Array, Z: Float32Array, S: number): void {
+        let X: number;
+        let R: number;
+
         const effectState = EffectManager.getEffectState();
         const M = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
-        if (entity.member4074(L)) {
-            const node = entity.getNode();
+        if (this.member4074(L)) {
+            const node = this.getNode();
             if (node.getPositionY() === -1) {
-                entity.member4076(false);
+                this.member4076(false);
                 return;
             }
-            if (entity.getWorld().member4719()) {
-                entity.member4076(false);
+            if (this.getWorld().isWorldMap3DView()) {
+                this.member4076(false);
                 return;
             }
             mat4.member334(U, d);
             let J = false;
             let K = true;
-            for (var aa = displayObjs.length - 1; aa >= 0; aa--) {
-                const N = displayObjs[aa];
+            for (let aa = this.displayObjs.length - 1; aa >= 0; aa--) {
+                const N = this.displayObjs[aa];
                 if (N === undefined) {
                     continue;
                 }
@@ -200,12 +219,12 @@ export function ObjStackEntity(options) {
                     if (N.member4585 === null) {
                         let W = false;
                         if (configType === undefined) {
-                            configType = i.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, N.objTypeID);
+                            configType = this.client.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, N.objTypeID);
                         }
                         if (configType !== null) {
                             W = configType.shouldRandomisePos();
                         }
-                        var X, R;
+
                         if (W) {
                             X = 0.5 + Math.random();
                             R = 0.5 + Math.random();
@@ -215,18 +234,18 @@ export function ObjStackEntity(options) {
                         const G = mat4.create(U);
                         e[0] = Math.floor(X * (MapConstants.FINE_PER_TILE / 2));
                         e[2] = Math.floor(R * (MapConstants.FINE_PER_TILE / 2));
-                        e[1] = entity.member4087(e[0], e[2], true);
+                        e[1] = this.member4087(e[0], e[2], true);
                         mat4.translate(G, e);
                         if (W) {
                             mat4.rotateY(G, Math.random() * 2 * Math.PI - Math.PI);
                         }
-                        if (!entity.getWorld().getHeightMap().member8211(entity.member4081(), N.member2375.getAABB(), G, true)) {
-                            entity.member4076(false);
+                        if (!this.getWorld().getHeightMap().member8211(this.member4081(), N.member2375.getAABB(), G, true)) {
+                            this.member4076(false);
                             return;
                         }
                         N.member4585 = G;
                     }
-                    N.member4585[13] = entity.member4088(
+                    N.member4585[13] = this.member4088(
                         N.member4585[12] % MapConstants.FINE_PER_TILE,
                         N.member4585[14] % MapConstants.FINE_PER_TILE,
                         true
@@ -234,10 +253,10 @@ export function ObjStackEntity(options) {
                     J = true;
                     if (N.member10296 === undefined) {
                         if (configType === undefined) {
-                            configType = i.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, N.objTypeID);
+                            configType = this.client.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, N.objTypeID);
                         }
                         if (configType !== null) {
-                            N.member10296 = configType.member4383();
+                            N.member10296 = configType.castsShadow();
                         }
                     }
                     if (M && !N.member10296) {
@@ -246,43 +265,43 @@ export function ObjStackEntity(options) {
                 }
             }
             if (!J) {
-                entity.member4076(false);
+                this.member4076(false);
                 return;
             }
-            const Y = entity.member4066();
+            const Y = this.member4066();
             if (Y !== undefined) {
                 h.reset();
-                for (var aa = 0; aa < displayObjs.length; aa++) {
-                    if (displayObjs[aa] !== undefined && displayObjs[aa].member2375 !== null) {
-                        c.setAabb(displayObjs[aa].member2375.getAABB());
-                        c.transform(displayObjs[aa].member4585);
+                for (let aa = 0; aa < this.displayObjs.length; aa++) {
+                    if (this.displayObjs[aa] !== undefined && this.displayObjs[aa].member2375 !== null) {
+                        c.setAabb(this.displayObjs[aa].member2375.getAABB());
+                        c.transform(this.displayObjs[aa].member4585);
                         h.addBox(c);
                     }
                 }
-                const E = entity.getWorld().member4137();
+                const E = this.getWorld().getViewportSize();
                 const T = h.testVisibility(Z, I, E.width, E.height, Y);
-                entity.member4069(T);
+                this.member4069(T);
                 if (T) {
-                    entity.getWorld().member4139(entity);
+                    this.getWorld().registerPickableEntity(this);
                 }
             }
-            entity.member4073();
-            entity.member4076(true);
-            entity.member4078(K);
+            this.member4073();
+            this.member4076(true);
+            this.member4078(K);
             if (!K) {
                 return;
             }
-        } else if (!entity.member4075()) {
+        } else if (!this.member4075()) {
             return;
         }
         if (ReflectionManager.member1194() && !this.member4079()) {
-            entity.member4078(false);
+            this.member4078(false);
             return;
         }
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
-        const V = u !== undefined && !M && effect.isEnabled();
+        const V = this.pointLights !== undefined && !M && effect.isEnabled();
         if (V) {
-            const recents = u.getRecents();
+            const recents = this.pointLights.getRecents();
             for (let F = 0; F < recents.length; F++) {
                 const H = recents[F];
                 if (H !== undefined) {
@@ -290,58 +309,87 @@ export function ObjStackEntity(options) {
                 }
             }
         }
-    };
-    entity.member4073 = function () {
+    }
+
+    member4073() {
         let D = 0;
-        for (let C = 0; C < displayObjs.length; C++) {
-            if (displayObjs[C] === undefined) {
+        for (let C = 0; C < this.displayObjs.length; C++) {
+            if (this.displayObjs[C] === undefined) {
                 continue;
             }
-            if (displayObjs[C].member2375 !== null) {
-                if (displayObjs[C].member2375.member2121()) {
+            if (this.displayObjs[C].member2375 !== null) {
+                if (this.displayObjs[C].member2375.member2121()) {
                     D |= DrawableSortFlags.FLAG_ALPHA_LAST;
                 }
-                if (displayObjs[C].member2375.member2122()) {
+                if (this.displayObjs[C].member2375.member2122()) {
                     D |= DrawableSortFlags.FLAG_OPAQUE;
                 }
             }
         }
-        entity.member4072(D);
-    };
-    entity.destroy = function () {
-        for (let C = 0; C < displayObjs.length; C++) {
-            setDisplayObj(undefined, C);
+        this.member4072(D);
+    }
+
+    destroy() {
+        for (let C = 0; C < this.displayObjs.length; C++) {
+            this.setDisplayObj(undefined, C);
         }
-        entity.getNode().removeFromParent();
-    };
-    entity.member10297 = function () {
-        return allObjs.length === 0;
-    };
-    entity.toString = function () {
-        let D = '{serverLocationFine:' + serverLocationFine.toString() + ', sorted:' + sorted + ', allObjs:[\n';
-        for (var C = 0; C < allObjs.length; C++) {
-            D += '\t{objTypeID:' + allObjs[C].objTypeID + ', count:' + allObjs[C].count + '}\n';
+        this.getNode().removeFromParent();
+    }
+
+    member10297() {
+        return this.allObjs.length === 0;
+    }
+
+    toString() {
+        let C: number;
+
+        let D = '{serverLocationFine:' + this.serverLocationFine.toString() + ', sorted:' + this.sorted + ', allObjs:[\n';
+        for (C = 0; C < this.allObjs.length; C++) {
+            D += '\t{objTypeID:' + this.allObjs[C].objTypeID + ', count:' + this.allObjs[C].count + '}\n';
         }
         D += '], displayObjs:[';
-        for (C = 0; C < displayObjs.length; C++) {
-            if (displayObjs[C] === undefined) {
+        for (C = 0; C < this.displayObjs.length; C++) {
+            if (this.displayObjs[C] === undefined) {
                 continue;
             }
-            D += '\t{objTypeID:' + displayObjs[C].objTypeID + '}\n';
+            D += '\t{objTypeID:' + this.displayObjs[C].objTypeID + '}\n';
         }
         D += ']}\n';
         return D;
-    };
-    const getObjCost = function (E, D) {
+    }
+
+    getPosition(C: Float32Array) {
+        this.getNode().getTranslation(C);
+    }
+
+    private updatePosition() {
+        const node = this.getNode();
+        const C = this.member4088(0, 0, true);
+        node.setPositionY(C);
+        if (C !== -1) {
+            node.getTranslation(e);
+            this.setRoofRemovalLevel(
+                this.member4373(
+                    this.getWorld().getLinkMap(),
+                    this.getLevel(),
+                    Math.floor(e[0] / MapConstants.FINE_PER_TILE),
+                    Math.floor(e[2] / MapConstants.FINE_PER_TILE)
+                )
+            );
+        }
+    }
+
+    private getObjCost(E: ObjType, D: number) {
         let cost = E.getCost();
         if (E.getStackable() === 1) {
             cost *= D + 1;
         }
         return cost;
-    };
-    const t = function (E, C) {
-        const configType = i.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, E.objTypeID);
-        const F = i.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, C.objTypeID);
+    }
+
+    private compareObjects(E: StackEntry, C: StackEntry) {
+        const configType = this.client.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, E.objTypeID);
+        const F = this.client.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, C.objTypeID);
         if (configType === null && F !== null) {
             return 1;
         }
@@ -351,36 +399,38 @@ export function ObjStackEntity(options) {
         if (configType === null && F === null) {
             return 0;
         }
-        return getObjCost(F, C.count) - getObjCost(configType, E.count);
-    };
-    var setDisplayObj = function (C, D) {
-        if (displayObjs[D] !== undefined && displayObjs[D].member2375 !== null) {
-            displayObjs[D].member2375.decRefCount();
-            displayObjs[D].member2375 = null;
+        return this.getObjCost(F, C.count) - this.getObjCost(configType, E.count);
+    }
+
+    private setDisplayObj(C: StackEntry | undefined, D: number) {
+        if (this.displayObjs[D] !== undefined && this.displayObjs[D].member2375 !== null) {
+            this.displayObjs[D].member2375.decRefCount();
+            this.displayObjs[D].member2375 = null;
         }
-        displayObjs[D] = C;
-    };
-    var A = function () {
-        if (entity.getWorld() === null) {
+        this.displayObjs[D] = C;
+    }
+
+    private updateDisplayedObjects() {
+        if (this.getWorld() === null) {
             return;
         }
-        for (var D = 0; D < displayObjs.length; D++) {
-            setDisplayObj(undefined, D);
+        for (let D = 0; D < this.displayObjs.length; D++) {
+            this.setDisplayObj(undefined, D);
         }
         let G = -1,
             C = -1,
             H = null;
-        for (var D = 0; D < allObjs.length; D++) {
-            const F = allObjs[D];
+        for (let D = 0; D < this.allObjs.length; D++) {
+            const F = this.allObjs[D];
             const E = F.objTypeID;
             if (G === -1) {
                 G = E;
-                setDisplayObj(F, 0);
+                this.setDisplayObj(F, 0);
                 continue;
             }
             if (C === -1 && E !== G) {
                 C = E;
-                setDisplayObj(F, 1);
+                this.setDisplayObj(F, 1);
                 continue;
             }
             if (E !== G && E !== C) {
@@ -388,22 +438,22 @@ export function ObjStackEntity(options) {
             }
         }
         if (H !== null) {
-            setDisplayObj(H, 2);
+            this.setDisplayObj(H, 2);
         }
-    };
-    var z = function () {
-        if (!sorted) {
-            allObjs.sort(t);
-            if (i.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, allObjs[allObjs.length - 1].objTypeID) !== null) {
-                sorted = true;
+    }
+
+    private sortObjects() {
+        if (!this.sorted) {
+            this.allObjs.sort((a, b) => this.compareObjects(a, b));
+            if (
+                this.client.configProvider.getConfigType(
+                    Js5ConfigGroup.OBJTYPE.groupId,
+                    this.allObjs[this.allObjs.length - 1].objTypeID
+                ) !== null
+            ) {
+                this.sorted = true;
             }
-            A();
+            this.updateDisplayedObjects();
         }
-    };
-    entity.getPosition = function (C) {
-        entity.getNode().getTranslation(C);
-    };
-    const y = entity.getPosition;
-    options = undefined;
-    return entity;
+    }
 }

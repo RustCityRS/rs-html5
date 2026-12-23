@@ -1,125 +1,227 @@
 // 858 bootstrap.bkk (module 661)
+import type { Client } from '../../../Client';
 import { MiniMenuRenderer } from './MiniMenuRenderer';
-import { HardCodedSprites } from '../draw/HardCodedSprites';
+import { HardCodedSprites, type HeadIconSprite } from '../draw/HardCodedSprites';
 import { FontRenderer } from '../../graphics/runetek7/fonts/FontRenderer';
 import { TextAlignment } from '../../graphics/runetek7/fonts/TextAlignment';
 import { Mouse } from '../../game/shared/framework/input/Mouse';
-interface GroupMenuStyle {
-    member9430(value: number): void;
-    member9431(value: number): void;
-    member9432(value: number): void;
-    member9433(value: number): void;
-    member9434(value: number): void;
-    member9435(value: number): void;
-    member9436(value: number): void;
-    member9437(value: number): void;
-    member9438(value: number): void;
-    member9439(value: number): void;
-    member9440(value: number): void;
-}
-export function MiniMenuGroupRenderer(q) {
-    if (q === undefined || q === null) {
-        throw new Error('1142 ');
+
+import type { BitmapFont } from '../../graphics/runetek7/fonts/BitmapFont';
+
+import type { MiniMenuEntry } from './MiniMenuEntry';
+import type { MiniMenuGroup } from './MiniMenuGroup';
+import type { LinkedList } from '../../datastructure/LinkedList';
+
+export class MiniMenuGroupRenderer extends MiniMenuRenderer {
+    private readonly titleHeight = 20;
+
+    private backgroundColour = 0;
+    private backgroundTransparency = 0;
+    private hoverColour = 0;
+    private hoverTransparency = 0;
+    private topCornerId = -1;
+    private topCorner: HeadIconSprite | null | undefined = null;
+    private topEdgeId = -1;
+    private topEdge: HeadIconSprite | null | undefined = null;
+    private sideId = -1;
+    private side: HeadIconSprite | null | undefined = null;
+    private bottomEdgeId = -1;
+    private bottomEdge: HeadIconSprite | null | undefined = null;
+    private bottomCornerId = -1;
+    private bottomCorner: HeadIconSprite | null | undefined = null;
+    private textColour = 0;
+    private hoverTextColour = 0;
+
+    constructor(client: typeof Client) {
+        super(client);
+        this.member9679(26);
     }
-    const A = q;
-    const x = A.rt7Core.member3611;
-    const n = A.miniMenu;
-    const y = MiniMenuRenderer(A) as ReturnType<typeof MiniMenuRenderer> & GroupMenuStyle;
-    const r = 20;
-    let b = 0;
-    y.member9430 = function (F) {
-        b = F;
-    };
-    let z = 0;
-    y.member9431 = function (F) {
-        z = F;
-    };
-    let h = 0;
-    y.member9432 = function (F) {
-        h = F;
-    };
-    let C = 0;
-    y.member9433 = function (F) {
-        C = F;
-    };
-    let m = -1;
-    y.member9435 = function (F) {
-        m = F;
-    };
-    let o = null;
-    let D = -1;
-    y.member9434 = function (F) {
-        D = F;
-    };
-    let j = null;
-    let c = -1;
-    y.member9437 = function (F) {
-        c = F;
-    };
-    let u = null;
-    let s = -1;
-    y.member9436 = function (F) {
-        s = F;
-    };
-    let B = null;
-    let d = -1;
-    y.member9438 = function (F) {
-        d = F;
-    };
-    let g = null;
-    let e = 0;
-    y.member9439 = function (F) {
-        e = F;
-    };
-    let v = 0;
-    y.member9440 = function (F) {
-        v = F;
-    };
-    y.member9680 = function () {
-        return r + y.member9672();
-    };
-    y.member9679(26);
-    const i = y.member9681;
-    y.member9681 = function () {
-        i();
-        y.member9673(y.member3569().member3570() + 1);
-        y.member9675(y.member3569().member3574());
-        y.member9677(20 + y.member9672());
-        n.member9698();
-    };
-    const E = function (G) {
+
+    member9430(F: number) {
+        this.backgroundColour = F;
+    }
+
+    member9431(F: number) {
+        this.backgroundTransparency = F;
+    }
+
+    member9432(F: number) {
+        this.hoverColour = F;
+    }
+
+    member9433(F: number) {
+        this.hoverTransparency = F;
+    }
+
+    member9435(F: number) {
+        this.topCornerId = F;
+    }
+
+    member9434(F: number) {
+        this.topEdgeId = F;
+    }
+
+    member9437(F: number) {
+        this.sideId = F;
+    }
+
+    member9436(F: number) {
+        this.bottomEdgeId = F;
+    }
+
+    member9438(F: number) {
+        this.bottomCornerId = F;
+    }
+
+    member9439(F: number) {
+        this.textColour = F;
+    }
+
+    member9440(F: number) {
+        this.hoverTextColour = F;
+    }
+
+    member9680() {
+        return this.titleHeight + this.member9672();
+    }
+
+    member9681() {
+        super.member9681();
+        this.member9673(this.member3569().member3570() + 1);
+        this.member9675(this.member3569().member3574());
+        this.member9677(20 + this.member9672());
+        this.menu.member9698();
+    }
+
+    member9689(
+        H: number,
+        G: number,
+        F: number,
+        S: number,
+        Q: MiniMenuEntry[],
+        M: number,
+        K: boolean,
+        V?: number,
+        U?: number,
+        N?: number,
+        O?: number,
+        aa?: MiniMenuGroup,
+        I?: LinkedList<MiniMenuGroup>,
+        ad?: number
+    ) {
+        let J: number;
+        let T: number;
+
+        const R = this.member3610();
+        if (R === null) {
+            return;
+        }
+        R.member3569();
+        this.drawTitle(H, G, F, S, R, this.menu.member6829);
+        let L = 255 - this.hoverTransparency;
+        if (L < 0) {
+            L = 0;
+        }
+        const Y = L | (this.hoverColour << 8);
+        const Z = Mouse.member3529();
+        if (!K) {
+            if (Z.x > H && Z.x < H + F) {
+                J = this.menu.member9699(Z, M, G);
+                if (J != -1 && Q[J].member9683()) {
+                    T = G + this.member9680() + (M - 1 - J) * this.member9671();
+                    this.gui.member3767(H, T, F, this.member9671(), Y, L === 255);
+                }
+            }
+        } else {
+            if (Z.x > H && Z.x < H + F) {
+                J = this.menu.member9699(Z, ad, G);
+                T = G + this.member9680() + (ad - 1 - J) * this.member9671();
+                if (J !== -1) {
+                    this.gui.member3767(H, T, F, this.member9671(), Y, L === 255);
+                }
+            }
+            if (aa !== undefined) {
+                this.drawTitle(V, U, N, O, R, aa.member9691());
+                if (Z.x > V && Z.x < V + N) {
+                    J = this.menu.member9699(Z, aa.member9696(), U);
+                    T = U + this.member9680() + (aa.member9696() - 1 - J) * this.member9671();
+                    if (J !== -1) {
+                        this.gui.member3767(V, T, N, this.member9671(), Y, L === 255);
+                    }
+                }
+            }
+        }
+        this.drawBorder(H, G, F, S);
+        if (!K) {
+            for (let ac = 0; ac < M; ac++) {
+                T = G + this.member9680() + (M - 1 - ac) * this.member9671();
+                this.member9682(Z, H, G, F, S - 3, T, Q[ac], (this.textColour << 8) | 255, (this.hoverTextColour << 8) | 255);
+            }
+        } else {
+            let ab = 0;
+            for (let W = I.getFirst(); W !== null; W = I.getNext()) {
+                T = G + this.member9680() + ab++ * this.member9671();
+                if (W.member9696() === 1) {
+                    this.member9682(
+                        Z,
+                        H,
+                        G,
+                        F,
+                        S - 3,
+                        T,
+                        W.member9694.getFirst(),
+                        (this.textColour << 8) | 255,
+                        (this.hoverTextColour << 8) | 255
+                    );
+                } else {
+                    this.member9690(Z, H, G, F, S - 3, T, W, (this.textColour << 8) | 255, (this.hoverTextColour << 8) | 255);
+                }
+            }
+            if (aa !== undefined) {
+                this.drawBorder(V, U, N, O);
+                ab = 0;
+                for (let X = aa.member9694.getFirst(); X !== null; X = aa.member9694.getNext()) {
+                    T = U + this.member9680() + ab++ * this.member9671();
+                    this.member9682(Z, V, U, N, O - 3, T, X, (this.textColour << 8) | 255, (this.hoverTextColour << 8) | 255);
+                }
+            }
+        }
+    }
+
+    private getSprite(G: number) {
         const spriteFromGroupID = HardCodedSprites.getSpriteFromGroupID(G, false);
         if (spriteFromGroupID === null) {
             return null;
         } else {
             return spriteFromGroupID[0];
         }
-    };
-    const t = function (O, L, H, Q, I, P) {
-        let R = 255 - z;
+    }
+
+    private drawTitle(O: number, L: number, H: number, Q: number, I: BitmapFont, P: string) {
+        let R = 255 - this.backgroundTransparency;
         if (R < 0) {
             R = 0;
         }
-        const K = R | (b << 8);
-        const N = I.member3569();
-        if (j === null) {
-            j = E(D);
+        const K = R | (this.backgroundColour << 8);
+        I.member3569();
+        if (this.topEdge === null) {
+            this.topEdge = this.getSprite(this.topEdgeId);
         }
-        if (o === null) {
-            o = E(m);
+        if (this.topCorner === null) {
+            this.topCorner = this.getSprite(this.topCornerId);
         }
-        if (j === null || o === null) {
-            x.member3767(O, L, H, r, K, R === 255);
+        if (this.topEdge === null || this.topCorner === null) {
+            this.gui.member3767(O, L, H, this.titleHeight, K, R === 255);
         } else {
-            const M = (H - o.width * 2) / j.width;
-            let G = j.member3577.member1539();
-            let F = G.member1285(j.member3577.member1494());
+            const M = (H - this.topCorner.width * 2) / this.topEdge.width;
+            let G = this.topEdge.member3577.member1539();
+            let F = G.member1285(this.topEdge.member3577.member1494());
             for (let J = 0; J < M; J++) {
-                x.member3594(
-                    O + o.width + J * j.width,
+                this.gui.member3594(
+                    O + this.topCorner.width + J * this.topEdge.width,
                     L,
-                    j.width,
-                    j.height,
+                    this.topEdge.width,
+                    this.topEdge.height,
                     4294967295,
                     F.member493,
                     F.member494,
@@ -129,14 +231,26 @@ export function MiniMenuGroupRenderer(q) {
                     false
                 );
             }
-            G = o.member3577.member1539();
-            F = G.member1285(o.member3577.member1494());
-            x.member3594(O, L, o.width, o.height, 4294967295, F.member493, F.member494, F.member495, F.member496, G.member1277(), false);
-            x.member3594(
-                O + H - o.width,
+            G = this.topCorner.member3577.member1539();
+            F = G.member1285(this.topCorner.member3577.member1494());
+            this.gui.member3594(
+                O,
                 L,
-                o.width,
-                o.height,
+                this.topCorner.width,
+                this.topCorner.height,
+                4294967295,
+                F.member493,
+                F.member494,
+                F.member495,
+                F.member496,
+                G.member1277(),
+                false
+            );
+            this.gui.member3594(
+                O + H - this.topCorner.width,
+                L,
+                this.topCorner.width,
+                this.topCorner.height,
                 4294967295,
                 F.member495,
                 F.member494,
@@ -146,29 +260,30 @@ export function MiniMenuGroupRenderer(q) {
                 false
             );
         }
-        FontRenderer.member3572(P, O + 3, L + 4, I, undefined, TextAlignment.member3565, (e << 8) | 255);
-        x.member3767(O, L + r, H, Q - r, K, R === 255);
-    };
-    const k = function (M, K, I, N) {
-        if (B === null) {
-            B = E(s);
+        FontRenderer.member3572(P, O + 3, L + 4, I, undefined, TextAlignment.member3565, (this.textColour << 8) | 255);
+        this.gui.member3767(O, L + this.titleHeight, H, Q - this.titleHeight, K, R === 255);
+    }
+
+    private drawBorder(M: number, K: number, I: number, N: number) {
+        if (this.bottomEdge === null) {
+            this.bottomEdge = this.getSprite(this.bottomEdgeId);
         }
-        if (u === null) {
-            u = E(c);
+        if (this.side === null) {
+            this.side = this.getSprite(this.sideId);
         }
-        if (g === null) {
-            g = E(d);
+        if (this.bottomCorner === null) {
+            this.bottomCorner = this.getSprite(this.bottomCornerId);
         }
-        if (B !== null && u !== null && g !== null) {
-            const L = (I - g.width * 2) / B.width;
-            let H = B.member3577.member1539();
-            let G = H.member1285(B.member3577.member1494());
-            for (var J = 0; J < L; J++) {
-                x.member3594(
-                    M + g.width + J * B.width,
-                    K + N - B.height,
-                    B.width,
-                    B.height,
+        if (this.bottomEdge !== null && this.side !== null && this.bottomCorner !== null) {
+            const L = (I - this.bottomCorner.width * 2) / this.bottomEdge.width;
+            let H = this.bottomEdge.member3577.member1539();
+            let G = H.member1285(this.bottomEdge.member3577.member1494());
+            for (let J = 0; J < L; J++) {
+                this.gui.member3594(
+                    M + this.bottomCorner.width + J * this.bottomEdge.width,
+                    K + N - this.bottomEdge.height,
+                    this.bottomEdge.width,
+                    this.bottomEdge.height,
                     4294967295,
                     G.member493,
                     G.member494,
@@ -178,15 +293,15 @@ export function MiniMenuGroupRenderer(q) {
                     false
                 );
             }
-            const F = (N - r - g.height) / u.height;
-            H = u.member3577.member1539();
-            G = H.member1285(u.member3577.member1494());
-            for (var J = 0; J < F; J++) {
-                x.member3594(
+            const F = (N - this.titleHeight - this.bottomCorner.height) / this.side.height;
+            H = this.side.member3577.member1539();
+            G = H.member1285(this.side.member3577.member1494());
+            for (let J = 0; J < F; J++) {
+                this.gui.member3594(
                     M,
-                    K + r + J * u.height,
-                    u.width,
-                    u.height,
+                    K + this.titleHeight + J * this.side.height,
+                    this.side.width,
+                    this.side.height,
                     4294967295,
                     G.member493,
                     G.member494,
@@ -195,11 +310,11 @@ export function MiniMenuGroupRenderer(q) {
                     H.member1277(),
                     false
                 );
-                x.member3594(
-                    M + I - u.width,
-                    K + r + J * u.height,
-                    u.width,
-                    u.height,
+                this.gui.member3594(
+                    M + I - this.side.width,
+                    K + this.titleHeight + J * this.side.height,
+                    this.side.width,
+                    this.side.height,
                     4294967295,
                     G.member495,
                     G.member494,
@@ -209,13 +324,13 @@ export function MiniMenuGroupRenderer(q) {
                     false
                 );
             }
-            H = g.member3577.member1539();
-            G = H.member1285(g.member3577.member1494());
-            x.member3594(
+            H = this.bottomCorner.member3577.member1539();
+            G = H.member1285(this.bottomCorner.member3577.member1494());
+            this.gui.member3594(
                 M,
-                K + N - g.height,
-                g.width,
-                g.height,
+                K + N - this.bottomCorner.height,
+                this.bottomCorner.width,
+                this.bottomCorner.height,
                 4294967295,
                 G.member493,
                 G.member494,
@@ -224,11 +339,11 @@ export function MiniMenuGroupRenderer(q) {
                 H.member1277(),
                 false
             );
-            x.member3594(
-                M + I - g.width,
-                K + N - g.height,
-                g.width,
-                g.height,
+            this.gui.member3594(
+                M + I - this.bottomCorner.width,
+                K + N - this.bottomCorner.height,
+                this.bottomCorner.width,
+                this.bottomCorner.height,
                 4294967295,
                 G.member495,
                 G.member494,
@@ -238,72 +353,5 @@ export function MiniMenuGroupRenderer(q) {
                 false
             );
         }
-    };
-    y.member9689 = function (H, G, F, S, Q, M, K, V, U, N, O, aa, I, ad) {
-        const R = y.member3610();
-        if (R === null) {
-            return;
-        }
-        const P = R.member3569();
-        t(H, G, F, S, R, n.member6829);
-        let L = 255 - C;
-        if (L < 0) {
-            L = 0;
-        }
-        const Y = L | (h << 8);
-        const Z = Mouse.member3529();
-        if (!K) {
-            if (Z.x > H && Z.x < H + F) {
-                var J = n.member9699(Z, M, G);
-                if (J != -1 && Q[J].member9683()) {
-                    var T = G + y.member9680() + (M - 1 - J) * y.member9671();
-                    x.member3767(H, T, F, y.member9671(), Y, L === 255);
-                }
-            }
-        } else {
-            if (Z.x > H && Z.x < H + F) {
-                var J = n.member9699(Z, ad, G);
-                var T = G + y.member9680() + (ad - 1 - J) * y.member9671();
-                if (J !== -1) {
-                    x.member3767(H, T, F, y.member9671(), Y, L === 255);
-                }
-            }
-            if (aa !== undefined) {
-                t(V, U, N, O, R, aa.member9691());
-                if (Z.x > V && Z.x < V + N) {
-                    var J = n.member9699(Z, aa.member9696(), U);
-                    var T = U + y.member9680() + (aa.member9696() - 1 - J) * y.member9671();
-                    if (J !== -1) {
-                        x.member3767(V, T, N, y.member9671(), Y, L === 255);
-                    }
-                }
-            }
-        }
-        k(H, G, F, S);
-        if (!K) {
-            for (let ac = 0; ac < M; ac++) {
-                var T = G + y.member9680() + (M - 1 - ac) * y.member9671();
-                y.member9682(Z, H, G, F, S - 3, T, Q[ac], (e << 8) | 255, (v << 8) | 255);
-            }
-        } else {
-            let ab = 0;
-            for (let W = I.getFirst(); W !== null; W = I.getNext()) {
-                var T = G + y.member9680() + ab++ * y.member9671();
-                if (W.member9696() === 1) {
-                    y.member9682(Z, H, G, F, S - 3, T, W.member9694.getFirst(), (e << 8) | 255, (v << 8) | 255);
-                } else {
-                    y.member9690(Z, H, G, F, S - 3, T, W, (e << 8) | 255, (v << 8) | 255);
-                }
-            }
-            if (aa !== undefined) {
-                k(V, U, N, O);
-                ab = 0;
-                for (let X = aa.member9694.getFirst(); X !== null; X = aa.member9694.getNext()) {
-                    var T = U + y.member9680() + ab++ * y.member9671();
-                    y.member9682(Z, V, U, N, O - 3, T, X, (e << 8) | 255, (v << 8) | 255);
-                }
-            }
-        }
-    };
-    return y;
+    }
 }

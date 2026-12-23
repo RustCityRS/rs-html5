@@ -1,22 +1,22 @@
 // 858 bootstrap.ccm (module 631)
+import type { VarDomain } from '../ClientScriptState';
+import { client } from '../ScriptContext';
+import type { VarType } from '../../../game/runetek5/config/vartype/VarType';
+import type { VarBitType } from '../../../game/runetek5/config/vartype/bit/VarBitType';
+import type { PacketLong } from '../../../bytepacking/Packet';
 import { ClientScriptOpCode } from '../../../game/runetek5/script/ClientScriptOpCode';
 import { BaseVarType } from '../../../game/runetek5/config/vartype/BaseVarType';
 import { VarDomainType } from '../../../game/runetek5/config/vartype/constants/VarDomainType';
 import { ClientScriptHelpers } from '../ClientScriptHelpers';
 import { GoSubFrame } from '../../../game/runetek5/script/GoSubFrame';
 import { ScriptVarType } from '../../../game/runetek5/config/vartype/ScriptVarType';
-export class Core {
-    static init(_client) {
-        client = _client;
-    }
-}
-let client;
-ClientScriptOpCode._push_constant_int.execute = function (state) {
+
+ClientScriptOpCode._push_constant_int.execute = (state) => {
     state.intStack[state.intStackPointer++] = state.intOperands[state.commandPointer];
 };
-ClientScriptOpCode._push_var.execute = function (state) {
-    const variable = state.objectOperands[state.commandPointer];
-    let domain;
+ClientScriptOpCode._push_var.execute = (state) => {
+    const variable = state.objectOperands[state.commandPointer] as VarType;
+    let domain: VarDomain;
     if (state.intOperands[state.commandPointer] === 0) {
         domain = state.primaryVarDomains[variable.getDomain().serialID];
     } else {
@@ -24,12 +24,11 @@ ClientScriptOpCode._push_var.execute = function (state) {
     }
     const type = variable.getScriptVarType().baseVarType;
     if (type === BaseVarType.INTEGER) {
-        state.intStack[state.intStackPointer++] = domain.getVarValue(variable);
+        state.intStack[state.intStackPointer++] = domain.getVarValue(variable) as number;
     } else if (type === BaseVarType.LONG) {
-        var value = domain.getVarValue(variable);
-        state.longStack[state.longStackPointer++] = domain.getVarValue(variable);
+        state.longStack[state.longStackPointer++] = domain.getVarValue(variable) as PacketLong;
     } else if (type === BaseVarType.STRING) {
-        var value = domain.getVarValue(variable);
+        let value = domain.getVarValue(variable) as string | null;
         if (value === null) {
             value = 'null';
         }
@@ -38,9 +37,9 @@ ClientScriptOpCode._push_var.execute = function (state) {
         throw new Error('1425 ');
     }
 };
-ClientScriptOpCode._pop_var.execute = function (state) {
-    const variable = state.objectOperands[state.commandPointer];
-    let domain;
+ClientScriptOpCode._pop_var.execute = (state) => {
+    const variable = state.objectOperands[state.commandPointer] as VarType;
+    let domain: VarDomain;
     if (state.intOperands[state.commandPointer] === 0) {
         domain = state.primaryVarDomains[variable.getDomain().serialID];
     } else {
@@ -63,37 +62,37 @@ ClientScriptOpCode._pop_var.execute = function (state) {
         throw new Error('1426 ');
     }
 };
-ClientScriptOpCode._push_constant_string.execute = function (state) {
-    state.objectStack[state.objectStackPointer++] = state.objectOperands[state.commandPointer];
+ClientScriptOpCode._push_constant_string.execute = (state) => {
+    state.objectStack[state.objectStackPointer++] = state.objectOperands[state.commandPointer] as string;
 };
-ClientScriptOpCode._branch.execute = function (state) {
+ClientScriptOpCode._branch.execute = (state) => {
     state.commandPointer += state.intOperands[state.commandPointer];
 };
-ClientScriptOpCode._branch_not.execute = function (state) {
+ClientScriptOpCode._branch_not.execute = (state) => {
     state.intStackPointer -= 2;
     if (state.intStack[state.intStackPointer] !== state.intStack[state.intStackPointer + 1]) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._branch_equals.execute = function (state) {
+ClientScriptOpCode._branch_equals.execute = (state) => {
     state.intStackPointer -= 2;
     if (state.intStack[state.intStackPointer] === state.intStack[state.intStackPointer + 1]) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._branch_less_than.execute = function (state) {
+ClientScriptOpCode._branch_less_than.execute = (state) => {
     state.intStackPointer -= 2;
     if (state.intStack[state.intStackPointer] < state.intStack[state.intStackPointer + 1]) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._branch_greater_than.execute = function (state) {
+ClientScriptOpCode._branch_greater_than.execute = (state) => {
     state.intStackPointer -= 2;
     if (state.intStack[state.intStackPointer] > state.intStack[state.intStackPointer + 1]) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._return.execute = function (state) {
+ClientScriptOpCode._return.execute = (state) => {
     if (state.gosubFrameCursor === 0) {
         return;
     }
@@ -107,9 +106,9 @@ ClientScriptOpCode._return.execute = function (state) {
     state.stringLocals = d.stringLocals;
     state.longLocals = d.longLocals;
 };
-ClientScriptOpCode._push_varbit.execute = function (state) {
-    const d = state.objectOperands[state.commandPointer];
-    let e;
+ClientScriptOpCode._push_varbit.execute = (state) => {
+    const d = state.objectOperands[state.commandPointer] as VarBitType;
+    let e: VarDomain;
     if (state.intOperands[state.commandPointer] === 0) {
         e = state.primaryVarDomains[d.getBaseVar().getDomain().serialID];
     } else {
@@ -117,9 +116,9 @@ ClientScriptOpCode._push_varbit.execute = function (state) {
     }
     state.intStack[state.intStackPointer++] = e.getVarBitValue(d);
 };
-ClientScriptOpCode._pop_varbit.execute = function (state) {
-    const d = state.objectOperands[state.commandPointer];
-    let e;
+ClientScriptOpCode._pop_varbit.execute = (state) => {
+    const d = state.objectOperands[state.commandPointer] as VarBitType;
+    let e: VarDomain;
     if (state.intOperands[state.commandPointer] === 0) {
         e = state.primaryVarDomains[d.getBaseVar().getDomain().serialID];
     } else {
@@ -127,31 +126,31 @@ ClientScriptOpCode._pop_varbit.execute = function (state) {
     }
     e.setVarBitValue(d, state.intStack[--state.intStackPointer]);
 };
-ClientScriptOpCode._branch_less_than_or_equals.execute = function (state) {
+ClientScriptOpCode._branch_less_than_or_equals.execute = (state) => {
     state.intStackPointer -= 2;
     if (state.intStack[state.intStackPointer] <= state.intStack[state.intStackPointer + 1]) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._branch_greater_than_or_equals.execute = function (state) {
+ClientScriptOpCode._branch_greater_than_or_equals.execute = (state) => {
     state.intStackPointer -= 2;
     if (state.intStack[state.intStackPointer] >= state.intStack[state.intStackPointer + 1]) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._push_int_local.execute = function (state) {
+ClientScriptOpCode._push_int_local.execute = (state) => {
     state.intStack[state.intStackPointer++] = state.intLocals[state.intOperands[state.commandPointer]];
 };
-ClientScriptOpCode._pop_int_local.execute = function (state) {
+ClientScriptOpCode._pop_int_local.execute = (state) => {
     state.intLocals[state.intOperands[state.commandPointer]] = state.intStack[--state.intStackPointer];
 };
-ClientScriptOpCode._push_string_local.execute = function (state) {
+ClientScriptOpCode._push_string_local.execute = (state) => {
     state.objectStack[state.objectStackPointer++] = state.stringLocals[state.intOperands[state.commandPointer]];
 };
-ClientScriptOpCode._pop_string_local.execute = function (state) {
-    state.stringLocals[state.intOperands[state.commandPointer]] = state.objectStack[--state.objectStackPointer];
+ClientScriptOpCode._pop_string_local.execute = (state) => {
+    state.stringLocals[state.intOperands[state.commandPointer]] = state.popString();
 };
-ClientScriptOpCode._join_string.execute = function (state) {
+ClientScriptOpCode._join_string.execute = (state) => {
     const e = state.intOperands[state.commandPointer];
     state.objectStackPointer -= e;
     let d = '';
@@ -160,35 +159,36 @@ ClientScriptOpCode._join_string.execute = function (state) {
     }
     state.objectStack[state.objectStackPointer++] = d;
 };
-ClientScriptOpCode._pop_int_discard.execute = function (state) {
+ClientScriptOpCode._pop_int_discard.execute = (state) => {
     state.intStackPointer--;
 };
-ClientScriptOpCode._pop_string_discard.execute = function (state) {
+ClientScriptOpCode._pop_string_discard.execute = (state) => {
     state.objectStackPointer--;
 };
-ClientScriptOpCode._gosub_with_params.onDecode = function (d, c) {
-    ClientScriptHelpers.member7313(c[d], false);
+ClientScriptOpCode._gosub_with_params.onDecode = (d, c) => {
+    ClientScriptHelpers.requestScript(c[d]);
 };
-ClientScriptOpCode._gosub_with_params.execute = function (state) {
+ClientScriptOpCode._gosub_with_params.execute = (state) => {
+    let g: number;
+
     const j = state.intOperands[state.commandPointer];
     const byID = ClientScriptHelpers.getByID(j);
     if (byID === undefined) {
         throw new Error('1427 ' + j);
-        return;
     }
     if (byID === null) {
         return true;
     }
-    const d = new Array(byID.getIntLocalCount());
-    const q = new Array(byID.getStringLocalCount());
-    const h = new Array(byID.getLongLocalCount());
+    const d = new Array<number>(byID.getIntLocalCount());
+    const q = new Array<string>(byID.getStringLocalCount());
+    const h = new Array<PacketLong>(byID.getLongLocalCount());
     const intParameterCount = byID.getIntParameterCount();
-    for (var g = 0; g < intParameterCount; g++) {
+    for (g = 0; g < intParameterCount; g++) {
         d[g] = state.intStack[state.intStackPointer - intParameterCount + g];
     }
     const stringParameterCount = byID.getStringParameterCount();
     for (g = 0; g < stringParameterCount; g++) {
-        q[g] = state.objectStack[state.objectStackPointer - stringParameterCount + g];
+        q[g] = state.stringAt(state.objectStackPointer - stringParameterCount + g);
     }
     const longParameterCount = byID.getLongParameterCount();
     for (g = 0; g < longParameterCount; g++) {
@@ -206,16 +206,11 @@ ClientScriptOpCode._gosub_with_params.execute = function (state) {
     state.intStackPointer -= intParameterCount;
     state.objectStackPointer -= stringParameterCount;
     state.longStackPointer -= longParameterCount;
-    const e = GoSubFrame();
-    e.script = state.script;
-    e.commandPointer = state.commandPointer;
-    e.intLocals = state.intLocals;
-    e.stringLocals = state.stringLocals;
-    e.longLocals = state.longLocals;
+    const frame = new GoSubFrame(state);
     if (state.gosubFrameCursor >= state.gosubFrames.length) {
         throw new Error('1431 ' + state.gosubFrames.length + '1431 ');
     }
-    state.gosubFrames[state.gosubFrameCursor++] = e;
+    state.gosubFrames[state.gosubFrameCursor++] = frame;
     state.script = byID;
     state.instructions = byID.getInstructions();
     state.intOperands = byID.getIntOperands();
@@ -225,7 +220,7 @@ ClientScriptOpCode._gosub_with_params.execute = function (state) {
     state.stringLocals = q;
     state.longLocals = h;
 };
-ClientScriptOpCode._define_array.execute = function (state) {
+ClientScriptOpCode._define_array.execute = (state) => {
     const g = state.intOperands[state.commandPointer] >> 16;
     const e = state.intOperands[state.commandPointer] & 65535;
     const c = state.intStack[--state.intStackPointer];
@@ -241,7 +236,7 @@ ClientScriptOpCode._define_array.execute = function (state) {
         state.arrayData[g][i] = h;
     }
 };
-ClientScriptOpCode._push_array_int.execute = function (state) {
+ClientScriptOpCode._push_array_int.execute = (state) => {
     const e = state.intOperands[state.commandPointer];
     const d = state.intStack[--state.intStackPointer];
     if (d < 0 || d >= state.arraySize[e]) {
@@ -249,7 +244,7 @@ ClientScriptOpCode._push_array_int.execute = function (state) {
     }
     state.intStack[state.intStackPointer++] = state.arrayData[e][d];
 };
-ClientScriptOpCode._pop_array_int.execute = function (state) {
+ClientScriptOpCode._pop_array_int.execute = (state) => {
     const e = state.intOperands[state.commandPointer];
     state.intStackPointer -= 2;
     const d = state.intStack[state.intStackPointer];
@@ -258,62 +253,62 @@ ClientScriptOpCode._pop_array_int.execute = function (state) {
     }
     state.arrayData[e][d] = state.intStack[state.intStackPointer + 1];
 };
-ClientScriptOpCode._switch.execute = function (state) {
+ClientScriptOpCode._switch.execute = (state) => {
     const e = state.script.getSwitchTables()[state.intOperands[state.commandPointer]];
     const c = e[state.intStack[--state.intStackPointer]];
     if (c !== undefined) {
         state.commandPointer += c;
     }
 };
-ClientScriptOpCode._push_long_constant.execute = function (state) {
-    state.longStack[state.longStackPointer++] = state.objectOperands[state.commandPointer];
+ClientScriptOpCode._push_long_constant.execute = (state) => {
+    state.longStack[state.longStackPointer++] = state.objectOperands[state.commandPointer] as PacketLong;
 };
-ClientScriptOpCode._pop_long_discard.execute = function (state) {
+ClientScriptOpCode._pop_long_discard.execute = (state) => {
     state.longStackPointer--;
 };
-ClientScriptOpCode._push_long_local.execute = function (state) {
+ClientScriptOpCode._push_long_local.execute = (state) => {
     state.longStack[state.longStackPointer++] = state.longLocals[state.intOperands[state.commandPointer]];
 };
-ClientScriptOpCode._pop_long_local.execute = function (state) {
+ClientScriptOpCode._pop_long_local.execute = (state) => {
     state.longLocals[state.intOperands[state.commandPointer]] = state.longStack[--state.longStackPointer];
 };
-ClientScriptOpCode._long_branch_not.execute = function (state) {
+ClientScriptOpCode._long_branch_not.execute = (state) => {
     state.longStackPointer -= 2;
     if (state.longStack[state.longStackPointer] != state.longStack[state.longStackPointer + 1]) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._long_branch_equals.execute = function (state) {
+ClientScriptOpCode._long_branch_equals.execute = (state) => {
     state.longStackPointer -= 2;
     if (state.longStack[state.longStackPointer] == state.longStack[state.longStackPointer + 1]) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._long_branch_less_than.execute = function (state) {
+ClientScriptOpCode._long_branch_less_than.execute = (state) => {
     state.longStackPointer -= 2;
     if (state.longStack[state.longStackPointer] < state.longStack[state.longStackPointer + 1]) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._long_branch_greater_than.execute = function (state) {
+ClientScriptOpCode._long_branch_greater_than.execute = (state) => {
     state.longStackPointer -= 2;
     if (state.longStack[state.longStackPointer] > state.longStack[state.longStackPointer + 1]) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._long_branch_less_than_or_equals.execute = function (state) {
+ClientScriptOpCode._long_branch_less_than_or_equals.execute = (state) => {
     state.longStackPointer -= 2;
     if (state.longStack[state.longStackPointer] <= state.longStack[state.longStackPointer + 1]) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._long_branch_greater_than_or_equals.execute = function (state) {
+ClientScriptOpCode._long_branch_greater_than_or_equals.execute = (state) => {
     state.longStackPointer -= 2;
     if (state.longStack[state.longStackPointer] >= state.longStack[state.longStackPointer + 1]) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._push_array_int_leave_index_on_stack.execute = function (state) {
+ClientScriptOpCode._push_array_int_leave_index_on_stack.execute = (state) => {
     const e = state.intOperands[state.commandPointer];
     const d = state.intStack[state.intStackPointer - 1];
     if (d < 0 || d >= state.arraySize[e]) {
@@ -321,7 +316,7 @@ ClientScriptOpCode._push_array_int_leave_index_on_stack.execute = function (stat
     }
     state.intStack[state.intStackPointer++] = state.arrayData[e][d];
 };
-ClientScriptOpCode._push_array_int_and_index.execute = function (state) {
+ClientScriptOpCode._push_array_int_and_index.execute = (state) => {
     const e = state.intOperands[state.commandPointer];
     const d = state.intStack[--state.intStackPointer];
     if (d < 0 || d >= state.arraySize[e]) {
@@ -330,7 +325,7 @@ ClientScriptOpCode._push_array_int_and_index.execute = function (state) {
     state.intStack[state.intStackPointer++] = state.arrayData[e][d];
     state.intStack[state.intStackPointer++] = d;
 };
-ClientScriptOpCode._pop_array_int_leave_value_on_stack.execute = function (state) {
+ClientScriptOpCode._pop_array_int_leave_value_on_stack.execute = (state) => {
     const e = state.intOperands[state.commandPointer];
     state.intStackPointer -= 2;
     const d = state.intStack[state.intStackPointer];
@@ -341,16 +336,16 @@ ClientScriptOpCode._pop_array_int_leave_value_on_stack.execute = function (state
     state.arrayData[e][d] = g;
     state.intStack[state.intStackPointer++] = g;
 };
-ClientScriptOpCode._branch_if_true.execute = function (state) {
+ClientScriptOpCode._branch_if_true.execute = (state) => {
     if (state.intStack[--state.intStackPointer] == 1) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._branch_if_false.execute = function (state) {
+ClientScriptOpCode._branch_if_false.execute = (state) => {
     if (state.intStack[--state.intStackPointer] == 0) {
         state.commandPointer += state.intOperands[state.commandPointer];
     }
 };
-ClientScriptOpCode._opcount.execute = function (state) {
+ClientScriptOpCode._opcount.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.scriptRunner.member9507();
 };

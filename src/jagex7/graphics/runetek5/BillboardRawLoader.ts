@@ -1,42 +1,51 @@
 // 858 f.dit, g.fju, bootstrap.hk (module 173)
+import type { Js5ArchiveSettings } from '../../js5/Js5ArchiveSettings';
+import type { Js5ResourceProvider } from '../../js5/Js5ResourceProvider';
 import { Js5FetchPriority } from '../../constants/Js5FetchPriority';
 import { BillboardRaw } from './BillboardRaw';
+
 export class BillboardRawLoader {
     static member1709() {
-        return c;
+        return billboardCount;
     }
+
     static member1894() {
         return groupFileArrayLength;
     }
+
     static member1895() {
-        return b;
+        return billboards;
     }
-    static init(i, h) {
-        d = i;
-        g = h;
+
+    static init(provider: typeof Js5ResourceProvider, settings: Js5ArchiveSettings) {
+        resources = provider;
+        archive = settings;
     }
+
     static destroy() {
-        c = 0;
+        billboardCount = 0;
         groupFileArrayLength = 0;
-        b = null;
+        billboards = null;
     }
-    static member1896(h) {
-        return b[h];
+
+    static member1896(id: number) {
+        return billboards[id];
     }
+
     static service() {
-        if (!d.indexReady(g)) {
+        if (!resources.indexReady(archive)) {
             return false;
         }
-        if (b === null) {
-            const j = d.groupReady(g, 0);
-            if (j) {
-                groupFileArrayLength = d.getIndex(g).getGroupFileArrayLength(0);
-                b = new Array(groupFileArrayLength + 1);
+        if (billboards === null) {
+            const groupReady = resources.groupReady(archive, 0);
+            if (groupReady) {
+                groupFileArrayLength = resources.getIndex(archive).getGroupFileArrayLength(0);
+                billboards = new Array(groupFileArrayLength + 1);
                 for (let i = 0; i < groupFileArrayLength; i++) {
-                    const file = d.getFile(g, 0, i, Js5FetchPriority.member841);
+                    const file = resources.getFile(archive, 0, i, Js5FetchPriority.COPY);
                     if (file !== undefined) {
-                        b[i] = new BillboardRaw(file);
-                        c++;
+                        billboards[i] = new BillboardRaw(file);
+                        billboardCount++;
                     }
                 }
                 return true;
@@ -45,8 +54,8 @@ export class BillboardRawLoader {
         return false;
     }
 }
-var d;
-var g;
-var c = 0;
-var groupFileArrayLength = 0;
-var b = null;
+let resources: typeof Js5ResourceProvider;
+let archive: Js5ArchiveSettings;
+let billboardCount = 0;
+let groupFileArrayLength = 0;
+let billboards: (BillboardRaw | undefined)[] | null = null;

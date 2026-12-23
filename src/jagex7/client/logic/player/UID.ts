@@ -1,68 +1,67 @@
 // 858 bootstrap.brn (module 227)
-export function UID(c) {
-    const UID = {} as {
-        UID192_LENGTH: number;
-        getUID$0: () => any;
-        setUID: (i?: any) => void;
-        pushUID: (i?: any) => void;
-        initUID: (i?: any) => void;
-    };
-    UID.UID192_LENGTH = 24;
-    let b = '';
-    if (c !== undefined) {
-        b = c;
+import type { Packet } from '../../../bytepacking/Packet';
+
+export class UID {
+    readonly UID192_LENGTH: number = 24;
+
+    private bytes: number[] | undefined;
+
+    constructor(private readonly prefix: string = '') {}
+
+    getUID$0() {
+        return this.bytes;
     }
-    let d = undefined;
-    UID.getUID$0 = function () {
-        return d;
-    };
-    UID.setUID = function (packet) {
-        if (d === undefined) {
-            d = new Array(UID.UID192_LENGTH);
+
+    setUID(packet: Packet) {
+        if (this.bytes === undefined) {
+            this.bytes = new Array(this.UID192_LENGTH);
         }
-        for (let h = 0; h < UID.UID192_LENGTH; h++) {
-            d[h] = packet.g1();
+        for (let h = 0; h < this.UID192_LENGTH; h++) {
+            this.bytes[h] = packet.g1();
         }
-        localStorage[b + 'uid'] = byteToStr(d);
-    };
-    UID.pushUID = function (packet) {
-        if (d === undefined) {
+        localStorage[this.prefix + 'uid'] = this.byteToStr(this.bytes);
+    }
+
+    pushUID(packet: Packet) {
+        if (this.bytes === undefined) {
             return;
         }
-        if (d.length !== UID.UID192_LENGTH) {
+        if (this.bytes.length !== this.UID192_LENGTH) {
             throw new Error('1185 ');
         }
-        for (let h = 0; h < UID.UID192_LENGTH; h++) {
-            packet.p1(d[h]);
+        for (let h = 0; h < this.UID192_LENGTH; h++) {
+            packet.p1(this.bytes[h]);
         }
-    };
-    UID.initUID = function (i) {
-        if (d === undefined) {
-            d = new Array(UID.UID192_LENGTH);
+    }
+
+    initUID() {
+        if (this.bytes === undefined) {
+            this.bytes = new Array(this.UID192_LENGTH);
         }
-        if (localStorage[b + 'uid'] !== undefined) {
-            strToByte(localStorage[b + 'uid']);
+        if (localStorage[this.prefix + 'uid'] !== undefined) {
+            this.strToByte(localStorage[this.prefix + 'uid']);
         } else {
-            for (let h = 0; h < UID.UID192_LENGTH; h++) {
-                d[h] = 255;
+            for (let h = 0; h < this.UID192_LENGTH; h++) {
+                this.bytes[h] = 255;
             }
         }
-        localStorage[b + 'uid'] = byteToStr(d);
-    };
-    var byteToStr = function (j) {
+        localStorage[this.prefix + 'uid'] = this.byteToStr(this.bytes);
+    }
+
+    private byteToStr(j: number[]) {
         let i = '';
         for (let h = 0; h < j.length; h++) {
             i = i.concat(String.fromCharCode(j[h]));
         }
         return i;
-    };
-    var strToByte = function (i) {
-        if (d === undefined) {
-            d = new Array(UID.UID192_LENGTH);
+    }
+
+    private strToByte(i: string) {
+        if (this.bytes === undefined) {
+            this.bytes = new Array(this.UID192_LENGTH);
         }
-        for (let h = 0; h < Math.min(UID.UID192_LENGTH, i.length); h++) {
-            d[h] = i.charCodeAt(h);
+        for (let h = 0; h < Math.min(this.UID192_LENGTH, i.length); h++) {
+            this.bytes[h] = i.charCodeAt(h);
         }
-    };
-    return UID;
+    }
 }

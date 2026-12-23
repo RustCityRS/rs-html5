@@ -1,4 +1,6 @@
 // 858 bootstrap.cbq (module 736)
+import type { ObjType } from '../../../game/runetek5/config/objtype/ObjType';
+import { client } from '../PacketContext';
 import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
 import { SubInterface } from '../../interface/SubInterface';
 import { SubInterfaceActivePlayer } from '../../interface/SubInterfaceActivePlayer';
@@ -9,46 +11,40 @@ import { LocShape } from '../../../game/runetek5/config/loctype/LocShape';
 import { SubInterfaceActiveLoc } from '../../interface/SubInterfaceActiveLoc';
 import { SubInterfaceActiveObj } from '../../interface/SubInterfaceActiveObj';
 import { ComponentModelType } from '../../../game/runetek5/config/iftype/ComponentModelType';
-import { ComponentType } from '../../../game/runetek5/config/iftype/ComponentType';
 import { Js5ConfigGroup } from '../../../game/runetek5/config/Js5ConfigGroup';
-export const Interfaces = {} as { init: typeof init };
-let client;
-const init = function (d) {
-    client = d;
-};
-Interfaces.init = init;
-ServerProt.IF_SETPOSITION.handler = function (packet, size) {
+
+ServerProt.IF_SETPOSITION.handler = (packet, size) => {
     const h = packet.g2s_alt3();
     const d = packet.g2s_alt3();
     const com = packet.g4_alt1();
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.setComponentPosition(true, com, h, d);
 };
-ServerProt.IF_SETSCROLLPOS.handler = function (packet, size) {
+ServerProt.IF_SETSCROLLPOS.handler = (packet, size) => {
     const e = packet.g2_alt2();
     const com = packet.g4_alt3();
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.setComponentScrollPos(true, com, e);
 };
-ServerProt.IF_OPENTOP.handler = function (packet, size) {
-    const k = packet.g4_alt1();
-    const g = packet.g4_alt2();
-    const h = packet.g4();
-    const d = packet.g1_alt2();
+ServerProt.IF_OPENTOP.handler = (packet, size) => {
+    packet.g4_alt1();
+    packet.g4_alt2();
+    packet.g4();
+    packet.g1_alt2();
     const itf = packet.g2_alt2();
-    const e = packet.g4();
+    packet.g4();
     client.delayedStateChange.incrementVerifyID();
     client.interfaceManager.resetInterfaceAnimations(itf);
     client.interfaceManager.openTopLevelInterface(itf);
 };
-ServerProt.IF_OPENSUB.handler = function (packet, size) {
-    const k = packet.g4_alt3();
+ServerProt.IF_OPENSUB.handler = (packet, size) => {
+    packet.g4_alt3();
     const itf = packet.g2_alt3();
-    const n = packet.g4();
+    packet.g4();
     const kind = packet.g1_alt1();
-    const j = packet.g4_alt1();
+    packet.g4_alt1();
     const layer = packet.g4_alt3();
-    const m = packet.g4_alt1();
+    packet.g4_alt1();
     if (!client.interfaceManager.member9121()) {
         return true;
     }
@@ -56,7 +52,7 @@ ServerProt.IF_OPENSUB.handler = function (packet, size) {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
-    const sub = SubInterface({
+    const sub = new SubInterface({
         itf,
         layer$1: layer,
         kind,
@@ -64,14 +60,14 @@ ServerProt.IF_OPENSUB.handler = function (packet, size) {
     });
     client.interfaceManager.openSubInterface(sub, false);
 };
-ServerProt.IF_OPENSUB_ACTIVE_PLAYER.handler = function (packet, size) {
-    const j = packet.g4();
-    const n = packet.g4_alt1();
+ServerProt.IF_OPENSUB_ACTIVE_PLAYER.handler = (packet, size) => {
+    packet.g4();
+    packet.g4_alt1();
     const player = packet.g2_alt3();
     const kind = packet.g1_alt2();
     const layer = packet.g4_alt2();
-    const k = packet.g4();
-    const o = packet.g4_alt2();
+    packet.g4();
+    packet.g4_alt2();
     const itf = packet.g2_alt1();
     if (!client.interfaceManager.member9121()) {
         return true;
@@ -80,7 +76,7 @@ ServerProt.IF_OPENSUB_ACTIVE_PLAYER.handler = function (packet, size) {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
-    const sub = SubInterfaceActivePlayer({
+    const sub = new SubInterfaceActivePlayer({
         itf,
         layer$1: layer,
         kind,
@@ -91,14 +87,14 @@ ServerProt.IF_OPENSUB_ACTIVE_PLAYER.handler = function (packet, size) {
     });
     client.interfaceManager.openSubInterface(sub, false);
 };
-ServerProt.IF_OPENSUB_ACTIVE_NPC.handler = function (packet, size) {
-    const k = packet.g4_alt1();
+ServerProt.IF_OPENSUB_ACTIVE_NPC.handler = (packet, size) => {
+    packet.g4_alt1();
     const kind = packet.g1_alt1();
     const layer = packet.g4_alt3();
-    const o = packet.g4_alt1();
+    packet.g4_alt1();
     const npc = packet.g2();
-    const j = packet.g4_alt3();
-    const n = packet.g4();
+    packet.g4_alt3();
+    packet.g4();
     const itf = packet.g2_alt3();
     if (!client.interfaceManager.member9121()) {
         return true;
@@ -107,7 +103,7 @@ ServerProt.IF_OPENSUB_ACTIVE_NPC.handler = function (packet, size) {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
-    const q = SubInterfaceActiveNPC({
+    const q = new SubInterfaceActiveNPC({
         itf,
         layer$1: layer,
         kind,
@@ -118,12 +114,12 @@ ServerProt.IF_OPENSUB_ACTIVE_NPC.handler = function (packet, size) {
     });
     client.interfaceManager.openSubInterface(q, false);
 };
-ServerProt.IF_OPENSUB_ACTIVE_LOC.handler = function (packet, size) {
-    const q = packet.g4_alt2();
+ServerProt.IF_OPENSUB_ACTIVE_LOC.handler = (packet, size) => {
+    packet.g4_alt2();
     const o = packet.g2_alt1();
-    const r = packet.g4_alt1();
-    const s = packet.g4();
-    const t = packet.g4_alt2();
+    packet.g4_alt1();
+    packet.g4();
+    packet.g4_alt2();
     const u = packet.g1_alt3();
     const m = u >> 2;
     const k = u & 3;
@@ -138,7 +134,7 @@ ServerProt.IF_OPENSUB_ACTIVE_LOC.handler = function (packet, size) {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
-    const e = ChangeLocationRequest({
+    const e = new ChangeLocationRequest({
         type: d,
         level: coordGrid.level,
         tileX$0: coordGrid.x,
@@ -147,7 +143,7 @@ ServerProt.IF_OPENSUB_ACTIVE_LOC.handler = function (packet, size) {
         shape: m,
         layer$0: LocShape.getLayer(m)
     });
-    const v = SubInterfaceActiveLoc({
+    const v = new SubInterfaceActiveLoc({
         itf: o,
         layer$1: i,
         kind: h,
@@ -158,16 +154,16 @@ ServerProt.IF_OPENSUB_ACTIVE_LOC.handler = function (packet, size) {
     });
     client.interfaceManager.openSubInterface(v, false);
 };
-ServerProt.IF_OPENSUB_ACTIVE_OBJ.handler = function (packet, size) {
+ServerProt.IF_OPENSUB_ACTIVE_OBJ.handler = (packet, size) => {
     const e = packet.g1_alt2();
     const k = packet.g2_alt1();
-    const n = packet.g4_alt2();
+    packet.g4_alt2();
     const coordGrid = new CoordGrid(packet.g4_alt2());
     const g = packet.g4();
-    const m = packet.g4_alt1();
-    const q = packet.g4_alt3();
+    packet.g4_alt1();
+    packet.g4_alt3();
     const h = packet.g2_alt1();
-    const o = packet.g4_alt3();
+    packet.g4_alt3();
     if (!client.interfaceManager.member9121()) {
         return true;
     }
@@ -175,7 +171,7 @@ ServerProt.IF_OPENSUB_ACTIVE_OBJ.handler = function (packet, size) {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
-    const r = SubInterfaceActiveObj({
+    const r = new SubInterfaceActiveObj({
         itf: k,
         layer$1: g,
         kind: e,
@@ -187,7 +183,7 @@ ServerProt.IF_OPENSUB_ACTIVE_OBJ.handler = function (packet, size) {
     });
     client.interfaceManager.openSubInterface(r, false);
 };
-ServerProt.IF_CLOSESUB.handler = function (packet, size) {
+ServerProt.IF_CLOSESUB.handler = (packet, size) => {
     const g = packet.g4_alt3();
     client.delayedStateChange.incrementVerifyID();
     const d = client.interfaceManager.member8725(g);
@@ -196,7 +192,7 @@ ServerProt.IF_CLOSESUB.handler = function (packet, size) {
     }
     client.interfaceManager.member7347(null);
 };
-ServerProt.IF_MOVESUB.handler = function (packet, size) {
+ServerProt.IF_MOVESUB.handler = (packet, size) => {
     const g = packet.g4_alt2();
     const j = packet.g4();
     client.delayedStateChange.incrementVerifyID();
@@ -210,7 +206,7 @@ ServerProt.IF_MOVESUB.handler = function (packet, size) {
         client.interfaceManager.member9155(d, j);
     }
 };
-ServerProt.IF_SETEVENTS.handler = function (packet, size) {
+ServerProt.IF_SETEVENTS.handler = (packet, size) => {
     let e = packet.g2_alt1();
     let h = packet.g2_alt3();
     const d = packet.g4_alt1();
@@ -228,7 +224,7 @@ ServerProt.IF_SETEVENTS.handler = function (packet, size) {
     client.delayedStateChange.incrementVerifyID();
     client.interfaceManager.member9156(i, e, h, d, undefined);
 };
-ServerProt.IF_SETTARGETPARAM.handler = function (packet, size) {
+ServerProt.IF_SETTARGETPARAM.handler = (packet, size) => {
     let g = packet.g2_alt3();
     if (g === 65535) {
         g = -1;
@@ -246,25 +242,25 @@ ServerProt.IF_SETTARGETPARAM.handler = function (packet, size) {
     client.delayedStateChange.incrementVerifyID();
     client.interfaceManager.member9156(h, d, g, undefined, k);
 };
-ServerProt.IF_SETTEXT.handler = function (packet, size) {
+ServerProt.IF_SETTEXT.handler = (packet, size) => {
     const g = packet.gjstr();
     const e = packet.g4_alt2();
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member7529(true, e, g);
 };
-ServerProt.IF_SETHIDE.handler = function (packet, size) {
+ServerProt.IF_SETHIDE.handler = (packet, size) => {
     const g = packet.g4_alt1();
     const d = packet.g1_alt2() === 1;
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member7512(true, g, d);
 };
-ServerProt.IF_SETGRAPHIC.handler = function (packet, size) {
+ServerProt.IF_SETGRAPHIC.handler = (packet, size) => {
     const g = packet.g4();
     const d = packet.g4s_alt3();
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member7525(true, g, d);
 };
-ServerProt.IF_SET_HTTP_IMAGE.handler = function (packet, size) {
+ServerProt.IF_SET_HTTP_IMAGE.handler = (packet, size) => {
     const d = packet.g4s_alt2();
     const g = packet.g4_alt3();
     const staticComponent = client.interfaceManager.member7628().getStaticComponent(g);
@@ -272,58 +268,60 @@ ServerProt.IF_SET_HTTP_IMAGE.handler = function (packet, size) {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
-    staticComponent.member6948(d);
+    if (staticComponent.isSprite()) {
+        staticComponent.member6948(d);
+    }
 };
-ServerProt.IF_SETPLAYERMODEL_OTHER.handler = function (packet, size) {
+ServerProt.IF_SETPLAYERMODEL_OTHER.handler = (packet, size) => {
     const d = packet.g2_alt3();
     const h = packet.g4_alt2();
     const e = packet.g4_alt3();
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member7526(true, h, ComponentModelType.PLAYER_BODY, d, e);
 };
-ServerProt.IF_SETPLAYERMODEL_SELF.handler = function (packet, size) {
+ServerProt.IF_SETPLAYERMODEL_SELF.handler = (packet, size) => {
     const e = packet.g4();
     client.delayedStateChange.member7526(true, e, ComponentModelType.PLAYER_BODY, client.getUserDetails().getSlotID(), 0);
     client.delayedStateChange.incrementVerifyID();
 };
-ServerProt.IF_SETPLAYERMODEL_SNAPSHOT.handler = function (packet, size) {
+ServerProt.IF_SETPLAYERMODEL_SNAPSHOT.handler = (packet, size) => {
     let d = packet.g1_alt2();
     d = -d - 2;
     const g = packet.g4();
     client.delayedStateChange.member7526(true, g, ComponentModelType.PLAYER_BODY, d, 0);
     client.delayedStateChange.incrementVerifyID();
 };
-ServerProt.IF_SETMODEL.handler = function (packet, size) {
+ServerProt.IF_SETMODEL.handler = (packet, size) => {
     const h = packet.g4s();
     const e = packet.g4();
     client.delayedStateChange.member7526(true, e, ComponentModelType.MODEL, h, -1);
     client.delayedStateChange.incrementVerifyID();
 };
-ServerProt.IF_SETANIM.handler = function (packet, size) {
+ServerProt.IF_SETANIM.handler = (packet, size) => {
     const g = packet.g4();
     const d = packet.g4s_alt1();
     client.delayedStateChange.member7531(true, g, d);
     client.delayedStateChange.incrementVerifyID();
 };
-ServerProt.IF_SETNPCHEAD.handler = function (packet, size) {
+ServerProt.IF_SETNPCHEAD.handler = (packet, size) => {
     const g = packet.g4s_alt3();
     const e = packet.g4_alt2();
     client.delayedStateChange.member7526(true, e, ComponentModelType.NPC_HEAD, g, -1);
     client.delayedStateChange.incrementVerifyID();
 };
-ServerProt.IF_SETPLAYERHEAD.handler = function (packet, size) {
+ServerProt.IF_SETPLAYERHEAD.handler = (packet, size) => {
     const e = packet.g4_alt1();
     client.delayedStateChange.member7526(true, e, ComponentModelType.PLAYER_HEAD, client.getUserDetails().getSlotID(), 0);
     client.delayedStateChange.incrementVerifyID();
 };
-ServerProt.IF_SETPLAYERHEAD_OTHER.handler = function (packet, size) {
+ServerProt.IF_SETPLAYERHEAD_OTHER.handler = (packet, size) => {
     const e = packet.g4s_alt3();
     const d = packet.g2_alt2();
     const h = packet.g4();
     client.delayedStateChange.member7526(true, h, ComponentModelType.PLAYER_HEAD, d, e);
     client.delayedStateChange.incrementVerifyID();
 };
-ServerProt.IF_SETPLAYERHEAD_IGNOREWORN.handler = function (packet, size) {
+ServerProt.IF_SETPLAYERHEAD_IGNOREWORN.handler = (packet, size) => {
     const h = packet.g4_alt1();
     const g = packet.g2_alt2();
     const j = packet.g2();
@@ -331,7 +329,7 @@ ServerProt.IF_SETPLAYERHEAD_IGNOREWORN.handler = function (packet, size) {
     client.delayedStateChange.member7526(true, h, ComponentModelType.PLAYER_HEAD_IGNORE_WORN, (j << 16) | g, e);
     client.delayedStateChange.incrementVerifyID();
 };
-ServerProt.IF_SETOBJECT.handler = function (packet, size) {
+ServerProt.IF_SETOBJECT.handler = (packet, size) => {
     const d = packet.g4();
     const i = packet.g4_alt1();
     let o = packet.g2_alt1();
@@ -342,30 +340,30 @@ ServerProt.IF_SETOBJECT.handler = function (packet, size) {
     if (staticComponent === null) {
         return true;
     }
-    let configType;
-    if (staticComponent !== null && staticComponent.member2776() === ComponentType.MODEL) {
+    let configType: ObjType | null;
+    if (staticComponent !== null && staticComponent.isModel()) {
         configType = client.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, o);
         if (configType === null) {
             return true;
         }
     }
     client.delayedStateChange.member7514(true, i, o, d);
-    if (staticComponent !== null && staticComponent.member2776() === ComponentType.MODEL) {
-        const m = configType.get2dAngle();
-        const h = configType.get2dOffset();
-        const description = configType.getDescription();
-        client.delayedStateChange.member7515(true, i, m[0], m[1], description);
+    if (staticComponent !== null && staticComponent.isModel()) {
+        const m = configType.angle2d;
+        const h = configType.offset2d;
+        const zoom2d = configType.zoom2d;
+        client.delayedStateChange.member7515(true, i, m[0], m[1], zoom2d);
         client.delayedStateChange.member7516(true, i, h[0], h[1], m[2]);
     }
     client.delayedStateChange.incrementVerifyID();
 };
-ServerProt.IF_SETTEXTFONT.handler = function (packet, size) {
+ServerProt.IF_SETTEXTFONT.handler = (packet, size) => {
     const g = packet.g4_alt1();
     const d = packet.g4_alt2();
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member7530(true, g, d);
 };
-ServerProt.IF_SETCOLOUR.handler = function (packet, size) {
+ServerProt.IF_SETCOLOUR.handler = (packet, size) => {
     const h = packet.g2_alt3();
     const k = packet.g4_alt3();
     const g = (h >> 10) & 31,
@@ -375,7 +373,7 @@ ServerProt.IF_SETCOLOUR.handler = function (packet, size) {
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member7513(true, k, e);
 };
-ServerProt.IF_SETRECOL.handler = function (packet, size) {
+ServerProt.IF_SETRECOL.handler = (packet, size) => {
     const i = packet.g4_alt2();
     const h = packet.g2_alt2();
     const e = packet.g1_alt2();
@@ -383,7 +381,7 @@ ServerProt.IF_SETRECOL.handler = function (packet, size) {
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member7505(true, i, e, h, d);
 };
-ServerProt.IF_SETRETEX.handler = function (packet, size) {
+ServerProt.IF_SETRETEX.handler = (packet, size) => {
     const d = packet.g2_alt3();
     const e = packet.g1_alt2();
     const i = packet.g2_alt3();
@@ -391,22 +389,22 @@ ServerProt.IF_SETRETEX.handler = function (packet, size) {
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member7506(true, h, e, i, d);
 };
-ServerProt.IF_SETCLICKMASK.handler = function (packet, size) {
+ServerProt.IF_SETCLICKMASK.handler = (packet, size) => {
     const d = packet.g1() == 1;
     const g = packet.g4_alt1();
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member7528(true, g, d);
 };
-ServerProt.IF_SETTEXTANTIMACRO.handler = function (packet, size) {
+ServerProt.IF_SETTEXTANTIMACRO.handler = (packet, size) => {
     const g = packet.g4_alt3();
     const d = packet.g1_alt2() == 1;
     client.delayedStateChange.incrementVerifyID();
     client.delayedStateChange.member7527(true, g, d);
 };
-ServerProt.TRIGGER_ONDIALOGABORT.handler = function (packet, size) {
+ServerProt.TRIGGER_ONDIALOGABORT.handler = (packet, size) => {
     client.interfaceManager.member9160(0);
 };
-ServerProt.IF_SETANGLE.handler = function (packet, size) {
+ServerProt.IF_SETANGLE.handler = (packet, size) => {
     const g = packet.g2_alt1();
     const i = packet.g2();
     const h = packet.g4_alt1();

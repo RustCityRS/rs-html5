@@ -1,78 +1,83 @@
 // 858 bootstrap.cce (module 282)
+type RequestParameters = Record<string, string | number | boolean | null | undefined>;
+type ResponseCallback = (request: XMLHttpRequest) => void;
+
 export class HTTPRequest {
-    declare static member3517: number;
-    declare static member3518: number;
-    declare static member3519: number;
-    declare static LOADING: number;
-    declare static member3521: number;
-    static get(i, n?: any, j?: any, m?: any, h?: any) {
-        let k = i;
-        let e;
-        if (j) {
-            e = a(n);
+    static readonly member3517: number = 0;
+    static readonly member3518: number = 1;
+    static readonly member3519: number = 2;
+    static readonly LOADING: number = 3;
+    static readonly member3521: number = 4;
+
+    static get(
+        url: string,
+        parameters?: RequestParameters | null,
+        post?: boolean,
+        timeout?: number,
+        responseType?: XMLHttpRequestResponseType
+    ) {
+        let body: string | undefined;
+        if (post) {
+            body = encode(parameters);
         } else {
-            let g = k.indexOf('?') !== -1;
-            if (n !== undefined && n !== null) {
-                k += (g ? '&' : '?') + a(n);
-                g = false;
+            let hasQuery = url.indexOf('?') !== -1;
+            if (parameters !== undefined && parameters !== null) {
+                url += (hasQuery ? '&' : '?') + encode(parameters);
+                hasQuery = false;
             }
-            k += (g ? '&' : '?') + 'antiCachingTimestamp=' + Date.now();
+            url += (hasQuery ? '&' : '?') + 'antiCachingTimestamp=' + Date.now();
         }
-        return d(k, e, m, h);
+        return send(url, body, timeout, responseType);
     }
 }
-HTTPRequest.member3517 = 0;
-HTTPRequest.member3518 = 1;
-HTTPRequest.member3519 = 2;
-HTTPRequest.LOADING = 3;
-HTTPRequest.member3521 = 4;
-var d = function (m, g, k, h) {
-    let e = false;
-    let i = undefined;
-    let n;
-    const xmlHttpRequest = new XMLHttpRequest();
-    if (k !== undefined && k > 0) {
-        n = setTimeout(b, k, xmlHttpRequest);
+
+function send(url: string, body?: string, timeout?: number, responseType?: XMLHttpRequestResponseType) {
+    const request = new XMLHttpRequest();
+    let complete = false;
+    let callback: ResponseCallback | undefined;
+    let timer: number | undefined;
+    if (timeout !== undefined && timeout > 0) {
+        timer = setTimeout(() => request.abort(), timeout);
     }
-    if (h !== undefined) {
-        xmlHttpRequest.responseType = h;
+    if (responseType !== undefined) {
+        request.responseType = responseType;
     }
-    xmlHttpRequest.onreadystatechange = function () {
-        if (this.readyState === HTTPRequest.member3521) {
-            e = true;
-            if (n !== undefined) {
-                clearTimeout(n);
-            }
-            if (i !== undefined) {
-                i(xmlHttpRequest);
-            }
+    function onReadyStateChange(this: XMLHttpRequest): void {
+        if (this.readyState !== HTTPRequest.member3521) {
+            return;
         }
-    };
-    if (g !== undefined) {
-        xmlHttpRequest.open('POST', m, true);
-        xmlHttpRequest.send(g);
+        complete = true;
+        if (timer !== undefined) {
+            clearTimeout(timer);
+        }
+        if (callback !== undefined) {
+            callback(request);
+        }
+    }
+    request.onreadystatechange = onReadyStateChange;
+    if (body !== undefined) {
+        request.open('POST', url, true);
+        request.send(body);
     } else {
-        xmlHttpRequest.open('GET', m, true);
-        xmlHttpRequest.send();
+        request.open('GET', url, true);
+        request.send();
     }
-    return function (o) {
-        i = o;
-        if (e === true) {
-            i(xmlHttpRequest);
+    return (onResponse: ResponseCallback) => {
+        callback = onResponse;
+        if (complete) {
+            callback(request);
         }
     };
-};
-var a = function (i) {
-    let h = '';
-    let g = true;
-    if (i !== undefined && i !== null) {
-        for (let e in i) {
-            h += (g ? '' : '&') + encodeURIComponent(e) + '=' + encodeURIComponent(i[e]);
-            g = false;
+}
+
+function encode(parameters?: RequestParameters | null): string {
+    let result = '';
+    let first = true;
+    if (parameters !== undefined && parameters !== null) {
+        for (const key in parameters) {
+            result += (first ? '' : '&') + encodeURIComponent(key) + '=' + encodeURIComponent(parameters[key]);
+            first = false;
         }
     }
-    return h;
-};
-var b = function (e) {
-    e.abort();
-};
+    return result;
+}

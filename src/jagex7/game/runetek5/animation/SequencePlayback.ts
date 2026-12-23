@@ -1,169 +1,173 @@
 // 858 bootstrap.boe (module 369)
 import { AnimationConstants } from '../../../graphics/runetek7/animation/AnimationConstants';
-export function SequencePlayback(s) {
-    const i = {} as {
-        member4229: () => boolean;
-        member1999: () => boolean;
-        member4230: () => number;
-        member4231: (u?: any) => void;
-        member2000: () => boolean;
-        member2001: () => any;
-        member2003: () => any;
-        reset: (v?: any, u?: any) => void;
-        member4240: () => void;
-        member4241: (u?: any) => void;
-        update: (y?: any) => void;
-        member2002: () => number;
-    };
-    let k = null;
-    let o = AnimationConstants.member368;
-    let d = 0;
-    let r = false;
-    i.member4229 = function () {
-        return r;
-    };
-    let q = 0;
-    let c = 0;
-    let t = false;
-    i.member1999 = function () {
-        return t;
-    };
-    let n = 0;
-    i.member4230 = function () {
-        return n;
-    };
-    i.member4231 = function (u) {
-        n = u;
-    };
-    i.member2000 = function () {
-        return n !== 0;
-    };
-    const g = -1;
-    let b = 0;
-    let h = 0;
-    let m;
-    i.member2001 = function () {
-        return m;
-    };
-    let j;
-    i.member2003 = function () {
-        return j;
-    };
-    if (
-        s.member4232 === undefined ||
-        s.member4233 === undefined ||
-        s.member4234 === undefined ||
-        s.member4235 === undefined ||
-        s.member4236 === undefined ||
-        s.member4237 === undefined ||
-        s.member4238 === undefined ||
-        s.member4239 === undefined
-    ) {
-        throw new Error('1754 ');
+
+interface PlaybackOptions {
+    member4232: number[];
+    member4233: number;
+    member4234: number;
+    member4235: number;
+    member4236: boolean;
+    member4237: number;
+    member4238: number;
+    member4239: boolean;
+}
+
+export class SequencePlayback {
+    private readonly durations: number[];
+    private readonly mode: number;
+    private readonly loopLength: number;
+    private readonly wrapNext: boolean;
+
+    private loops: number = 0;
+
+    private readonly maxLoops: number;
+
+    private finished: boolean = false;
+    private delay: number;
+    private frameStart: number;
+    private lastCycle: number;
+    private frame: number;
+    private nextFrame: number;
+
+    constructor(options: PlaybackOptions) {
+        this.mode = AnimationConstants.member368;
+
+        this.durations = options.member4232;
+        this.mode = options.member4233;
+        this.delay = options.member4234;
+        this.lastCycle = options.member4235;
+        this.frameStart = this.lastCycle;
+        this.loopLength = options.member4237;
+        this.maxLoops = options.member4238;
+        this.wrapNext = options.member4239;
+        if (options.member4236) {
+            this.frame = Math.floor(Math.random() * this.durations.length);
+            this.frameStart -= Math.floor(Math.random() * this.durations[this.frame]);
+        } else {
+            this.frame = 0;
+        }
+        this.nextFrame = this.frame + 1;
+        if (this.nextFrame >= this.durations.length) {
+            this.nextFrame = this.frame;
+        }
     }
-    k = s.member4232;
-    o = s.member4233;
-    n = s.member4234;
-    h = s.member4235;
-    b = h;
-    d = s.member4237;
-    c = s.member4238;
-    r = s.member4239;
-    if (s.member4236) {
-        m = Math.floor(Math.random() * k.length);
-        b -= Math.floor(Math.random() * k[m]);
-    } else {
-        m = 0;
+
+    member4229(): boolean {
+        return this.wrapNext;
     }
-    j = m + 1;
-    if (j >= k.length) {
-        j = m;
+
+    member1999(): boolean {
+        return this.finished;
     }
-    i.reset = function (v, u) {
-        m = 0;
-        j = k.length > 1 ? 1 : 0;
-        b = v;
-        q = 0;
-        t = false;
-        n = u === undefined ? 0 : u;
-    };
-    i.member4240 = function () {
-        q = 0;
-    };
-    i.member4241 = function (u) {
-        n = u - b;
-    };
-    i.update = function (y) {
-        if (y === h) {
+
+    member4230(): number {
+        return this.delay;
+    }
+
+    member4231(loopDuration: number): void {
+        this.delay = loopDuration;
+    }
+
+    member2000(): boolean {
+        return this.delay !== 0;
+    }
+
+    member2001(): number {
+        return this.frame;
+    }
+
+    member2003(): number {
+        return this.nextFrame;
+    }
+
+    reset(cycle: number, startDelay?: number): void {
+        this.frame = 0;
+        this.nextFrame = this.durations.length > 1 ? 1 : 0;
+        this.frameStart = cycle;
+        this.loops = 0;
+        this.finished = false;
+        this.delay = startDelay === undefined ? 0 : startDelay;
+    }
+
+    member4240(): void {
+        this.loops = 0;
+    }
+
+    member4241(cycle: number): void {
+        this.delay = cycle - this.frameStart;
+    }
+
+    update(cycle: number): void {
+        if (cycle === this.lastCycle) {
             return;
         }
-        if (t) {
+        if (this.finished) {
             return;
         }
-        h = y;
-        let x = h - b;
-        if (n > 0) {
-            if (n >= x) {
-                n -= x;
-                b = h;
+        this.lastCycle = cycle;
+        let elapsed = this.lastCycle - this.frameStart;
+        if (this.delay > 0) {
+            if (this.delay >= elapsed) {
+                this.delay -= elapsed;
+                this.frameStart = this.lastCycle;
                 return;
             }
-            x -= n;
-            n = 0;
+            elapsed -= this.delay;
+            this.delay = 0;
         }
-        if (x > 100 && d > 0) {
-            const v = k.length - d;
-            while (m < v && x > k[m]) {
-                x -= k[m];
-                m++;
+        if (elapsed > 100 && this.loopLength > 0) {
+            const loopStart = this.durations.length - this.loopLength;
+            while (this.frame < loopStart && elapsed > this.durations[this.frame]) {
+                elapsed -= this.durations[this.frame];
+                this.frame++;
             }
-            if (m >= v) {
-                let u = 0;
-                for (let z = v; z < k.length; z++) {
-                    u += k[z];
+            if (this.frame >= loopStart) {
+                let loopDuration = 0;
+                for (let index = loopStart; index < this.durations.length; index++) {
+                    loopDuration += this.durations[index];
                 }
-                if (o === AnimationConstants.member368) {
-                    q += Math.floor(x / u);
+                if (this.mode === AnimationConstants.member368) {
+                    this.loops += Math.floor(elapsed / loopDuration);
                 }
-                x %= u;
+                elapsed %= loopDuration;
             }
-            e();
+            this.updateNextFrame();
         }
-        while (x > k[m]) {
-            x -= k[m];
-            m++;
-            if (m >= k.length) {
-                if (d !== -1 && o !== AnimationConstants.member370) {
-                    m -= d;
-                    if (o === AnimationConstants.member368) {
-                        q++;
+        while (elapsed > this.durations[this.frame]) {
+            elapsed -= this.durations[this.frame];
+            this.frame++;
+            if (this.frame >= this.durations.length) {
+                if (this.loopLength !== -1 && this.mode !== AnimationConstants.member370) {
+                    this.frame -= this.loopLength;
+                    if (this.mode === AnimationConstants.member368) {
+                        this.loops++;
                     }
                 }
-                if (q >= c || m < 0 || m >= k.length) {
-                    t = true;
+                if (this.loops >= this.maxLoops || this.frame < 0 || this.frame >= this.durations.length) {
+                    this.finished = true;
                     return;
                 }
             }
-            e();
+            this.updateNextFrame();
         }
-        b = h - x;
-    };
-    var e = function () {
-        j = m + 1;
-        if (j >= k.length) {
-            if (d === -1 && r) {
-                j = 0;
+        this.frameStart = this.lastCycle - elapsed;
+    }
+
+    member2002(): number {
+        return this.lastCycle - this.frameStart;
+    }
+
+    private updateNextFrame() {
+        this.nextFrame = this.frame + 1;
+        if (this.nextFrame >= this.durations.length) {
+            if (this.loopLength === -1 && this.wrapNext) {
+                this.nextFrame = 0;
             } else {
-                j -= d;
+                this.nextFrame -= this.loopLength;
             }
-            if (j < 0 || j >= k.length) {
-                j = m;
+            if (this.nextFrame < 0 || this.nextFrame >= this.durations.length) {
+                this.nextFrame = this.frame;
             }
         }
-    };
-    i.member2002 = function () {
-        return h - b;
-    };
-    s = undefined;
-    return i;
+    }
 }

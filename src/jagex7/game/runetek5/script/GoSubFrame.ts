@@ -1,11 +1,20 @@
 // 858 bootstrap.mu (module 449)
-const a = function () {
-    this.script = null;
-    this.commandPointer = -1;
-    this.intLocals = null;
-    this.stringLocals = null;
-    this.longLocals = null;
-};
-export const GoSubFrame = function () {
-    return new a();
-};
+import type { ClientScriptState } from '../../../client/clientscript/ClientScriptState';
+import type { PacketLong } from '../../../bytepacking/Packet';
+import type { ClientScript } from './ClientScript';
+
+export class GoSubFrame {
+    readonly script: ClientScript;
+    readonly commandPointer: number;
+    readonly intLocals: number[];
+    readonly stringLocals: string[];
+    readonly longLocals: PacketLong[];
+
+    constructor(state: ClientScriptState) {
+        this.script = state.script!;
+        this.commandPointer = state.commandPointer;
+        this.intLocals = state.intLocals;
+        this.stringLocals = state.stringLocals;
+        this.longLocals = state.longLocals;
+    }
+}

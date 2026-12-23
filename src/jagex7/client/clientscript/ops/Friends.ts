@@ -1,4 +1,6 @@
 // 858 bootstrap.jl (module 616)
+import type { PlayerEntity } from '../../scene/entities/PlayerEntity';
+import { client } from '../ScriptContext';
 import { ClientScriptOpCode } from '../../../game/runetek5/script/ClientScriptOpCode';
 import { ClientProt } from '../../../game/runetek5/network/protocol/ClientProt';
 import { Packet } from '../../../bytepacking/Packet';
@@ -7,27 +9,27 @@ import { ChatType } from '../../../game/shared/framework/chat/ChatType';
 import { AddFriendReply } from '../../logic/social/AddFriendReply';
 import { StringTools } from '../../../core/stringtools/StringTools';
 import { RemoveFriendReply } from '../../logic/social/RemoveFriendReply';
-export const Friends = {} as { init: typeof init; member9326: typeof b; member9327: typeof j; member9328: typeof i; member9331: typeof h };
-let client;
-let relationshipManager;
-const init = function (_client, _relationshipManager) {
-    client = _client;
-    relationshipManager = _relationshipManager;
+
+export const Friends = {
+    member9326: b,
+    member9327: j,
+    member9328: i,
+    member9331: h
 };
-Friends.init = init;
-ClientScriptOpCode._friend_count.execute = function (state) {
-    if (relationshipManager.member7133() === relationshipManager.member7130) {
+
+ClientScriptOpCode._friend_count.execute = (state) => {
+    if (client.relationshipManager.member7133() === client.relationshipManager.member7130) {
         state.intStack[state.intStackPointer++] = -2;
-    } else if (relationshipManager.member7133() === relationshipManager.member7131) {
+    } else if (client.relationshipManager.member7133() === client.relationshipManager.member7131) {
         state.intStack[state.intStackPointer++] = -1;
     } else {
-        state.intStack[state.intStackPointer++] = relationshipManager.member7106();
+        state.intStack[state.intStackPointer++] = client.relationshipManager.member7106();
     }
 };
-ClientScriptOpCode._friend_getname.execute = function (state) {
+ClientScriptOpCode._friend_getname.execute = (state) => {
     const k = state.intStack[--state.intStackPointer];
-    if (relationshipManager.member7133() === relationshipManager.member7132 && k < relationshipManager.member7106()) {
-        const n = relationshipManager.member7103(k);
+    if (client.relationshipManager.member7133() === client.relationshipManager.member7132 && k < client.relationshipManager.member7106()) {
+        const n = client.relationshipManager.member7103(k);
         state.objectStack[state.objectStackPointer++] = n.name;
         if (n.member7117 !== null) {
             state.objectStack[state.objectStackPointer++] = n.member7117;
@@ -39,71 +41,70 @@ ClientScriptOpCode._friend_getname.execute = function (state) {
         state.objectStack[state.objectStackPointer++] = '';
     }
 };
-ClientScriptOpCode._friend_getworld.execute = function (state) {
-    if (relationshipManager.member7133() === relationshipManager.member7132) {
+ClientScriptOpCode._friend_getworld.execute = (state) => {
+    if (client.relationshipManager.member7133() === client.relationshipManager.member7132) {
         const k = state.intStack[--state.intStackPointer];
-        if (k < relationshipManager.member7106()) {
-            state.intStack[state.intStackPointer++] = relationshipManager.member7103(k).status;
+        if (k < client.relationshipManager.member7106()) {
+            state.intStack[state.intStackPointer++] = client.relationshipManager.member7103(k).status;
             return;
         }
     }
     state.intStack[state.intStackPointer++] = 0;
 };
-ClientScriptOpCode._friend_getrank.execute = function (state) {
-    if (relationshipManager.member7133() === relationshipManager.member7132) {
+ClientScriptOpCode._friend_getrank.execute = (state) => {
+    if (client.relationshipManager.member7133() === client.relationshipManager.member7132) {
         const k = state.intStack[--state.intStackPointer];
-        if (k < relationshipManager.member7106()) {
-            state.intStack[state.intStackPointer++] = relationshipManager.member7103(k).member8321;
+        if (k < client.relationshipManager.member7106()) {
+            state.intStack[state.intStackPointer++] = client.relationshipManager.member7103(k).member8321;
             return;
         }
     }
     state.intStack[state.intStackPointer++] = 0;
 };
-ClientScriptOpCode._friend_getworldflags.execute = function (state) {
-    if (relationshipManager.member7133() === relationshipManager.member7132) {
+ClientScriptOpCode._friend_getworldflags.execute = (state) => {
+    if (client.relationshipManager.member7133() === client.relationshipManager.member7132) {
         const k = state.intStack[--state.intStackPointer];
-        if (k < relationshipManager.member7106()) {
-            state.intStack[state.intStackPointer++] = relationshipManager.member7103(k).member9325;
+        if (k < client.relationshipManager.member7106()) {
+            state.intStack[state.intStackPointer++] = client.relationshipManager.member7103(k).member9325;
             return;
         }
     }
     state.intStack[state.intStackPointer++] = 0;
 };
-ClientScriptOpCode._friend_getnotes.execute = function (state) {
-    if (relationshipManager.member7133() === relationshipManager.member7132) {
+ClientScriptOpCode._friend_getnotes.execute = (state) => {
+    if (client.relationshipManager.member7133() === client.relationshipManager.member7132) {
         const k = state.intStack[--state.intStackPointer];
-        if (k < relationshipManager.member7106()) {
-            state.objectStack[state.objectStackPointer++] = relationshipManager.member7103(k).member7143;
+        if (k < client.relationshipManager.member7106()) {
+            state.objectStack[state.objectStackPointer++] = client.relationshipManager.member7103(k).member7143;
             return;
         }
     }
     state.objectStack[state.objectStackPointer++] = 0;
 };
-ClientScriptOpCode._friend_setrank.execute = function (state) {
-    const k = state.objectStack[--state.objectStackPointer];
+ClientScriptOpCode._friend_setrank.execute = (state) => {
+    const k = state.popString();
     const n = state.intStack[--state.intStackPointer];
     b(k, n);
 };
-var b = function (k, n) {
+function b(k: string, n: number) {
     const connection = client.connectionManager.getConnection();
     const m = connection.createGameMessage(ClientProt.FRIEND_SETRANK);
     m.packet.p1(1 + Packet.sizejstr(k));
     m.packet.pjstr(k);
     m.packet.p1_alt2(n);
     connection.sendClientMessage(m);
-};
-Friends.member9326 = b;
-ClientScriptOpCode._friend_add.execute = function (state) {
-    const k = state.objectStack[--state.objectStackPointer];
+}
+
+ClientScriptOpCode._friend_add.execute = (state) => {
+    const k = state.popString();
     j(k);
 };
-var j = function (o) {
-    const m = 0;
-    const n = relationshipManager.member7092();
+function j(o: string) {
+    const n = client.relationshipManager.member7092();
     if (o === undefined) {
         return;
     }
-    if (relationshipManager.member7106() >= relationshipManager.member7107) {
+    if (client.relationshipManager.member7106() >= client.relationshipManager.member7107) {
         const k = client.getUserDetails().isPlayerMember()
             ? LocalisedText.member6733[client.clientParameters.LANG.value.id]
             : LocalisedText.member6732[client.clientParameters.LANG.value.id];
@@ -114,8 +115,8 @@ var j = function (o) {
         });
         return;
     }
-    const r = StringTools.toBaseDisplayName(o, n);
-    if (relationshipManager.member7140(client.getUserDetails().getDisplayName(), o)) {
+    StringTools.toBaseDisplayName(o, n);
+    if (client.relationshipManager.member7140(client.getUserDetails().getDisplayName(), o)) {
         client.chatHistory.addChat(ChatType.ENGINE, 0, '', '', '', LocalisedText.member6849[client.clientParameters.LANG.value.id]);
         client.relationshipManager.member7094({
             member8754: AddFriendReply.member6104.id,
@@ -123,7 +124,7 @@ var j = function (o) {
         });
         return;
     }
-    if (relationshipManager.member7115(o)) {
+    if (client.relationshipManager.member7115(o)) {
         client.chatHistory.addChat(
             ChatType.ENGINE,
             0,
@@ -138,7 +139,7 @@ var j = function (o) {
         });
         return;
     }
-    if (relationshipManager.member7125(o)) {
+    if (client.relationshipManager.member7125(o)) {
         client.chatHistory.addChat(
             ChatType.ENGINE,
             0,
@@ -164,14 +165,14 @@ var j = function (o) {
     q.packet.p1(o.length + 1);
     q.packet.pjstr(o);
     connection.sendClientMessage(q);
-};
-Friends.member9327 = j;
-ClientScriptOpCode._friend_del.execute = function (state) {
-    const k = state.objectStack[--state.objectStackPointer];
+}
+
+ClientScriptOpCode._friend_del.execute = (state) => {
+    const k = state.popString();
     i(k);
 };
-var i = function (n) {
-    const m = relationshipManager.member7092();
+function i(n: string) {
+    const m = client.relationshipManager.member7092();
     if (n === null) {
         client.relationshipManager.member7096({
             member8754: RemoveFriendReply.member6721.id,
@@ -187,13 +188,13 @@ var i = function (n) {
         });
         return;
     }
-    for (let k = 0; k < relationshipManager.member7106(); k++) {
-        const q = relationshipManager.member7103(k);
-        if (relationshipManager.member7140(n, q.name)) {
-            relationshipManager.member7105(k);
+    for (let k = 0; k < client.relationshipManager.member7106(); k++) {
+        const q = client.relationshipManager.member7103(k);
+        if (client.relationshipManager.member7140(n, q.name)) {
+            client.relationshipManager.member7105(k);
             client.transmissionManager.member7144();
             client.playerList.iteratePlayers(d);
-            relationshipManager.member7138();
+            client.relationshipManager.member7138();
             const connection = client.connectionManager.getConnection();
             const o = connection.createGameMessage(ClientProt.FRIENDLIST_DEL);
             o.packet.p1(n.length + 1);
@@ -206,80 +207,80 @@ var i = function (n) {
         member8754: RemoveFriendReply.member8751.id,
         member3463: LocalisedText.member6735[client.clientParameters.LANG.value.id]
     });
-};
-Friends.member9328 = i;
-var d = function (k) {
+}
+
+function d(k: PlayerEntity) {
     k.member7911();
-};
-ClientScriptOpCode._friend_test.execute = function (state) {
-    let k = state.objectStack[--state.objectStackPointer];
+}
+ClientScriptOpCode._friend_test.execute = (state) => {
+    let k = state.popString();
     if (k.indexOf(StringTools.member3695(0)) === 0 || k.indexOf(StringTools.member3695(1)) === 0) {
         k = k.slice(7, k.length);
     }
-    state.intStack[state.intStackPointer++] = relationshipManager.member7115(k) ? 1 : 0;
+    state.intStack[state.intStackPointer++] = client.relationshipManager.member7115(k) ? 1 : 0;
 };
-ClientScriptOpCode._friend_getworldname.execute = function (state) {
-    if (relationshipManager.member7133() === relationshipManager.member7132) {
+ClientScriptOpCode._friend_getworldname.execute = (state) => {
+    if (client.relationshipManager.member7133() === client.relationshipManager.member7132) {
         const k = state.intStack[--state.intStackPointer];
-        if (k < relationshipManager.member7106()) {
-            state.objectStack[state.objectStackPointer++] = relationshipManager.member7103(k).member9329;
+        if (k < client.relationshipManager.member7106()) {
+            state.objectStack[state.objectStackPointer++] = client.relationshipManager.member7103(k).member9329;
             return;
         }
     } else {
         state.objectStack[state.objectStackPointer++] = '';
     }
 };
-ClientScriptOpCode._friend_platform.execute = function (state) {
-    if (relationshipManager.member7133() === relationshipManager.member7132) {
+ClientScriptOpCode._friend_platform.execute = (state) => {
+    if (client.relationshipManager.member7133() === client.relationshipManager.member7132) {
         const k = state.intStack[--state.intStackPointer];
-        if (k < relationshipManager.member7106()) {
-            state.intStack[state.intStackPointer++] = relationshipManager.member7103(k).member9330;
+        if (k < client.relationshipManager.member7106()) {
+            state.intStack[state.intStackPointer++] = client.relationshipManager.member7103(k).member9330;
             return;
         }
     } else {
         state.objectStack[state.objectStackPointer++] = '';
     }
 };
-ClientScriptOpCode._friend_is_referrer.execute = function (state) {
-    if (relationshipManager.member7133() === relationshipManager.member7132) {
+ClientScriptOpCode._friend_is_referrer.execute = (state) => {
+    if (client.relationshipManager.member7133() === client.relationshipManager.member7132) {
         const k = state.intStack[--state.intStackPointer];
-        if (k < relationshipManager.member7106()) {
-            state.intStack[state.intStackPointer++] = relationshipManager.member7103(k).member7112;
+        if (k < client.relationshipManager.member7106()) {
+            state.intStack[state.intStackPointer++] = client.relationshipManager.member7103(k).member7112 ? 1 : 0;
             return;
         }
     }
     state.objectStack[state.objectStackPointer++] = '';
 };
-ClientScriptOpCode._friend_is_referred.execute = function (state) {
-    if (relationshipManager.member7133() === relationshipManager.member7132) {
+ClientScriptOpCode._friend_is_referred.execute = (state) => {
+    if (client.relationshipManager.member7133() === client.relationshipManager.member7132) {
         const k = state.intStack[--state.intStackPointer];
-        if (k < relationshipManager.member7106()) {
-            state.intStack[state.intStackPointer++] = relationshipManager.member7103(k).member7113;
+        if (k < client.relationshipManager.member7106()) {
+            state.intStack[state.intStackPointer++] = client.relationshipManager.member7103(k).member7113 ? 1 : 0;
             return;
         }
     }
     state.objectStack[state.objectStackPointer++] = '';
 };
-ClientScriptOpCode._friend_getslotfromname.execute = function (state) {
-    let k = state.objectStack[--state.objectStackPointer];
+ClientScriptOpCode._friend_getslotfromname.execute = (state) => {
+    let k = state.popString();
     if (k.indexOf(StringTools.member3695(0)) === 0 || k.indexOf(StringTools.member3695(1)) === 0) {
         k = k.slice(7, k.length);
     }
     state.intStack[state.intStackPointer++] = h(k);
 };
-var h = function (m) {
-    for (let k = 0; k < relationshipManager.member7106(); k++) {
-        if (relationshipManager.member7103(k).name == m) {
+function h(m: string) {
+    for (let k = 0; k < client.relationshipManager.member7106(); k++) {
+        if (client.relationshipManager.member7103(k).name == m) {
             return k;
         }
     }
     return -1;
-};
-Friends.member9331 = h;
-ClientScriptOpCode._friend_setnotes.execute = function (state) {
+}
+
+ClientScriptOpCode._friend_setnotes.execute = (state) => {
     state.objectStackPointer -= 2;
-    const m = state.objectStack[state.objectStackPointer];
-    let k = state.objectStack[state.objectStackPointer + 1];
+    const m = state.stringAt(state.objectStackPointer);
+    let k = state.stringAt(state.objectStackPointer + 1);
     const connection = client.connectionManager.getConnection();
     const n = connection.createGameMessage(ClientProt.FRIEND_SETNOTES);
     if (k.length > 30) {

@@ -1,171 +1,180 @@
 // 858 bootstrap.btp (module 610)
+import type { RT7Core } from '../../../../graphics/runetek7/RT7Core';
+import type { ConfigParams } from '../ConfigDecode';
+import type { MapElementTypeList } from './MapElementTypeList';
+import type { Packet } from '../../../../bytepacking/Packet';
 import { MapElementHorizontalAlignment } from './MapElementHorizontalAlignment';
 import { MapElementVerticalAlignment } from './MapElementVerticalAlignment';
 import { MapConstants } from '../../../../constants/MapConstants';
 import { Triangulate } from './Triangulate';
-import { Js5Archive } from '../Js5Archive';
-import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
-import { RAWDecoder } from '../../../../image/RAWDecoder';
-import { Texture2D } from '../../../../hal/render/textures/Texture2D';
+import type { Texture2D } from '../../../../hal/render/textures/Texture2D';
 import { VarDomainType } from '../vartype/constants/VarDomainType';
-const b = false;
+
+interface MapPolygon {
+    member9010: Int32Array | number[];
+    member9011?: number[];
+    member9012?: number;
+    member9013?: Uint32Array;
+    member9014?: Int32Array;
+    member8991: number;
+    member8990: number;
+    member9235: number;
+    member8992: number;
+    member9232: number;
+    member9233: number;
+    member9234: number;
+    member9236?: number;
+}
+
 export class MapElementType {
-    declare myID: any;
-    declare myList: any;
-    declare graphic: number;
-    declare member9187: number;
-    declare member9189: number;
-    declare member9190: number;
-    declare member9191: number;
-    declare member9192: number;
-    declare member9193: boolean;
-    declare member9194: boolean;
-    declare member9195: boolean;
-    declare worldmapOp: any[];
-    declare member9198: number;
-    declare member9199: number;
-    declare member9200: number;
-    declare member9201: number;
-    declare member9202: number;
-    declare member9205: number;
-    declare member9206: number;
-    declare member9207: any[];
-    declare member9208: any;
-    declare member9209: number;
-    declare member9210: number;
-    declare member9211: boolean;
-    declare category: number;
-    declare params: any;
-    declare member9213: number;
-    declare member9214: number;
-    declare member9215: any;
-    declare member9216: any;
-    declare text: any;
-    declare member9188: any;
-    declare member9197: any;
-    declare member9203: any;
-    declare member9204: any;
-    constructor(c) {
-        if (c.myID !== undefined && c.myList !== undefined) {
-            this.myID = c.myID;
-            this.myList = c.myList;
-        } else {
-            throw new Error('1613 ');
-        }
-        this.graphic = -1;
-        this.member9187 = -1;
-        this.member9189 = -1;
-        this.member9190 = 0;
-        this.member9191 = 0;
-        this.member9192 = 0;
-        this.member9193 = true;
-        this.member9194 = false;
-        this.member9195 = true;
-        this.worldmapOp = undefined;
-        this.member9198 = -1;
-        this.member9199 = -1;
-        this.member9200 = -1;
-        this.member9201 = -1;
-        this.member9202 = -1;
-        this.member9205 = -1;
-        this.member9206 = -1;
-        this.member9207 = undefined;
-        this.member9208 = undefined;
-        this.member9209 = 0;
-        this.member9210 = 0;
-        this.member9211 = true;
-        this.category = -1;
-        this.params = null;
-        this.member9213 = -1;
-        this.member9214 = -1;
+    readonly myID: number;
+    readonly myList: MapElementTypeList;
+
+    graphic: number = -1;
+    hoverGraphic: number = -1;
+    member9189: number = -1;
+    member9190: number = 0;
+    member9191: number = 0;
+    member9192: number = 0;
+    member9193: boolean = true;
+    member9194: boolean = false;
+    member9195: boolean = true;
+    worldmapOp: string[] | undefined;
+    member9198: number = -1;
+    member9199: number = -1;
+    member9200: number = -1;
+    member9201: number = -1;
+    member9202: number = -1;
+    member9205: number = -1;
+    member9206: number = -1;
+    member9207: number[] | undefined;
+    member9208: MapPolygon | undefined;
+    member9209: number = 0;
+    member9210: number = 0;
+    member9211: boolean = true;
+    category: number = -1;
+    params: ConfigParams | null = null;
+    member9213: number = -1;
+    member9214: number = -1;
+    member9215: number;
+    member9216: number;
+    text: string;
+    member9188: number;
+    member9197: string;
+    member9203: number;
+    member9204: number;
+
+    constructor(id: number, list: MapElementTypeList) {
+        this.myID = id;
+        this.myList = list;
         this.member9215 = MapElementHorizontalAlignment.member6016;
         this.member9216 = MapElementVerticalAlignment.member8976;
     }
-    member682() {
+
+    getID() {
         return this.myID;
     }
+
     member9217() {
         return this.member9211;
     }
-    getGraphic$0() {
-        return this.graphic;
-    }
-    member9218() {
-        return this.member9187;
-    }
+
     member3608() {
         return this.text;
     }
+
     member9219() {
         return this.member9188;
     }
+
     member9220() {
         return this.member9189;
     }
+
     member9221() {
         return this.member9190;
     }
+
     member9222() {
         return this.member9209;
     }
+
     member9223() {
         return this.member9210;
     }
+
     member9224() {
         return this.member9191;
     }
+
     member9225() {
         return this.member9192;
     }
+
     getMinimap() {
         return this.member9194;
     }
+
     member9226() {
         return this.member9193;
     }
+
     getCategory() {
         return this.category;
     }
+
     member8989() {
         return this.member9208;
     }
+
     getParams() {
         return this.params;
     }
+
     member9228() {
         return this.worldmapOp;
     }
+
     member9229() {
         return this.member9197;
     }
+
     member9230() {
         return this.member9213;
     }
+
     member9005() {
         return this.member9214;
     }
+
     member9006() {
         return this.member9215;
     }
+
     member9007() {
         return this.member9216;
     }
+
     member9002() {
         return this.member9207 !== undefined;
     }
-    getParam(d, c) {
+
+    getParam(id: number, fallback: string): string;
+    getParam(id: number, fallback: number): number;
+    getParam(id: number, fallback: string | number): string | number;
+    getParam(d: number, c: number | string): number | string {
         if (this.params === null || this.params[d] === undefined) {
             return c;
         } else {
             return this.params[d];
         }
     }
-    decode(packet) {
+
+    decode(packet: Packet) {
         while (true) {
             const c = packet.g1();
             if (c === undefined) {
                 throw new Error('1614 ');
-                break;
             }
             if (c === 0) {
                 break;
@@ -173,11 +182,14 @@ export class MapElementType {
             this.decodeNext(packet, c);
         }
     }
-    decodeNext(packet, o) {
+
+    decodeNext(packet: Packet, o: number) {
+        let j: number;
+
         if (o === 1) {
             this.graphic = packet.gSmart2or4null();
         } else if (o === 2) {
-            this.member9187 = packet.gSmart2or4null();
+            this.hoverGraphic = packet.gSmart2or4null();
         } else if (o === 3) {
             this.text = packet.gjstr();
         } else if (o === 4) {
@@ -216,19 +228,19 @@ export class MapElementType {
             this.member9231();
             const s = packet.g1();
             this.member9208.member9010 = new Int32Array(s * 2);
-            for (var k = 0; k < s * 2; k++) {
+            for (let k = 0; k < s * 2; k++) {
                 this.member9208.member9010[k] = packet.g2s() * MapConstants.FINE_PER_TILE;
             }
-            var j = packet.g4();
+            j = packet.g4();
             this.member9208.member9012 = ((j & 16777215) << 8) | ((j >> 24) & 255);
             const n = packet.g1();
             this.member9208.member9013 = new Uint32Array(n);
-            for (var k = 0; k < n; k++) {
+            for (let k = 0; k < n; k++) {
                 j = packet.g4();
                 this.member9208.member9013[k] = ((j & 16777215) << 8) | ((j >> 24) & 255);
             }
             this.member9208.member9014 = new Int32Array(s);
-            for (var k = 0; k < s; k++) {
+            for (let k = 0; k < s; k++) {
                 this.member9208.member9014[k] = packet.g1s();
             }
             if (
@@ -236,7 +248,7 @@ export class MapElementType {
                 this.member9208.member9010[1] === this.member9208.member9010[this.member9208.member9010.length - 1]
             ) {
                 const r = new Int32Array(this.member9208.member9010.length - 2);
-                for (var k = 0; k < this.member9208.member9010.length - 2; k++) {
+                for (let k = 0; k < this.member9208.member9010.length - 2; k++) {
                     r[k] = this.member9208.member9010[k];
                 }
                 this.member9208.member9010 = r;
@@ -262,10 +274,10 @@ export class MapElementType {
             this.member9203 = packet.g4();
             this.member9204 = packet.g4();
         } else if (o === 21) {
-            var j = packet.g4();
+            j = packet.g4();
             this.member9192 = ((j & 16777215) << 8) | ((j >> 24) & 255);
         } else if (o === 22) {
-            var j = packet.g4();
+            j = packet.g4();
             this.member9191 = ((j & 16777215) << 8) | ((j >> 24) & 255);
         } else if (o === 23) {
             this.member9231();
@@ -324,6 +336,7 @@ export class MapElementType {
             }
         }
     }
+
     postDecode() {
         if (this.member9208 !== undefined) {
             for (let d = 0; d < this.member9208.member9010.length; d += 2) {
@@ -342,6 +355,7 @@ export class MapElementType {
             }
         }
     }
+
     member9231() {
         if (this.member9208 !== undefined) {
             return;
@@ -360,40 +374,29 @@ export class MapElementType {
             member9014: undefined
         };
     }
-    member8635(k, j) {
-        const c = j ? this.member9187 : this.graphic;
-        if (c === -1) {
+
+    getTexture(renderer: typeof RT7Core, hover: boolean): Texture2D | null | undefined {
+        const graphic = hover ? this.hoverGraphic : this.graphic;
+        if (graphic === -1) {
             return undefined;
         }
-        let texture2D = this.myList.member8636(c);
-        if (texture2D === null) {
-            const e = this.myList.getResourceProvider();
-            const file = e.getFile(Js5Archive.JS5_SPRITES, c, 0, Js5FetchPriority.member840);
-            if (file !== null) {
-                const g = RAWDecoder.loadSpriteGroup(file);
-                g[0].member604();
-                const rgba = g[0].getRGBA();
-                texture2D = new Texture2D(k, g[0].getWidth(), g[0].getHeight(), rgba, false);
-                texture2D.uploadState();
-                this.myList.member8637(texture2D, c);
-            }
-        }
-        return texture2D;
+        return this.myList.loadTexture(renderer, graphic, true);
     }
-    member9003() {
-        if (this.member9207 === undefined || this.myList.getVarValueProvider() === null) {
+
+    member9003(): MapElementType | null | undefined {
+        if (this.member9207 === undefined || this.myList.varValueProvider === null) {
             return this;
         }
         let g = -1;
         if (this.member9201 !== -1) {
-            const varBitType = this.myList.getVarTypeProvider().getVarBitType(this.member9201);
+            const varBitType = this.myList.configProvider.getVarBitType(this.member9201);
             if (varBitType !== null) {
-                g = this.myList.getVarValueProvider().getVarBitValue(varBitType);
+                g = this.myList.varValueProvider.getVarBitValue(varBitType);
             }
         } else if (this.member9202 !== -1) {
-            const varType = this.myList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.member9202);
+            const varType = this.myList.configProvider.getVarType(VarDomainType.PLAYER, this.member9202);
             if (varType !== null) {
-                g = this.myList.getVarValueProvider().getVarValue(varType);
+                g = Number(this.myList.varValueProvider.getVarValue(varType));
             }
         }
         if (g < 0 || g >= this.member9207.length - 1) {
@@ -409,23 +412,24 @@ export class MapElementType {
         }
         return this.myList.list(this.member9207[g]);
     }
-    member9004() {
-        if (this.myList.getVarValueProvider() === null) {
+
+    member9004(): boolean | null {
+        if (this.myList.varValueProvider === null) {
             return false;
         }
         let d = -1;
         if (this.member9202 !== -1) {
-            var c = this.myList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.member9202);
-            if (c === null) {
+            const variable = this.myList.configProvider.getVarType(VarDomainType.PLAYER, this.member9202);
+            if (variable === null) {
                 return null;
             }
-            d = this.myList.getVarValueProvider().getVarValue(c);
+            d = Number(this.myList.varValueProvider.getVarValue(variable));
         } else if (this.member9201 !== -1) {
-            var e = this.myList.getVarTypeProvider().getVarBitType(this.member9201);
-            if (e === null) {
+            const varBit = this.myList.configProvider.getVarBitType(this.member9201);
+            if (varBit === null) {
                 return null;
             }
-            d = this.myList.getVarValueProvider().getVarBitValue(e);
+            d = this.myList.varValueProvider.getVarBitValue(varBit);
         } else {
             return true;
         }
@@ -448,17 +452,17 @@ export class MapElementType {
             }
         }
         if (this.member9206 !== -1) {
-            var c = this.myList.getVarTypeProvider().getVarType(VarDomainType.PLAYER, this.member9206);
-            if (c === null) {
+            const variable = this.myList.configProvider.getVarType(VarDomainType.PLAYER, this.member9206);
+            if (variable === null) {
                 return null;
             }
-            d = this.myList.getVarValueProvider().getVarValue(c);
+            d = Number(this.myList.varValueProvider.getVarValue(variable));
         } else if (this.member9205 !== -1) {
-            var e = this.myList.getVarTypeProvider().getVarBitType(this.member9205);
-            if (e === null) {
+            const varBit = this.myList.configProvider.getVarBitType(this.member9205);
+            if (varBit === null) {
                 return null;
             }
-            d = this.myList.getVarValueProvider().getVarBitValue(e);
+            d = this.myList.varValueProvider.getVarBitValue(varBit);
         } else {
             return true;
         }

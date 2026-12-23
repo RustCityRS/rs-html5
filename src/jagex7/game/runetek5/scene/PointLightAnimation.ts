@@ -1,5 +1,6 @@
 // 858 bootstrap.bes (module 395)
 import { GradientPerlinNoise } from '../../../math/noise/GradientPerlinNoise';
+
 export const PointLightAnimation = {
     member4589: 0,
     member4590: 1,

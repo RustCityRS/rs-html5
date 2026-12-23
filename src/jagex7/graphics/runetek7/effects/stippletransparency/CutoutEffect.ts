@@ -1,138 +1,153 @@
 // 858 f.dgg, g.fgr, bootstrap.bva (module 97)
-import { BufferHeap } from '../../../../core/memory/BufferHeap';
+import type { Framebuffer } from '../../../../hal/render/rendertargets/Framebuffer';
+import type { GLProgram } from '../../../../hal/render/shaders/GLProgram';
+import type { Texture2D } from '../../../../hal/render/textures/Texture2D';
+import type { RT7Core } from '../../RT7Core';
 import { mat4 } from '../../../../glMatrix/mat4';
-import { Effect } from '../Effect';
+import { Effect, type EffectParameters } from '../Effect';
 import { EffectId } from '../EffectId';
 import { ShaderElement } from '../../materials/shaders/ShaderElement';
 import { QuadBuffers } from '../../renderer/QuadBuffers';
 import { ShaderManager } from '../../materials/shaders/ShaderManager';
 import { ShaderType } from '../../materials/shaders/ShaderType';
 import { TextureUnits } from '../../materials/textures/TextureUnits';
-export function CutoutEffect(j) {
-    let o = null;
-    const v = 20;
-    let gl;
-    const g = new Float32Array(4);
-    const m = new Float32Array(4);
-    const x = new Float32Array(4);
-    let h = undefined;
-    let d = undefined;
-    let c = undefined;
-    const b = mat4.create();
-    const y = mat4.create();
-    let t = undefined;
-    let e = undefined;
-    let i = undefined;
-    let n;
-    if (j.rt7Core !== undefined) {
-        o = Effect({
+
+export class CutoutEffect extends Effect {
+    private readonly v: number = 20;
+    private readonly gl: typeof RT7Core;
+    private readonly g = new Float32Array(4);
+    private readonly m = new Float32Array(4);
+    private readonly x = new Float32Array(4);
+
+    private h: number | undefined;
+    private d: Framebuffer | undefined;
+    private c: Framebuffer | undefined;
+
+    private readonly b = mat4.create();
+    private readonly y = mat4.create();
+
+    private t: ReturnType<typeof QuadBuffers.member490> | undefined;
+    private e: ReturnType<typeof QuadBuffers.member490> | undefined;
+    private i: ReturnType<typeof QuadBuffers.member490> | undefined;
+    private n: ReturnType<typeof QuadBuffers.member490>;
+
+    constructor(options: EffectParameters) {
+        super({
             member526: EffectId.member102
         });
-        gl = j.rt7Core;
-    } else {
-        throw new Error('1395 ');
+        this.gl = options.rt7Core;
     }
-    o.member843 = function (A, z, C, B) {
-        m[0] = A;
-        m[1] = z;
-        m[2] = C;
-        m[3] = B;
-    };
-    o.clearInner = function () {};
-    o.member583 = function () {};
-    o.bind = function (z) {
-        if (o.isEnabled()) {
-            z.setUniform(ShaderElement.member217, m);
+
+    member843(A: number, z: number, C: number, B: number) {
+        this.m[0] = A;
+        this.m[1] = z;
+        this.m[2] = C;
+        this.m[3] = B;
+    }
+
+    clearInner() {}
+
+    member583() {}
+
+    bind(z: GLProgram) {
+        if (this.isEnabled()) {
+            z.setUniform(ShaderElement.member217, this.m);
         } else {
-            z.setUniform(ShaderElement.member217, g);
+            z.setUniform(ShaderElement.member217, this.g);
         }
-    };
-    o.perform = function (A, z) {
+    }
+
+    perform(A: Texture2D, z: Framebuffer | null) {
         throw new Error('1396 ');
-        const D = m[2] * 2 + v * 2;
-        if (h !== D) {
-            h = D;
-            x[0] = h / 2;
-            x[1] = h / 2;
-            x[2] = m[2];
-            x[3] = v / 2;
-            d = gl.createTexture(h, h, false, false, false);
-            d.incRefCount();
-            c = gl.createTexture(h, h, false, false, false);
-            c.incRefCount();
-            const C = gl.viewportWidth;
-            const B = gl.viewportHeight;
-            mat4.ortho(0, h, 0, h, 0.1, 5000, b);
-            mat4.ortho(0, C, 0, B, 0.1, 5000, y);
-            const H = (m[0] - m[2] - v) / C;
-            const G = (m[1] - m[2] - v) / B;
-            const F = (m[0] + m[2] + v) / C;
-            const E = (m[1] + m[2] + v) / B;
-            t = QuadBuffers.member490(gl, 0, 0, h, h, H, G, F, E);
-            e = QuadBuffers.member490(gl, 0, 0, h, h);
-            i = QuadBuffers.member490(gl, 0, 0, C, B);
-            n = QuadBuffers.member490(gl, m[0] - m[2] - v, m[1] - m[2] - v, h, h);
+        const D = this.m[2] * 2 + this.v * 2;
+        if (this.h !== D) {
+            this.h = D;
+            this.x[0] = this.h / 2;
+            this.x[1] = this.h / 2;
+            this.x[2] = this.m[2];
+            this.x[3] = this.v / 2;
+            this.d = this.gl.createTexture(this.h, this.h, false, false, false);
+            this.d.incRefCount();
+            this.c = this.gl.createTexture(this.h, this.h, false, false, false);
+            this.c.incRefCount();
+            const C = this.gl.viewportWidth;
+            const B = this.gl.viewportHeight;
+            mat4.ortho(0, this.h, 0, this.h, 0.1, 5000, this.b);
+            mat4.ortho(0, C, 0, B, 0.1, 5000, this.y);
+            const H = (this.m[0] - this.m[2] - this.v) / C;
+            const G = (this.m[1] - this.m[2] - this.v) / B;
+            const F = (this.m[0] + this.m[2] + this.v) / C;
+            const E = (this.m[1] + this.m[2] + this.v) / B;
+            this.t = QuadBuffers.member490(this.gl, 0, 0, this.h, this.h, H, G, F, E);
+            this.e = QuadBuffers.member490(this.gl, 0, 0, this.h, this.h);
+            this.i = QuadBuffers.member490(this.gl, 0, 0, C, B);
+            this.n = QuadBuffers.member490(this.gl, this.m[0] - this.m[2] - this.v, this.m[1] - this.m[2] - this.v, this.h, this.h);
         }
-        gl.enableDepth();
-        k(A, d);
-        r(d.getColorTexture(), c, 1 / h, 0);
-        r(c.getColorTexture(), d, 0, 1 / h);
-        s(d.getColorTexture(), A, z);
-        gl.disableDepth();
-    };
-    var k = function (A, B) {
+        this.gl.enableDepth();
+        this.k(A, this.d);
+        this.r(this.d.getColorTexture(), this.c, 1 / this.h, 0);
+        this.r(this.c.getColorTexture(), this.d, 0, 1 / this.h);
+        this.s(this.d.getColorTexture(), A, z);
+        this.gl.disableDepth();
+    }
+
+    mainLogic(z: number) {}
+
+    private k(A: Texture2D, B: Framebuffer) {
         const shader = ShaderManager.getShader(ShaderType.member394.id, undefined);
         ShaderManager.bindShader(shader, true);
-        const C = gl.bindTexture(TextureUnits.member539, A.getTextureId(), gl.gl.TEXTURE_2D);
-        gl.gl.uniform1i(shader.getUniformLocation(ShaderElement.uColorTexture.id), C);
-        u(shader, B, b, t, true);
-        gl.member587();
-    };
-    var r = function (A, B, E, C) {
+        const C = this.gl.bindTexture(TextureUnits.member539, A.getTextureId(), this.gl.gl.TEXTURE_2D);
+        this.gl.gl.uniform1i(shader.getUniformLocation(ShaderElement.uColorTexture.id), C);
+        this.u(shader, B, this.b, this.t, true);
+        this.gl.member587();
+    }
+
+    private r(A: Texture2D, B: Framebuffer, E: number, C: number) {
         const program = ShaderManager.getShader(ShaderType.member395.id, undefined);
         ShaderManager.bindShader(program, true);
-        const D = gl.bindTexture(TextureUnits.member539, A.getTextureId(), gl.gl.TEXTURE_2D);
-        gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), D);
-        gl.gl.uniform2f(program.getUniformLocation(ShaderElement.member218.id), E, C);
-        program.setUniform(ShaderElement.member217, x);
-        u(program, B, b, e, true);
-        gl.member587();
-    };
-    var s = function (C, A, B) {
+        const D = this.gl.bindTexture(TextureUnits.member539, A.getTextureId(), this.gl.gl.TEXTURE_2D);
+        this.gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), D);
+        this.gl.gl.uniform2f(program.getUniformLocation(ShaderElement.member218.id), E, C);
+        program.setUniform(ShaderElement.member217, this.x);
+        this.u(program, B, this.b, this.e, true);
+        this.gl.member587();
+    }
+
+    private s(C: Texture2D, A: Texture2D, B: Framebuffer) {
+        let D: number;
+
         const program = ShaderManager.getShader(ShaderType.member394.id, undefined);
         ShaderManager.bindShader(program, true);
-        var D = gl.bindTexture(TextureUnits.member539, A.getTextureId(), gl.gl.TEXTURE_2D);
-        gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), D);
-        u(program, B, y, i, false);
-        gl.member587();
-        var D = gl.bindTexture(TextureUnits.member539, C.getTextureId(), gl.gl.TEXTURE_2D);
-        gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), D);
-        u(program, B, y, n, false);
-        gl.member587();
-    };
-    var u = function (program, F, z, E, D) {
-        gl.bindOnscreenFramebuffer(F);
-        let width, height;
+        D = this.gl.bindTexture(TextureUnits.member539, A.getTextureId(), this.gl.gl.TEXTURE_2D);
+        this.gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), D);
+        this.u(program, B, this.y, this.i, false);
+        this.gl.member587();
+        D = this.gl.bindTexture(TextureUnits.member539, C.getTextureId(), this.gl.gl.TEXTURE_2D);
+        this.gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), D);
+        this.u(program, B, this.y, this.n, false);
+        this.gl.member587();
+    }
+
+    private u(program: GLProgram, F: Framebuffer, z: Float32Array<ArrayBuffer>, E: ReturnType<typeof QuadBuffers.member490>, D: boolean) {
+        this.gl.bindOnscreenFramebuffer(F);
+        let width: number, height: number;
         if (F !== null) {
             width = F.getWidth();
             height = F.getHeight();
         } else {
-            width = gl.viewportWidth;
-            height = gl.viewportHeight;
+            width = this.gl.viewportWidth;
+            height = this.gl.viewportHeight;
         }
-        gl.setViewport(0, 0, width, height);
+        this.gl.setViewport(0, 0, width, height);
         if (D) {
-            gl.gl.clear(gl.gl.COLOR_BUFFER_BIT);
+            this.gl.gl.clear(this.gl.gl.COLOR_BUFFER_BIT);
         }
-        gl.setBlendState(false);
-        gl.gl.bindBuffer(gl.gl.ARRAY_BUFFER, E.member491);
-        gl.gl.bindBuffer(gl.gl.ELEMENT_ARRAY_BUFFER, E.member492);
-        gl.gl.uniformMatrix4fv(program.getUniformLocation(ShaderElement.uProjectionMatrix.id), false, z);
-        gl.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.aVertexPosition.id), 2, gl.gl.FLOAT, false, 16, 0);
-        gl.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.uTextureAtlas.id), 2, gl.gl.FLOAT, false, 16, 8);
-        gl.gl.drawElements(gl.gl.TRIANGLES, 6, gl.gl.UNSIGNED_SHORT, 0);
-    };
-    o.mainLogic = function (z) {};
-    j = undefined;
-    return o;
+        this.gl.setBlendState(false);
+        this.gl.gl.bindBuffer(this.gl.gl.ARRAY_BUFFER, E.member491);
+        this.gl.gl.bindBuffer(this.gl.gl.ELEMENT_ARRAY_BUFFER, E.member492);
+        this.gl.gl.uniformMatrix4fv(program.getUniformLocation(ShaderElement.uProjectionMatrix.id), false, z);
+        this.gl.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.aVertexPosition.id), 2, this.gl.gl.FLOAT, false, 16, 0);
+        this.gl.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.uTextureAtlas.id), 2, this.gl.gl.FLOAT, false, 16, 8);
+        this.gl.gl.drawElements(this.gl.gl.TRIANGLES, 6, this.gl.gl.UNSIGNED_SHORT, 0);
+    }
 }

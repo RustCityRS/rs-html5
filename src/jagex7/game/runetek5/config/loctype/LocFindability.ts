@@ -1,6 +1,6 @@
 // 858 bootstrap.ez (module 675)
 export const LocFindability = {
-    member9779: 0,
-    member9780: 1,
+    ALWAYS: 0,
+    DEFAULT: 1,
     NEVER: 2
 };

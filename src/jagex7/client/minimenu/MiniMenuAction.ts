@@ -2,11 +2,11 @@
 import { MiniMenuActionType } from './MiniMenuActionType';
 import type { MiniMenuEntry } from './MiniMenuEntry';
 
-interface MenuAction {
+export interface MenuAction {
     readonly id: number;
     readonly type?: number;
     member9411?: MenuAction;
-    execute?(entry: ReturnType<typeof MiniMenuEntry>): void;
+    execute?(entry: MiniMenuEntry): void;
 }
 
 const actions = {

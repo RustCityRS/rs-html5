@@ -1,31 +1,40 @@
 // 858 bootstrap.bkn (module 558)
+import type { InterfaceList } from '../../config/iftype/InterfaceList';
+import type { Component } from '../../config/iftype/Component';
+import type { InterfaceDefinition } from '../../config/iftype/InterfaceDefinition';
+import type { InterfaceManager } from '../../../../client/interface/InterfaceManager';
+
 export class ActiveComponent {
-    member8757: any = null;
-    member8758: any = null;
-    declare interfaceManager: any;
-    constructor(b) {
-        if (b.interfaceManager !== undefined) {
-            this.interfaceManager = b.interfaceManager;
-        } else {
-            throw new Error('1542 ');
-        }
+    member8757: Component | null = null;
+    member8758: InterfaceDefinition | null = null;
+
+    readonly interfaceManager: typeof InterfaceManager;
+
+    constructor(options: { interfaceManager: typeof InterfaceManager }) {
+        this.interfaceManager = options.interfaceManager;
     }
+
     member6988() {
         return this.member8757;
     }
-    member6990(b) {
+
+    member6990(b: Component) {
         this.member8757 = b;
     }
+
     member6989() {
         return this.member8758;
     }
-    member7331(b) {
+
+    member7331(b: InterfaceDefinition) {
         this.member8758 = b;
     }
+
     member7333() {
         return this.member8758.member7327()[this.member8757.getParentLayerID()];
     }
-    member7337(c, e, b) {
+
+    member7337(c: InterfaceList, e: number, b: number) {
         const d = c.member7517(e, b);
         if (d === null) {
             return null;
@@ -38,7 +47,8 @@ export class ActiveComponent {
             return true;
         }
     }
-    member7338(b, d) {
+
+    member7338(b: InterfaceList, d: number) {
         const staticComponent = b.getStaticComponent(d);
         if (staticComponent === null) {
             return null;
@@ -51,10 +61,8 @@ export class ActiveComponent {
             return true;
         }
     }
-    member8759(c, d) {
-        if (c === undefined || c === null) {
-            throw new Error('1543 ');
-        }
+
+    member8759(c: InterfaceDefinition, d: number) {
         this.member8758 = c;
         if (this.member8758.getInterfaceID() !== d >> 16) {
             throw new Error('1544 ');
@@ -70,6 +78,7 @@ export class ActiveComponent {
             return true;
         }
     }
+
     reset() {
         this.member8757 = null;
         this.member8758 = null;

@@ -1,14 +1,18 @@
 // 858 f.dqm, g.fjb, bootstrap.by (module 43)
+import type { ShaderInput } from '../../../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../../../effects/EffectList';
 import { EffectType } from '../../../../effects/EffectType';
 import { TextureAtlasLookup } from '../../shared/TextureAtlasLookup';
 import { ShadowMapFiltering } from '../../shared/ShadowMapFiltering';
 import { DistanceFog } from '../../shared/DistanceFog';
 import { ShaderElement } from '../../ShaderElement';
+
 export class TerrainSimpleFS {
     static member283() {
         return '';
     }
-    static getSource(b) {
+
+    static getSource(b: EffectList) {
         let c = '';
         c += 'precision mediump float;\n';
         if (b.isEnabled(EffectType.member109)) {
@@ -135,8 +139,9 @@ export class TerrainSimpleFS {
         c += '}\n';
         return c;
     }
-    static getShaderConstants(b) {
-        const c = new Array(0);
+
+    static getShaderConstants(b: EffectList): ShaderInput[] {
+        const c = new Array<ShaderInput>(0);
         if (b.isEnabled(EffectType.member89)) {
             c.push(ShaderElement.member149);
             c.push(ShaderElement.member150);

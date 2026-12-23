@@ -1,95 +1,96 @@
 // 858 bootstrap.vx (module 432)
 import { vec2 } from '../../glMatrix/vec2';
-export function Rect(o) {
-    const h = {} as {
-        serialize: typeof n;
-        translate: typeof e;
-        getMinPoint: typeof k;
-        getMaxPoint: typeof i;
-        getWidth: typeof d;
-        getHeight: typeof b;
-        getCenter: typeof g;
-        member6986: typeof q;
-        member6987: typeof c;
-        constrainPoint: typeof a;
-    };
-    let m;
-    let j;
-    if (o.minPoint !== undefined && o.maxPoint !== undefined) {
-        m = o.minPoint;
-        j = o.maxPoint;
-    } else if (o.rectangle !== undefined) {
-        m = vec2.create(o.rectangle.getMinPoint());
-        j = vec2.create(o.rectangle.getMaxPoint());
-    } else if (o.member680 !== undefined) {
-        m = o.member680.minPoint;
-        j = o.member680.maxPoint;
-    } else {
-        throw new Error('1592 ');
+
+type Vector2 = number[] | Float32Array;
+interface Bounds {
+    minPoint: Vector2;
+    maxPoint: Vector2;
+}
+
+export class Rect {
+    private readonly m: Vector2;
+    private readonly j: Vector2;
+
+    constructor(bounds: Partial<Bounds> & { rectangle?: Rect; member680?: Bounds }) {
+        if (bounds.minPoint !== undefined && bounds.maxPoint !== undefined) {
+            this.m = bounds.minPoint;
+            this.j = bounds.maxPoint;
+        } else if (bounds.rectangle !== undefined) {
+            this.m = vec2.create(bounds.rectangle.getMinPoint());
+            this.j = vec2.create(bounds.rectangle.getMaxPoint());
+        } else if (bounds.member680 !== undefined) {
+            this.m = bounds.member680.minPoint;
+            this.j = bounds.member680.maxPoint;
+        } else {
+            throw new Error('1592 ');
+        }
     }
-    const n = function () {
+
+    serialize() {
         return {
-            minPoint: m,
-            maxPoint: j
+            minPoint: this.m,
+            maxPoint: this.j
         };
-    };
-    h.serialize = n;
-    const e = function (r) {
-        m[0] += r[0];
-        m[1] += r[1];
-        j[0] += r[0];
-        j[1] += r[1];
-    };
-    h.translate = e;
-    const k = function () {
-        return m;
-    };
-    h.getMinPoint = k;
-    const i = function () {
-        return j;
-    };
-    h.getMaxPoint = i;
-    const d = function () {
-        return j[0] - m[0];
-    };
-    h.getWidth = d;
-    const b = function () {
-        return j[1] - m[1];
-    };
-    h.getHeight = b;
-    const g = function () {
-        return new Array([m[0] + (j[0] - m[0]) / 2, m[1] + (j[1] - m[1]) / 2]);
-    };
-    h.getCenter = g;
-    const q = function (r) {
-        if (r[0] >= m[0] && r[0] <= j[0] && r[1] >= m[1] && r[1] <= j[1]) {
+    }
+
+    translate(r: Vector2) {
+        this.m[0] += r[0];
+        this.m[1] += r[1];
+        this.j[0] += r[0];
+        this.j[1] += r[1];
+    }
+
+    getMinPoint() {
+        return this.m;
+    }
+
+    getMaxPoint() {
+        return this.j;
+    }
+
+    getWidth() {
+        return this.j[0] - this.m[0];
+    }
+
+    getHeight() {
+        return this.j[1] - this.m[1];
+    }
+
+    getCenter() {
+        return new Array([this.m[0] + (this.j[0] - this.m[0]) / 2, this.m[1] + (this.j[1] - this.m[1]) / 2]);
+    }
+
+    member6986(r: Vector2) {
+        if (r[0] >= this.m[0] && r[0] <= this.j[0] && r[1] >= this.m[1] && r[1] <= this.j[1]) {
             return true;
         } else {
             return false;
         }
-    };
-    h.member6986 = q;
-    const c = function (r) {
-        return !(r.getMinPoint()[0] > j[0] || r.getMaxPoint()[0] < m[0] || r.getMinPoint()[1] > j[1] || r.getMaxPoint()[1] < m[1]);
-    };
-    h.member6987 = c;
-    const a = function (t, s) {
+    }
+
+    member6987(r: Rect) {
+        return !(
+            r.getMinPoint()[0] > this.j[0] ||
+            r.getMaxPoint()[0] < this.m[0] ||
+            r.getMinPoint()[1] > this.j[1] ||
+            r.getMaxPoint()[1] < this.m[1]
+        );
+    }
+
+    constrainPoint(t: Vector2, s: Vector2) {
         let r = t[0];
-        if (r < m[0]) {
-            r = m[0];
-        } else if (r > j[0]) {
-            r = j[0];
+        if (r < this.m[0]) {
+            r = this.m[0];
+        } else if (r > this.j[0]) {
+            r = this.j[0];
         }
         s[0] = r;
         let u = t[1];
-        if (u < m[1]) {
-            u = m[1];
-        } else if (u > j[1]) {
-            u = j[1];
+        if (u < this.m[1]) {
+            u = this.m[1];
+        } else if (u > this.j[1]) {
+            u = this.j[1];
         }
         s[1] = u;
-    };
-    h.constrainPoint = a;
-    o = undefined;
-    return h;
+    }
 }

@@ -1,22 +1,25 @@
 // 858 bootstrap.bwj (module 749)
+import type { Client } from '../../../Client';
 import { SceneRequestList } from './SceneRequestList';
 import { CoordFine } from '../../game/shared/movement/CoordFine';
 import { MapConstants } from '../../constants/MapConstants';
 import type { ChangeLocationRequest } from '../../game/runetek5/scene/ChangeLocationRequest';
-export function LocationRequestPendingList(_client) {
-    const ChangeLocationRequestManager = SceneRequestList({
-        client: _client
-    });
-    const client = _client;
-    const coordFine = new CoordFine();
-    const requests: ReturnType<typeof ChangeLocationRequest>[] = [];
-    ChangeLocationRequestManager.mainLogic = function () {
-        const world = client.sceneManager.getActiveWorld();
+
+export class LocationRequestPendingList extends SceneRequestList {
+    private readonly coordFine = new CoordFine();
+    private readonly pending: ChangeLocationRequest[] = [];
+
+    constructor(private readonly gameClient: typeof Client) {
+        super({ client: gameClient });
+    }
+
+    mainLogic() {
+        const world = this.gameClient.sceneManager.getActiveWorld();
         if (world === null) {
             return;
         }
-        for (let i = 0; i < requests.length; i++) {
-            const request = requests[i];
+        for (let i = 0; i < this.pending.length; i++) {
+            const request = this.pending[i];
             const tileX = request.getTileX();
             const tileZ = request.getTileZ();
             const square = world.getSquare(
@@ -29,23 +32,20 @@ export function LocationRequestPendingList(_client) {
             }
             if (container !== null && container.member4455()) {
                 request.applyToLocationContainer(container);
-                requests.splice(i, 1);
+                this.pending.splice(i, 1);
                 i--;
             } else {
-                coordFine.position[0] = tileX * MapConstants.FINE_PER_TILE;
-                coordFine.position[2] = tileZ * MapConstants.FINE_PER_TILE;
-                if (!ChangeLocationRequestManager.member4472().member4421 && !ChangeLocationRequestManager.member8375(coordFine)) {
-                    requests.splice(i, 1);
+                this.coordFine.position[0] = tileX * MapConstants.FINE_PER_TILE;
+                this.coordFine.position[2] = tileZ * MapConstants.FINE_PER_TILE;
+                if (!this.member4472().member4421 && !this.member8375(this.coordFine)) {
+                    this.pending.splice(i, 1);
                     i--;
                 }
             }
         }
-    };
-    const addRequest = function (request: ReturnType<typeof ChangeLocationRequest>) {
-        if (request.applyToLocationContainer === undefined) {
-            throw new Error('1319 ');
-        }
-        requests.push(request);
-    };
-    return Object.assign(ChangeLocationRequestManager, { addRequest });
+    }
+
+    addRequest(request: ChangeLocationRequest) {
+        this.pending.push(request);
+    }
 }

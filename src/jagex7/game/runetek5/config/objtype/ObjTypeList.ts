@@ -1,276 +1,239 @@
 // 858 bootstrap.zi (module 691)
-import { LRUCache } from '../../../../datastructure/LRUCache';
-import { Js5Archive } from '../Js5Archive';
-import { Priority } from '../../../../constants/Priority';
-import { Js5ConfigGroup } from '../Js5ConfigGroup';
-import { LocalisedText } from '../../../../core/stringtools/LocalisedText';
+import type { Model } from '../../../../graphics/runetek5/model/Model';
+import type { ConfigProvider } from '../../../../client/config/ConfigProvider';
 import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
-import { ObjType } from './ObjType';
+import { Priority } from '../../../../constants/Priority';
+import { LocalisedText } from '../../../../core/stringtools/LocalisedText';
+import { LRUCache } from '../../../../datastructure/LRUCache';
+import type { ModelRT7 } from '../../../../graphics/runetek7/model/ModelRT7';
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
+import { Js5Archive } from '../Js5Archive';
+import { Js5ConfigGroup } from '../Js5ConfigGroup';
+import type { ParamType } from '../paramtype/ParamType';
 import { DerivedObjType } from './DerivedObjType';
-export function ObjTypeList(client) {
-    const q = {} as {
-        setMembers: (E?: any) => void;
-        getResourceProvider: () => any;
-        getCapacity: () => number;
-        getVarTypeProvider: () => any;
-        member9477: () => any;
-        member9478: (E?: any) => any;
-        member9476: typeof A;
-        member9866: typeof x;
-        member6705: any;
-        member6704: any;
-        member6710: any;
-        list: typeof B;
-        getAllowMembers: typeof D;
-        member9861: () => any;
-        member9862: () => any;
-        resetCache: typeof d;
-        cleanCache: typeof c;
-    };
-    let t = null;
-    let r = null;
-    let m;
-    q.setMembers = function (E) {
-        m = E;
-        d();
-        C();
-    };
-    let js5ResourceProvider = null;
-    q.getResourceProvider = function () {
-        return js5ResourceProvider;
-    };
-    let g = 0;
-    q.getCapacity = function () {
-        return g;
-    };
-    let configProvider = null;
-    q.getVarTypeProvider = function () {
-        return configProvider;
-    };
-    const lruCache = new LRUCache({
-        cacheSize: 64
-    });
-    const n = new LRUCache({
+import { ObjType } from './ObjType';
+
+interface ObjTypeListOptions {
+    language: { id: number };
+    allowMembers: boolean;
+    js5ResourceProvider: typeof Js5ResourceProvider;
+    configProvider: typeof ConfigProvider;
+}
+
+export interface ObjSearchEntry {
+    id: number;
+    name: string;
+    stockmarket: boolean;
+}
+
+const archive = Js5Archive.JS5_CONFIG_OBJ;
+const { fileBits, priority } = Js5ConfigGroup.OBJTYPE;
+
+export class ObjTypeList {
+    private readonly cache = new LRUCache<ObjType>({ cacheSize: 64 });
+
+    readonly modelCache = new LRUCache<Model>({ cacheSize: 1000 });
+    readonly modelRT7Cache = new LRUCache<ModelRT7>({
         cacheSize: 1000,
-        cacheAddListener: function (E) {
-            E.incRefCount();
+        cacheAddListener(model: ModelRT7) {
+            model.incRefCount();
         },
-        cacheRemoveListener: function (E) {
-            E.decRefCount();
+        cacheRemoveListener(model: ModelRT7) {
+            model.decRefCount();
         }
     });
-    const h = new LRUCache({
-        cacheSize: 1000
-    });
-    let i = undefined;
-    q.member9477 = function () {
-        return i.length;
-    };
-    q.member9478 = function (E) {
-        return i[E];
-    };
-    let s = 0;
-    let a = 0;
-    const A = function () {
-        return s >= g && g !== 0;
-    };
-    q.member9476 = A;
-    const x = function () {
-        if (i === undefined) {
-            i = new Array(g);
+
+    private readonly resources: typeof Js5ResourceProvider;
+    private readonly configProvider: typeof ConfigProvider;
+    private readonly languageId: number;
+    private readonly capacity: number;
+    private readonly defaultGroundOps: (string | null)[];
+    private readonly defaultInventoryOps: (string | null)[];
+
+    private allowMembers: boolean;
+    private searchIndex: ObjSearchEntry[] | undefined;
+    private searchStage: 'groups' | 'objects' | 'ready' = 'groups';
+    private searchCursor = 0;
+
+    constructor({ language, allowMembers, js5ResourceProvider, configProvider }: ObjTypeListOptions) {
+        this.languageId = language.id;
+        this.allowMembers = allowMembers;
+        this.resources = js5ResourceProvider;
+        this.configProvider = configProvider;
+        const index = this.resources.getIndex(archive);
+        const highestGroup = index.getHighestGroupId();
+        this.capacity = highestGroup * Js5ConfigGroup.getGroupSize(fileBits) + index.getGroupFileArrayLength(highestGroup);
+        this.defaultGroundOps = [null, null, LocalisedText.TAKE[language.id], null, null, LocalisedText.EXAMINE[language.id]];
+        this.defaultInventoryOps = [null, null, null, null, LocalisedText.DROP[language.id]];
+    }
+
+    getResourceProvider() {
+        return this.resources;
+    }
+
+    getVarTypeProvider() {
+        return this.configProvider;
+    }
+
+    getCapacity(): number {
+        return this.capacity;
+    }
+
+    getAllowMembers(): boolean {
+        return this.allowMembers;
+    }
+
+    setMembers(enabled: boolean): void {
+        this.allowMembers = enabled;
+        this.resetCache();
+        this.searchIndex = undefined;
+        this.searchStage = 'groups';
+        this.searchCursor = 0;
+    }
+
+    list(id: number): ObjType | null {
+        const cached: ObjType | null = this.cache.find(id);
+        if (cached !== null) {
+            return cached;
         }
-        if (a === 2) {
+        const file = this.resources.getFile(
+            archive,
+            Js5ConfigGroup.getClientGroupID(id, fileBits),
+            Js5ConfigGroup.getClientFileID(id, fileBits),
+            Js5FetchPriority.SHARED,
+            priority
+        );
+        if (file === null) {
+            return null;
+        }
+        const obj = new ObjType(id, this, this.defaultGroundOps.slice(), this.defaultInventoryOps.slice(), this.languageId);
+        if (file !== undefined) {
+            obj.decode(file);
+        }
+
+        if (obj.certTemplate !== -1 && !this.derive(obj, DerivedObjType.CERT, obj.certTemplate, obj.certLink)) {
+            return null;
+        }
+        if (
+            obj.shardTemplate !== -1 &&
+            !this.derive(obj, DerivedObjType.SHARD, obj.shardTemplate, obj.shardLink, LocalisedText.DROP[this.languageId])
+        ) {
+            return null;
+        }
+        if (
+            obj.lentTemplate !== -1 &&
+            !this.derive(obj, DerivedObjType.LENT, obj.lentTemplate, obj.lentLink, LocalisedText.DISCARD_LENT[this.languageId])
+        ) {
+            return null;
+        }
+        if (
+            obj.boughtTemplate !== -1 &&
+            !this.derive(obj, DerivedObjType.BOUGHT, obj.boughtTemplate, obj.boughtLink, LocalisedText.DISCARD_BOUGHT[this.languageId])
+        ) {
+            return null;
+        }
+        if (!this.allowMembers && obj.members && !this.stripMembersFeatures(obj)) {
+            return null;
+        }
+        this.cache.put(obj, 1, id);
+        return obj;
+    }
+
+    private derive(obj: ObjType, kind: DerivedObjType, templateId: number, linkId: number, action?: string): boolean {
+        const template = this.list(templateId);
+        const link = this.list(linkId);
+        if (template === null || link === null) {
+            return false;
+        }
+        obj.setupDerivedObject(kind, template, link, action);
+        return true;
+    }
+
+    private stripMembersFeatures(obj: ObjType): boolean {
+        obj.team = 0;
+        obj.groundOps = this.defaultGroundOps;
+        obj.inventoryOps = this.defaultInventoryOps;
+        obj.stockmarket = false;
+        obj.quests = null;
+        if (obj.params !== null) {
+            let empty = true;
+            for (const key in obj.params) {
+                const id = Number(key);
+                if (obj.params[id] === undefined) {
+                    continue;
+                }
+                const param: ParamType | null = this.configProvider.getConfigType(Js5ConfigGroup.PARAMTYPE.groupId, id);
+                if (param === null) {
+                    return false;
+                }
+                if (param.shouldAutoDisable()) {
+                    delete obj.params[id];
+                } else {
+                    empty = false;
+                }
+            }
+            if (empty) {
+                obj.params = null;
+            }
+        }
+        return true;
+    }
+
+    isSearchReady(): boolean {
+        return this.searchStage === 'ready' && this.capacity !== 0;
+    }
+
+    getSearchIndex(): readonly ObjSearchEntry[] {
+        return this.searchIndex;
+    }
+
+    // Budget one archive group or 200 definitions per tick. Retry the first
+    // pending definition even when later ones in the same batch are ready.
+    updateSearchIndex(): void {
+        this.searchIndex ??= new Array(this.capacity);
+        if (this.searchStage === 'ready') {
             return;
         }
-        if (a === 0) {
-            const H = js5ResourceProvider.getIndex(Js5Archive.JS5_CONFIG_OBJ).getHighestGroupId() + 1;
-            for (var F = s, G = 0; F < H && G++ < 1; F++) {
-                if (js5ResourceProvider.groupReady(Js5Archive.JS5_CONFIG_OBJ, F, Priority.HIGH)) {
-                    if (F === s) {
-                        s++;
-                    }
-                }
+        if (this.searchStage === 'groups') {
+            const groups = this.resources.getIndex(archive).getHighestGroupId() + 1;
+            if (this.searchCursor < groups && this.resources.groupReady(archive, this.searchCursor, Priority.HIGH)) {
+                this.searchCursor++;
             }
-            if (s < H) {
+            if (this.searchCursor < groups) {
                 return;
             }
-            a = 1;
-            s = 0;
+            this.searchStage = 'objects';
+            this.searchCursor = 0;
         }
-        if (a === 1) {
-            for (var F = s, G = 0; F < g && G++ < 200; F++) {
-                if (i[F] === undefined) {
-                    const E = B(F);
-                    if (E === null) {
-                        continue;
-                    }
-                    if (E !== undefined) {
-                        if (
-                            E.getCertTemplate() === -1 &&
-                            E.getLentTemplate() === -1 &&
-                            E.getBoughtTemplate() === -1 &&
-                            E.getDummyItem() === 0
-                        ) {
-                            i[F] = {
-                                id: E.getID(),
-                                name: E.getName(),
-                                getStockMarket: E.getStockMarket()
-                            };
-                        }
-                    }
+        const end = Math.min(this.searchCursor + 200, this.capacity);
+        for (let id = this.searchCursor; id < end; id++) {
+            if (this.searchIndex[id] === undefined) {
+                const obj = this.list(id);
+                if (obj === null) {
+                    continue;
                 }
-                if (F === s) {
-                    s++;
+                if (obj.certTemplate === -1 && obj.lentTemplate === -1 && obj.boughtTemplate === -1 && obj.dummyItem === 0) {
+                    this.searchIndex[id] = { id: obj.id, name: obj.name, stockmarket: obj.stockmarket };
                 }
             }
-            if (s < g) {
-                return;
+            if (id === this.searchCursor) {
+                this.searchCursor++;
             }
-            a = 2;
         }
-    };
-    q.member9866 = x;
-    var C = function () {
-        i = undefined;
-        a = 0;
-        s = 0;
-    };
-    let z;
-    let b;
-    q.member6705 = undefined;
-    q.member6704 = undefined;
-    q.member6710 = undefined;
-    if (
-        client.modeGame !== undefined &&
-        client.language !== undefined &&
-        client.member9867 !== undefined &&
-        client.js5ResourceProvider !== null &&
-        client.configProvider !== undefined
-    ) {
-        t = client.modeGame;
-        r = client.language;
-        m = client.member9867;
-        js5ResourceProvider = client.js5ResourceProvider;
-        configProvider = client.configProvider;
-        const highestGroupId = js5ResourceProvider.getIndex(Js5Archive.JS5_CONFIG_OBJ).getHighestGroupId();
-        g =
-            highestGroupId * Js5ConfigGroup.getGroupSize(Js5ConfigGroup.OBJTYPE.fileBits) +
-            js5ResourceProvider.getIndex(Js5Archive.JS5_CONFIG_OBJ).getGroupFileArrayLength(highestGroupId);
-        z = [null, null, LocalisedText.member6709[r.id], null, null, LocalisedText.member6827[r.id]];
-        b = [null, null, null, null, LocalisedText.member6710[r.id]];
-        q.member6705 = LocalisedText.member6705[r.id];
-        q.member6704 = LocalisedText.member6704[r.id];
-        q.member6710 = LocalisedText.member6710[r.id];
-    } else {
-        throw new Error('1320 ');
+        if (this.searchCursor >= this.capacity) {
+            this.searchStage = 'ready';
+        }
     }
-    var B = function (F) {
-        let objType = lruCache.find(F);
-        if (objType === null) {
-            const file = js5ResourceProvider.getFile(
-                Js5Archive.JS5_CONFIG_OBJ,
-                Js5ConfigGroup.getClientGroupID(F, Js5ConfigGroup.OBJTYPE.fileBits),
-                Js5ConfigGroup.getClientFileID(F, Js5ConfigGroup.OBJTYPE.fileBits),
-                Js5FetchPriority.member840,
-                Js5ConfigGroup.OBJTYPE.priority
-            );
-            if (file === null) {
-                return null;
-            }
-            objType = new ObjType(F, q, z.slice(0), b.slice(0), r.id);
-            if (file !== undefined) {
-                objType.decode(file);
-            }
-            objType.postDecode();
-            if (objType.getCertTemplate() !== -1) {
-                var L = B(objType.getCertTemplate());
-                var M = B(objType.getCertLink());
-                if (L === null || M === null) {
-                    return null;
-                }
-                objType.member9865(DerivedObjType.member9814, L, M, undefined);
-            }
-            if (objType.getShardTemplate() !== -1) {
-                var L = B(objType.getShardTemplate());
-                var M = B(objType.getShardLink());
-                if (L === null || M === null) {
-                    return null;
-                }
-                objType.member9865(DerivedObjType.member9817, L, M, q.member6710);
-            }
-            if (objType.getLentTemplate() !== -1) {
-                var L = B(objType.getLentTemplate());
-                var M = B(objType.getLentLink());
-                if (L === null || M === null) {
-                    return null;
-                }
-                objType.member9865(DerivedObjType.member9815, L, M, q.member6704);
-            }
-            if (objType.getBoughtTemplate() !== -1) {
-                var L = B(objType.getBoughtTemplate());
-                var M = B(objType.getBoughtLink());
-                if (L === null || M === null) {
-                    return null;
-                }
-                objType.member9865(DerivedObjType.member9816, L, M, q.member6705);
-            }
-            if (!m && objType.member8259) {
-                objType.setTeam(0);
-                objType.member9851(z);
-                objType.member9852(b);
-                objType.setStockMarket(false);
-                objType.setQuests(null);
-                const params = objType.getParams();
-                if (params !== null) {
-                    let G = true;
-                    for (let J in params) {
-                        if (params[J] === undefined) {
-                            continue;
-                        }
-                        const configType = configProvider.getConfigType(Js5ConfigGroup.PARAMTYPE.groupId, parseInt(J));
-                        if (configType === null) {
-                            return null;
-                        }
-                        if (configType.shouldAutoDisable()) {
-                            delete params[J];
-                        } else {
-                            G = false;
-                        }
-                    }
-                    if (G) {
-                        objType.setParams(null);
-                    }
-                }
-            }
-            lruCache.put(objType, 1, F);
-        }
-        return objType;
-    };
-    q.list = B;
-    const D = function () {
-        return m;
-    };
-    q.getAllowMembers = D;
-    q.member9861 = function () {
-        return n;
-    };
-    const y = q.member9861;
-    q.member9862 = function () {
-        return h;
-    };
-    const u = q.member9862;
-    var d = function () {
-        lruCache.reset();
-        n.reset();
-        h.reset();
-    };
-    q.resetCache = d;
-    const c = function (E) {
-        lruCache.clean(E);
-        n.clean(E);
-        h.clean(E);
-    };
-    q.cleanCache = c;
-    client = undefined;
-    return q;
+
+    resetCache(): void {
+        this.cache.reset();
+        this.modelRT7Cache.reset();
+        this.modelCache.reset();
+    }
+
+    cleanCache(age: number): void {
+        this.cache.clean(age);
+        this.modelRT7Cache.clean(age);
+        this.modelCache.clean(age);
+    }
 }

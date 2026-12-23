@@ -1,59 +1,65 @@
 // 858 h.ghv, bootstrap.byn (module 213)
 import { Packet } from '../../bytepacking/Packet';
 
-export interface SocketWriteBuffer {
-    available(): number;
-    append(source: ArrayBuffer, length: number): void;
-    getData(destination: Packet, length: number): void;
-    reset(): void;
-}
-
 /** Ring buffer for combining outgoing packets into a single WebSocket send. */
-export function SocketWriteBuffer({ size }: { size: number }): SocketWriteBuffer {
-    if (size === undefined) throw new Error('1786 ');
+export class SocketWriteBuffer {
+    private readonly size: number;
+    private readonly buffer: Packet;
 
-    const buffer = new Packet(size);
-    let readPosition = 0;
-    let writePosition = 0;
-    let available = 0;
+    private readPosition = 0;
+    private writePosition = 0;
+    private remainingBytes = 0;
 
-    function append(source: ArrayBuffer, length: number): void {
-        if (length > size) throw new Error('1787 ' + length);
-        if (length > size - available) throw new Error('1788 ');
-
-        if (writePosition >= readPosition && writePosition + length > size) {
-            const tail = size - writePosition;
-            buffer.pArrayBuffer(source, 0, tail);
-            buffer.setPos(0);
-            buffer.pArrayBuffer(source, tail, length - tail);
-            writePosition = length - tail;
-        } else {
-            buffer.pArrayBuffer(source, 0, length);
-            writePosition += length;
-        }
-        available += length;
+    constructor({ size }: { size: number }) {
+        this.size = size;
+        this.buffer = new Packet(size);
     }
 
-    function getData(destination: Packet, length: number): void {
-        if (length > available) throw new Error('1789 ');
+    available(): number {
+        return this.remainingBytes;
+    }
 
-        const source = buffer.getData();
-        if (readPosition > writePosition && readPosition + length > size) {
-            const tail = size - readPosition;
-            destination.pArrayBuffer(source, readPosition, tail);
+    append(source: ArrayBuffer, length: number): void {
+        if (length > this.size) {
+            throw new Error('1787 ' + length);
+        }
+        if (length > this.size - this.remainingBytes) {
+            throw new Error('1788 ');
+        }
+
+        if (this.writePosition >= this.readPosition && this.writePosition + length > this.size) {
+            const tail = this.size - this.writePosition;
+            this.buffer.pArrayBuffer(source, 0, tail);
+            this.buffer.setPos(0);
+            this.buffer.pArrayBuffer(source, tail, length - tail);
+            this.writePosition = length - tail;
+        } else {
+            this.buffer.pArrayBuffer(source, 0, length);
+            this.writePosition += length;
+        }
+        this.remainingBytes += length;
+    }
+
+    getData(destination: Packet, length: number): void {
+        if (length > this.remainingBytes) {
+            throw new Error('1789 ');
+        }
+
+        const source = this.buffer.getData();
+        if (this.readPosition > this.writePosition && this.readPosition + length > this.size) {
+            const tail = this.size - this.readPosition;
+            destination.pArrayBuffer(source, this.readPosition, tail);
             destination.pArrayBuffer(source, 0, length - tail);
-            readPosition = length - tail;
+            this.readPosition = length - tail;
         } else {
-            destination.pArrayBuffer(source, readPosition, length);
-            readPosition += length;
+            destination.pArrayBuffer(source, this.readPosition, length);
+            this.readPosition += length;
         }
-        available -= length;
+        this.remainingBytes -= length;
     }
 
-    function reset(): void {
-        readPosition = writePosition = available = 0;
-        buffer.setPos(0);
+    reset(): void {
+        this.readPosition = this.writePosition = this.remainingBytes = 0;
+        this.buffer.setPos(0);
     }
-
-    return { available: () => available, append, getData, reset };
 }

@@ -1,49 +1,43 @@
 // 858 f.dxw, g.eub, bootstrap.fa (module 153)
+import type { TextureRenderer } from '../../../graphics/runetek7/materials/textures/TextureManager';
 import { ArrayBufferRecycler } from '../../../core/memory/ArrayBufferRecycler';
 import { RenderResource } from '../../../graphics/runetek7/RenderResource';
 import { RenderResourceTracker } from '../../../graphics/runetek7/RenderResourceTracker';
 import { TextureUnits } from '../../../graphics/runetek7/materials/textures/TextureUnits';
+
 export class TextureCube extends RenderResource {
-    declare rt7Core: any;
-    declare member1542: any;
-    declare width: any;
-    declare height: any;
-    declare glTextureId: number;
-    declare textureMemoryUsage: number;
-    declare mipmap: boolean;
-    declare filter: boolean;
-    declare flipY: boolean;
-    constructor(rt7Core, width, height, d, mipmap, filter?: any, flipY?: any) {
+    readonly rt7Core: TextureRenderer;
+
+    member1542: ArrayBuffer | undefined;
+
+    readonly width: number;
+    readonly height: number;
+
+    glTextureId: WebGLTexture | -1 = -1;
+    textureMemoryUsage: number = 0;
+
+    readonly mipmap: boolean;
+    readonly filter: boolean;
+    readonly flipY: boolean;
+
+    constructor(rt7Core: TextureRenderer, width: number, height: number, data: ArrayBuffer, mipmap = true, filter = true, flipY = false) {
         super();
-        if (rt7Core === undefined || width === undefined || height === undefined || d === undefined) {
-            throw new Error('1130 ');
-        }
         this.rt7Core = rt7Core;
-        if (d.byteLength !== width * height * 6 * 4) {
+        if (data.byteLength !== width * height * 6 * 4) {
             throw new Error('1131 ');
         }
-        this.member1542 = d;
+        this.member1542 = data;
         this.width = width;
         this.height = height;
-        this.glTextureId = -1;
-        this.textureMemoryUsage = 0;
-        this.mipmap = true;
-        if (mipmap !== undefined) {
-            this.mipmap = mipmap;
-        }
+        this.mipmap = mipmap;
         if (this.mipmap && this.width !== this.height) {
             throw new Error('1132 ');
         }
-        this.filter = true;
-        if (filter !== undefined) {
-            this.filter = filter;
-        }
-        this.flipY = false;
-        if (flipY !== undefined) {
-            this.flipY = flipY;
-        }
+        this.filter = filter;
+        this.flipY = flipY;
         this.initRenderResource(RenderResourceTracker.member64);
     }
+
     destroy() {
         if (this.glTextureId !== -1) {
             this.rt7Core.gl.deleteTexture(this.glTextureId);
@@ -53,9 +47,11 @@ export class TextureCube extends RenderResource {
             this.member1542 = undefined;
         }
     }
+
     getTexMemoryUsage() {
         return this.textureMemoryUsage;
     }
+
     uploadState() {
         const gl = this.rt7Core.gl;
         this.glTextureId = gl.createTexture();
@@ -84,6 +80,7 @@ export class TextureCube extends RenderResource {
         gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         this.member1542 = undefined;
     }
+
     getTextureId() {
         if (this.glTextureId === -1) {
             throw new Error('1133 ');

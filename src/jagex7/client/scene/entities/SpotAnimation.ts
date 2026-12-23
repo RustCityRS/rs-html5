@@ -1,4 +1,16 @@
 // 858 bootstrap.vv (module 510)
+import type { ViewTransforms } from '../../../graphics/view/ViewTransforms';
+import type { DrawableQueueManager } from '../../../graphics/runetek7/renderer/DrawableQueueManager';
+import type { Client } from '../../../../Client';
+import type { GraphNode } from '../../../graphics/runetek7/scenegraph/GraphNode';
+import type { World } from '../../../game/runetek5/scene/World';
+import type { ModelRT7 } from '../../../graphics/runetek7/model/ModelRT7';
+import type { EffectAnimType } from '../../../game/runetek5/config/effectanimtype/EffectAnimType';
+import type { AnimationDependencies } from '../../../game/runetek5/scene/entities/AnimationDependencies';
+import type { PathingEntity } from './PathingEntity';
+import type { Animation } from '../../../graphics/runetek7/animation/Animation';
+import type { SequencePlayback } from '../../../game/runetek5/animation/SequencePlayback';
+
 import { AnimationBlender } from '../../../game/runetek5/animation/AnimationBlender';
 import { mat3 } from '../../../glMatrix/mat3';
 import { Entity } from '../../../game/runetek5/scene/Entity';
@@ -18,293 +30,298 @@ import { SoundShape } from '../../../game/runetek5/audio/SoundShape';
 import { SoundSystem } from '../../../game/runetek5/audio/SoundSystem';
 import { SoundType } from '../../../game/runetek5/audio/SoundType';
 import { SubBussType } from '../../../game/runetek5/audio/SubBussType';
-interface SpotAnimEntity extends Entity {
-    member8345: () => any;
-    member8346: () => boolean;
-    member1999: () => boolean;
-    build: (H?: any, F?: any) => boolean;
-    gatherDrawCommands: (I?: any, H?: any, G?: any, F?: any, E?: any) => void;
-    mainDraw: (H?: any, G?: any, F?: any, E?: any) => void;
-    member3408: (D?: any, H?: any, I?: any, J?: any, G?: any) => void;
-    member4073: () => void;
-    destroy: () => void;
-    member8350: () => any;
-    member2903: () => any;
-    member4281: () => any;
-    member4280: (D?: any) => any;
-    member4093: () => void;
-    member8348: (N?: any, E?: any, H?: any, G?: any, O?: any, F?: any, D?: any, K?: any, J?: any) => void;
+
+export interface SpotAnimationRequest {
+    member6315: number;
+    member6322: number;
+    member6331: number;
+    member6323: number;
+    member6332: boolean;
+    level: number;
+    member1788: number;
+    member4234: number;
+    entity: PathingEntity | null;
+    slotID?: number;
+    member4259?: AnimationDependencies;
 }
-export function SpotAnimation(e) {
-    let SpotAnimEntity: SpotAnimEntity;
-    let u;
-    let t;
-    let s;
-    let o;
-    let m;
-    let level;
-    let k;
-    let c;
-    let i;
-    let configType = null;
-    let r = null;
-    let particleSystem = null;
-    let animationWrapper = null;
-    let animationBlender = new AnimationBlender();
-    let d = false;
-    let h = undefined;
-    let n = true;
-    let A = false;
-    let j = false;
-    const x = mat3.create();
-    if (
-        e.node !== undefined &&
-        e.parent !== undefined &&
-        e.world !== undefined &&
-        e.level !== undefined &&
-        e.client !== undefined &&
-        e.member6315 !== undefined &&
-        e.member6322 !== undefined &&
-        e.member6331 !== undefined &&
-        e.member6323 !== undefined &&
-        e.member6332 !== undefined &&
-        e.member1788 !== undefined &&
-        e.member4234 !== undefined
-    ) {
-        SpotAnimEntity = new Entity(e.node, e.parent, e.world, EntityType.SPOTANIM, e.level) as SpotAnimEntity;
-        u = e.client;
-        t = e.member6315;
-        s = e.member6322;
-        o = e.member6331;
-        m = e.member6323;
-        level = e.level;
-        k = e.member1788;
-        i = e.member4234;
-        if (e.member6332) {
-            c = AnimationConstants.member369;
+interface SpotAnimationOptions extends SpotAnimationRequest {
+    client: typeof Client;
+    parent: PathingEntity | null;
+    node: GraphNode;
+    world: World | null;
+}
+
+export class SpotAnimation extends Entity {
+    private readonly client: typeof Client;
+    private readonly spotId: number;
+    private readonly x: number;
+    private readonly height: number;
+    private readonly z: number;
+    private readonly terrainLevel: number;
+    private readonly angle: number;
+
+    private playbackMode: number | undefined;
+
+    private readonly startCycle: number;
+
+    private configType: EffectAnimType | null = null;
+    private model: ModelRT7 | null = null;
+    private particleSystem: ParticleSystem | null = null;
+    private animationWrapper: AnimationWrapper | null = null;
+    private animationBlender: AnimationBlender | null = new AnimationBlender();
+    private built = false;
+
+    private readonly dependencies: AnimationDependencies | undefined;
+    private readonly standalone: boolean = true;
+    private readonly localPlayer: boolean = false;
+
+    private finished = false;
+
+    private readonly normalMatrix = mat3.create();
+
+    constructor(options: SpotAnimationOptions) {
+        super();
+        this.initEntity(options.node, options.parent, options.world, EntityType.SPOTANIM, options.level);
+        this.client = options.client;
+        this.spotId = options.member6315;
+        this.x = options.member6322;
+        this.height = options.member6331;
+        this.z = options.member6323;
+        this.terrainLevel = options.level;
+        this.angle = options.member1788;
+        this.startCycle = options.member4234;
+        if (options.member6332) {
+            this.playbackMode = AnimationConstants.member369;
         }
-        if (e.entity !== null) {
-            if (e.entity === u.getUserDetails().getPlayer()) {
-                A = true;
+        if (options.entity !== null) {
+            if (options.entity === this.client.getUserDetails().getPlayer()) {
+                this.localPlayer = true;
             }
-            n = false;
+            this.standalone = false;
         }
-        if (e.member4259 !== undefined) {
-            h = e.member4259;
+        if (options.member4259 !== undefined) {
+            this.dependencies = options.member4259;
         }
-    } else {
-        throw new Error('865 ');
+        this.setTransform();
     }
-    SpotAnimEntity.member8345 = function () {
-        return t;
-    };
-    SpotAnimEntity.member8346 = function () {
-        return n;
-    };
-    SpotAnimEntity.member1999 = function () {
-        if (d && (animationWrapper === null || animationWrapper.member1999())) {
-            j = true;
+
+    member8345() {
+        return this.spotId;
+    }
+
+    member8346() {
+        return this.standalone;
+    }
+
+    member1999() {
+        if (this.built && (this.animationWrapper === null || this.animationWrapper.member1999())) {
+            this.finished = true;
         }
         const D =
-            d &&
-            animationWrapper !== null &&
-            animationWrapper.member1999() &&
-            (particleSystem === null || particleSystem.member2062() === 0);
-        return j && D;
-    };
-    SpotAnimEntity.build = function (H, F) {
-        if (configType === null) {
-            configType = u.configProvider.getConfigType(Js5ConfigGroup.SPOTTYPE.groupId, t);
-            if (configType === null) {
+            this.built &&
+            this.animationWrapper !== null &&
+            this.animationWrapper.member1999() &&
+            (this.particleSystem === null || this.particleSystem.member2062() === 0);
+        return this.finished && D;
+    }
+
+    build(H: number, F?: number) {
+        if (this.configType === null) {
+            this.configType = this.client.configProvider.getConfigType(Js5ConfigGroup.SPOTTYPE.groupId, this.spotId);
+            if (this.configType === null) {
                 return false;
             }
-            if (c === undefined) {
-                if (configType.member8347()) {
-                    c = AnimationConstants.member368;
+            if (this.playbackMode === undefined) {
+                if (this.configType.member8347()) {
+                    this.playbackMode = AnimationConstants.member368;
                 } else {
-                    c = AnimationConstants.member370;
+                    this.playbackMode = AnimationConstants.member370;
                 }
             }
         }
-        if (r === null) {
-            r = configType.member6958(u.rt7Core, SpotAnimEntity.member4087, SpotAnimEntity.member4090);
-            if (r === null) {
+        if (this.model === null) {
+            this.model = this.configType.getModelRT7(this.client.rt7Core);
+            if (this.model === null) {
                 return false;
             }
-            r.incRefCount();
+            this.model.incRefCount();
         }
-        if (particleSystem === null && r.member2101() !== undefined) {
-            particleSystem = new ParticleSystem({
-                rt7Core: u.rt7Core
+        if (this.particleSystem === null && this.model.member2101() !== undefined) {
+            this.particleSystem = new ParticleSystem({
+                rt7Core: this.client.rt7Core
             });
         }
-        if (animationWrapper === null) {
-            const seq = configType.getSeq();
+        if (this.animationWrapper === null) {
+            const seq = this.configType.getSeq();
             if (seq === -1) {
-                d = true;
+                this.built = true;
                 return true;
             }
-            animationWrapper = new AnimationWrapper({
+            this.animationWrapper = new AnimationWrapper({
                 id: seq,
-                configProvider: u.configProvider,
-                member4233: c,
-                member4272: i,
-                member4274: SpotAnimEntity.member8348,
-                member4259: h
+                configProvider: this.client.configProvider,
+                member4233: this.playbackMode,
+                member4272: this.startCycle,
+                member4274: this.member8348.bind(this),
+                member4259: this.dependencies
             });
         }
-        if (!animationWrapper.isLoaded()) {
-            const G = configType.member2008();
+        if (!this.animationWrapper.isLoaded()) {
+            const G = this.configType.getModel();
             if (G === null) {
                 return false;
             }
-            animationWrapper.build(u.configProvider, u.assetBuilder, AssetPriority.member104, t, G, H);
+            this.animationWrapper.build(this.client.configProvider, this.client.assetBuilder, AssetPriority.member104, this.spotId, G, H);
         }
-        if (animationWrapper.isLoaded()) {
-            animationWrapper.member4267();
-            d = true;
+        if (this.animationWrapper.isLoaded()) {
+            this.animationWrapper.member4267();
+            this.built = true;
         }
         let E = F;
-        if (!configType.member8347()) {
+        if (!this.configType.member8347()) {
             E = 0;
         }
-        animationWrapper.update(H, E);
-        return d;
-    };
-    const g = SpotAnimEntity.build;
-    SpotAnimEntity.gatherDrawCommands = function (I, H, G, F, E) {
-        if (!j) {
-            mat4.member334(G, x);
-            r.gatherDrawCommands(I, F, H, G, x, animationBlender, false, E, undefined);
+        this.animationWrapper.update(H, E);
+        return this.built;
+    }
+
+    gatherDrawCommands(I: DrawableQueueManager, H: ViewTransforms, G: Float32Array, F: number, E: number) {
+        if (!this.finished) {
+            mat4.member334(G, this.normalMatrix);
+            this.model.gatherDrawCommands(I, F, H, G, this.normalMatrix, this.animationBlender, false, E, undefined);
         }
-        if (particleSystem !== null) {
+        if (this.particleSystem !== null) {
             const effectState = EffectManager.getEffectState();
             I.setDrawGathering(RenderPassType.member96, false);
             if (!effectState.member522(EffectId.SUNLIGHT_SHADOWS)) {
-                particleSystem.gatherDrawCommands(I, H);
+                this.particleSystem.gatherDrawCommands(I, H);
             }
             I.decreaseDrawCount(RenderPassType.member96);
         }
-    };
-    SpotAnimEntity.mainDraw = function (H, G, F, E) {
-        mat4.member334(G, x);
-        r.member1630(F, H, G, x, animationBlender, false, E, undefined);
-        if (particleSystem !== null) {
+    }
+
+    mainDraw(H: ViewTransforms, G: Float32Array, F: number, E: number) {
+        mat4.member334(G, this.normalMatrix);
+        this.model.member1630(F, H, G, this.normalMatrix, this.animationBlender, false, E, undefined);
+        if (this.particleSystem !== null) {
             const effectState = EffectManager.getEffectState();
             if (!effectState.member522(EffectId.SUNLIGHT_SHADOWS) && !effectState.member522(EffectId.member96)) {
-                particleSystem.mainDraw(H);
+                this.particleSystem.mainDraw(H);
             }
         }
-    };
-    SpotAnimEntity.member3408 = function (D, H, I, J, G) {
-        if (SpotAnimEntity.member4074(D)) {
-            if (!d || (animationWrapper !== null && animationWrapper.member4230() > 0)) {
-                SpotAnimEntity.member4076(false);
+    }
+
+    member3408(D: number, H: Float32Array, _view: Float32Array, _projection: Float32Array, _gameCycle: number): void {
+        if (this.member4074(D)) {
+            if (!this.built || (this.animationWrapper !== null && this.animationWrapper.member4230() > 0)) {
+                this.member4076(false);
                 return;
             }
-            if (animationWrapper !== null && animationWrapper.isLoaded()) {
-                animationWrapper.member1998(animationBlender, false);
+            if (this.animationWrapper !== null && this.animationWrapper.isLoaded()) {
+                this.animationWrapper.member1998(this.animationBlender, false);
             } else {
-                animationBlender = null;
+                this.animationBlender = null;
             }
-            if (configType !== null && configType.member8349()) {
-                this.getWorld().getHeightMap().member8211(level, r.getAABB(), H, true);
+            if (this.configType !== null && this.configType.member8349()) {
+                this.getWorld().getHeightMap().member8211(this.terrainLevel, this.model.getAABB(), H, true);
             }
-            SpotAnimEntity.member4073();
-            if (particleSystem !== null) {
-                r.member2128(particleSystem, H, animationBlender, undefined, j);
+            this.member4073();
+            if (this.particleSystem !== null) {
+                this.model.member2128(this.particleSystem, H, this.animationBlender, undefined, this.finished);
             }
-            SpotAnimEntity.member4076(true);
+            this.member4076(true);
             const effectState = EffectManager.getEffectState();
             const F = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
-            if (F && configType !== null && !configType.member4383()) {
-                SpotAnimEntity.member4078(false);
+            if (F && this.configType !== null && !this.configType.castsShadow()) {
+                this.member4078(false);
                 return;
             }
-        } else if (!SpotAnimEntity.member4075()) {
+        } else if (!this.member4075()) {
             return;
         }
-        SpotAnimEntity.member4078(true);
-    };
-    SpotAnimEntity.member4073 = function () {
-        if (animationWrapper !== null && animationWrapper.isModifiesAlpha()) {
-            SpotAnimEntity.member4072(DrawableSortFlags.member4143);
+        this.member4078(true);
+    }
+
+    member4073() {
+        if (this.animationWrapper !== null && this.animationWrapper.isModifiesAlpha()) {
+            this.member4072(DrawableSortFlags.member4143);
             return;
         }
         let D = 0;
-        if (particleSystem !== null) {
+        if (this.particleSystem !== null) {
             D |= DrawableSortFlags.FLAG_ALPHA_LAST;
         }
-        if (r !== null) {
-            if (r.member2121()) {
+        if (this.model !== null) {
+            if (this.model.member2121()) {
                 D |= DrawableSortFlags.FLAG_ALPHA_LAST;
             }
-            if (r.member2122()) {
+            if (this.model.member2122()) {
                 D |= DrawableSortFlags.FLAG_OPAQUE;
             }
         }
-        SpotAnimEntity.member4072(D);
-    };
-    SpotAnimEntity.destroy = function () {
-        if (r !== null) {
-            r.decRefCount();
-            r = null;
+        this.member4072(D);
+    }
+
+    destroy() {
+        if (this.model !== null) {
+            this.model.decRefCount();
+            this.model = null;
         }
-        animationWrapper = null;
-        animationBlender = null;
-        configType = null;
-        if (particleSystem !== null) {
-            particleSystem.destroy();
+        this.animationWrapper = null;
+        this.animationBlender = null;
+        this.configType = null;
+        if (this.particleSystem !== null) {
+            this.particleSystem.destroy();
         }
-        SpotAnimEntity.getNode().removeFromParent();
-        SpotAnimEntity.member4094();
-    };
-    const y = function () {
-        SpotAnimEntity.getNode().setPosition([s, o, m]);
-        const D = quat4.create();
-        quat4.fromAngleAxis([0, 1, 0], k, D);
-        SpotAnimEntity.getNode().setRotationQuat(D);
-    };
-    SpotAnimEntity.member8350 = function () {
-        if (animationWrapper === null) {
+        this.getNode().removeFromParent();
+        this.member4094();
+    }
+
+    member8350() {
+        if (this.animationWrapper === null) {
             return null;
         }
-        return animationWrapper.member4262();
-    };
-    SpotAnimEntity.member2903 = function () {
-        if (animationWrapper === null || animationWrapper.member4262() === null) {
+        return this.animationWrapper.member4262();
+    }
+
+    member2903() {
+        if (this.animationWrapper === null || this.animationWrapper.member4262() === null) {
             return AnimationConstants.member371;
         }
-        return animationWrapper.member4262().member2903();
-    };
-    SpotAnimEntity.member4281 = function () {
-        if (configType === null || animationWrapper === null) {
+        return this.animationWrapper.member4262().member2903();
+    }
+
+    member4281() {
+        if (this.configType === null || this.animationWrapper === null) {
             return false;
         }
-        if (configType.member8347()) {
-            return animationWrapper.member4281();
+        if (this.configType.member8347()) {
+            return this.animationWrapper.member4281();
         }
         return false;
-    };
-    SpotAnimEntity.member4280 = function (D) {
-        if (configType === null || animationWrapper === null) {
+    }
+
+    member4280(D: number) {
+        if (this.configType === null || this.animationWrapper === null) {
             return true;
         }
-        if (configType.member8347()) {
-            return animationWrapper.member4280(D);
+        if (this.configType.member8347()) {
+            return this.animationWrapper.member4280(D);
         }
         return true;
-    };
-    SpotAnimEntity.member4093 = function () {
-        SpotAnimEntity.member4096();
-    };
-    SpotAnimEntity.member8348 = function (N, E, H, G, O, F, D, K, J) {
+    }
+
+    member4093() {
+        this.member4096();
+    }
+
+    member8348(N: number, E: number, H: number, G: number, O: number, F: AnimationWrapper, D: Animation, K: SequencePlayback, J: number) {
         const M = G != -1 ? (H * G) / 100 : H;
-        let L;
-        if (O === 0 && !A) {
+        let L: number;
+        if (O === 0 && !this.localPlayer) {
             return;
         }
-        if (A) {
+        if (this.localPlayer) {
             L = SoundShape.member3893;
         } else {
             L = SoundShape.member3889;
@@ -315,22 +332,26 @@ export function SpotAnimation(e) {
             E,
             M,
             SubBussType.GENERAL_ANIMATION_SUB,
-            SpotAnimEntity,
+            this,
             L,
             {
                 member3985: 0,
                 maxDistance: O
             },
-            SpotAnimEntity.getWorldPosition(),
-            SpotAnimEntity.getLevel(),
+            this.getWorldPosition(),
+            this.getLevel(),
             J
         );
         if (I !== undefined) {
             I.start();
-            SpotAnimEntity.member4099(I);
+            this.member4099(I);
         }
-    };
-    y();
-    e = undefined;
-    return SpotAnimEntity;
+    }
+
+    private setTransform() {
+        this.getNode().setPosition([this.x, this.height, this.z]);
+        const D = quat4.create();
+        quat4.fromAngleAxis([0, 1, 0], this.angle, D);
+        this.getNode().setRotationQuat(D);
+    }
 }

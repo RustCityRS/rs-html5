@@ -1,34 +1,38 @@
 // 858 bootstrap.kc (module 740)
 import { StringTools } from '../../core/stringtools/StringTools';
+
 export class FriendChatUser {
-    declare name: any;
-    declare member10097: any;
-    declare world: any;
-    declare member8321: any;
-    declare member9329: any;
-    constructor(e, world, d, b) {
-        if (e === undefined || world === undefined || d === undefined || b === undefined) {
-            throw new Error('1300 ');
-        }
-        this.name = e;
-        this.member10097 = StringTools.toBaseDisplayName(this.name);
+    readonly name: string;
+    readonly sortName: string;
+    readonly world: number;
+    readonly rank: number;
+    readonly worldName: string;
+
+    constructor(name: string, world: number, rank: number, worldName: string) {
+        this.name = name;
+        this.sortName = StringTools.toBaseDisplayName(this.name);
         this.world = world;
-        this.member8321 = d;
-        this.member9329 = b;
+        this.rank = rank;
+        this.worldName = worldName;
     }
-    getDisplayName() {
+
+    getDisplayName(): string {
         return this.name;
     }
-    member10098() {
-        return this.member10097;
+
+    getSortName(): string {
+        return this.sortName;
     }
-    getWorld() {
+
+    getWorld(): number {
         return this.world;
     }
-    getRank() {
-        return this.member8321;
+
+    getRank(): number {
+        return this.rank;
     }
-    member8175() {
-        return this.member9329;
+
+    getWorldName(): string {
+        return this.worldName;
     }
 }

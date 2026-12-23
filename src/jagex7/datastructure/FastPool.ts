@@ -7,6 +7,7 @@ export class FastPool<T extends object, Args extends unknown[]> {
     readonly resetFunc?: (this: T, ...args: Args) => void;
     readonly cacheSize: number;
     readonly pooledData: (T | undefined)[];
+
     poolCursor = 0;
 
     constructor(create: (...args: Args) => T, release?: (this: T) => void, reset?: (this: T, ...args: Args) => void, poolSize?: number) {
@@ -18,7 +19,9 @@ export class FastPool<T extends object, Args extends unknown[]> {
     }
 
     get(...args: Args): T {
-        if (this.poolCursor === 0) return this.constructorFunc.apply(undefined, args);
+        if (this.poolCursor === 0) {
+            return this.constructorFunc.apply(undefined, args);
+        }
 
         const index = --this.poolCursor;
         const object = this.pooledData[index]!;
@@ -29,7 +32,9 @@ export class FastPool<T extends object, Args extends unknown[]> {
 
     destruct(object: T): void {
         // The backing array is preallocated. Its length is always the capacity.
-        if (this.poolCursor >= this.cacheSize) return;
+        if (this.poolCursor >= this.cacheSize) {
+            return;
+        }
         this.destructorFunc?.call(object);
         this.pooledData[this.poolCursor++] = object;
     }

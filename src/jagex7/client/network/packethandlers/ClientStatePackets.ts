@@ -1,5 +1,6 @@
 // 858 bootstrap.gm (module 731)
-import { LocalisedText } from '../../../core/stringtools/LocalisedText';
+import { client, defaultMoveAction } from '../PacketContext';
+import type { ComponentHook } from '../../../game/runetek5/config/iftype/componentproperties/HookProperties';
 import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
 import { ClientState } from '../../ClientState';
 import { BuildMode } from '../../../game/runetek5/scene/BuildMode';
@@ -9,21 +10,14 @@ import { RGBAImage } from '../../../image/RGBAImage';
 import { WorldMapAreas } from '../../../game/runetek5/scene/worldmap/WorldMapAreas';
 import { HookRequest } from '../../../game/runetek5/script/HookRequest';
 import { ClientTriggerType } from '../../../game/runetek5/script/ClientTriggerType';
-export const ClientStatePackets = {} as { init: typeof init };
-let client;
-let defaultMoveAction;
-const init = function (_client) {
-    client = _client;
-    defaultMoveAction = LocalisedText.WALK_HERE[client.clientParameters.LANG.value.id];
-};
-ClientStatePackets.init = init;
-ServerProt.LOGOUT.handler = function (packet, size) {
+
+ServerProt.LOGOUT.handler = (packet, size) => {
     client.loginManager.logout(client.loginManager.member10083());
 };
-ServerProt.LOGOUT_FULL.handler = function (packet, size) {
+ServerProt.LOGOUT_FULL.handler = (packet, size) => {
     client.loginManager.logout(false);
 };
-ServerProt.LOGOUT_TRANSFER.handler = function (packet, size) {
+ServerProt.LOGOUT_TRANSFER.handler = (packet, size) => {
     const o = packet.g2();
     const r = packet.gjstr();
     const m = packet.g2();
@@ -38,13 +32,13 @@ const a = 1;
 const j = 2;
 const d = 3;
 const i = 4;
-ServerProt.REBUILD_REGION.handler = function (packet, size) {
+ServerProt.REBUILD_REGION.handler = (packet, size) => {
     if (client.connectionManager.isReceivePlayerAbsolutePositions()) {
         client.playerList.handleAbsolutePlayerPositions(packet, size);
     }
     let D;
-    const o = packet.g1();
-    const r = (o & 1) !== 0;
+    packet.g1();
+
     const I = packet.g1_alt1();
     const A = packet.g1_alt1();
     const u = packet.g2_alt2();
@@ -72,7 +66,7 @@ ServerProt.REBUILD_REGION.handler = function (packet, size) {
     const J = C;
     const coordGrid = new CoordGrid(0, Math.max(0, K.x), Math.max(0, K.z));
     packet.enterBitMode();
-    const G = new Array(MapConstants.LEVELS);
+    const G = new Array<number[][]>(MapConstants.LEVELS);
     for (let k = 0; k < MapConstants.LEVELS; k++) {
         G[k] = new Array(B);
         for (let s = 0; s < B; s++) {
@@ -94,7 +88,7 @@ ServerProt.REBUILD_REGION.handler = function (packet, size) {
             return true;
         }
     } else {
-        client.sceneManager.getActiveWorld().member8246(G, D);
+        client.sceneManager.getActiveWorld().updateZoneMappings(G, D);
         client.interfaceManager.member9122();
     }
     RGBAImage.member1499();
@@ -104,14 +98,14 @@ ServerProt.REBUILD_REGION.handler = function (packet, size) {
         client.connectionManager.markReceivedPlayerAbsolutePositions();
     }
 };
-ServerProt.REBUILD_NORMAL.handler = function (packet, size) {
+ServerProt.REBUILD_NORMAL.handler = (packet, size) => {
     if (client.connectionManager.isReceivePlayerAbsolutePositions()) {
         client.playerList.handleAbsolutePlayerPositions(packet, size);
     }
     const npcViewBits = packet.g1();
-    const forceRebuild = packet.g1() === 1;
+    packet.g1();
     const centerZoneX = packet.g2_alt2();
-    const x = packet.g1_alt2();
+    packet.g1_alt2();
     const mapSize = packet.g1();
     const centerZoneZ = packet.g2_alt2();
     if (mapSize !== 3) {
@@ -149,7 +143,7 @@ ServerProt.REBUILD_NORMAL.handler = function (packet, size) {
         client.connectionManager.markReceivedPlayerAbsolutePositions();
     }
 };
-ServerProt.SET_MOVEACTION.handler = function (packet, size) {
+ServerProt.SET_MOVEACTION.handler = (packet, size) => {
     const m = size > 2 ? packet.gjstr() : defaultMoveAction;
     let n = size > 0 ? packet.g2() : -1;
     if (n === 65535) {
@@ -157,10 +151,10 @@ ServerProt.SET_MOVEACTION.handler = function (packet, size) {
     }
     client.miniMenu.member9722(m, n);
 };
-ServerProt.SET_MAP_FLAG.handler = function (packet, size) {
+ServerProt.SET_MAP_FLAG.handler = (packet, size) => {
     const k = packet.g1_alt3();
     const r = packet.g1_alt3();
-    let q, n;
+    let q: number, n: number;
     if (r === 255) {
         q = -1;
         n = -1;
@@ -172,10 +166,9 @@ ServerProt.SET_MAP_FLAG.handler = function (packet, size) {
     client.delayedStateChange.member9416(true, q, n);
 };
 let e = 0;
-ServerProt.RUNCLIENTSCRIPT.handler = function (packet, size) {
+ServerProt.RUNCLIENTSCRIPT.handler = (packet, size) => {
     const m = packet.gjstr();
-    const q = {} as { hookArguments: any[]; scriptID: any };
-    q.hookArguments = new Array(m.length);
+    const q: ComponentHook = { hookArguments: new Array(m.length), scriptID: -1 };
     client.delayedStateChange.incrementVerifyID();
     for (let s = q.hookArguments.length - 1; s >= 0; s--) {
         if (m.charAt(s) === 's') {
@@ -196,7 +189,7 @@ ServerProt.RUNCLIENTSCRIPT.handler = function (packet, size) {
     const hookRequest = new HookRequest(q, e++);
     client.scriptRunner.member9159(hookRequest);
 };
-ServerProt.UPDATE_REBOOT_TIMER.handler = function (packet, size) {
+ServerProt.UPDATE_REBOOT_TIMER.handler = (packet, size) => {
     let m = packet.g2();
     if (client.getMainState() === ClientState.LOBBY) {
         m *= 2.5;
@@ -205,23 +198,23 @@ ServerProt.UPDATE_REBOOT_TIMER.handler = function (packet, size) {
     }
     client.getServerDetails().setRebootTimer(m);
 };
-ServerProt.JCOINS_UPDATE.handler = function (packet, size) {
+ServerProt.JCOINS_UPDATE.handler = (packet, size) => {
     const m = packet.g4s_alt1();
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
-        if (userDetails.member8084() !== m) {
+        if (userDetails.getLobbyJCoinsBalance() !== m) {
             userDetails.setLobbyJCoinsBalance(m);
-            client.scriptRunner.member9648(ClientTriggerType.JCOINS_UPDATED, -1, -1);
+            client.scriptRunner.runTrigger(ClientTriggerType.JCOINS_UPDATED, -1, -1);
         }
     }
 };
-ServerProt.LOYALTY_UPDATE.handler = function (packet, size) {
+ServerProt.LOYALTY_UPDATE.handler = (packet, size) => {
     const m = packet.g4s_alt2();
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         if (userDetails.member8086() !== m) {
             userDetails.setLobbyLoyaltyBalance(m);
-            client.scriptRunner.member9648(ClientTriggerType.LOYALTY_UPDATED, -1, -1);
+            client.scriptRunner.runTrigger(ClientTriggerType.LOYALTY_UPDATED, -1, -1);
         }
     }
 };

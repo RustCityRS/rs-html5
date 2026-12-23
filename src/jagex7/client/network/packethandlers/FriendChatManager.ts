@@ -1,255 +1,267 @@
 // 858 bootstrap.bqq (module 741)
+import type { ServerReply } from './ServerReply';
+import { client } from '../PacketContext';
 import { FriendChatUser } from '../../chat/FriendChatUser';
 import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
 import { FriendChatReply } from '../../chat/FriendChatReply';
 import { LocalisedText } from '../../../core/stringtools/LocalisedText';
 import { ClientProt } from '../../../game/runetek5/network/protocol/ClientProt';
 import { Packet } from '../../../bytepacking/Packet';
+
 export class FriendChatManager {
-    declare static init: typeof init;
-    declare static reset: typeof reset;
-    declare static joinFriendChat: typeof joinFriendChat;
-    declare static kickFriendChatUser: typeof kickFriendChatUser;
-    declare static leaveFriendChat: typeof leaveFriendChat;
-    static member8170() {
-        return y;
+    static reset(): void {
+        channelName = undefined;
+        ownerName = undefined;
+        userCount = 0;
+        users = undefined;
     }
-    static member8172() {
-        return A;
+
+    static joinFriendChat(owner: string): void {
+        if (owner === '' || owner === undefined) {
+            FriendChatManager.handleJoinReply({
+                member8754: FriendChatReply.member9898.id,
+                member3463: LocalisedText.member6770[client.clientParameters.LANG.value.id]
+            });
+            return;
+        }
+        const connection = client.connectionManager.getConnection();
+        const message = connection.createGameMessage(ClientProt.CLAN_JOINCHAT_LEAVECHAT);
+        message.packet.p1(Packet.sizejstr(owner));
+        message.packet.pjstr(owner);
+        connection.sendClientMessage(message);
     }
-    static member8173() {
-        return b;
+
+    static kickFriendChatUser(user: string): void {
+        if (!FriendChatManager.inChannel()) {
+            FriendChatManager.handleKickReply({
+                member8754: FriendChatReply.member9909.id,
+                member3463: LocalisedText.member6786[client.clientParameters.LANG.value.id]
+            });
+            return;
+        }
+        if (user === '' || user === undefined) {
+            FriendChatManager.handleKickReply({
+                member8754: FriendChatReply.member6786.id,
+                member3463: LocalisedText.member6786[client.clientParameters.LANG.value.id]
+            });
+            return;
+        }
+        const connection = client.connectionManager.getConnection();
+        const message = connection.createGameMessage(ClientProt.CLAN_KICKUSER);
+        message.packet.p1(Packet.sizejstr(user));
+        message.packet.pjstr(user);
+        connection.sendClientMessage(message);
     }
-    static member8171() {
-        return r;
+
+    static leaveFriendChat(): void {
+        const connection = client.connectionManager.getConnection();
+        const message = connection.createGameMessage(ClientProt.CLAN_JOINCHAT_LEAVECHAT);
+        message.packet.p1(0);
+        connection.sendClientMessage(message);
     }
-    static member8174() {
-        return j;
+
+    static getChannelName(): string | undefined {
+        return channelName;
     }
-    static getUserCount() {
-        return h;
+
+    static getOwnerName(): string | undefined {
+        return ownerName;
     }
-    static member10099(C) {
-        B = C;
+
+    static getLocalRank(): number | undefined {
+        return localRank;
     }
-    static member8168() {
-        return y !== undefined;
+
+    static getMinKickRank(): number | undefined {
+        return minKickRank;
     }
-    static member10100(C) {
-        k = C;
+
+    static getUsers(): FriendChatUser[] | undefined {
+        return users;
     }
-    static member10065(C) {
-        if (k !== null) {
-            k(C);
+
+    static getUserCount(): number {
+        return userCount;
+    }
+
+    static setChannelChangedHandler(callback: (() => void) | null): void {
+        onChannelChanged = callback;
+    }
+
+    static inChannel(): boolean {
+        return channelName !== undefined;
+    }
+
+    static setJoinReplyHandler(callback: ((reply: ServerReply) => void) | null): void {
+        onJoinReply = callback;
+    }
+
+    static handleJoinReply(reply: ServerReply): void {
+        if (onJoinReply !== null) {
+            onJoinReply(reply);
         }
     }
-    static member10101(C) {
-        a = C;
+
+    static setLeaveReplyHandler(callback: ((reply: ServerReply) => void) | null): void {
+        onLeaveReply = callback;
     }
-    static member10066(C) {
-        if (a !== null) {
-            a(C);
+
+    static handleLeaveReply(reply: ServerReply): void {
+        if (onLeaveReply !== null) {
+            onLeaveReply(reply);
         }
     }
-    static member9762(C) {
-        m = C;
+
+    static setChannelReplyHandler(callback: ((reply: ServerReply) => void) | null): void {
+        onChannelReply = callback;
     }
-    static member9763(C) {
-        if (m !== null) {
-            m(C);
+
+    static handleChannelReply(reply: ServerReply): void {
+        if (onChannelReply !== null) {
+            onChannelReply(reply);
         }
     }
-    static member10102(C) {
-        i = C;
+
+    static setKickReplyHandler(callback: ((reply: ServerReply) => void) | null): void {
+        onKickReply = callback;
     }
-    static member10067(C) {
-        if (i !== null) {
-            i(C);
+
+    static handleKickReply(reply: ServerReply): void {
+        if (onKickReply !== null) {
+            onKickReply(reply);
         }
     }
-    static member10103(C) {
-        d = C;
+
+    static setChatReplyHandler(callback: ((reply: ServerReply) => void) | null): void {
+        onChatReply = callback;
     }
-    static member10068(C) {
-        if (d !== null) {
-            d(C);
+
+    static handleChatReply(reply: ServerReply): void {
+        if (onChatReply !== null) {
+            onChatReply(reply);
         }
     }
 }
-let client;
-const g = false;
-const n = 100;
-const init = function (C) {
-    client = C;
-};
-FriendChatManager.init = init;
-var y;
-var A;
-var b;
-var r;
-var j;
-var h = 0;
-let B = null;
-const e = FriendChatManager.member8168;
-const reset = function () {
-    y = undefined;
-    A = undefined;
-    h = 0;
-    j = undefined;
-};
-FriendChatManager.reset = reset;
-var k = null;
-var a = null;
-var m = null;
-var i = null;
-var d = null;
-const handler = function (packet, J) {
-    client.transmissionManager.member9037();
-    if (J === 0) {
-        reset();
+
+const MAX_USERS = 100;
+
+let channelName: string | undefined;
+let ownerName: string | undefined;
+let localRank: number | undefined;
+let minKickRank: number | undefined;
+let users: FriendChatUser[] | undefined;
+let userCount = 0;
+let onChannelChanged: (() => void) | null = null;
+
+let onJoinReply: ((reply: ServerReply) => void) | null = null;
+let onLeaveReply: ((reply: ServerReply) => void) | null = null;
+let onChannelReply: ((reply: ServerReply) => void) | null = null;
+let onKickReply: ((reply: ServerReply) => void) | null = null;
+let onChatReply: ((reply: ServerReply) => void) | null = null;
+
+function updateChannel(packet: Packet, size: number): void {
+    client.transmissionManager.setFriendChatTransmitted();
+    if (size === 0) {
+        FriendChatManager.reset();
         return;
     }
-    A = packet.gjstr();
+    ownerName = packet.gjstr();
     if (packet.g1() === 1) {
         packet.gjstr();
     }
-    y = packet.gjstr();
-    r = packet.g1s();
-    const H = packet.g1();
-    if (H === 255) {
+    channelName = packet.gjstr();
+    minKickRank = packet.g1s();
+    const count = packet.g1();
+    if (count === 255) {
         return;
     }
-    h = H;
-    j = [];
-    for (let C = 0; C < h; C++) {
-        const G = packet.gjstr();
+    userCount = count;
+    users = [];
+    for (let index = 0; index < userCount; index++) {
+        const name = packet.gjstr();
         if (packet.g1() == 1) {
             packet.gjstr();
         }
-        const I = packet.g2();
-        const D = packet.g1s();
-        const F = packet.gjstr();
-        j[C] = new FriendChatUser(G, I, D, F);
-        if (G === client.getUserDetails().getDisplayName()) {
-            b = D;
+        const world = packet.g2();
+        const rank = packet.g1s();
+        const worldName = packet.gjstr();
+        users[index] = new FriendChatUser(name, world, rank, worldName);
+        if (name === client.getUserDetails().getDisplayName()) {
+            localRank = rank;
         }
     }
-    j.sort(function (L, K) {
-        return L.member10098().localeCompare(K.member10098());
+    users.sort((left, right) => {
+        return left.getSortName().localeCompare(right.getSortName());
     });
-    if (B !== null) {
-        B();
+    if (onChannelChanged !== null) {
+        onChannelChanged();
     }
-};
-ServerProt.UPDATE_FRIENDCHAT_CHANNEL_FULL.handler = handler;
-const v = function (packet, J) {
-    client.transmissionManager.member9037();
-    const H = packet.gjstr();
+}
+ServerProt.UPDATE_FRIENDCHAT_CHANNEL_FULL.handler = updateChannel;
+function updateUser(packet: Packet): void {
+    client.transmissionManager.setFriendChatTransmitted();
+    const name = packet.gjstr();
     if (packet.g1() === 1) {
         packet.gjstr();
     }
-    const D = packet.g2();
-    const C = packet.g1s();
-    let L = false;
-    if (C === -128) {
-        L = true;
+    const world = packet.g2();
+    const rank = packet.g1s();
+    let remove = false;
+    if (rank === -128) {
+        remove = true;
     }
-    if (L) {
-        if (h === 0) {
+    if (remove) {
+        if (userCount === 0) {
             return;
         }
-        var K;
-        for (K = 0; K < h; K++) {
-            if (j[K].getDisplayName() === H && j[K].getWorld() === D) {
+        let index: number;
+        for (index = 0; index < userCount; index++) {
+            if (users[index].getDisplayName() === name && users[index].getWorld() === world) {
                 break;
             }
         }
-        if (K < h) {
-            j.splice(K, 1);
-            h--;
+        if (index < userCount) {
+            users.splice(index, 1);
+            userCount--;
         }
-        if (B !== null) {
-            B();
+        if (onChannelChanged !== null) {
+            onChannelChanged();
         }
     } else {
-        const G = packet.gjstr();
-        const friendChatUser = new FriendChatUser(H, D, C, G);
-        if (H === client.getUserDetails().getDisplayName()) {
-            b = C;
+        const worldName = packet.gjstr();
+        const friendChatUser = new FriendChatUser(name, world, rank, worldName);
+        if (name === client.getUserDetails().getDisplayName()) {
+            localRank = rank;
         }
-        if (h === 0) {
-            if (j === undefined) {
-                j = [];
+        if (userCount === 0) {
+            if (users === undefined) {
+                users = [];
             }
-            j[0] = friendChatUser;
-            h = 1;
+            users[0] = friendChatUser;
+            userCount = 1;
         } else {
-            var I;
-            for (I = 0; I < h; I++) {
-                const F = j[I].member10098().localeCompare(friendChatUser.member10098());
-                if (F === 0) {
-                    j[I] = friendChatUser;
-                    if (B !== null) {
-                        B();
+            let index: number;
+            for (index = 0; index < userCount; index++) {
+                const comparison = users[index].getSortName().localeCompare(friendChatUser.getSortName());
+                if (comparison === 0) {
+                    users[index] = friendChatUser;
+                    if (onChannelChanged !== null) {
+                        onChannelChanged();
                     }
                     return;
-                } else if (F > 0) {
+                } else if (comparison > 0) {
                     break;
                 }
             }
-            if (h >= n) {
+            if (userCount >= MAX_USERS) {
                 return;
             }
-            j.splice(I, 0, friendChatUser);
-            h++;
+            users.splice(index, 0, friendChatUser);
+            userCount++;
         }
-        if (B !== null) {
-            B();
+        if (onChannelChanged !== null) {
+            onChannelChanged();
         }
     }
-};
-ServerProt.UPDATE_FRIENDCHAT_CHANNEL_SINGLEUSER.handler = v;
-const joinFriendChat = function (owner) {
-    if (owner === '' || owner === undefined) {
-        FriendChatManager.member10065({
-            member8754: FriendChatReply.member9898.id,
-            member3463: LocalisedText.member6770[client.clientParameters.LANG.value.id]
-        });
-        return;
-    }
-    const connection = client.connectionManager.getConnection();
-    const message = connection.createGameMessage(ClientProt.CLAN_JOINCHAT_LEAVECHAT);
-    message.packet.p1(Packet.sizejstr(owner));
-    message.packet.pjstr(owner);
-    connection.sendClientMessage(message);
-};
-FriendChatManager.joinFriendChat = joinFriendChat;
-const kickFriendChatUser = function (user) {
-    if (!e()) {
-        FriendChatManager.member10067({
-            member8754: FriendChatReply.member9909.id,
-            member3463: LocalisedText.member6786[client.clientParameters.LANG.value.id]
-        });
-        return;
-    }
-    if (user === '' || user === undefined) {
-        FriendChatManager.member10067({
-            member8754: FriendChatReply.member6786.id,
-            member3463: LocalisedText.member6786[client.clientParameters.LANG.value.id]
-        });
-        return;
-    }
-    const connection = client.connectionManager.getConnection();
-    const message = connection.createGameMessage(ClientProt.CLAN_KICKUSER);
-    message.packet.p1(Packet.sizejstr(user));
-    message.packet.pjstr(user);
-    connection.sendClientMessage(message);
-};
-FriendChatManager.kickFriendChatUser = kickFriendChatUser;
-const leaveFriendChat = function () {
-    const connection = client.connectionManager.getConnection();
-    const message = connection.createGameMessage(ClientProt.CLAN_JOINCHAT_LEAVECHAT);
-    message.packet.p1(0);
-    connection.sendClientMessage(message);
-};
-FriendChatManager.leaveFriendChat = leaveFriendChat;
+}
+ServerProt.UPDATE_FRIENDCHAT_CHANNEL_SINGLEUSER.handler = updateUser;

@@ -1,4 +1,6 @@
 // 858 bootstrap.bng (module 509)
+import type { Client } from '../../../Client';
+import type { Packet } from '../../bytepacking/Packet';
 import { CoordFine } from '../../game/shared/movement/CoordFine';
 import { CoordGrid } from '../../game/shared/movement/CoordGrid';
 import { PlayerGroupMembershipStatus } from '../../game/runetek5/group/PlayerGroupMembershipStatus';
@@ -6,19 +8,153 @@ import { GraphNode } from '../../graphics/runetek7/scenegraph/GraphNode';
 import { PlayerEntity } from './entities/PlayerEntity';
 import { MapConstants } from '../../constants/MapConstants';
 import { MoveSpeed } from '../../game/runetek5/movement/MoveSpeed';
+
+interface PlayerSlot {
+    position: CoordGrid & { member2017?: number };
+    member7660: number;
+    member8338: number;
+    member8339: number;
+    member8340: boolean;
+    member8341: boolean;
+    member8342: boolean;
+    member7687: number;
+    member2017?: number;
+    member8332?: PlayerEntity;
+    member8336?: Packet;
+    member8337?: Packet;
+}
+
 export class PlayerList {
-    declare static member8331: number;
-    declare static init: typeof y;
-    declare static changeMainState: typeof D;
-    declare static mainLogic: typeof C;
-    declare static mainDraw: typeof G;
-    declare static getPlayer: typeof E;
-    declare static handleAbsolutePlayerPositions: typeof b;
-    declare static getPlayerInfo: typeof a;
+    static member8331: number;
+
+    static init(gameClient: typeof Client) {
+        client = gameClient;
+    }
+
+    static changeMainState(K: number, J: number) {
+        i = 0;
+        for (let H = 0; H < A; H++) {
+            if (players[H] !== undefined) {
+                if (players[H].member8332 !== undefined) {
+                    const I = players[H].member8332.member7019();
+                    if (I !== null && I !== undefined) {
+                        I.destroy();
+                    }
+                    players[H].member8332.destroy();
+                }
+                players[H] = undefined;
+            }
+        }
+    }
+
+    static mainLogic() {
+        if (g.length > 0) {
+            j();
+        }
+        for (let J = 0; J < i; J++) {
+            const H = k[J];
+            const I = players[H].member8332;
+            if (I === undefined) {
+                throw new Error('1598 ' + H);
+            }
+            I.member7708();
+            if (I.member3400()) {
+                I.member7736();
+            }
+        }
+    }
+
+    static mainDraw() {
+        for (let J = 0; J < i; J++) {
+            const H = k[J];
+            const I = players[H].member8332;
+            if (I === undefined) {
+                throw new Error('1599 ' + H);
+            }
+            I.member7708();
+            I.build();
+        }
+    }
+
+    static getPlayer(H: number) {
+        if (players[H] !== undefined) {
+            return players[H].member8332;
+        } else {
+            return undefined;
+        }
+    }
+
+    static handleAbsolutePlayerPositions(packet: Packet, O: number) {
+        packet.enterBitMode();
+        const selfPlayerUid = client.getUserDetails().getSlotID();
+        const R = packet.gBit(30);
+        players[selfPlayerUid] = {
+            position: new CoordGrid(R),
+            member7660: 0,
+            member8338: -1,
+            member8339: PlayerGroupMembershipStatus.NO,
+            member8340: false,
+            member8341: false,
+            member8342: false,
+            member7687: 0
+        };
+        const graphNode = new GraphNode();
+        const M = (players[selfPlayerUid].member8332 = new PlayerEntity({
+            node: graphNode,
+            parent: null,
+            world: null,
+            level: players[selfPlayerUid].position.level,
+            client: client,
+            slotID: selfPlayerUid
+        }));
+        M.member7732(
+            new CoordFine(
+                players[selfPlayerUid].position.level,
+                players[selfPlayerUid].position.x * MapConstants.FINE_PER_TILE + (M.getSize() * MapConstants.FINE_PER_TILE) / 2,
+                players[selfPlayerUid].position.z * MapConstants.FINE_PER_TILE + (M.getSize() * MapConstants.FINE_PER_TILE) / 2
+            )
+        );
+        graphNode.setEntity(M);
+        i = 0;
+        k[i++] = selfPlayerUid;
+        h = 0;
+        for (let P = 1; P < A; P++) {
+            if (P === selfPlayerUid) {
+                continue;
+            }
+            const H = packet.gBit(18);
+            const I = (H >> 16) & 3;
+            const L = (H >> 8) & 255;
+            const K = H & 255;
+            players[P] = {
+                position: new CoordGrid((I << 28) | (L << 14) | K),
+                member7660: 0,
+                member8338: -1,
+                member8339: PlayerGroupMembershipStatus.NO,
+                member8340: false,
+                member8341: false,
+                member8342: false,
+                member7687: MoveSpeed.member6110
+            };
+            m[h++] = P;
+        }
+        packet.leaveBitMode();
+    }
+
+    static getPlayerInfo(H: Packet, I: number) {
+        q = 0;
+        s(H);
+        n(H);
+        if (H.getPos() !== I) {
+            throw new Error('1603 ' + H.getPos() + '1603 ' + I);
+        }
+    }
+
     static member7929() {
         return i;
     }
-    static iteratePlayers(callback) {
+
+    static iteratePlayers(callback: (player: PlayerEntity) => void) {
         for (let K = 0; K < i; K++) {
             const H = k[K];
             const player = players[H].member8332;
@@ -28,10 +164,12 @@ export class PlayerList {
             callback(player);
         }
     }
+
     static getFirst() {
         o = 0;
-        return d();
+        return PlayerList.getNext();
     }
+
     static getNext() {
         if (o >= i) {
             return undefined;
@@ -44,7 +182,8 @@ export class PlayerList {
         o++;
         return I;
     }
-    static member8333(H, J) {
+
+    static member8333<T>(H: (player: PlayerEntity, value: T) => boolean, J: T) {
         for (let L = 0; L < i; L++) {
             const I = k[L];
             const K = players[I].member8332;
@@ -57,180 +196,63 @@ export class PlayerList {
         }
         return null;
     }
-    static member8334(H) {
+
+    static member8334(H: number) {
         if (players[H] !== undefined) {
             return players[H].member7687;
         } else {
             return -1;
         }
     }
-    static member8335(H, I) {
+
+    static member8335(H: number, I: number) {
         if (players[H] !== undefined) {
             players[H].member7687 = I;
         }
     }
-    static member7926(H, I) {
+
+    static member7926(H: number, I: Packet) {
         if (players[H] !== undefined) {
             players[H].member8336 = I;
         }
     }
-    static member7921(H, I) {
+
+    static member7921(H: number, I: Packet) {
         if (players[H] !== undefined) {
             players[H].member8337 = I;
         }
     }
 }
-let client;
+let client: typeof Client;
 const coordFine = new CoordFine();
-const v = false;
+
 PlayerList.member8331 = 2048;
 const A = PlayerList.member8331;
-var players = new Array(A);
-var i = 0;
-var k = new Array(A);
+const players = new Array<PlayerSlot | undefined>(A);
+let i = 0;
+const k = new Array<number>(A);
 let h = 0;
-const m = new Array(A);
-const g = new Array(0);
+const m = new Array<number>(A);
+const g = new Array<number>(0);
 let q = 0;
-const t = new Array(A);
-var o = 0;
-const y = function (H) {
-    client = H;
-};
-PlayerList.init = y;
-const D = function (K, J) {
-    i = 0;
-    for (let H = 0; H < A; H++) {
-        if (players[H] !== undefined) {
-            if (players[H].member8332 !== undefined) {
-                const I = players[H].member8332.member7019();
-                if (I !== null && I !== undefined) {
-                    I.destroy();
-                }
-                players[H].member8332.destroy();
-            }
-            players[H] = undefined;
-        }
-    }
-};
-PlayerList.changeMainState = D;
-const C = function () {
-    if (g.length > 0) {
-        j();
-    }
-    for (let J = 0; J < i; J++) {
-        const H = k[J];
-        const I = players[H].member8332;
-        if (I === undefined) {
-            throw new Error('1598 ' + H);
-        }
-        I.member7708();
-        if (I.member3400()) {
-            I.member7736();
-        }
-    }
-};
-PlayerList.mainLogic = C;
-const G = function () {
-    for (let J = 0; J < i; J++) {
-        const H = k[J];
-        const I = players[H].member8332;
-        if (I === undefined) {
-            throw new Error('1599 ' + H);
-        }
-        I.member7708();
-        I.build();
-    }
-};
-PlayerList.mainDraw = G;
-const e = PlayerList.getFirst;
-var d = PlayerList.getNext;
-const E = function (H) {
-    if (players[H] !== undefined) {
-        return players[H].member8332;
-    } else {
-        return undefined;
-    }
-};
-PlayerList.getPlayer = E;
-const b = function (packet, O) {
-    packet.enterBitMode();
-    const selfPlayerUid = client.getUserDetails().getSlotID();
-    const R = packet.gBit(30);
-    players[selfPlayerUid] = {
-        position: new CoordGrid(R),
-        member7660: 0,
-        member8338: -1,
-        member8339: PlayerGroupMembershipStatus.NO,
-        member8340: false,
-        member8341: false,
-        member8342: false,
-        member7687: 0
-    };
-    const graphNode = new GraphNode();
-    const M = (players[selfPlayerUid].member8332 = new PlayerEntity({
-        node: graphNode,
-        parent: null,
-        world: null,
-        level: players[selfPlayerUid].position.level,
-        client: client,
-        slotID: selfPlayerUid
-    }));
-    M.member7732(
-        new CoordFine(
-            players[selfPlayerUid].position.level,
-            players[selfPlayerUid].position.x * MapConstants.FINE_PER_TILE + (M.member7678() * MapConstants.FINE_PER_TILE) / 2,
-            players[selfPlayerUid].position.z * MapConstants.FINE_PER_TILE + (M.member7678() * MapConstants.FINE_PER_TILE) / 2
-        )
-    );
-    graphNode.setEntity(M);
-    i = 0;
-    k[i++] = selfPlayerUid;
-    h = 0;
-    for (let P = 1; P < A; P++) {
-        if (P === selfPlayerUid) {
-            continue;
-        }
-        const H = packet.gBit(18);
-        const I = (H >> 16) & 3;
-        const L = (H >> 8) & 255;
-        const K = H & 255;
-        players[P] = {
-            position: new CoordGrid((I << 28) | (L << 14) | K),
-            member7660: 0,
-            member8338: -1,
-            member8339: PlayerGroupMembershipStatus.NO,
-            member8340: false,
-            member8341: false,
-            member8342: false,
-            member7687: MoveSpeed.member6110
-        };
-        m[h++] = P;
-    }
-    packet.leaveBitMode();
-};
-PlayerList.handleAbsolutePlayerPositions = b;
-const a = function (H, I) {
-    q = 0;
-    s(H);
-    n(H);
-    if (H.getPos() !== I) {
-        throw new Error('1603 ' + H.getPos() + '1603 ' + I);
-    }
-};
-PlayerList.getPlayerInfo = a;
-var s = function (packet) {
+const t = new Array<number>(A);
+let o = 0;
+
+function s(packet: Packet) {
+    let H: number;
+    let I: number;
+
     let K = 0;
     packet.enterBitMode();
-    for (var L = 0; L < i; L++) {
-        var H: any = k[L];
+    for (let L = 0; L < i; L++) {
+        H = k[L];
         if (!players[H].member8342) {
             if (K > 0) {
                 K--;
                 players[H].member8341 = true;
                 continue;
             }
-            var I = packet.gBit(1);
+            I = packet.gBit(1);
             if (I === 0) {
                 K = readStationary(packet);
                 players[H].member8341 = true;
@@ -244,15 +266,15 @@ var s = function (packet) {
         throw new Error('1604 ' + K);
     }
     packet.enterBitMode();
-    for (var L = 0; L < i; L++) {
-        var H: any = k[L];
+    for (let L = 0; L < i; L++) {
+        H = k[L];
         if (players[H].member8342) {
             if (K > 0) {
                 K--;
                 players[H].member8341 = true;
                 continue;
             }
-            var I = packet.gBit(1);
+            I = packet.gBit(1);
             if (I === 0) {
                 K = readStationary(packet);
                 players[H].member8341 = true;
@@ -266,15 +288,15 @@ var s = function (packet) {
         throw new Error('1605 ' + K);
     }
     packet.enterBitMode();
-    for (var L = 0; L < h; L++) {
-        var H: any = m[L];
+    for (let L = 0; L < h; L++) {
+        H = m[L];
         if (players[H].member8342) {
             if (K > 0) {
                 K--;
                 players[H].member8341 = true;
                 continue;
             }
-            var I = packet.gBit(1);
+            I = packet.gBit(1);
             if (I === 0) {
                 K = readStationary(packet);
                 players[H].member8341 = true;
@@ -290,15 +312,15 @@ var s = function (packet) {
         throw new Error('1606 ' + K);
     }
     packet.enterBitMode();
-    for (var L = 0; L < h; L++) {
-        var H: any = m[L];
+    for (let L = 0; L < h; L++) {
+        H = m[L];
         if (!players[H].member8342) {
             if (K > 0) {
                 K--;
                 players[H].member8341 = true;
                 continue;
             }
-            var I = packet.gBit(1);
+            I = packet.gBit(1);
             if (I === 0) {
                 K = readStationary(packet);
                 players[H].member8341 = true;
@@ -315,7 +337,7 @@ var s = function (packet) {
     }
     i = 0;
     h = 0;
-    for (var H: any = 1; H < A; H++) {
+    for (H = 1; H < A; H++) {
         if (players[H].member8341) {
             players[H].member8342 = true;
         } else {
@@ -328,10 +350,10 @@ var s = function (packet) {
             m[h++] = H;
         }
     }
-};
-var readStationary = function (packet) {
+}
+function readStationary(packet: Packet) {
     const I = packet.gBit(2);
-    let H;
+    let H: number;
     if (I === 0) {
         H = 0;
     } else if (I === 1) {
@@ -342,9 +364,15 @@ var readStationary = function (packet) {
         H = packet.gBit(11);
     }
     return H;
-};
-var getHighResolutionPlayerPosition = function (packet, K) {
-    const I = client.mainLogicManager.getWorldOrigin();
+}
+function getHighResolutionPlayerPosition(packet: Packet, K: number) {
+    let O: number;
+    let N: number;
+    let T: CoordFine;
+    let Q: number;
+    let Z: number;
+
+    client.mainLogicManager.getWorldOrigin();
     const aa = packet.gBit(1) === 1;
     if (aa) {
         t[q++] = K;
@@ -375,8 +403,7 @@ var getHighResolutionPlayerPosition = function (packet, K) {
         const P = packet.gBit(3);
         const H = packet.gBit(1) === 1;
         L.member7722(coordFine);
-        var O = coordFine.position[0],
-            N = coordFine.position[2];
+        ((O = coordFine.position[0]), (N = coordFine.position[2]));
         if (H) {
             const V = packet.gBit(2);
             if (V === 0) {
@@ -412,15 +439,14 @@ var getHighResolutionPlayerPosition = function (packet, K) {
             O += MapConstants.FINE_PER_TILE;
             N += MapConstants.FINE_PER_TILE;
         }
-        var T = new CoordFine(coordFine.level, O, N);
+        T = new CoordFine(coordFine.level, O, N);
         L.member7662(T, players[K].member7687);
         return;
     }
     if (Y == 2) {
         const ac = packet.gBit(4);
         L.member7722(coordFine);
-        var O = coordFine.position[0],
-            N = coordFine.position[2];
+        ((O = coordFine.position[0]), (N = coordFine.position[2]));
         if (ac === 0) {
             O -= MapConstants.FINE_PER_TILE * 2;
             N -= MapConstants.FINE_PER_TILE * 2;
@@ -466,15 +492,15 @@ var getHighResolutionPlayerPosition = function (packet, K) {
             O += MapConstants.FINE_PER_TILE * 2;
             N += MapConstants.FINE_PER_TILE * 2;
         }
-        var T = new CoordFine(coordFine.level, O, N);
+        T = new CoordFine(coordFine.level, O, N);
         L.member7662(T, players[K].member7687);
         return;
     }
     const X = packet.gBit(1);
     if (X === 0) {
         const S = packet.gBit(15);
-        var Q: any = (S >> 12) & 7;
-        var Z = (S >> 10) & 3;
+        Q = (S >> 12) & 7;
+        Z = (S >> 10) & 3;
         let R = (S >> 5) & 31;
         if (R > 15) {
             R -= 32;
@@ -484,9 +510,8 @@ var getHighResolutionPlayerPosition = function (packet, K) {
             ab -= 32;
         }
         L.member7722(coordFine);
-        var O = coordFine.position[0] + R * MapConstants.FINE_PER_TILE,
-            N = coordFine.position[2] + ab * MapConstants.FINE_PER_TILE;
-        var T = new CoordFine((coordFine.level + Z) & 3, O, N);
+        ((O = coordFine.position[0] + R * MapConstants.FINE_PER_TILE), (N = coordFine.position[2] + ab * MapConstants.FINE_PER_TILE));
+        T = new CoordFine((coordFine.level + Z) & 3, O, N);
         if (Q - 1 == MoveSpeed.member6114) {
             L.member7732(T, true);
         } else {
@@ -496,15 +521,15 @@ var getHighResolutionPlayerPosition = function (packet, K) {
         L.setLevel((coordFine.level + Z) & 3);
         return;
     }
-    var Q: any = packet.gBit(3);
+    Q = packet.gBit(3);
     const J = packet.gBit(30);
-    var Z = (J >> 28) & 3;
+    Z = (J >> 28) & 3;
     const M = ((J >> 14) & 16383) * MapConstants.FINE_PER_TILE;
     const W = (J & 16383) * MapConstants.FINE_PER_TILE;
     L.member7722(coordFine);
-    var O = (coordFine.position[0] + M) & (16384 * MapConstants.FINE_PER_TILE - 1);
-    var N = (coordFine.position[2] + W) & (16384 * MapConstants.FINE_PER_TILE - 1);
-    var T = new CoordFine((coordFine.level + Z) & 3, O, N);
+    O = (coordFine.position[0] + M) & (16384 * MapConstants.FINE_PER_TILE - 1);
+    N = (coordFine.position[2] + W) & (16384 * MapConstants.FINE_PER_TILE - 1);
+    T = new CoordFine((coordFine.level + Z) & 3, O, N);
     if (Q - 1 == MoveSpeed.member6114) {
         L.member7732(T, true);
     } else {
@@ -512,8 +537,13 @@ var getHighResolutionPlayerPosition = function (packet, K) {
         L.member7662(T, players[K].member7687);
     }
     L.setLevel((coordFine.level + Z) & 3);
-};
-var getLowResolutionPlayerPosition = function (packet, J) {
+}
+function getLowResolutionPlayerPosition(packet: Packet, J: number) {
+    let U: number;
+    let I: number;
+    let Q: number;
+    let P: number;
+
     const S = packet.gBit(2);
     if (S === 0) {
         if (packet.gBit(1) !== 0) {
@@ -550,24 +580,23 @@ var getLowResolutionPlayerPosition = function (packet, J) {
         L.member7732(
             new CoordFine(
                 players[J].position.level,
-                Y * MapConstants.FINE_PER_TILE + (L.member7678() * MapConstants.FINE_PER_TILE) / 2,
-                X * MapConstants.FINE_PER_TILE + (L.member7678() * MapConstants.FINE_PER_TILE) / 2
+                Y * MapConstants.FINE_PER_TILE + (L.getSize() * MapConstants.FINE_PER_TILE) / 2,
+                X * MapConstants.FINE_PER_TILE + (L.getSize() * MapConstants.FINE_PER_TILE) / 2
             )
         );
         return true;
     }
     if (S === 1) {
-        var U: any = packet.gBit(2);
+        U = packet.gBit(2);
         players[J].position.level = (players[J].position.level + U) & 3;
         return false;
     }
     if (S === 2) {
         const aa = packet.gBit(5);
-        var U: any = (aa >> 3) & 3;
+        U = (aa >> 3) & 3;
         const M = aa & 7;
-        var I = (players[J].position.level + U) & 3;
-        var Q = players[J].position.x & 255,
-            P = players[J].position.z & 255;
+        I = (players[J].position.level + U) & 3;
+        ((Q = players[J].position.x & 255), (P = players[J].position.z & 255));
         if (M == 0) {
             Q--;
             P--;
@@ -603,27 +632,26 @@ var getLowResolutionPlayerPosition = function (packet, J) {
     }
     const Z = packet.gBit(20);
     const N = (Z >> 18) & 3;
-    var U: any = (Z >> 16) & 3;
+    U = (Z >> 16) & 3;
     const O = (Z >> 8) & 255;
     const W = Z & 255;
-    var I = (players[J].position.level + U) & 3;
-    var Q = (players[J].position.x + O) & 255,
-        P = (players[J].position.z + W) & 255;
+    I = (players[J].position.level + U) & 3;
+    ((Q = (players[J].position.x + O) & 255), (P = (players[J].position.z + W) & 255));
     players[J].member2017 = N - 1;
     players[J].position.level = I;
     players[J].position.x = Q;
     players[J].position.z = P;
     return false;
-};
-var n = function (packet) {
+}
+function n(packet: Packet) {
     for (let L = 0; L < q; L++) {
         const H = t[L];
         const K = players[H].member8332;
         const I = packet.g2();
         K.member7685(packet, I);
     }
-};
-var j = function () {
+}
+function j() {
     for (let H = 0; H < g.length; H++) {
         const I = g[H];
         if (
@@ -637,4 +665,4 @@ var j = function () {
             continue;
         }
     }
-};
+}

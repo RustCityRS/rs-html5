@@ -1,6 +1,19 @@
 // 858 bootstrap.bwq (module 603)
+import type { HookProperties, ComponentHook } from '../../game/runetek5/config/iftype/componentproperties/HookProperties';
+import type { Layer } from '../../game/runetek5/config/iftype/components/Layer';
+import type { CoordGrid } from '../../game/shared/movement/CoordGrid';
+import type { MiniMap } from '../../game/runetek5/scene/minimap/MiniMap';
+import type { Texture2D } from '../../hal/render/textures/Texture2D';
+import type { EffectState } from '../../graphics/runetek7/effects/EffectState';
+import type { Framebuffer } from '../../hal/render/rendertargets/Framebuffer';
+import type { InterfaceDefinition } from '../../game/runetek5/config/iftype/InterfaceDefinition';
+import type { ServerConnection } from '../../game/runetek5/network/ServerConnection';
+import type { Component } from '../../game/runetek5/config/iftype/Component';
+import type { Client } from '../../../Client';
+import type { TransmissionManager } from '../network/TransmissionManager';
+import type { SubInterface } from './SubInterface';
 import { ComponentPool } from './ComponentPool';
-import { GamepadInput } from '../../game/shared/framework/input/GamepadInput';
+import { GamepadInput, type GamepadButtonEvent } from '../../game/shared/framework/input/GamepadInput';
 import { ArrayQueue } from '../../datastructure/ArrayQueue';
 import { CustomCursorsOption } from '../../game/runetek5/clientoptions/options/CustomCursorsOption';
 import { Js5Archive } from '../../game/runetek5/config/Js5Archive';
@@ -28,217 +41,635 @@ import { ClientComponentCompass } from './components/ClientComponentCompass';
 import { ClientComponentWorldMapOverview } from './components/ClientComponentWorldMapOverview';
 import { ClientComponentColourChooserHue } from './components/ClientComponentColourChooserHue';
 import { ClientComponentColourChooserSaturationValue } from './components/ClientComponentColourChooserSaturationValue';
-import { ClientComponentScene } from './components/ClientComponentScene';
-import { ClientDebugOverlay_Layer } from './components/ClientDebugOverlay_Layer';
-import { ClientComponentMouseOverText } from './components/ClientComponentMouseOverText';
+import { configureSceneComponent } from './components/ClientComponentScene';
+import { configureDebugOverlay } from './components/ClientDebugOverlay_Layer';
+import { configureMouseOverText } from './components/ClientComponentMouseOverText';
 import { Mouse } from '../../game/shared/framework/input/Mouse';
-import { Keyboard } from '../../game/shared/framework/input/Keyboard';
+import { Keyboard, type KeyDown, type KeyPress } from '../../game/shared/framework/input/Keyboard';
 import { ClientProt } from '../../game/runetek5/network/protocol/ClientProt';
 import { ServerActiveProperties } from '../../game/runetek5/config/iftype/componentproperties/ServerActiveProperties';
 import { ComponentSizeMode } from '../../game/runetek5/config/iftype/ComponentSizeMode';
 import { HookRequest } from '../../game/runetek5/script/HookRequest';
 import { ComponentPositionMode } from '../../game/runetek5/config/iftype/ComponentPositionMode';
 import { DragRenderBehaviour } from '../../game/runetek5/config/iftype/DragRenderBehaviour';
+
 export class InterfaceManager {
-    declare static init: typeof aB;
-    declare static changeMainState: typeof a9;
-    declare static mainLogic: typeof mainLogic;
-    declare static mainDraw: typeof Z;
-    declare static openTopLevelInterface: typeof aq;
-    declare static member9150: typeof ap;
-    declare static member7323: typeof ao;
-    declare static member9152: typeof al;
-    declare static openSubInterface: typeof ai;
-    declare static closeSubInterface: typeof closeSubInterface;
-    declare static closeModalInterfaces: typeof closeModalInterfaces;
-    declare static getParentLayer$1: typeof getParentLayer;
-    declare static member9156: typeof Y;
-    declare static getServerActiveProperties: typeof g;
-    declare static member9157: typeof W;
-    declare static calculateLayerDimensions: typeof calculateLayerDimensions;
-    declare static updateComponentDimensions: typeof updateComponentDimensions;
-    declare static isHidden: typeof e;
-    declare static updateInterface: typeof updateInterface;
-    declare static member9163: typeof J;
-    declare static drawSubInterface: typeof drawSubInterface;
-    declare static drawComponentList: typeof drawComponentList;
-    declare static member9092: typeof A;
-    declare static member9093: typeof z;
+    static init(gameClient: typeof Client) {
+        client = gameClient;
+
+        transmissionManager = client.transmissionManager;
+        interfaceList = new InterfaceList(client.js5ResourceProvider, client.configProvider);
+        InterfaceManager.member9152();
+        ak.init(constructGameComponent, X);
+    }
+
+    static changeMainState(bB: number, bA: number) {
+        if (bA === ClientState.LOGINSCREEN) {
+            a1();
+            const loginInterface = client.gameStateManager.getGraphicsDefaults().loginInterface;
+            InterfaceManager.openTopLevelInterface(loginInterface);
+        } else if (bA === ClientState.LOBBY) {
+            a1();
+            const lobbyInterface = client.gameStateManager.getGraphicsDefaults().lobbyInterface;
+            InterfaceManager.openTopLevelInterface(lobbyInterface);
+        } else if (bA === ClientState.GAME) {
+            if (bB !== ClientState.member7085) {
+                a1();
+            }
+        } else if (bA === ClientState.LOADING) {
+            MessageBox.member3606(MessageBox.member3601, LocalisedText.LOADING[client.clientParameters.LANG.value.id]);
+        } else if (bA === ClientState.member7085) {
+            MessageBox.member3606(
+                MessageBox.member3601,
+                LocalisedText.CONNECTION_LOST[client.clientParameters.LANG.value.id] +
+                    StringTools.member3687 +
+                    LocalisedText.member6799[client.clientParameters.LANG.value.id]
+            );
+        } else if (bA === ClientState.SWITCHWORLD) {
+            MessageBox.member3606(MessageBox.member3601, LocalisedText.PLEASEWAIT[client.clientParameters.LANG.value.id]);
+        }
+        if (bB === ClientState.LOADING || bB === ClientState.member7085 || bB === ClientState.SWITCHWORLD) {
+            MessageBox.member3607(MessageBox.member3601);
+        }
+        aH = undefined;
+        InterfaceManager.member7523();
+    }
+
+    static mainLogic() {
+        if (topLevelInterface === null) {
+            loadTopLevelInterface(true);
+        }
+        if (topLevelInterface === null) {
+            return;
+        }
+        if (client.rt7Core.getCanvasWidth() !== topLevelInterfaceWidth || client.rt7Core.getCanvasHeight() !== topLevelInterfaceHeight) {
+            calculateTopLevelInterfaceDimensions(true);
+        }
+        if (!D) {
+            a7 = -1;
+        }
+        pollInputEvents();
+        client.console.mainLogic();
+        client.debugOverlay.mainLogic();
+        if (client.getMainState() === ClientState.LOADING) {
+            return;
+        }
+        aS();
+        updateTopLevelInterface();
+        if (aF && aC !== undefined) {
+            aY();
+        }
+        h();
+        if (ComponentDrag.member6988() !== null) {
+            aA();
+        }
+        client.entityOverlay.mainLogic(client.npcList);
+        if (client.scriptRunner.member9147() === 0) {
+            ak.service();
+        }
+    }
+
+    static mainDraw(bx: number) {
+        drawCycle = bx;
+        EffectManager.member1267(EffectManager.member1265());
+        const canvasWidth = client.rt7Core.getCanvasWidth();
+        const canvasHeight = client.rt7Core.getCanvasHeight();
+        if (topLevelInterface !== null) {
+            client.rt7Core.setClipping(0, 0, canvasWidth, canvasHeight);
+            client.rt7Core.enableDepth();
+            drawComponentList(topLevelInterface.getTopLevelComponents(), 0, 0, 0, 0, canvasWidth, canvasHeight);
+        }
+        if (ComponentDrag.member7008()) {
+            client.rt7Core.setClipping(0, 0, canvasWidth, canvasHeight);
+            const bB = ComponentDrag.member7010();
+            drawComponentList([ComponentDrag.member6988()], bB[0], bB[1], 0, 0, canvasWidth, canvasHeight);
+            ComponentDrag.member7009(false);
+        }
+        client.debugOverlay.mainDraw();
+        client.miniMenu.mainDraw();
+        client.rt7Core.member3611.member1630();
+        let bC = client.miniMenu.member9148();
+        if (bC === -1) {
+            bC = a7;
+        }
+        if (bC === -1) {
+            bC = aZ;
+        }
+        updateCursor(bC);
+        client.console.mainDraw();
+    }
+
+    static openTopLevelInterface(bv: number) {
+        s = bv;
+        topLevelInterface = null;
+    }
+
+    static member9150() {
+        InterfaceManager.resetInterfaceAnimations(s);
+        topLevelInterface = null;
+    }
+
+    static member7323(bv: number) {
+        client.clientScriptHelpers.requestScript(bv);
+    }
+
+    static member9152() {
+        if (aX === undefined) {
+            aX = interfaceList.constructGameComponent.bind(interfaceList);
+            interfaceList.constructGameComponent = constructGameComponent;
+        }
+        if (a5 === undefined) {
+            a5 = interfaceList.member8680.bind(interfaceList);
+            interfaceList.member8680 = X;
+        }
+    }
+
+    static openSubInterface(bv: SubInterface, bB: boolean) {
+        const bA = at[bv.getCombinedID()];
+        if (bA !== undefined) {
+            if (bv.getInterfaceID() !== bA.getInterfaceID() || bA.member3224()) {
+                InterfaceManager.closeSubInterface(bA, bv.getInterfaceID() !== bA.getInterfaceID(), bB);
+            } else {
+                return;
+            }
+        }
+        at[bv.getCombinedID()] = bv;
+        const bx = interfaceList.getInterface(bv.getInterfaceID(), false);
+        if (bx === null) {
+            return;
+        }
+        const staticComponent = interfaceList.getStaticComponent(bv.getCombinedID());
+        if (staticComponent === null) {
+            return;
+        }
+        calculateInterfaceDimensions(bx, staticComponent.getCurrentWidth(), staticComponent.getCurrentHeight(), bB);
+    }
+
+    static closeSubInterface(bv: SubInterface, bx: boolean, bD: boolean) {
+        const interfaceID = bv.getInterfaceID();
+        const combinedID = bv.getCombinedID();
+        at[combinedID] = undefined;
+        if (bx) {
+            interfaceList.member7768(interfaceID, ak);
+        }
+        aV(interfaceID);
+        client.miniMenu.member9154(interfaceID);
+        if (!bD && s !== -1) {
+            bq(s, 1);
+        }
+        for (const bB in at) {
+            const bA = at[bB];
+            if (bA !== undefined && bA.member8683() === 3) {
+                const bC = bA.getCombinedID();
+                if (bC >>> 16 === interfaceID) {
+                    InterfaceManager.closeSubInterface(bA, true, bD);
+                }
+            }
+        }
+    }
+
+    static closeModalInterfaces() {
+        const connection = client.connectionManager.getConnection();
+        if (connection === undefined) {
+            return;
+        }
+        const message = connection.createGameMessage(ClientProt.CLOSE_MODAL);
+        connection.sendClientMessage(message);
+        for (const bA in at) {
+            const bv = at[bA];
+            if (bv !== undefined && bv.member8683() === 0) {
+                InterfaceManager.closeSubInterface(bv, true, true);
+            }
+        }
+        pauseButtonComponent = null;
+    }
+
+    static getParentLayer$1(bB: Component, bA: InterfaceDefinition) {
+        if (bB.getLayerID() !== -1) {
+            return bA.getStaticComponent(bB.getLayerID());
+        }
+        if (!bA.getDisableClientPredictionsRollback()) {
+            for (const bx in at) {
+                const bv = at[bx];
+                if (bv !== undefined && bv.getInterfaceID() === bB.getInterfaceID()) {
+                    return interfaceList.getStaticComponent(bv.getCombinedID());
+                }
+            }
+        }
+        return undefined;
+    }
+
+    static member9156(bD: number, bC: number, bx: number, bA: number | undefined, bv?: number) {
+        let bG: ServerActiveProperties;
+
+        for (let bB = bC; bB <= bx; bB++) {
+            let eventField = bA;
+            let bE = bv;
+            const bH = B[bD];
+
+            if (bH !== undefined) {
+                bG = bH[bB];
+            }
+            if (bG === undefined) {
+                if (bB === -1) {
+                    const staticComponent = interfaceList.getStaticComponent(bD);
+                    if (staticComponent === null) {
+                        throw new Error('1536 ');
+                    }
+                    if (eventField === undefined) {
+                        eventField = staticComponent.getServerActiveProperties().getEventField();
+                    }
+                    if (bE === undefined) {
+                        bE = staticComponent.getServerActiveProperties().getTargetParamId();
+                    }
+                } else {
+                    if (eventField === undefined) {
+                        eventField = 0;
+                    }
+                    if (bE === undefined) {
+                        bE = -1;
+                    }
+                }
+            } else {
+                if (eventField === undefined) {
+                    eventField = bG.getEventField();
+                }
+                if (bE === undefined) {
+                    bE = bG.getTargetParamId();
+                }
+            }
+            if (B[bD] === undefined) {
+                B[bD] = {};
+            }
+            B[bD][bB] = new ServerActiveProperties(eventField, bE);
+        }
+    }
+
+    static getServerActiveProperties(bx: Component) {
+        const bv = B[bx.getParentLayer$0()];
+        if (bv !== undefined && bv[bx.getStaticID()] !== undefined) {
+            return bv[bx.getStaticID()];
+        } else {
+            return bx.getServerActiveProperties();
+        }
+    }
+
+    static member9157(bA: Component, bv: number) {
+        const hooks = bA.getHooks();
+        if (!InterfaceManager.getServerActiveProperties(bA).isOpEnabled(bv) && hooks !== undefined && hooks.getOnOp() === null) {
+            return -1;
+        } else {
+            return bA.getOpCursor(bv);
+        }
+    }
+
+    static calculateLayerDimensions(layer: Layer, fireHooks: boolean) {
+        let bA: InterfaceDefinition | null;
+
+        let currentWidth = layer.getCurrentWidth();
+        const scrollWidth = layer.getScrollWidth();
+        if (scrollWidth !== 0) {
+            currentWidth = scrollWidth;
+        }
+        let currentHeight = layer.getCurrentHeight();
+        const scrollHeight = layer.getScrollHeight();
+        if (scrollHeight !== 0) {
+            currentHeight = scrollHeight;
+        }
+        const staticComponents = layer.getStaticChildrenWithOptionalRenderOrder();
+        if (staticComponents !== null) {
+            calculateComponentListDimensions(staticComponents, currentWidth, currentHeight, fireHooks);
+        }
+        const dynamicComponents = layer.getDynamicChildrenWithOptionalRenderOrder();
+        if (dynamicComponents !== null) {
+            calculateComponentListDimensions(dynamicComponents, currentWidth, currentHeight, fireHooks);
+        }
+        const bK = at[layer.getParentLayer$0()];
+        if (bK !== undefined) {
+            const bE = interfaceList.getInterface(bK.getInterfaceID(), false);
+            if (bE !== null) {
+                calculateInterfaceDimensions(bE, currentWidth, currentHeight, fireHooks);
+            }
+        }
+        if (layer === be) {
+            for (let bJ = client.playerList.getFirst(); bJ !== undefined; bJ = client.playerList.getNext()) {
+                if (bJ.member7769()) {
+                    bA = bJ.member7772();
+                    calculateInterfaceDimensions(bA, currentWidth, currentHeight, fireHooks);
+                }
+            }
+            for (let bD = client.npcList.getFirst(); bD !== undefined; bD = client.npcList.getNext()) {
+                if (bD.member7769()) {
+                    bA = bD.member7772();
+                    calculateInterfaceDimensions(bA, currentWidth, currentHeight, fireHooks);
+                }
+            }
+        }
+    }
+
+    static updateComponentDimensions(component: Component, bB: InterfaceDefinition) {
+        const parent = InterfaceManager.getParentLayer$1(component, bB);
+        let width: number, height: number;
+        if (parent === null || parent === undefined) {
+            width = client.rt7Core.getCanvasWidth();
+            height = client.rt7Core.getCanvasHeight();
+        } else {
+            width = parent.getCurrentWidth();
+            height = parent.getCurrentHeight();
+        }
+        updateComponentCurrentSize(component, width, height, false);
+        updateComponentCurrentPosition(component, width, height);
+    }
+
+    static isHidden(bv: Component) {
+        if (bv.getClientCode() === ComponentClientCode.CLIENTCODE_DEBUG) {
+            return bv.isHidden() || !client.debugOverlay.isOpen();
+        }
+        return bv.isHidden();
+    }
+
+    static readonly updateInterface = updateInterface;
+
+    static member9163(bx: SubInterface, baseX: number, baseY: number, left: number, top: number, right: number, bottom: number) {
+        const itf = interfaceList.getInterface(bx.getInterfaceID());
+        drawComponentList(itf.getTopLevelComponents(), baseX, baseY, left, top, right, bottom);
+    }
+
+    static drawSubInterface(parentID: number, baseX: number, baseY: number, left: number, top: number, right: number, bottom: number) {
+        const bv = at[parentID];
+        if (bv === undefined || !bv.member3224()) {
+            return;
+        }
+        InterfaceManager.member9163(bv, baseX, baseY, left, top, right, bottom);
+    }
+
+    static readonly drawComponentList = drawComponentList;
+
+    static member9092(bA: number, bx: number, bv: EffectState) {
+        client.rt7Core.member3611.member1630();
+        client.rt7Core.pushViewportClipping();
+        K = bA;
+        bo = bx;
+        if (M === undefined || M.getWidth() < K || M.getHeight() < bo) {
+            if (M !== undefined) {
+                M.decRefCount();
+            }
+            M = client.rt7Core.createTexture(
+                Math.max(M === undefined ? 0 : M.getWidth(), K),
+                Math.max(M === undefined ? 0 : M.getHeight(), bo),
+                true,
+                false,
+                false
+            );
+            M.incRefCount();
+        }
+        client.rt7Core.bindOnscreenFramebuffer(M);
+        EffectManager.member1267(bv);
+        client.rt7Core.setViewport(0, 0, K, bo);
+        client.rt7Core.setClipping(0, 0, K, bo);
+        client.rt7Core.gl.clear(client.rt7Core.gl.DEPTH_BUFFER_BIT | client.rt7Core.gl.COLOR_BUFFER_BIT);
+    }
+
+    static member9093() {
+        client.rt7Core.bindOnscreenFramebuffer(null);
+        client.rt7Core.popViewportClipping();
+        EffectManager.member1267(EffectManager.member1265());
+        c.texture = M.getColorTexture();
+        c.width = K;
+        c.height = bo;
+        c.member495 = K / M.getWidth();
+        c.member496 = bo / M.getHeight();
+        return c;
+    }
+
     static getInterfaceDrawCycle() {
         return drawCycle;
     }
+
     static member7628() {
         return interfaceList;
     }
+
     static member7315() {
         return ak;
     }
-    static member9115() {
-        return a6;
+
+    static getMouseWheelRotation(): number {
+        return mouseWheelRotation;
     }
-    static member9116() {
-        return ar;
+
+    static getKeyDownEvents(): KeyDown[] {
+        return keyDownEvents;
     }
-    static member3112() {
-        return aT;
+
+    static getKeyDownCount(): number {
+        return keyDownCount;
     }
-    static member9117() {
-        return ax;
+
+    static getKeyPressEvents(): KeyPress[] {
+        return keyPressEvents;
     }
-    static member9118() {
-        return L;
+
+    static getKeyPressCount(): number {
+        return keyPressCount;
     }
-    static member9119() {
-        aT = 0;
-        L = 0;
+
+    static clearKeyEvents(): void {
+        keyDownCount = 0;
+        keyPressCount = 0;
     }
-    static member3512() {
-        return bh;
+
+    static getGamepadEventCount(): number {
+        return gamepadEventCount;
     }
-    static member9120() {
-        return a2;
+
+    static getGamepadEvents(): GamepadButtonEvent[] {
+        return gamepadEvents;
     }
-    static member9110(bv) {
+
+    static member9110(bv: boolean) {
         j = bv;
     }
+
     static member9108() {
         return j;
     }
-    static member9106(bv) {
+
+    static member9106(bv: boolean) {
         az = bv;
     }
+
     static member9109() {
         return az;
     }
+
     static member7520() {
         return s;
     }
+
     static member9121() {
         return topLevelInterface !== null;
     }
+
     static member7522() {
         return at;
     }
-    static member8725(bv) {
+
+    static member8725(bv: number) {
         return at[bv];
     }
+
     static member7346() {
         return pauseButtonComponent;
     }
-    static member7347(bv) {
+
+    static member7347(bv: Component | null) {
         pauseButtonComponent = bv;
     }
-    static member9104(bv) {
+
+    static member9104(bv: CoordGrid | undefined) {
         aC = bv;
     }
+
     static member9107() {
         return aC;
     }
-    static member9105(bv) {
+
+    static member9105(bv: boolean) {
         aF = bv;
     }
+
     static member9122() {
         k = true;
     }
+
     static member9059() {
         const bv = k;
         k = false;
         return bv;
     }
+
     static member9076() {
         return af;
     }
-    static member9123(bv) {
+
+    static member9123(bv: boolean) {
         af = bv;
     }
+
     static member7537() {
         return be;
     }
-    static member9096(bv) {
+
+    static member9096(bv: Component) {
         be = bv;
     }
+
     static member9097() {
         return aI;
     }
+
     static member9094() {
         return av;
     }
-    static member7538(bv) {
+
+    static member7538(bv: boolean) {
         av = bv;
     }
-    static member8733(bv) {
+
+    static member8733(bv: HookRequest) {
         aD.member2698(bv);
     }
+
     static member8734() {
         return D;
     }
+
     static member9063() {
         return targetMask;
     }
+
     static member9124() {
         return targetParamId;
     }
+
     static member9125() {
         return i;
     }
-    static member9126(bv) {
+
+    static member9126(bv: string | null) {
         i = bv;
     }
+
     static member9127() {
         return r;
     }
-    static member9128(bv) {
+
+    static member9128(bv: string | null) {
         r = bv;
     }
+
     static member9129() {
         return targetEnterCursor;
     }
+
     static member9130() {
         return ah;
     }
+
     static member9131() {
         return staticID;
     }
+
     static member9132() {
         return objId;
     }
-    static member9133(bv) {
-        aP = bv;
-    }
-    static member9134(bv) {
-        q = bv;
-    }
-    static member9135(bv) {
+
+    static member9133(bv: number) {}
+
+    static member9134(bv: number) {}
+
+    static member9135(bv: number) {
         aZ = bv;
     }
+
     static member9136() {
         return a7;
     }
+
     static member9137() {
         return G;
     }
-    static member9138(bv) {
+
+    static member9138(bv: number) {
         G = bv;
     }
+
     static member8727() {
         return currentCursorId;
     }
-    static member9142(bv) {
+
+    static member9142(bv: MiniMap | undefined) {
         aH = bv;
     }
+
     static member9143() {
-        return aH === undefined ? undefined : aH.member8979();
+        return aH === undefined ? undefined : aH.getMapTexture();
     }
+
     static member9144() {
-        return aH === undefined ? undefined : aH.member8981();
+        return aH === undefined ? undefined : aH.getOutputTexture();
     }
-    static member9145(bv) {
+
+    static member9145(bv: boolean) {
         o = bv;
     }
+
     static member9146() {
         return o;
     }
-    static resetInterfaceAnimations(bx) {
+
+    static resetInterfaceAnimations(bx: number) {
         const bC = interfaceList.getInterface(bx, false);
         if (bC === null) {
             return;
@@ -246,12 +677,13 @@ export class InterfaceManager {
         const bB = bC.member7327();
         for (let bv = 0; bv < bB.length; bv++) {
             const bA = bB[bv];
-            if (bA.member2776() === ComponentType.MODEL) {
+            if (bA.isModel()) {
                 bA.member7437(client.gameStateManager.getGameCycle());
             }
         }
     }
-    static member9155(bv, bx) {
+
+    static member9155(bv: SubInterface, bx: number) {
         delete at[bv.getCombinedID()];
         at[bx] = bv;
         bv.member8682(bx);
@@ -259,8 +691,9 @@ export class InterfaceManager {
             bq(s, 1);
         }
     }
-    static member9158(bA) {
-        const bv = g(bA);
+
+    static member9158(bA: Component) {
+        const bv = InterfaceManager.getServerActiveProperties(bA);
         if (bv.getTargetMask() === 0) {
             return null;
         }
@@ -270,12 +703,14 @@ export class InterfaceManager {
         }
         return targetVerb;
     }
-    static member9160(bv) {
+
+    static member9160(bv: number) {
         if (s !== -1) {
             bq(s, bv);
         }
     }
-    static member7524(bC, bv) {
+
+    static member7524(bC: Component, bv: string) {
         if (bC === null) {
             return;
         }
@@ -284,7 +719,7 @@ export class InterfaceManager {
             const hookRequest = new HookRequest(hooks.getOnTargetEnter(), bC.getTriggerId(), bC);
             aD.member2698(hookRequest);
         }
-        const bx = g(bC);
+        const bx = InterfaceManager.getServerActiveProperties(bC);
         D = true;
         ah = bC.getParentLayer$0();
         staticID = bC.getStaticID();
@@ -292,7 +727,7 @@ export class InterfaceManager {
         targetParamId = bx.getTargetParamId();
         objId = bC.getObjId();
         targetEnterCursor = bC.getTargetEnterCursor();
-        i = V(bC);
+        i = InterfaceManager.member9158(bC);
         if (i === null) {
             i = 'Null';
         }
@@ -301,6 +736,7 @@ export class InterfaceManager {
         }
         a7 = bC.getTargetLeaveCursor();
     }
+
     static member7523() {
         if (!D) {
             return;
@@ -317,16 +753,20 @@ export class InterfaceManager {
         a7 = -1;
         D = false;
     }
+
     static member9164() {
         return M;
     }
+
     static member9165() {
         return K;
     }
+
     static member9166() {
         return bo;
     }
-    static member7521(bF, bE, bx, bv, bB) {
+
+    static member7521(bF: Component, bE: number, bx: number, bv: number, bB: string) {
         if (bF === null) {
             return;
         }
@@ -347,7 +787,7 @@ export class InterfaceManager {
             );
             client.scriptRunner.member9159(hookRequest);
         }
-        if (!g(bF).isOpEnabled(bv - 1)) {
+        if (!InterfaceManager.getServerActiveProperties(bF).isOpEnabled(bv - 1)) {
             return;
         }
         const connection = client.connectionManager.getConnection();
@@ -378,14 +818,15 @@ export class InterfaceManager {
             ifButtonXSend(connection, ClientProt.IF_BUTTON10, bE, bx, bF.getObjId());
         }
     }
-    static member7518(bD, bv, bC, bB) {
+
+    static member7518(bD: Component, bv: number, bC: number, bB: InterfaceDefinition) {
         if (ComponentDrag.member6988() !== null || client.miniMenu.isOpen()) {
             return;
         }
         if (bD === null) {
             return;
         }
-        const bx = g(bD);
+        const bx = InterfaceManager.getServerActiveProperties(bD);
         if (bx.serverDraggable() === 0 && !bx.isCrmTarget() && bD.getDraggable() === null) {
             return;
         }
@@ -399,6 +840,7 @@ export class InterfaceManager {
         ComponentDrag.member7000(0);
         ComponentDrag.member7003(false);
     }
+
     static resumePauseButton() {
         if (pauseButtonComponent === null) {
             return;
@@ -409,6 +851,7 @@ export class InterfaceManager {
         message.packet.p2_alt3(pauseButtonComponent.getStaticID());
         connection.sendClientMessage(message);
     }
+
     static member9167() {
         const bv = ComponentDrag.member6988();
         const bx = ComponentDrag.member6992();
@@ -426,62 +869,62 @@ export class InterfaceManager {
         connection.sendClientMessage(message);
     }
 }
-var client;
-let aO;
-let a8;
-var drawCycle;
-var interfaceList;
-var ak = ComponentPool;
-var a6 = 0;
-var ar = new Array(10);
-var aT = 0;
-var ax = new Array(10);
-var L = 0;
-var bh = 0;
-var a2 = new Array(GamepadInput.member3493);
-const aJ = new Array(GamepadInput.member3493);
+let client: typeof Client;
+
+let transmissionManager: typeof TransmissionManager;
+let drawCycle: number;
+let interfaceList: InterfaceList;
+const ak = ComponentPool;
+let mouseWheelRotation = 0;
+const keyDownEvents = new Array<KeyDown>(10);
+let keyDownCount = 0;
+const keyPressEvents = new Array<KeyPress>(10);
+let keyPressCount = 0;
+let gamepadEventCount = 0;
+// The 858 public event buffer is separate from the per-frame hook queue.
+const gamepadEvents = new Array<GamepadButtonEvent>(GamepadInput.BUTTON_COUNT);
+const gamepadHookEvents = new Array<GamepadButtonEvent>(GamepadInput.BUTTON_COUNT);
 const aW = 1;
 const a0 = 2;
 const ae = 4;
 const a = 8;
-var az = false;
-var j = false;
+let az = false;
+let j = false;
 let topLevelInterfaceWidth = -1,
     topLevelInterfaceHeight = -1;
-var s = -1;
-var topLevelInterface = null;
-var at = {} as Record<string, any>;
-const B = {} as Record<string, any>;
-var pauseButtonComponent = null;
-var aC;
+let s = -1;
+let topLevelInterface: InterfaceDefinition | null = null;
+const at: Record<string, SubInterface | undefined> = {};
+const B: Record<number, Record<number, ServerActiveProperties> | undefined> = {};
+let pauseButtonComponent: Component | null = null;
+let aC: CoordGrid | undefined;
 let aF = false;
-var k = false;
-var af = true;
-var be;
-var aI = {
+let k = false;
+let af = true;
+let be: Component;
+const aI = {
     x: 0,
     y: 0,
     w: 0,
     h: 0
 };
-var av = true;
-var aD = new ArrayQueue(false);
-const an = new ArrayQueue(false);
-const ay = new ArrayQueue(false);
-var D = false;
-var targetMask = 0;
-var targetParamId = -1;
-var i = null;
-var r = null;
-var targetEnterCursor = -1;
-var ah;
-var staticID;
-var objId;
-let aP = -1,
-    q = -1;
+let av = true;
+const aD = new ArrayQueue<HookRequest>(false);
+const an = new ArrayQueue<HookRequest>(false);
+const ay = new ArrayQueue<HookRequest>(false);
+let D = false;
+let targetMask = 0;
+let targetParamId = -1;
+let i: string | null = null;
+let r: string | null = null;
+let targetEnterCursor = -1;
+let ah: number;
+let staticID: number;
+let objId: number;
+
 let aZ = -1;
-var a7 = -1;
-var G = -1;
+let a7 = -1;
+let G = -1;
 let currentCursorId = -1;
 let appliedCursorId = -1;
 const cursorStyles = new Map<number, string>([[-1, 'default']]);
@@ -489,17 +932,19 @@ const cursorStyles = new Map<number, string>([[-1, 'default']]);
 // A null JS5 result is still loading. Retry on the next draw without caching it.
 function loadCursorStyle(id: number): string | null {
     const cursor = client.configProvider.getConfigType(Js5ConfigGroup.CURSORTYPE.groupId, id);
-    if (cursor === null) return null;
-    if (!cursor || cursor.getGraphic$1() < 0) return 'default';
-    const data = client.js5ResourceProvider.getFile(
-        Js5Archive.JS5_SPRITES,
-        cursor.getGraphic$1(),
-        0,
-        Js5FetchPriority.member841,
-        Priority.HIGH
-    );
-    if (data === null) return null;
-    if (data === undefined) return 'default';
+    if (cursor === null) {
+        return null;
+    }
+    if (!cursor || cursor.getSpriteId() < 0) {
+        return 'default';
+    }
+    const data = client.js5ResourceProvider.getFile(Js5Archive.JS5_SPRITES, cursor.getSpriteId(), 0, Js5FetchPriority.COPY, Priority.HIGH);
+    if (data === null) {
+        return null;
+    }
+    if (data === undefined) {
+        return 'default';
+    }
 
     try {
         const sprite = RAWDecoder.loadSprite(data);
@@ -508,7 +953,9 @@ function loadCursorStyle(id: number): string | null {
         canvas.width = sprite.member598();
         canvas.height = sprite.member599();
         const context = canvas.getContext('2d');
-        if (!context) return 'default';
+        if (!context) {
+            return 'default';
+        }
         const pixels = context.createImageData(sprite.getWidth(), sprite.getHeight());
         pixels.data.set(new Uint8Array(sprite.getRGBA()));
         context.putImageData(pixels, sprite.paddingLeft, sprite.paddingTop);
@@ -523,283 +970,134 @@ function updateCursor(id: number): void {
     currentCursorId = id;
     const enabled = client.getOptions().customCursors.getValue() === CustomCursorsOption.ON;
     const requested = enabled ? id : -1;
-    if (requested === appliedCursorId) return;
+    if (requested === appliedCursorId) {
+        return;
+    }
 
     const style = cursorStyles.get(requested) ?? loadCursorStyle(requested);
-    if (style !== null) cursorStyles.set(requested, style);
+    if (style !== null) {
+        cursorStyles.set(requested, style);
+    }
     appliedCursorId = style === null ? -1 : requested;
     client.getCanvas().style.cursor = style ?? 'default';
 }
-var aH = undefined;
-var o = false;
-const aB = function (bv) {
-    client = bv;
-    aO = client.rt7Core.member3611;
-    a8 = client.transmissionManager;
-    interfaceList = InterfaceList({
-        js5ResourceProvider: client.js5ResourceProvider,
-        configProvider: client.configProvider
-    });
-    al();
-    ak.init(constructGameComponent, X);
-};
-InterfaceManager.init = aB;
-const a9 = function (bB, bA) {
-    if (bA === ClientState.LOGINSCREEN) {
-        a1();
-        const loginInterface = client.gameStateManager.getGraphicsDefaults().getLoginInterface();
-        aq(loginInterface);
-    } else if (bA === ClientState.LOBBY) {
-        a1();
-        const lobbyInterface = client.gameStateManager.getGraphicsDefaults().getLobbyInterface();
-        aq(lobbyInterface);
-    } else if (bA === ClientState.GAME) {
-        if (bB !== ClientState.member7085) {
-            a1();
-        }
-    } else if (bA === ClientState.LOADING) {
-        MessageBox.member3606(MessageBox.member3601, LocalisedText.LOADING[client.clientParameters.LANG.value.id]);
-    } else if (bA === ClientState.member7085) {
-        MessageBox.member3606(
-            MessageBox.member3601,
-            LocalisedText.CONNECTION_LOST[client.clientParameters.LANG.value.id] +
-                StringTools.member3687 +
-                LocalisedText.member6799[client.clientParameters.LANG.value.id]
-        );
-    } else if (bA === ClientState.SWITCHWORLD) {
-        MessageBox.member3606(MessageBox.member3601, LocalisedText.PLEASEWAIT[client.clientParameters.LANG.value.id]);
-    }
-    if (bB === ClientState.LOADING || bB === ClientState.member7085 || bB === ClientState.SWITCHWORLD) {
-        MessageBox.member3607(MessageBox.member3601);
-    }
-    aH = undefined;
-    O();
-};
-InterfaceManager.changeMainState = a9;
-const mainLogic = function () {
-    if (topLevelInterface === null) {
-        loadTopLevelInterface(true);
-    }
-    if (topLevelInterface === null) {
-        return;
-    }
-    if (client.rt7Core.getCanvasWidth() !== topLevelInterfaceWidth || client.rt7Core.getCanvasHeight() !== topLevelInterfaceHeight) {
-        calculateTopLevelInterfaceDimensions(true);
-    }
-    if (!D) {
-        a7 = -1;
-    }
-    aU();
-    client.console.mainLogic();
-    client.debugOverlay.mainLogic();
-    if (client.getMainState() === ClientState.LOADING) {
-        return;
-    }
-    aS();
-    updateTopLevelInterface();
-    if (aF && aC !== undefined) {
-        aY();
-    }
-    h();
-    if (ComponentDrag.member6988() !== null) {
-        aA();
-    }
-    client.entityOverlay.mainLogic(client.npcList);
-    if (client.scriptRunner.member9147() === 0) {
-        ak.service();
-    }
-};
-InterfaceManager.mainLogic = mainLogic;
-const Z = function (bx) {
-    drawCycle = bx;
-    EffectManager.member1267(EffectManager.member1265());
-    const canvasWidth = client.rt7Core.getCanvasWidth();
-    const canvasHeight = client.rt7Core.getCanvasHeight();
-    if (topLevelInterface !== null) {
-        client.rt7Core.setClipping(0, 0, canvasWidth, canvasHeight);
-        client.rt7Core.enableDepth();
-        drawComponentList(topLevelInterface.getTopLevelComponents(), 0, 0, 0, 0, canvasWidth, canvasHeight);
-    }
-    if (ComponentDrag.member7008()) {
-        client.rt7Core.setClipping(0, 0, canvasWidth, canvasHeight);
-        const bB = ComponentDrag.member7010();
-        drawComponentList([ComponentDrag.member6988()], bB[0], bB[1], 0, 0, canvasWidth, canvasHeight);
-        ComponentDrag.member7009(false);
-    }
-    client.debugOverlay.mainDraw();
-    client.miniMenu.mainDraw();
-    client.rt7Core.member3611.member1630();
-    let bC = client.miniMenu.member9148();
-    if (bC === -1) {
-        bC = a7;
-    }
-    if (bC === -1) {
-        bC = aZ;
-    }
-    updateCursor(bC);
-    client.console.mainDraw();
-};
-InterfaceManager.mainDraw = Z;
-var aq = function (bv) {
-    s = bv;
-    topLevelInterface = null;
-};
-InterfaceManager.openTopLevelInterface = aq;
-const ap = function () {
-    aj(s);
-    topLevelInterface = null;
-};
-InterfaceManager.member9150 = ap;
-var a1 = function () {
+let aH: MiniMap | undefined;
+let o = false;
+
+function a1() {
     if (s !== -1) {
         interfaceList.member7768(s, ak);
         s = -1;
         topLevelInterface = null;
     }
-    for (let bx in at) {
+    for (const bx in at) {
         const bv = at[bx];
         if (bv !== undefined) {
-            closeSubInterface(bv, true, false);
+            InterfaceManager.closeSubInterface(bv, true, false);
         }
     }
     pauseButtonComponent = null;
-};
-const ao = function (bv) {
-    client.clientScriptHelpers.member7313(bv);
-};
-InterfaceManager.member7323 = ao;
-let aX = undefined;
-let a5 = undefined;
-var constructGameComponent = function (type, clientCode) {
+}
+
+let aX: typeof interfaceList.constructGameComponent | undefined;
+let a5: typeof interfaceList.member8680 | undefined;
+
+function constructGameComponent(type: number, clientCode: number) {
     let classType = undefined;
-    switch (type) {
-        case ComponentType.LAYER:
-            classType = ClientLayer;
-            break;
-        case ComponentType.RECTANGLE:
-            classType = ClientRectangle;
-            break;
-        case ComponentType.TEXT:
-            classType = ClientText;
-            break;
-        case ComponentType.SPRITE:
-            classType = ClientSprite;
-            break;
-        case ComponentType.MODEL:
-            classType = ClientModel;
-            break;
-        case ComponentType.LINE:
-            classType = ClientLine;
-            break;
-        default:
-            break;
+    if (type === ComponentType.LAYER) {
+        classType = ClientLayer;
+    } else if (type === ComponentType.RECTANGLE) {
+        classType = ClientRectangle;
+    } else if (type === ComponentType.TEXT) {
+        classType = ClientText;
+    } else if (type === ComponentType.SPRITE) {
+        classType = ClientSprite;
+    } else if (type === ComponentType.MODEL) {
+        classType = ClientModel;
+    } else if (type === ComponentType.LINE) {
+        classType = ClientLine;
     }
-    switch (clientCode) {
-        case ComponentClientCode.CLIENTCODE_MINIMAP:
-            if (type !== ComponentType.LAYER) {
-                throw new Error('1531 ' + type);
-            }
-            classType = ClientComponentMinimap;
-            break;
-        case ComponentClientCode.CLIENTCODE_COMPASS:
-            if (type !== ComponentType.SPRITE) {
-                throw new Error('1532 ' + type);
-            }
-            classType = ClientComponentCompass;
-            break;
-        case ComponentClientCode.CLIENTCODE_WORLDMAP_OVERVIEW:
-            if (type !== ComponentType.LAYER) {
-                throw new Error('1533 ' + type);
-            }
-            classType = ClientComponentWorldMapOverview;
-            break;
-        case ComponentClientCode.CLIENTCODE_COLOUR_CHOOSER_HUE:
-            if (type !== ComponentType.LAYER) {
-                throw new Error('1534 ' + type);
-            }
-            classType = ClientComponentColourChooserHue;
-            break;
-        case ComponentClientCode.CLIENTCODE_COLOUR_CHOOSER_SATURATION:
-            if (type !== ComponentType.LAYER) {
-                throw new Error('1535 ' + type);
-            }
-            classType = ClientComponentColourChooserSaturationValue;
-            break;
-        default:
-            break;
+    if (clientCode === ComponentClientCode.CLIENTCODE_MINIMAP) {
+        if (type !== ComponentType.LAYER) {
+            throw new Error('1531 ' + type);
+        }
+        classType = ClientComponentMinimap;
+    } else if (clientCode === ComponentClientCode.CLIENTCODE_COMPASS) {
+        if (type !== ComponentType.SPRITE) {
+            throw new Error('1532 ' + type);
+        }
+        classType = ClientComponentCompass;
+    } else if (clientCode === ComponentClientCode.CLIENTCODE_WORLDMAP_OVERVIEW) {
+        if (type !== ComponentType.LAYER) {
+            throw new Error('1533 ' + type);
+        }
+        classType = ClientComponentWorldMapOverview;
+    } else if (clientCode === ComponentClientCode.CLIENTCODE_COLOUR_CHOOSER_HUE) {
+        if (type !== ComponentType.LAYER) {
+            throw new Error('1534 ' + type);
+        }
+        classType = ClientComponentColourChooserHue;
+    } else if (clientCode === ComponentClientCode.CLIENTCODE_COLOUR_CHOOSER_SATURATION) {
+        if (type !== ComponentType.LAYER) {
+            throw new Error('1535 ' + type);
+        }
+        classType = ClientComponentColourChooserSaturationValue;
     }
     if (classType !== undefined) {
         return classType;
     }
     return aX(type, clientCode);
-};
-var X = function (bA, bv) {
+}
+function X(bA: number, bv: number) {
     let bx = undefined;
-    switch (bv) {
-        case ComponentClientCode.CLIENTCODE_WORLDMAP_3DVIEW:
-        case ComponentClientCode.CLIENTCODE_3DVIEW:
-            bx = ClientComponentScene;
-            break;
-        case ComponentClientCode.CLIENTCODE_DEBUG:
-            bx = ClientDebugOverlay_Layer;
-            break;
-        case ComponentClientCode.CLIENTCODE_MOUSE_OVER_TEXT:
-            bx = ClientComponentMouseOverText;
-            break;
-        default:
-            break;
+    if (bv === ComponentClientCode.CLIENTCODE_WORLDMAP_3DVIEW || bv === ComponentClientCode.CLIENTCODE_3DVIEW) {
+        bx = configureSceneComponent;
+    } else if (bv === ComponentClientCode.CLIENTCODE_DEBUG) {
+        bx = configureDebugOverlay;
+    } else if (bv === ComponentClientCode.CLIENTCODE_MOUSE_OVER_TEXT) {
+        bx = configureMouseOverText;
     }
     if (bx !== undefined) {
         return bx;
     }
     return a5(bA, bv);
-};
-var al = function () {
-    if (aX === undefined) {
-        aX = interfaceList.constructGameComponent;
-        interfaceList.constructGameComponent = constructGameComponent;
-    }
-    if (a5 === undefined) {
-        a5 = interfaceList.member8680;
-        interfaceList.member8680 = X;
-    }
-};
-InterfaceManager.member9152 = al;
-var aU = function () {
-    a6 = Mouse.member3533() / -120;
-    aT = 0;
+}
+
+function pollInputEvents(): void {
+    mouseWheelRotation = Mouse.member3533() / -120;
+    keyDownCount = 0;
     while (Keyboard.member3108() !== null) {
-        ar[aT++] = Keyboard.member3108();
+        keyDownEvents[keyDownCount++] = Keyboard.member3108();
         Keyboard.member3109();
     }
-    L = 0;
+    keyPressCount = 0;
     while (Keyboard.member3110() !== null) {
-        ax[L++] = Keyboard.member3110();
+        keyPressEvents[keyPressCount++] = Keyboard.member3110();
         Keyboard.member3111();
     }
-    bh = 0;
-    while (GamepadInput.member3515() !== undefined) {
+    gamepadEventCount = 0;
+    while (GamepadInput.peekButtonEvent() !== undefined) {
         if (!client.mainLogicManager.member8948()) {
-            aJ[bh++] = GamepadInput.member3515();
+            gamepadHookEvents[gamepadEventCount++] = GamepadInput.peekButtonEvent();
         }
-        GamepadInput.member3516();
+        GamepadInput.advanceButtonEvent();
     }
-};
-var loadTopLevelInterface = function (fireHooks) {
+}
+function loadTopLevelInterface(fireHooks: boolean) {
     if (s === -1 || ak.member9065() !== 0) {
         if (ak.member9065() !== 0) {
             ak.service();
         }
         return;
     }
-    topLevelInterface = interfaceList.getInterface(s, false, ao);
+    topLevelInterface = interfaceList.getInterface(s, false, InterfaceManager.member7323);
     if (topLevelInterface !== null) {
         calculateTopLevelInterfaceDimensions(fireHooks);
-        client.scriptRunner.member7771(s);
+        client.scriptRunner.runInterfaceOnLoad(s);
     }
-};
-var aS = function () {
-    for (let bA in at) {
+}
+function aS() {
+    for (const bA in at) {
         const bv = at[bA];
         if (bv !== undefined && !bv.member3224()) {
             const bC = interfaceList.getInterface(bv.getInterfaceID(), false);
@@ -812,11 +1110,11 @@ var aS = function () {
                 }
                 bv.member8681(true);
                 const bB = bv.member8684();
-                aj(bv.getInterfaceID());
+                InterfaceManager.resetInterfaceAnimations(bv.getInterfaceID());
                 pauseButtonComponent = null;
                 calculateInterfaceDimensions(bC, staticComponent.getCurrentWidth(), staticComponent.getCurrentHeight(), bB);
                 if (!bB) {
-                    client.scriptRunner.member7771(bv.getInterfaceID());
+                    client.scriptRunner.runInterfaceOnLoad(bv.getInterfaceID());
                 }
                 if (!bB && topLevelInterface !== null) {
                     bq(s, 1);
@@ -824,207 +1122,26 @@ var aS = function () {
             }
         }
     }
-};
-var aj = InterfaceManager.resetInterfaceAnimations;
-const ai = function (bv, bB) {
-    const bA = at[bv.getCombinedID()];
-    if (bA !== undefined) {
-        if (bv.getInterfaceID() !== bA.getInterfaceID() || bA.member3224()) {
-            closeSubInterface(bA, bv.getInterfaceID() !== bA.getInterfaceID(), bB);
-        } else {
-            return;
-        }
-    }
-    at[bv.getCombinedID()] = bv;
-    const bx = interfaceList.getInterface(bv.getInterfaceID(), false);
-    if (bx === null) {
-        return;
-    }
-    const staticComponent = interfaceList.getStaticComponent(bv.getCombinedID());
-    if (staticComponent === null) {
-        return;
-    }
-    calculateInterfaceDimensions(bx, staticComponent.getCurrentWidth(), staticComponent.getCurrentHeight(), bB);
-};
-InterfaceManager.openSubInterface = ai;
-var closeSubInterface = function (bv, bx, bD) {
-    const interfaceID = bv.getInterfaceID();
-    const combinedID = bv.getCombinedID();
-    at[combinedID] = undefined;
-    if (bx) {
-        interfaceList.member7768(interfaceID, ak);
-    }
-    aV(interfaceID);
-    client.miniMenu.member9154(interfaceID);
-    if (!bD && s !== -1) {
-        bq(s, 1);
-    }
-    for (let bB in at) {
-        const bA = at[bB];
-        if (bA !== undefined && bA.member8683() === 3) {
-            const bC = bA.getCombinedID();
-            if (bC >>> 16 === interfaceID) {
-                closeSubInterface(bA, true, bD);
-            }
-        }
-    }
-};
-InterfaceManager.closeSubInterface = closeSubInterface;
-const closeModalInterfaces = function () {
-    const connection = client.connectionManager.getConnection();
-    if (connection === undefined) {
-        return;
-    }
-    const message = connection.createGameMessage(ClientProt.CLOSE_MODAL);
-    connection.sendClientMessage(message);
-    for (let bA in at) {
-        const bv = at[bA];
-        if (bv !== undefined && bv.member8683() === 0) {
-            closeSubInterface(bv, true, true);
-        }
-    }
-    pauseButtonComponent = null;
-};
-InterfaceManager.closeModalInterfaces = closeModalInterfaces;
-const getParentLayer = function (bB, bA) {
-    if (bB.getLayerID() !== -1) {
-        return bA.getStaticComponent(bB.getLayerID());
-    }
-    if (!bA.getDisableClientPredictionsRollback()) {
-        for (let bx in at) {
-            const bv = at[bx];
-            if (bv !== undefined && bv.getInterfaceID() === bB.getInterfaceID()) {
-                return interfaceList.getStaticComponent(bv.getCombinedID());
-            }
-        }
-    }
-    return undefined;
-};
-InterfaceManager.getParentLayer$1 = getParentLayer;
-const Y = function (bD, bC, bx, bA, bv) {
-    for (let bB = bC; bB <= bx; bB++) {
-        let eventField = bA;
-        let bE = bv;
-        const bH = B[bD];
-        var bG;
-        if (bH !== undefined) {
-            bG = bH[bB];
-        }
-        if (bG === undefined) {
-            if (bB === -1) {
-                const staticComponent = interfaceList.getStaticComponent(bD);
-                if (staticComponent === null) {
-                    throw new Error('1536 ');
-                }
-                if (eventField === undefined) {
-                    eventField = staticComponent.getServerActiveProperties().getEventField();
-                }
-                if (bE === undefined) {
-                    bE = staticComponent.getServerActiveProperties().getTargetParamId();
-                }
-            } else {
-                if (eventField === undefined) {
-                    eventField = 0;
-                }
-                if (bE === undefined) {
-                    bE = -1;
-                }
-            }
-        } else {
-            if (eventField === undefined) {
-                eventField = bG.getEventField();
-            }
-            if (bE === undefined) {
-                bE = bG.getTargetParamId();
-            }
-        }
-        if (B[bD] === undefined) {
-            B[bD] = {};
-        }
-        B[bD][bB] = new ServerActiveProperties({
-            eventField: eventField,
-            targetParam: bE
-        });
-    }
-};
-InterfaceManager.member9156 = Y;
-var g = function (bx) {
-    const bv = B[bx.getParentLayer$0()];
-    if (bv !== undefined && bv[bx.getStaticID()] !== undefined) {
-        return bv[bx.getStaticID()];
-    } else {
-        return bx.getServerActiveProperties();
-    }
-};
-InterfaceManager.getServerActiveProperties = g;
-var aV = function (bx) {
-    for (let bv in B) {
+}
+
+function aV(bx: number) {
+    for (const bv in B) {
         if (Number(bv) >>> 16 === bx) {
             B[bv] = undefined;
         }
     }
-};
-const W = function (bA, bv) {
-    const hooks = bA.getHooks();
-    if (!g(bA).isOpEnabled(bv) && hooks !== undefined && hooks.getOnOp() === null) {
-        return -1;
-    } else {
-        return bA.getOpCursor(bv);
-    }
-};
-InterfaceManager.member9157 = W;
-var V = InterfaceManager.member9158;
-var calculateTopLevelInterfaceDimensions = function (fireHooks) {
+}
+
+function calculateTopLevelInterfaceDimensions(fireHooks: boolean) {
     topLevelInterfaceWidth = client.rt7Core.getCanvasWidth();
     topLevelInterfaceHeight = client.rt7Core.getCanvasHeight();
     calculateInterfaceDimensions(topLevelInterface, topLevelInterfaceWidth, topLevelInterfaceHeight, fireHooks);
-};
-var calculateInterfaceDimensions = function (itf, width, height, fireHooks) {
+}
+function calculateInterfaceDimensions(itf: InterfaceDefinition, width: number, height: number, fireHooks: boolean) {
     calculateComponentListDimensions(itf.getTopLevelComponents(), width, height, fireHooks);
-};
-const calculateLayerDimensions = function (layer, fireHooks) {
-    let currentWidth = layer.getCurrentWidth();
-    const scrollWidth = layer.getScrollWidth();
-    if (scrollWidth !== 0) {
-        currentWidth = scrollWidth;
-    }
-    let currentHeight = layer.getCurrentHeight();
-    const scrollHeight = layer.getScrollHeight();
-    if (scrollHeight !== 0) {
-        currentHeight = scrollHeight;
-    }
-    const staticComponents = layer.getStaticChildrenWithOptionalRenderOrder();
-    if (staticComponents !== null) {
-        calculateComponentListDimensions(staticComponents, currentWidth, currentHeight, fireHooks);
-    }
-    const dynamicComponents = layer.getDynamicChildrenWithOptionalRenderOrder();
-    if (dynamicComponents !== null) {
-        calculateComponentListDimensions(dynamicComponents, currentWidth, currentHeight, fireHooks);
-    }
-    const bK = at[layer.getParentLayer$0()];
-    if (bK !== undefined) {
-        const bE = interfaceList.getInterface(bK.getInterfaceID(), false);
-        if (bE !== null) {
-            calculateInterfaceDimensions(bE, currentWidth, currentHeight, fireHooks);
-        }
-    }
-    if (layer === be) {
-        for (let bJ = client.playerList.getFirst(); bJ !== undefined; bJ = client.playerList.getNext()) {
-            if (bJ.member7769()) {
-                var bA = bJ.member7772();
-                calculateInterfaceDimensions(bA, currentWidth, currentHeight, fireHooks);
-            }
-        }
-        for (let bD = client.npcList.getFirst(); bD !== undefined; bD = client.npcList.getNext()) {
-            if (bD.member7769()) {
-                var bA = bD.member7772();
-                calculateInterfaceDimensions(bA, currentWidth, currentHeight, fireHooks);
-            }
-        }
-    }
-};
-InterfaceManager.calculateLayerDimensions = calculateLayerDimensions;
-var calculateComponentListDimensions = function (components, width, height, fireHooks) {
+}
+
+function calculateComponentListDimensions(components: Component[], width: number, height: number, fireHooks: boolean) {
     for (let id = 0; id < components.length; id++) {
         const component = components[id];
         if (component === undefined || component === null) {
@@ -1032,26 +1149,13 @@ var calculateComponentListDimensions = function (components, width, height, fire
         }
         updateComponentCurrentSize(component, width, height, fireHooks);
         updateComponentCurrentPosition(component, width, height);
-        if (component.member2776() === ComponentType.LAYER) {
-            calculateLayerDimensions(component, fireHooks);
+        if (component.isLayer()) {
+            InterfaceManager.calculateLayerDimensions(component, fireHooks);
         }
     }
-};
-const updateComponentDimensions = function (component, bB) {
-    const parent = getParentLayer(component, bB);
-    let width, height;
-    if (parent === null || parent === undefined) {
-        width = client.rt7Core.getCanvasWidth();
-        height = client.rt7Core.getCanvasHeight();
-    } else {
-        width = parent.getCurrentWidth();
-        height = parent.getCurrentHeight();
-    }
-    updateComponentCurrentSize(component, width, height, false);
-    updateComponentCurrentPosition(component, width, height);
-};
-InterfaceManager.updateComponentDimensions = updateComponentDimensions;
-var updateComponentCurrentSize = function (component, width, height, fireHooks) {
+}
+
+function updateComponentCurrentSize(component: Component, width: number, height: number, fireHooks: boolean) {
     const oldWidth = component.getCurrentWidth();
     const oldHeight = component.getCurrentHeight();
     const modeWidth = component.getModeWidth();
@@ -1074,7 +1178,7 @@ var updateComponentCurrentSize = function (component, width, height, fireHooks) 
         component.setCurrentWidth((component.getCurrentHeight() * component.getAspectWidth()) / component.getAspectHeight());
     }
     if (modeHeight === ComponentSizeMode.ASPECTRATIO) {
-        component.setCurrentHeight((component.getCurrentWidth() * component.getAspectRatioheight()) / component.getAspectWidth());
+        component.setCurrentHeight((component.getCurrentWidth() * component.getAspectHeight()) / component.getAspectWidth());
     }
     const hooks = component.getHooks();
     if (
@@ -1086,8 +1190,8 @@ var updateComponentCurrentSize = function (component, width, height, fireHooks) 
         const request = new HookRequest(hooks.getOnResize(), component.getTriggerId(), component);
         aD.member2698(request);
     }
-};
-var updateComponentCurrentPosition = function (bC, bA, bx) {
+}
+function updateComponentCurrentPosition(bC: Component, bA: number, bx: number) {
     const modeX = bC.getModeX();
     if (modeX === ComponentPositionMode.member9084) {
         bC.setCurrentX(bC.getDataX());
@@ -1116,10 +1220,12 @@ var updateComponentCurrentPosition = function (bC, bA, bx) {
     } else if (modeY === ComponentPositionMode.member9089) {
         bC.setCurrentY(bx - bC.getCurrentHeight() - ((bx * bC.getDataY()) >> 14));
     }
-};
-var h = function () {
+}
+function h() {
+    let bv: HookRequest | undefined;
+
     while (true) {
-        var bv = an.member2699();
+        bv = an.member2699();
         if (bv === undefined) {
             break;
         } else {
@@ -1127,7 +1233,7 @@ var h = function () {
         }
     }
     while (true) {
-        var bv = ay.member2699();
+        bv = ay.member2699();
         if (bv === undefined) {
             break;
         } else {
@@ -1135,24 +1241,24 @@ var h = function () {
         }
     }
     while (true) {
-        var bv = aD.member2699();
+        bv = aD.member2699();
         if (bv === undefined) {
             break;
         } else {
             R(bv);
         }
     }
-};
-var R = function (bA) {
-    if (bA.member8711()) {
+}
+function R(bA: HookRequest) {
+    if (bA.cancelled) {
         return;
     }
-    const bC = bA.member8712();
+    const bC = bA.component;
     const bv = bC.getStaticID();
     if (bv >= 0) {
         const staticComponent = interfaceList.getStaticComponent(bC.getCombinedID());
         let bx = null;
-        if (staticComponent !== null) {
+        if (staticComponent?.isLayer()) {
             bx = staticComponent.member7328();
         }
         if (staticComponent === null || bx === null || bv >= bx.length || bx[bv] !== bC) {
@@ -1160,23 +1266,25 @@ var R = function (bA) {
         }
     }
     client.scriptRunner.member9159(bA);
-};
-var bq = function (bx, bv) {
-    const bA = interfaceList.getInterface(bx, false, ao);
+}
+function bq(bx: number, bv: number) {
+    const bA = interfaceList.getInterface(bx, false, InterfaceManager.member7323);
     if (bA === null) {
         throw new Error('1537 ' + bx);
     } else {
         au(bA.member7327(), bv);
         return true;
     }
-};
-var au = function (bv, bD) {
+}
+function au(bv: Component[], bD: number) {
+    let bE: HookRequest;
+
     for (let bx = 0; bx < bv.length; bx++) {
         const bB = bv[bx];
         if (bB === null || bB === undefined) {
             continue;
         }
-        if (bB.member2776() === ComponentType.LAYER) {
+        if (bB.isLayer()) {
             if (bB.getDynamicChildrenWithOptionalRenderOrder() !== null) {
                 au(bB.getDynamicChildrenWithOptionalRenderOrder(), bD);
             }
@@ -1187,7 +1295,7 @@ var au = function (bv, bD) {
         }
         const hooks = bB.getHooks();
         if (bD === 0 && hooks !== undefined && hooks.getOnDialogAbort() !== null) {
-            var bE = new HookRequest(hooks.getOnDialogAbort(), bB.getTriggerId(), bB);
+            bE = new HookRequest(hooks.getOnDialogAbort(), bB.getTriggerId(), bB);
             client.scriptRunner.member9159(bE);
         }
         if (bD === 1 && hooks !== undefined && hooks.getOnSubChange() !== null) {
@@ -1195,7 +1303,7 @@ var au = function (bv, bD) {
             if (bA >= 0) {
                 const staticComponent = interfaceList.getStaticComponent(bB.getParentLayerID());
                 if (
-                    staticComponent === null ||
+                    !staticComponent?.isLayer() ||
                     staticComponent.member7328() === null ||
                     bA >= staticComponent.member7328().length ||
                     staticComponent.member7328()[bA] !== bB
@@ -1203,14 +1311,12 @@ var au = function (bv, bD) {
                     continue;
                 }
             }
-            var bE = new HookRequest(hooks.getOnSubChange(), bB.getTriggerId(), bB);
+            bE = new HookRequest(hooks.getOnSubChange(), bB.getTriggerId(), bB);
             client.scriptRunner.member9159(bE);
         }
     }
-};
-const P = InterfaceManager.member7524;
-var O = InterfaceManager.member7523;
-var updateTopLevelInterface = function () {
+}
+function updateTopLevelInterface() {
     if (topLevelInterface === null) {
         return;
     }
@@ -1240,8 +1346,19 @@ var updateTopLevelInterface = function () {
         client.rt7Core.getCanvasHeight(),
         position
     );
-};
-const I = function (bF, bv, bD, bE, bC, bB, bA, bx, bK, bJ) {
+}
+function I(
+    bF: InterfaceDefinition,
+    bv: Layer,
+    bD: number,
+    bE: number,
+    bC: number,
+    bB: number,
+    bA: number,
+    bx: number,
+    bK: { x: number; y: number },
+    bJ: boolean
+) {
     const staticChildrenWithOptionalRenderOrder = bv.getStaticChildrenWithOptionalRenderOrder();
     if (staticChildrenWithOptionalRenderOrder !== null) {
         updateInterface(bF, staticChildrenWithOptionalRenderOrder, bD, bE, bC, bB, bA, bx, bK);
@@ -1256,31 +1373,40 @@ const I = function (bF, bv, bD, bE, bC, bB, bA, bx, bK, bJ) {
         bL.member8685();
         updateInterface(bH, bH.getTopLevelComponents(), bD, bE, bC, bB, bA, bx, bK);
     }
-};
-const e = function (bv) {
-    if (bv.getClientCode() === ComponentClientCode.CLIENTCODE_DEBUG) {
-        return bv.isHidden() || !client.debugOverlay.isOpen();
-    }
-    return bv.isHidden();
-};
-InterfaceManager.isHidden = e;
-var updateInterface = function (b1, bJ, bY, bU, bF, bE, bD, bC, bX) {
+}
+
+function updateInterface(
+    b1: InterfaceDefinition,
+    bJ: Component[],
+    bY: number,
+    bU: number,
+    bF: number,
+    bE: number,
+    bD: number,
+    bC: number,
+    bX: { x: number; y: number }
+) {
     for (let bO = 0; bO < bJ.length; bO++) {
         const b3 = bJ[bO];
         if (b3 === undefined || b3 === null) {
             continue;
         }
-        if (e(b3)) {
+        if (InterfaceManager.isHidden(b3)) {
             continue;
         }
         const bR = b3.member2776();
-        const bH = b3.getClientCode();
-        const bQ = b3 === ComponentDrag.getLayer() || bR === ComponentType.LAYER || b3.hasHooks() || b3.member6341() || g(b3).hasEvents();
+
+        const bQ =
+            b3 === ComponentDrag.getLayer() ||
+            bR === ComponentType.LAYER ||
+            b3.hasHooks() ||
+            b3.member6341() ||
+            InterfaceManager.getServerActiveProperties(b3).hasEvents();
         if (!bQ) {
             continue;
         }
-        let bB = bY + b3.getCurrentX();
-        let bA = bU + b3.getCurrentY();
+        const bB = bY + b3.getCurrentX();
+        const bA = bU + b3.getCurrentY();
         let b0 = bB + b3.getCurrentWidth();
         let bI = bA + b3.getCurrentHeight();
         if (bR === ComponentType.LINE) {
@@ -1300,7 +1426,7 @@ var updateInterface = function (b1, bJ, bY, bU, bF, bE, bD, bC, bX) {
             continue;
         }
         let bx = false;
-        if (bR === ComponentType.SPRITE) {
+        if (b3.isSprite()) {
             bx =
                 b3.member6924() &&
                 b3.getAlpha() === 255 &&
@@ -1315,9 +1441,9 @@ var updateInterface = function (b1, bJ, bY, bU, bF, bE, bD, bC, bX) {
             if (b3.isNoClickThrough()) {
                 for (let b2 = 0; b2 < aD.getLength(); b2++) {
                     const item = aD.getItem(b2);
-                    if (item.member8710()) {
+                    if (item.mouseEvent) {
                         item.cancel();
-                        item.member8712().getHooks().member6498(false);
+                        item.component.getHooks().member6498(false);
                     }
                 }
                 if (ComponentDrag.member6988() !== null && ComponentDrag.member6999() === 0) {
@@ -1360,13 +1486,13 @@ var updateInterface = function (b1, bJ, bY, bU, bF, bE, bD, bC, bX) {
             aN(b3);
         }
         if (bP) {
-            v(b3, bG.position.x - bB, bG.position.y - bA, b1);
+            InterfaceManager.member7518(b3, bG.position.x - bB, bG.position.y - bA, b1);
         }
         if (bv && ComponentDrag.member6988() !== null && ComponentDrag.member6988() !== b3) {
             if (b3.isNoClickThrough()) {
                 ComponentDrag.member6993(null);
             }
-            if (g(b3).isDragTarget()) {
+            if (InterfaceManager.getServerActiveProperties(b3).isDragTarget()) {
                 ComponentDrag.member6993(b3);
             }
         }
@@ -1378,15 +1504,15 @@ var updateInterface = function (b1, bJ, bY, bU, bF, bE, bD, bC, bX) {
         if (b3.hasHooks()) {
             n(b3, bB, bA, bP, bN, bv, bG);
         }
-        if (bR === ComponentType.LAYER) {
+        if (b3.isLayer()) {
             const bZ = bB - b3.getScrollX();
             const bW = bA - b3.getScrollY();
             I(b1, b3, bZ, bW, bM, bL, bT, bS, bX, bv);
         }
     }
-};
-InterfaceManager.updateInterface = updateInterface;
-var aN = function (bI) {
+}
+
+function aN(bI: Component) {
     const serverKeyProperties = bI.getServerKeyProperties();
     const opKey = serverKeyProperties.getOpKey();
     if (opKey === null) {
@@ -1394,17 +1520,17 @@ var aN = function (bI) {
     }
     let opKeyRepeatCycle = serverKeyProperties.getOpKeyRepeatCycle();
     let opKeyDelay = serverKeyProperties.getOpKeyDelay();
-    if (L > 0 || Keyboard.member3112() > 0) {
+    if (keyPressCount > 0 || Keyboard.member3112() > 0) {
         const gameCycle = client.gameStateManager.getGameCycle();
         const opKeyChar = serverKeyProperties.getOpKeyChar();
         const opKeyModifiers = serverKeyProperties.getOpKeyModifiers();
         const opKeyRate = serverKeyProperties.getOpKeyRate();
-        for (var bF = 0; bF < opKey.length; bF++) {
+        for (let bF = 0; bF < opKey.length; bF++) {
             let bB = false;
             let bN = false;
             if (opKeyChar[bF] > 0) {
-                for (let bE = 0; bE < L; bE++) {
-                    if (opKeyChar[bF] == ax[bE].keyChar) {
+                for (let bE = 0; bE < keyPressCount; bE++) {
+                    if (opKeyChar[bF] == keyPressEvents[bE].keyChar) {
                         bB = true;
                         if (opKeyRepeatCycle === null || opKeyRepeatCycle[bF] <= gameCycle) {
                             bN = true;
@@ -1441,10 +1567,10 @@ var aN = function (bI) {
             }
             if (bN) {
                 if (bF < 10) {
-                    x(bI, bI.getParentLayer$0(), bI.getStaticID(), bF + 1, '');
+                    InterfaceManager.member7521(bI, bI.getParentLayer$0(), bI.getStaticID(), bF + 1, '');
                 } else if (bF === 10) {
-                    O();
-                    P(bI, bI.getOpBase());
+                    InterfaceManager.member7523();
+                    InterfaceManager.member7524(bI, bI.getOpBase());
                 }
                 const bA = opKeyRate[bF];
                 if (opKeyRepeatCycle === null) {
@@ -1471,16 +1597,28 @@ var aN = function (bI) {
         }
         serverKeyProperties.setOpKeyRepeatCycle(opKeyRepeatCycle);
     } else if (opKeyRepeatCycle !== null) {
-        for (var bF = 0; bF < opKey.length; bF++) {
+        for (let bF = 0; bF < opKey.length; bF++) {
             opKeyRepeatCycle[bF] = 0;
         }
         serverKeyProperties.setOpKeyRepeatCycle(opKeyRepeatCycle);
     }
-};
-var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
+}
+function n(
+    bC: Component,
+    b0: number,
+    bZ: number,
+    b1: boolean,
+    bR: boolean,
+    bQ: boolean,
+    b7: { position: { x: number; y: number } } | undefined
+) {
+    let bL: HookRequest;
+    let bO: number;
+    let b4: number;
+
     const hooks = bC.getHooks();
-    if (bQ && a6 !== 0 && hooks.getOnScrollWheel() !== null) {
-        var bL = new HookRequest(hooks.getOnScrollWheel(), bC.getTriggerId(), bC, undefined, 0, a6, true);
+    if (bQ && mouseWheelRotation !== 0 && hooks.getOnScrollWheel() !== null) {
+        bL = new HookRequest(hooks.getOnScrollWheel(), bC.getTriggerId(), bC, undefined, 0, mouseWheelRotation, true);
         aD.member2698(bL);
     }
     if (ComponentDrag.member6988() !== null) {
@@ -1495,21 +1633,13 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
         if (!hooks.member6499() && b1) {
             hooks.member6500(true);
             if (hooks.getOnClick() !== null) {
-                var bL = new HookRequest(
-                    hooks.getOnClick(),
-                    bC.getTriggerId(),
-                    bC,
-                    undefined,
-                    b7.position.x - b0,
-                    b7.position.y - bZ,
-                    true
-                );
+                bL = new HookRequest(hooks.getOnClick(), bC.getTriggerId(), bC, undefined, b7.position.x - b0, b7.position.y - bZ, true);
                 aD.member2698(bL);
             }
         }
         if (hooks.member6499() && bR) {
             if (hooks.getOnClickRepeat() !== null) {
-                var bL = new HookRequest(
+                bL = new HookRequest(
                     hooks.getOnClickRepeat(),
                     bC.getTriggerId(),
                     bC,
@@ -1524,7 +1654,7 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
         if (hooks.member6499() && !bR) {
             hooks.member6500(false);
             if (hooks.getOnRelease() !== null) {
-                var bL = new HookRequest(
+                bL = new HookRequest(
                     hooks.getOnRelease(),
                     bC.getTriggerId(),
                     bC,
@@ -1538,7 +1668,7 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
         }
         if (bR) {
             if (hooks.getOnHold() !== null) {
-                var bL = new HookRequest(
+                bL = new HookRequest(
                     hooks.getOnHold(),
                     bC.getTriggerId(),
                     bC,
@@ -1553,7 +1683,7 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
         if (!hooks.member6497() && bQ) {
             hooks.member6498(true);
             if (hooks.getOnMouseOver() !== null) {
-                var bL = new HookRequest(
+                bL = new HookRequest(
                     hooks.getOnMouseOver(),
                     bC.getTriggerId(),
                     bC,
@@ -1567,7 +1697,7 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
         }
         if (hooks.member6497() && bQ) {
             if (hooks.getOnMouseRepeat() !== null) {
-                var bL = new HookRequest(
+                bL = new HookRequest(
                     hooks.getOnMouseRepeat(),
                     bC.getTriggerId(),
                     bC,
@@ -1582,7 +1712,7 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
         if (hooks.member6497() && !bQ) {
             hooks.member6498(false);
             if (hooks.getOnMouseLeave() !== null) {
-                var bL = new HookRequest(
+                bL = new HookRequest(
                     hooks.getOnMouseLeave(),
                     bC.getTriggerId(),
                     bC,
@@ -1596,23 +1726,23 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
         }
     }
     if (hooks.getOnTimer() !== null) {
-        var bL = new HookRequest(hooks.getOnTimer(), bC.getTriggerId(), bC);
+        bL = new HookRequest(hooks.getOnTimer(), bC.getTriggerId(), bC);
         an.member2698(bL);
     }
     const b3 = hooks.member6501();
     if (hooks.member6403()) {
-        const bV = a8.member6509();
+        const bV = transmissionManager.member6509();
         if (hooks.getOnVarcTransmit() !== null && bV > hooks.member6509()) {
             const onVarcTransmitList = hooks.getOnVarcTransmitList();
-            if (onVarcTransmitList === null || bV - hooks.member6509() > a8.member9019()) {
-                var bL = new HookRequest(hooks.getOnVarcTransmit(), bC.getTriggerId(), bC);
+            if (onVarcTransmitList === null || bV - hooks.member6509() > transmissionManager.member9019()) {
+                bL = new HookRequest(hooks.getOnVarcTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             } else {
-                member4476: for (var bx = hooks.member6509(); bx < bV; bx++) {
-                    var bO = a8.member9024(bx);
-                    for (var bN = 0; bN < onVarcTransmitList.length; bN++) {
+                member4476: for (let bx = hooks.member6509(); bx < bV; bx++) {
+                    bO = transmissionManager.member9024(bx);
+                    for (let bN = 0; bN < onVarcTransmitList.length; bN++) {
                         if (onVarcTransmitList[bN] === bO) {
-                            var bL = new HookRequest(hooks.getOnVarcTransmit(), bC.getTriggerId(), bC);
+                            bL = new HookRequest(hooks.getOnVarcTransmit(), bC.getTriggerId(), bC);
                             aD.member2698(bL);
                             break member4476;
                         }
@@ -1621,18 +1751,18 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
             }
             hooks.member6510(bV);
         }
-        const bU = a8.member6511();
+        const bU = transmissionManager.member6511();
         if (hooks.getOnVarcStrTransmit() !== null && bU > hooks.member6511()) {
             const varcStrTransmitList = hooks.getVarcStrTransmitList();
-            if (varcStrTransmitList === null || bU - hooks.member6511() > a8.member9019()) {
-                var bL = new HookRequest(hooks.getOnVarcStrTransmit(), bC.getTriggerId(), bC);
+            if (varcStrTransmitList === null || bU - hooks.member6511() > transmissionManager.member9019()) {
+                bL = new HookRequest(hooks.getOnVarcStrTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             } else {
-                member4476: for (var bx = hooks.member6511(); bx < bU; bx++) {
-                    var bO = a8.member9026(bx);
-                    for (var bN = 0; bN < varcStrTransmitList.length; bN++) {
+                member4476: for (let bx = hooks.member6511(); bx < bU; bx++) {
+                    bO = transmissionManager.member9026(bx);
+                    for (let bN = 0; bN < varcStrTransmitList.length; bN++) {
                         if (varcStrTransmitList[bN] === bO) {
-                            var bL = new HookRequest(hooks.getOnVarcStrTransmit(), bC.getTriggerId(), bC);
+                            bL = new HookRequest(hooks.getOnVarcStrTransmit(), bC.getTriggerId(), bC);
                             aD.member2698(bL);
                             break member4476;
                         }
@@ -1641,18 +1771,18 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
             }
             hooks.member6512(bU);
         }
-        const bP = a8.member6513();
+        const bP = transmissionManager.member6513();
         if (hooks.getOnVarClanTransmit() !== null && bP > hooks.member6513()) {
             const onVarClanTransmitList = hooks.getOnVarClanTransmitList();
-            if (onVarClanTransmitList === null || bP - hooks.member6513() > a8.member9019()) {
-                var bL = new HookRequest(hooks.getOnVarClanTransmit(), bC.getTriggerId(), bC);
+            if (onVarClanTransmitList === null || bP - hooks.member6513() > transmissionManager.member9019()) {
+                bL = new HookRequest(hooks.getOnVarClanTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             } else {
-                member4476: for (var bx = hooks.member6513(); bx < bP; bx++) {
-                    var bO = a8.member9028(bx);
-                    for (var bN = 0; bN < onVarClanTransmitList.length; bN++) {
+                member4476: for (let bx = hooks.member6513(); bx < bP; bx++) {
+                    bO = transmissionManager.member9028(bx);
+                    for (let bN = 0; bN < onVarClanTransmitList.length; bN++) {
                         if (onVarClanTransmitList[bN] === bO) {
-                            var bL = new HookRequest(hooks.getOnVarClanTransmit(), bC.getTriggerId(), bC);
+                            bL = new HookRequest(hooks.getOnVarClanTransmit(), bC.getTriggerId(), bC);
                             aD.member2698(bL);
                             break member4476;
                         }
@@ -1661,18 +1791,18 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
             }
             hooks.member6514(bP);
         }
-        const bY = a8.member6503();
+        const bY = transmissionManager.member6503();
         if (hooks.getOnVarTransmit() !== null && bY > hooks.member6503()) {
             const onVarTransmitList = hooks.getOnVarTransmitList();
-            if (onVarTransmitList === null || bY - hooks.member6503() > a8.member9019()) {
-                var bL = new HookRequest(hooks.getOnVarTransmit(), bC.getTriggerId(), bC);
+            if (onVarTransmitList === null || bY - hooks.member6503() > transmissionManager.member9019()) {
+                bL = new HookRequest(hooks.getOnVarTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             } else {
-                member4476: for (var bx = hooks.member6503(); bx < bY; bx++) {
-                    var bO = a8.member9021(bx);
-                    for (var bN = 0; bN < onVarTransmitList.length; bN++) {
+                member4476: for (let bx = hooks.member6503(); bx < bY; bx++) {
+                    bO = transmissionManager.member9021(bx);
+                    for (let bN = 0; bN < onVarTransmitList.length; bN++) {
                         if (onVarTransmitList[bN] === bO) {
-                            var bL = new HookRequest(hooks.getOnVarTransmit(), bC.getTriggerId(), bC);
+                            bL = new HookRequest(hooks.getOnVarTransmit(), bC.getTriggerId(), bC);
                             aD.member2698(bL);
                             break member4476;
                         }
@@ -1682,19 +1812,19 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
             hooks.member6504(bY);
         }
         if (hooks.getOnInvTransmit() !== null) {
-            const bX = a8.member6505();
-            var b4 = hooks.member6505();
+            const bX = transmissionManager.member6505();
+            b4 = hooks.member6505();
             if (bX > b4) {
-                if (hooks.getOnInvTransmitList() === null || bX - b4 > a8.member9019()) {
-                    var bL = new HookRequest(hooks.getOnInvTransmit(), bC.getTriggerId(), bC);
+                if (hooks.getOnInvTransmitList() === null || bX - b4 > transmissionManager.member9019()) {
+                    bL = new HookRequest(hooks.getOnInvTransmit(), bC.getTriggerId(), bC);
                     aD.member2698(bL);
                 } else {
                     const onInvTransmitList = hooks.getOnInvTransmitList();
-                    member4476: for (var bx = b4; bx < bX; bx++) {
-                        const bT = a8.member9030(bx);
-                        for (var bN = 0; bN < onInvTransmitList.length; bN++) {
+                    member4476: for (let bx = b4; bx < bX; bx++) {
+                        const bT = transmissionManager.member9030(bx);
+                        for (let bN = 0; bN < onInvTransmitList.length; bN++) {
                             if (onInvTransmitList[bN] === bT) {
-                                var bL = new HookRequest(hooks.getOnInvTransmit(), bC.getTriggerId(), bC);
+                                bL = new HookRequest(hooks.getOnInvTransmit(), bC.getTriggerId(), bC);
                                 aD.member2698(bL);
                                 break member4476;
                             }
@@ -1705,19 +1835,19 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
             }
         }
         if (hooks.getOnStatTransmit() !== null) {
-            const bW = a8.member6507();
-            var b4 = hooks.member6507();
+            const bW = transmissionManager.member6507();
+            b4 = hooks.member6507();
             if (bW > b4) {
-                if (hooks.getOnStatTransmitList() === null || bW - b4 > a8.member9019()) {
-                    var bL = new HookRequest(hooks.getOnStatTransmit(), bC.getTriggerId(), bC);
+                if (hooks.getOnStatTransmitList() === null || bW - b4 > transmissionManager.member9019()) {
+                    bL = new HookRequest(hooks.getOnStatTransmit(), bC.getTriggerId(), bC);
                     aD.member2698(bL);
                 } else {
                     const onStatTransmitList = hooks.getOnStatTransmitList();
-                    member4476: for (var bx = b4; bx < bW; bx++) {
-                        const b6 = a8.member9032(bx);
-                        for (var bN = 0; bN < onStatTransmitList.length; bN++) {
+                    member4476: for (let bx = b4; bx < bW; bx++) {
+                        const b6 = transmissionManager.member9032(bx);
+                        for (let bN = 0; bN < onStatTransmitList.length; bN++) {
                             if (onStatTransmitList[bN] === b6) {
-                                var bL = new HookRequest(hooks.getOnStatTransmit(), bC.getTriggerId(), bC);
+                                bL = new HookRequest(hooks.getOnStatTransmit(), bC.getTriggerId(), bC);
                                 aD.member2698(bL);
                                 break member4476;
                             }
@@ -1728,76 +1858,76 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
             }
         }
         if (hooks.getOnChatTransmit() !== null) {
-            if (a8.member9033() >= b3) {
-                var bL = new HookRequest(hooks.getOnChatTransmit(), bC.getTriggerId(), bC);
+            if (transmissionManager.getChatTransmitCycle() >= b3) {
+                bL = new HookRequest(hooks.getOnChatTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             }
         }
         if (hooks.getOnFriendTransmit() !== null) {
-            if (a8.member9034() >= b3) {
-                var bL = new HookRequest(hooks.getOnFriendTransmit(), bC.getTriggerId(), bC);
+            if (transmissionManager.member9034() >= b3) {
+                bL = new HookRequest(hooks.getOnFriendTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             }
         }
         if (hooks.getOnClanTransmit() !== null) {
-            if (a8.member9038() >= b3) {
-                var bL = new HookRequest(hooks.getOnClanTransmit(), bC.getTriggerId(), bC);
+            if (transmissionManager.getFriendChatTransmitCycle() >= b3) {
+                bL = new HookRequest(hooks.getOnClanTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             }
         }
         if (hooks.getOnClanSettingsTransmit() !== null) {
-            if (a8.member9040() >= b3) {
-                var bL = new HookRequest(hooks.getOnClanSettingsTransmit(), bC.getTriggerId(), bC);
+            if (transmissionManager.member9040() >= b3) {
+                bL = new HookRequest(hooks.getOnClanSettingsTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             }
         }
         if (hooks.getOnClanChannelTransmit() !== null) {
-            if (a8.member9042() >= b3) {
-                var bL = new HookRequest(hooks.getOnClanChannelTransmit(), bC.getTriggerId(), bC);
+            if (transmissionManager.member9042() >= b3) {
+                bL = new HookRequest(hooks.getOnClanChannelTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             }
         }
         if (hooks.getOnStockTransmit() !== null) {
-            if (a8.member9044() >= b3) {
-                var bL = new HookRequest(hooks.getOnStockTransmit(), bC.getTriggerId(), bC);
+            if (transmissionManager.member9044() >= b3) {
+                bL = new HookRequest(hooks.getOnStockTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             }
         }
         if (hooks.getOnMiscTransmit() !== null) {
-            if (a8.member9036() >= b3) {
-                var bL = new HookRequest(hooks.getOnMiscTransmit(), bC.getTriggerId(), bC);
+            if (transmissionManager.member9036() >= b3) {
+                bL = new HookRequest(hooks.getOnMiscTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             }
         }
         if (hooks.getOnPlayerGroupTransmit() !== null) {
-            if (a8.member9045() >= b3) {
-                var bL = new HookRequest(hooks.getOnPlayerGroupTransmit(), bC.getTriggerId(), bC);
+            if (transmissionManager.member9045() >= b3) {
+                bL = new HookRequest(hooks.getOnPlayerGroupTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             }
         }
         if (hooks.getOnPlayerGroupVarpTransmit() !== null) {
-            if (a8.member9046() >= b3) {
-                var bL = new HookRequest(hooks.getOnPlayerGroupVarpTransmit(), bC.getTriggerId(), bC);
+            if (transmissionManager.member9046() >= b3) {
+                bL = new HookRequest(hooks.getOnPlayerGroupVarpTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             }
         }
         if (hooks.getOnCameraUpdateTransmit() !== null) {
-            if (a8.member9048() >= b3) {
-                var bL = new HookRequest(hooks.getOnCameraUpdateTransmit(), bC.getTriggerId(), bC);
+            if (transmissionManager.member9048() >= b3) {
+                bL = new HookRequest(hooks.getOnCameraUpdateTransmit(), bC.getTriggerId(), bC);
                 aD.member2698(bL);
             }
         }
     }
     if (hooks.getOnCamFinished() !== null) {
-        if (a8.member9049() >= b3) {
-            var bL = new HookRequest(hooks.getOnCamFinished(), bC.getTriggerId(), bC);
+        if (transmissionManager.member9049() >= b3) {
+            bL = new HookRequest(hooks.getOnCamFinished(), bC.getTriggerId(), bC);
             aD.member2698(bL);
         }
     }
-    hooks.member6502(a8.member9018());
+    hooks.member6502(transmissionManager.member9018());
     if (hooks.getOnKey() !== null) {
-        for (let bG = 0; bG < L; bG++) {
-            var bL = new HookRequest(
+        for (let bG = 0; bG < keyPressCount; bG++) {
+            bL = new HookRequest(
                 hooks.getOnKey(),
                 bC.getTriggerId(),
                 bC,
@@ -1805,16 +1935,16 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
                 undefined,
                 undefined,
                 undefined,
-                ax[bG].keyCode,
-                ax[bG].keyChar
+                keyPressEvents[bG].keyCode,
+                keyPressEvents[bG].keyChar
             );
             aD.member2698(bL);
         }
     }
-    if (hooks.getOnGamepadButton() !== null && bh > 0) {
-        for (let bF = 0; bF < bh; bF++) {
-            const bH = aJ[bF];
-            var bL = new HookRequest(
+    if (hooks.getOnGamepadButton() !== null && gamepadEventCount > 0) {
+        for (let buttonIndex = 0; buttonIndex < gamepadEventCount; buttonIndex++) {
+            const event = gamepadHookEvents[buttonIndex];
+            bL = new HookRequest(
                 hooks.getOnGamepadButton(),
                 bC.getTriggerId(),
                 bC,
@@ -1827,18 +1957,18 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
                 undefined,
                 undefined,
                 undefined,
-                bH.value,
-                bH.member3514
+                event.value,
+                event.button
             );
             aD.member2698(bL);
         }
     }
     if (hooks.getOnGamepadButtonHeld() !== null) {
-        const bA = GamepadInput.member3513();
-        if (GamepadInput.member3512() !== 0) {
-            for (const bF in bA) {
-                if (bA[bF] === 1) {
-                    var bL = new HookRequest(
+        const heldButtons = GamepadInput.getHookButtonValues();
+        if (GamepadInput.getPressedButtonCount() !== 0) {
+            for (const buttonIndex in heldButtons) {
+                if (heldButtons[buttonIndex] === 1) {
+                    bL = new HookRequest(
                         hooks.getOnGamepadButtonHeld(),
                         bC.getTriggerId(),
                         bC,
@@ -1852,7 +1982,7 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
                         undefined,
                         undefined,
                         1,
-                        Number(bF)
+                        Number(buttonIndex)
                     );
                     aD.member2698(bL);
                 }
@@ -1861,10 +1991,10 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
     }
     if (!client.mainLogicManager.member8948()) {
         if (hooks.getOnGamepadTrigger() !== null) {
-            const b2 = GamepadInput.member3511();
-            for (let bD in b2) {
-                if (b2[bD] > 0) {
-                    var bL = new HookRequest(
+            const triggers = GamepadInput.getTrigger();
+            for (const trigger in triggers) {
+                if (triggers[trigger] > 0) {
+                    bL = new HookRequest(
                         hooks.getOnGamepadTrigger(),
                         bC.getTriggerId(),
                         bC,
@@ -1877,18 +2007,18 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
                         undefined,
                         undefined,
                         undefined,
-                        b2[bD],
-                        Number(bD)
+                        triggers[trigger],
+                        Number(trigger)
                     );
                     aD.member2698(bL);
                 }
             }
         }
         if (hooks.getOnGamepadAxis() !== null) {
-            const bv = GamepadInput.member3510();
-            for (let bJ in bv) {
-                if (Math.abs(bv[bJ]) > GamepadInput.member3472) {
-                    var bL = new HookRequest(
+            const axes = GamepadInput.getAxis();
+            for (const axis in axes) {
+                if (Math.abs(axes[axis]) > GamepadInput.AXIS_DEAD_ZONE) {
+                    bL = new HookRequest(
                         hooks.getOnGamepadAxis(),
                         bC.getTriggerId(),
                         bC,
@@ -1901,29 +2031,25 @@ var n = function (bC, b0, bZ, b1, bR, bQ, b7) {
                         undefined,
                         undefined,
                         undefined,
-                        bv[bJ],
-                        Number(bJ)
+                        axes[axis],
+                        Number(axis)
                     );
                     aD.member2698(bL);
                 }
             }
         }
     }
-};
-const J = function (bx, baseX, baseY, left, top, right, bottom) {
-    const itf = interfaceList.getInterface(bx.getInterfaceID());
-    drawComponentList(itf.getTopLevelComponents(), baseX, baseY, left, top, right, bottom);
-};
-InterfaceManager.member9163 = J;
-const drawSubInterface = function (parentID, baseX, baseY, left, top, right, bottom) {
-    const bv = at[parentID];
-    if (bv === undefined || !bv.member3224()) {
-        return;
-    }
-    J(bv, baseX, baseY, left, top, right, bottom);
-};
-InterfaceManager.drawSubInterface = drawSubInterface;
-var drawComponentList = function (components, baseX, baseY, left, top, right, bottom) {
+}
+
+function drawComponentList(
+    components: Component[],
+    baseX: number,
+    baseY: number,
+    left: number,
+    top: number,
+    right: number,
+    bottom: number
+) {
     client.rt7Core.pushClipping();
     client.rt7Core.setSubClipping(left, top, right, bottom);
     if (client.rt7Core.clipRectWidth <= 0 || client.rt7Core.clipRectHeight <= 0) {
@@ -1936,7 +2062,7 @@ var drawComponentList = function (components, baseX, baseY, left, top, right, bo
         if (component === undefined || component === null) {
             continue;
         }
-        if (e(component)) {
+        if (InterfaceManager.isHidden(component)) {
             continue;
         }
         let x = baseX + component.getCurrentX();
@@ -1946,7 +2072,7 @@ var drawComponentList = function (components, baseX, baseY, left, top, right, bo
             if (
                 dragRenderBehaviour === DragRenderBehaviour.member6541 ||
                 dragRenderBehaviour === DragRenderBehaviour.member6543 ||
-                (g(bB).isCrmTarget() && dragRenderBehaviour !== DragRenderBehaviour.member6544)
+                (InterfaceManager.getServerActiveProperties(bB).isCrmTarget() && dragRenderBehaviour !== DragRenderBehaviour.member6544)
             ) {
                 if (!ComponentDrag.member7008()) {
                     ComponentDrag.member7009(true);
@@ -1965,64 +2091,34 @@ var drawComponentList = function (components, baseX, baseY, left, top, right, bo
         }
     }
     client.rt7Core.popClipping();
-};
-InterfaceManager.drawComponentList = drawComponentList;
-var M;
-var K;
-var bo;
-const A = function (bA, bx, bv) {
-    client.rt7Core.member3611.member1630();
-    client.rt7Core.pushViewportClipping();
-    K = bA;
-    bo = bx;
-    if (M === undefined || M.getWidth() < K || M.getHeight() < bo) {
-        if (M !== undefined) {
-            M.decRefCount();
-        }
-        M = client.rt7Core.createTexture(
-            Math.max(M === undefined ? 0 : M.getWidth(), K),
-            Math.max(M === undefined ? 0 : M.getHeight(), bo),
-            true,
-            false,
-            false
-        );
-        M.incRefCount();
-    }
-    client.rt7Core.bindOnscreenFramebuffer(M);
-    EffectManager.member1267(bv);
-    client.rt7Core.setViewport(0, 0, K, bo);
-    client.rt7Core.setClipping(0, 0, K, bo);
-    client.rt7Core.gl.clear(client.rt7Core.gl.DEPTH_BUFFER_BIT | client.rt7Core.gl.COLOR_BUFFER_BIT);
-};
-InterfaceManager.member9092 = A;
-const c = {
+}
+
+let M: Framebuffer;
+let K: number;
+let bo: number;
+
+const c: {
+    texture: Texture2D | undefined;
+    width: number | undefined;
+    height: number | undefined;
+    member495: number | undefined;
+    member496: number | undefined;
+} = {
     texture: undefined,
     width: undefined,
     height: undefined,
     member495: undefined,
     member496: undefined
 };
-const z = function () {
-    client.rt7Core.bindOnscreenFramebuffer(null);
-    client.rt7Core.popViewportClipping();
-    EffectManager.member1267(EffectManager.member1265());
-    c.texture = M.getColorTexture();
-    c.width = K;
-    c.height = bo;
-    c.member495 = K / M.getWidth();
-    c.member496 = bo / M.getHeight();
-    return c;
-};
-InterfaceManager.member9093 = z;
-var x = InterfaceManager.member7521;
-var ifButtonXSend = function (connection, bC, bD, bv, bB) {
+
+function ifButtonXSend(connection: ServerConnection, bC: ClientProt, bD: number, bv: number, bB: number) {
     const bx = connection.createGameMessage(bC);
     bx.packet.p4_alt2(bD);
     bx.packet.p2_alt1(bv);
     bx.packet.p2(bB);
     connection.sendClientMessage(bx);
-};
-var ifPlayerSend = function (connection, bv, bE, bx, bD, bB) {
+}
+function ifPlayerSend(connection: ServerConnection, bv: number, bE: number, bx: number, bD: string, bB: number) {
     const bA = connection.createGameMessage(ClientProt.IF_PLAYER);
     bA.packet.p1(1 + 4 + 2 + bD.length + 1 + 1);
     bA.packet.p2(bx);
@@ -2031,16 +2127,20 @@ var ifPlayerSend = function (connection, bv, bE, bx, bD, bB) {
     bA.packet.pjstr(bD);
     bA.packet.p1(bv);
     connection.sendClientMessage(bA);
-};
-var aY = function () {
+}
+function aY() {
     const connection = client.connectionManager.getConnection();
     const message = connection.createGameMessage(ClientProt.CLICKWORLDMAP);
     const bx = aC.pack();
     message.packet.p4_alt1(bx);
     connection.sendClientMessage(message);
-};
-var v = InterfaceManager.member7518;
-var aA = function () {
+}
+function aA() {
+    let bG: HookProperties | undefined;
+    let bB: ComponentHook | null;
+    let bK: HookRequest;
+    let bA: number[];
+
     const bM = ComponentDrag.member6988();
     ComponentDrag.member7001();
     if (!ComponentDrag.member7004() || !ComponentDrag.member7006()) {
@@ -2051,8 +2151,8 @@ var aA = function () {
         return;
     }
     const bN = aE();
-    let bJ;
-    let bH;
+    let bJ: number;
+    let bH: number;
     if (ComponentDrag.member7012()) {
         bJ = bN[0];
         bH = bN[1];
@@ -2063,14 +2163,13 @@ var aA = function () {
     }
     if (!Mouse.member3528()) {
         if (ComponentDrag.member7002()) {
-            O();
-            var bG = bM.getHooks();
-            var bB = null;
+            InterfaceManager.member7523();
+            bG = bM.getHooks();
+            bB = null;
             if (bG !== undefined) {
                 bB = bG.getOnDragComplete();
             }
             if (bB !== null) {
-                var bK: any;
                 let bI = ComponentDrag.member6992();
                 const bC = bl();
                 let staticComponent = bI;
@@ -2086,7 +2185,7 @@ var aA = function () {
                         bL = true;
                         break;
                     }
-                    staticComponent = interfaceList.getStaticComponent(staticComponent.getCombinedID(), staticComponent.getLayerID());
+                    staticComponent = interfaceList.getStaticComponent(staticComponent.getCombinedID());
                 }
                 if (staticComponent !== undefined && bC !== undefined && bC !== ComponentDrag.member7013() && !bL) {
                     bI = undefined;
@@ -2095,11 +2194,11 @@ var aA = function () {
                 client.scriptRunner.member9159(bK);
             }
             if (ComponentDrag.member6992() !== null && bl() !== null) {
-                t();
+                InterfaceManager.member9167();
             }
         } else {
             const bF = ComponentDrag.member6995();
-            var bA = ComponentDrag.member6997();
+            bA = ComponentDrag.member6997();
             client.miniMenu.member9111({
                 x: bF[0] + bA[0],
                 y: bF[1] + bA[1]
@@ -2109,7 +2208,7 @@ var aA = function () {
         ComponentDrag.member6991(null);
     } else {
         if (ComponentDrag.member6999() > bM.getDragDeadTime()) {
-            var bA = ComponentDrag.member6997();
+            bA = ComponentDrag.member6997();
             const bx = bN[0] - bA[0];
             const bv = bN[1] - bA[1];
             const dragDeadZone = bM.getDragDeadZone();
@@ -2117,18 +2216,18 @@ var aA = function () {
                 ComponentDrag.member7003(true);
             }
         }
-        var bG = bM.getHooks();
-        var bB = null;
+        bG = bM.getHooks();
+        bB = null;
         if (bG !== undefined) {
             bB = bG.getOnDrag();
         }
         if (bB !== null && ComponentDrag.member7002()) {
-            var bK: any = new HookRequest(bB, bM.getTriggerId(), bM, undefined, bJ, bH, true);
+            bK = new HookRequest(bB, bM.getTriggerId(), bM, undefined, bJ, bH, true);
             client.scriptRunner.member9159(bK);
         }
     }
-};
-var aE = function () {
+}
+function aE() {
     const bA = ComponentDrag.member6988();
     const bx = Mouse.member3529();
     const bB = ComponentDrag.member6995();
@@ -2149,10 +2248,10 @@ var aE = function () {
         bE[1] = maxPoint[1] - bA.getCurrentHeight();
     }
     return bE;
-};
-var bl = function () {
+}
+function bl() {
     let bB = ComponentDrag.member6988();
-    const bx = g(bB);
+    const bx = InterfaceManager.getServerActiveProperties(bB);
     if (bx.isCrmTarget()) {
         return ComponentDrag.member7013();
     }
@@ -2161,11 +2260,10 @@ var bl = function () {
         return null;
     }
     for (let bv = 0; bv < bA; bv++) {
-        bB = getParentLayer(bB, ComponentDrag.member6989());
+        bB = InterfaceManager.getParentLayer$1(bB, ComponentDrag.member6989());
         if (bB === null || bB === undefined) {
             return ComponentDrag.member7013();
         }
     }
     return bB;
-};
-var t = InterfaceManager.member9167;
+}

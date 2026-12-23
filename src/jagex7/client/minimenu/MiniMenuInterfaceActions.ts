@@ -1,16 +1,20 @@
 // 858 bootstrap.ud (module 663)
+import type { Client } from '../../../Client';
 import { MiniMenuAction } from './MiniMenuAction';
 import { HookRequest } from '../../game/runetek5/script/HookRequest';
 import { ClientProt } from '../../game/runetek5/network/protocol/ClientProt';
-export const MiniMenuInterfaceActions = {} as { init: typeof c };
-let a;
-const c = function (d) {
-    a = d;
-};
-MiniMenuInterfaceActions.init = c;
-MiniMenuAction.CANCEL.execute = function (d) {};
-MiniMenuAction.TGT_BUTTON.execute = function (g) {
-    const e = a.interfaceManager;
+
+let client: typeof Client;
+
+export class MiniMenuInterfaceActions {
+    static init(gameClient: typeof Client): void {
+        client = gameClient;
+    }
+}
+
+MiniMenuAction.CANCEL.execute = (d) => {};
+MiniMenuAction.TGT_BUTTON.execute = (g) => {
+    const e = client.interfaceManager;
     const d = g.member9412();
     const h = g.member9413();
     const i = e.member7628().member6988(h, d);
@@ -20,8 +24,8 @@ MiniMenuAction.TGT_BUTTON.execute = function (g) {
     e.member7523();
     e.member7524(i, i.getOpBase() + '<col=ffffff>');
 };
-MiniMenuAction.PAUSE_BUTTON.execute = function (g) {
-    const e = a.interfaceManager;
+MiniMenuAction.PAUSE_BUTTON.execute = (g) => {
+    const e = client.interfaceManager;
     if (e.member7346() === null) {
         const d = g.member9412();
         const h = g.member9413();
@@ -30,17 +34,17 @@ MiniMenuAction.PAUSE_BUTTON.execute = function (g) {
         e.resumePauseButton();
     }
 };
-MiniMenuAction.IF_BUTTONX1.execute = MiniMenuAction.IF_BUTTONX2.execute = function (i) {
+MiniMenuAction.IF_BUTTONX1.execute = MiniMenuAction.IF_BUTTONX2.execute = (i) => {
     const d = i.member9414();
     const h = i.member9422();
     const g = i.member9412();
     const j = i.member9413();
-    const e = a.interfaceManager;
+    const e = client.interfaceManager;
     const k = e.member7628().member6988(j, g);
     e.member7521(k, j, g, d, h);
 };
-MiniMenuAction.IF_BUTTONT.execute = function (o) {
-    const n = a.interfaceManager;
+MiniMenuAction.IF_BUTTONT.execute = (o) => {
+    const n = client.interfaceManager;
     if (!n.member8734()) {
         return;
     }
@@ -55,10 +59,10 @@ MiniMenuAction.IF_BUTTONT.execute = function (o) {
         const e = n.member7628().member6988(n.member9130(), n.member9131());
         if (e !== null) {
             const hookRequest = new HookRequest(hooks.getOnOpt(), j.getTriggerId(), j, e);
-            a.scriptRunner.member9159(hookRequest);
+            client.scriptRunner.member9159(hookRequest);
         }
     }
-    const connection = a.connectionManager.getConnection();
+    const connection = client.connectionManager.getConnection();
     if (connection === undefined) {
         return;
     }

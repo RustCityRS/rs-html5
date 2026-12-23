@@ -1,197 +1,183 @@
 // 858 bootstrap.bcq (module 249)
-export const Keyboard = {} as {
-    member3020: number;
-    member3021: number;
-    member3022: number;
-    member3023: number;
-    member3024: number;
-    member3025: number;
-    member3026: number;
-    member3027: number;
-    member3028: number;
-    member3029: number;
-    member3030: number;
-    member3031: number;
-    member3032: number;
-    member3033: number;
-    member3034: number;
-    member3035: number;
-    member3036: number;
-    member3037: number;
-    member3038: number;
-    member3039: number;
-    member3040: number;
-    member3041: number;
-    member3042: number;
-    member3043: number;
-    member3044: number;
-    member3045: number;
-    member3046: number;
-    member3047: number;
-    member3048: number;
-    member3049: number;
-    member3050: number;
-    member3051: number;
-    member3052: number;
-    member3053: number;
-    member3054: number;
-    member3055: number;
-    member3056: number;
-    member3057: number;
-    member3058: number;
-    member3059: number;
-    member3060: number;
-    member3061: number;
-    member3062: number;
-    member3063: number;
-    member3064: number;
-    member3065: number;
-    member3066: number;
-    member3067: number;
-    member3068: number;
-    member3069: number;
-    member3070: number;
-    member3071: number;
-    member3072: number;
-    member3073: number;
-    member3074: number;
-    member3075: number;
-    member3076: number;
-    member3077: number;
-    member3078: number;
-    member3079: number;
-    member3080: number;
-    member3081: number;
-    member3082: number;
-    member3083: number;
-    member3084: number;
-    member3085: number;
-    member3086: number;
-    member3087: number;
-    member3088: number;
-    member3089: number;
-    member3090: number;
-    member3091: number;
-    member3092: number;
-    member3093: number;
-    member3094: number;
-    member3095: number;
-    member3096: number;
-    member3097: number;
-    member3098: number;
-    member3099: number;
-    member3100: number;
-    member3101: number;
-    member3102: number;
-    init: typeof E;
-    member3103: typeof I;
-    member3104: typeof H;
-    member3105: typeof G;
-    isLeftControlDown: typeof F;
-    member3107: typeof C;
-    member3108: typeof A;
-    member3109: typeof z;
-    member3110: typeof y;
-    member3111: typeof x;
-    member3112: typeof u;
-};
+export interface KeyDown {
+    keyCode: number;
+    timeStamp: number;
+}
+
+export interface KeyPress extends KeyDown {
+    keyChar: number;
+    member3113: boolean;
+    member3114: boolean;
+    member3115: boolean;
+}
+
+export const Keyboard = {
+    member3020: 13,
+    member3021: 1,
+    member3022: 2,
+    member3023: 3,
+    member3024: 4,
+    member3025: 5,
+    member3026: 6,
+    member3027: 7,
+    member3028: 8,
+    member3029: 9,
+    member3030: 10,
+    member3031: 11,
+    member3032: 12,
+    member3033: 16,
+    member3034: 17,
+    member3035: 18,
+    member3036: 19,
+    member3037: 20,
+    member3038: 21,
+    member3039: 22,
+    member3040: 23,
+    member3041: 24,
+    member3042: 25,
+    member3043: 26,
+    member3044: 27,
+    member3045: 32,
+    member3046: 33,
+    member3047: 34,
+    member3048: 35,
+    member3049: 36,
+    member3050: 37,
+    member3051: 38,
+    member3052: 39,
+    member3053: 40,
+    member3054: 41,
+    member3055: 42,
+    member3056: 43,
+    member3057: 48,
+    member3058: 49,
+    member3059: 50,
+    member3060: 51,
+    member3061: 52,
+    member3062: 53,
+    member3063: 54,
+    member3064: 55,
+    member3065: 56,
+    member3066: 57,
+    member3067: 58,
+    member3068: 64,
+    member3069: 65,
+    member3070: 66,
+    member3071: 67,
+    member3072: 68,
+    member3073: 69,
+    member3074: 70,
+    member3075: 71,
+    member3076: 72,
+    member3077: 73,
+    member3078: 80,
+    member3079: 81,
+    member3080: 82,
+    member3081: 83,
+    member3082: 84,
+    member3083: 85,
+    member3084: 86,
+    member3085: 59,
+    member3086: 74,
+    member3087: 28,
+    member3088: 87,
+    member3089: 88,
+    member3090: 89,
+    member3091: 90,
+    member3092: 91,
+    member3093: 96,
+    member3094: 97,
+    member3095: 98,
+    member3096: 99,
+    member3097: 100,
+    member3098: 101,
+    member3099: 102,
+    member3100: 103,
+    member3101: 104,
+    member3102: 105,
+
+    init(elementId: string | undefined, trackKeyPresses: boolean, suppressBrowserShortcuts: boolean) {
+        let elementById: Document | HTMLElement = document;
+        if (elementId !== undefined) {
+            elementById = document.getElementById(elementId);
+        }
+        if (elementById == null) {
+            throw new Error('1007 ' + elementId);
+        }
+        r = trackKeyPresses;
+        d = suppressBrowserShortcuts;
+        elementById.onkeydown = onkeydown;
+        elementById.onkeyup = onkeyup;
+        elementById.onkeypress = onkeypress;
+        window.onblur = onblur;
+    },
+    member3103(K: number) {
+        if (a[K] !== undefined) {
+            return true;
+        } else {
+            return false;
+        }
+    },
+    member3104() {
+        return t;
+    },
+    member3105() {
+        return k;
+    },
+    isLeftControlDown() {
+        return m;
+    },
+    member3107() {
+        return v;
+    },
+    member3108() {
+        if (D === h) {
+            return null;
+        } else {
+            return J[D];
+        }
+    },
+    member3109() {
+        if (D !== h) {
+            D++;
+            if (D >= J.length) {
+                D = 0;
+            }
+        }
+    },
+    member3110() {
+        if (i === g) {
+            return null;
+        } else {
+            return b[i];
+        }
+    },
+    member3111() {
+        if (i !== g) {
+            i++;
+            if (i >= b.length) {
+                i = 0;
+            }
+        }
+    },
+    member3112() {
+        return o;
+    }
+} as const;
 let d = false;
-let q;
-let a = new Array(512);
+let q: number;
+let a = new Array<boolean | undefined>(512);
 let t = false;
 let k = false;
 let m = false;
 let v = false;
-const J = new Array(10);
+const J = new Array<KeyDown>(10);
 let D = 0;
 let h = 0;
-const b = new Array(10);
+const b = new Array<KeyPress>(10);
 let i = 0;
 let g = 0;
 let r = false;
-Keyboard.member3020 = 13;
-Keyboard.member3021 = 1;
-Keyboard.member3022 = 2;
-Keyboard.member3023 = 3;
-Keyboard.member3024 = 4;
-Keyboard.member3025 = 5;
-Keyboard.member3026 = 6;
-Keyboard.member3027 = 7;
-Keyboard.member3028 = 8;
-Keyboard.member3029 = 9;
-Keyboard.member3030 = 10;
-Keyboard.member3031 = 11;
-Keyboard.member3032 = 12;
-Keyboard.member3033 = 16;
-Keyboard.member3034 = 17;
-Keyboard.member3035 = 18;
-Keyboard.member3036 = 19;
-Keyboard.member3037 = 20;
-Keyboard.member3038 = 21;
-Keyboard.member3039 = 22;
-Keyboard.member3040 = 23;
-Keyboard.member3041 = 24;
-Keyboard.member3042 = 25;
-Keyboard.member3043 = 26;
-Keyboard.member3044 = 27;
-Keyboard.member3045 = 32;
-Keyboard.member3046 = 33;
-Keyboard.member3047 = 34;
-Keyboard.member3048 = 35;
-Keyboard.member3049 = 36;
-Keyboard.member3050 = 37;
-Keyboard.member3051 = 38;
-Keyboard.member3052 = 39;
-Keyboard.member3053 = 40;
-Keyboard.member3054 = 41;
-Keyboard.member3055 = 42;
-Keyboard.member3056 = 43;
-Keyboard.member3057 = 48;
-Keyboard.member3058 = 49;
-Keyboard.member3059 = 50;
-Keyboard.member3060 = 51;
-Keyboard.member3061 = 52;
-Keyboard.member3062 = 53;
-Keyboard.member3063 = 54;
-Keyboard.member3064 = 55;
-Keyboard.member3065 = 56;
-Keyboard.member3066 = 57;
-Keyboard.member3067 = 58;
-Keyboard.member3068 = 64;
-Keyboard.member3069 = 65;
-Keyboard.member3070 = 66;
-Keyboard.member3071 = 67;
-Keyboard.member3072 = 68;
-Keyboard.member3073 = 69;
-Keyboard.member3074 = 70;
-Keyboard.member3075 = 71;
-Keyboard.member3076 = 72;
-Keyboard.member3077 = 73;
-Keyboard.member3078 = 80;
-Keyboard.member3079 = 81;
-Keyboard.member3080 = 82;
-Keyboard.member3081 = 83;
-Keyboard.member3082 = 84;
-Keyboard.member3083 = 85;
-Keyboard.member3084 = 86;
-Keyboard.member3085 = 59;
-Keyboard.member3086 = 74;
-Keyboard.member3087 = 28;
-Keyboard.member3088 = 87;
-Keyboard.member3089 = 88;
-Keyboard.member3090 = 89;
-Keyboard.member3091 = 90;
-Keyboard.member3092 = 91;
-Keyboard.member3093 = 96;
-Keyboard.member3094 = 97;
-Keyboard.member3095 = 98;
-Keyboard.member3096 = 99;
-Keyboard.member3097 = 100;
-Keyboard.member3098 = 101;
-Keyboard.member3099 = 102;
-Keyboard.member3100 = 103;
-Keyboard.member3101 = 104;
-Keyboard.member3102 = 105;
 const j = [
     0,
     0,
@@ -715,86 +701,10 @@ const j = [
     0,
     Keyboard.member3085
 ];
-const E = function (K, M, N) {
-    let elementById: Document | HTMLElement = document;
-    if (K !== undefined) {
-        elementById = document.getElementById(K);
-    }
-    if (elementById == null) {
-        throw new Error('1007 ' + K);
-    }
-    r = M;
-    d = N;
-    elementById.onkeydown = onkeydown;
-    elementById.onkeyup = onkeyup;
-    elementById.onkeypress = onkeypress;
-    window.onblur = onblur;
-};
-Keyboard.init = E;
-const I = function (K) {
-    if (a[K] !== undefined) {
-        return true;
-    } else {
-        return false;
-    }
-};
-Keyboard.member3103 = I;
-const H = function () {
-    return t;
-};
-Keyboard.member3104 = H;
-const G = function () {
-    return k;
-};
-Keyboard.member3105 = G;
-const F = function () {
-    return m;
-};
-Keyboard.isLeftControlDown = F;
-const C = function () {
-    return v;
-};
-Keyboard.member3107 = C;
-const A = function () {
-    if (D === h) {
-        return null;
-    } else {
-        return J[D];
-    }
-};
-Keyboard.member3108 = A;
-const z = function () {
-    if (D !== h) {
-        D++;
-        if (D >= J.length) {
-            D = 0;
-        }
-    }
-};
-Keyboard.member3109 = z;
-const y = function () {
-    if (i === g) {
-        return null;
-    } else {
-        return b[i];
-    }
-};
-Keyboard.member3110 = y;
-const x = function () {
-    if (i !== g) {
-        i++;
-        if (i >= b.length) {
-            i = 0;
-        }
-    }
-};
-Keyboard.member3111 = x;
+
 let o = 0;
-const u = function () {
-    return o;
-};
-Keyboard.member3112 = u;
-var onkeydown = function (L) {
+
+function onkeydown(L: KeyboardEvent) {
     if (d) {
         if (L.keyCode === 8) {
             L.preventDefault();
@@ -861,8 +771,8 @@ var onkeydown = function (L) {
             charCode: 46
         });
     }
-};
-var onkeyup = function (L) {
+}
+function onkeyup(L: KeyboardEvent) {
     if (L.keyCode === 16) {
         t = false;
     } else if (L.keyCode === 17) {
@@ -883,8 +793,8 @@ var onkeyup = function (L) {
         o--;
     }
     a[K] = undefined;
-};
-var onkeypress = function (K) {
+}
+function onkeypress(K: Pick<KeyboardEvent, 'charCode'>) {
     b[g] = {
         keyCode: q,
         keyChar: K.charCode,
@@ -903,13 +813,13 @@ var onkeypress = function (K) {
             i = 0;
         }
     }
-};
-var onblur = function (K) {
+}
+function onblur() {
     t = false;
     k = false;
     m = false;
-    a = new Array(512);
+    a = new Array<boolean | undefined>(512);
     o = 0;
     D = h = 0;
     i = g = 0;
-};
+}

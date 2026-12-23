@@ -1,90 +1,86 @@
 // 858 bootstrap.bxo (module 771)
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
+import type { Model } from '../../../../graphics/runetek5/model/Model';
+import type { ModelRT7 } from '../../../../graphics/runetek7/model/ModelRT7';
 import { Js5Archive } from '../Js5Archive';
 import { Js5ConfigGroup } from '../Js5ConfigGroup';
 import { LRUCache } from '../../../../datastructure/LRUCache';
 import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
 import { EffectAnimType } from './EffectAnimType';
-export function EffectAnimTypeList(client) {
-    const d = {} as {
-        getResourceProvider: () => any;
-        getCapacity: () => number;
-        member9861: () => any;
-        member9862: () => any;
-        list: (q?: any) => any;
-        resetCache: () => void;
-        cleanCache: (n?: any) => void;
-    };
-    let js5ResourceProvider = null;
-    d.getResourceProvider = function () {
-        return js5ResourceProvider;
-    };
-    const a = d.getResourceProvider;
-    let i = 0;
-    d.getCapacity = function () {
-        return i;
-    };
-    if (client.js5ResourceProvider !== undefined) {
-        js5ResourceProvider = client.js5ResourceProvider;
-        const highestGroupId = js5ResourceProvider.getIndex(Js5Archive.JS5_CONFIG_SPOT).getHighestGroupId();
-        i =
+
+export class EffectAnimTypeList {
+    private readonly js5ResourceProvider: typeof Js5ResourceProvider;
+    private readonly capacity: number;
+    private readonly lruCache: LRUCache<EffectAnimType>;
+    private readonly modelRT7Cache: LRUCache<ModelRT7>;
+    private readonly modelCache: LRUCache<Model>;
+
+    constructor(resources: typeof Js5ResourceProvider) {
+        this.js5ResourceProvider = resources;
+        const highestGroupId = this.js5ResourceProvider.getIndex(Js5Archive.JS5_CONFIG_SPOT).getHighestGroupId();
+        this.capacity =
             highestGroupId * Js5ConfigGroup.getGroupSize(Js5ConfigGroup.SPOTTYPE.fileBits) +
-            js5ResourceProvider.getIndex(Js5Archive.JS5_CONFIG_SPOT).getGroupFileArrayLength(highestGroupId);
-    } else {
-        throw new Error('979 ');
+            this.js5ResourceProvider.getIndex(Js5Archive.JS5_CONFIG_SPOT).getGroupFileArrayLength(highestGroupId);
+        this.lruCache = new LRUCache<EffectAnimType>({
+            cacheSize: 64
+        });
+        this.modelRT7Cache = new LRUCache<ModelRT7>({
+            cacheSize: 50,
+            cacheAddListener(n) {
+                n.incRefCount();
+            },
+            cacheRemoveListener(n) {
+                n.decRefCount();
+            }
+        });
+        this.modelCache = new LRUCache<Model>({
+            cacheSize: 5
+        });
     }
-    const lruCache = new LRUCache({
-        cacheSize: 64
-    });
-    const e = new LRUCache({
-        cacheSize: 50,
-        cacheAddListener: function (n) {
-            n.incRefCount();
-        },
-        cacheRemoveListener: function (n) {
-            n.decRefCount();
-        }
-    });
-    d.member9861 = function () {
-        return e;
-    };
-    const j = new LRUCache({
-        cacheSize: 5
-    });
-    d.member9862 = function () {
-        return j;
-    };
-    d.list = function (q) {
-        let n = lruCache.find(q);
+
+    getResourceProvider() {
+        return this.js5ResourceProvider;
+    }
+
+    getCapacity() {
+        return this.capacity;
+    }
+
+    getModelRT7Cache() {
+        return this.modelRT7Cache;
+    }
+
+    getModelCache() {
+        return this.modelCache;
+    }
+
+    list(q: number) {
+        let n = this.lruCache.find(q);
         if (n === null) {
-            const file = js5ResourceProvider.getFile(
+            const file = this.js5ResourceProvider.getFile(
                 Js5Archive.JS5_CONFIG_SPOT,
                 Js5ConfigGroup.getClientGroupID(q, Js5ConfigGroup.SPOTTYPE.fileBits),
                 Js5ConfigGroup.getClientFileID(q, Js5ConfigGroup.SPOTTYPE.fileBits),
-                Js5FetchPriority.member840,
+                Js5FetchPriority.SHARED,
                 Js5ConfigGroup.SPOTTYPE.priority
             );
             if (file === null) {
                 return null;
             }
-            n = EffectAnimType({
-                myID: q,
-                myList: d
-            });
+            n = new EffectAnimType(q, this);
             if (file !== undefined) {
                 n.decode(file);
             }
-            lruCache.put(n, 1, q);
+            this.lruCache.put(n, 1, q);
         }
         return n;
-    };
-    d.resetCache = function () {
-        lruCache.reset();
-    };
-    const h = d.resetCache;
-    d.cleanCache = function (n) {
-        lruCache.clean(n);
-    };
-    const g = d.cleanCache;
-    client = undefined;
-    return d;
+    }
+
+    resetCache() {
+        this.lruCache.reset();
+    }
+
+    cleanCache(n: number) {
+        this.lruCache.clean(n);
+    }
 }

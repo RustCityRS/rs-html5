@@ -1,10 +1,14 @@
 // 858 bootstrap.pz (module 605)
+import type { TelemetryGridGroup } from './TelemetryGridGroup';
+
 const i = 5;
+
 export class TelemetryGrid {
     static member9168() {
         return b;
     }
-    static member9169(k) {
+
+    static member9169(k: number) {
         for (let j = 0; j < b.length; j++) {
             if (b[j].id === k) {
                 return j;
@@ -12,13 +16,15 @@ export class TelemetryGrid {
         }
         return -1;
     }
-    static member3966(j) {
-        if (j < 0 || j >= b.length || j === undefined || j === null) {
+
+    static member3966(j: number) {
+        if (j < 0 || j >= b.length) {
             throw new Error('927 ');
         }
         return b[j];
     }
-    static member9170(k, j?: any) {
+
+    static member9170(k: TelemetryGridGroup, j?: number) {
         if (j < -1 || j > b.length) {
             throw new Error('928 ');
         }
@@ -34,14 +40,16 @@ export class TelemetryGrid {
         b.splice(j, 0, k);
         return j;
     }
-    static member9171(j) {
-        if (j < 0 || j >= b.length || j === undefined || j === null) {
+
+    static member9171(j: number) {
+        if (j < 0 || j >= b.length) {
             throw new Error('931 ');
         }
         b.splice(j, 1);
     }
+
     static clear() {
         b = [];
     }
 }
-var b = [];
+let b: TelemetryGridGroup[] = [];

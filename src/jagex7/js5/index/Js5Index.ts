@@ -46,7 +46,9 @@ export class Js5Index {
         this.digest = digest;
         packet.setPos(0);
         const protocol = packet.g1();
-        if (protocol !== PROTOCOL) throw new Error('1398 ' + protocol);
+        if (protocol !== PROTOCOL) {
+            throw new Error('1398 ' + protocol);
+        }
         this.version = packet.g4s();
         const flags = packet.g1();
         this.groupCount = packet.gSmart2or4();
@@ -64,7 +66,9 @@ export class Js5Index {
         this.groupNamesLookup = null;
         if (flags & HAS_NAMES) {
             this.groupNamesLookup = {};
-            for (const group of this.groupIds) this.groupNamesLookup[packet.g4s()] = group;
+            for (const group of this.groupIds) {
+                this.groupNamesLookup[packet.g4s()] = group;
+            }
         }
         this.requireBytes(packet, this.groupCount * 4);
         this.groupsCompressedCrc = this.readChecksums(packet);
@@ -92,24 +96,34 @@ export class Js5Index {
         }
 
         this.groupsVersion = new Int32Array(capacity).fill(-1);
-        for (const group of this.groupIds) this.groupsVersion[group] = packet.g4s();
+        for (const group of this.groupIds) {
+            this.groupsVersion[group] = packet.g4s();
+        }
         this.groupsFileCount = new Int32Array(capacity);
-        for (const group of this.groupIds) this.groupsFileCount[group] = packet.gSmart2or4();
+        for (const group of this.groupIds) {
+            this.groupsFileCount[group] = packet.gSmart2or4();
+        }
 
         this.groupsFileArrayLength = new Int32Array(capacity);
         this.groupFileIds = null;
         this.groupFileExists = null;
-        for (const group of this.groupIds) this.readFileIds(packet, group);
+        for (const group of this.groupIds) {
+            this.readFileIds(packet, group);
+        }
         this.requireBytes(packet, 0);
     }
 
     private requireBytes(packet: Packet, count: number): void {
-        if (packet.getPos() + count > packet.getSize()) throw new Error('Truncated JS5 archive index');
+        if (packet.getPos() + count > packet.getSize()) {
+            throw new Error('Truncated JS5 archive index');
+        }
     }
 
     private readChecksums(packet: Packet): Int32Array {
         const values = new Int32Array(this.highestGroupId + 1);
-        for (const group of this.groupIds) values[group] = packet.g4s();
+        for (const group of this.groupIds) {
+            values[group] = packet.g4s();
+        }
         return values;
     }
 
@@ -126,7 +140,9 @@ export class Js5Index {
         }
         const length = count === 0 ? 0 : id + 1;
         this.groupsFileArrayLength[group] = length;
-        if (length === count) return;
+        if (length === count) {
+            return;
+        }
 
         // Dense groups use their file id directly as the offset-table index.
         this.groupFileIds ??= new Array(this.highestGroupId + 1);
@@ -138,30 +154,39 @@ export class Js5Index {
     getIndexVersion(): number {
         return this.version;
     }
+
     getIndexChecksum(): number {
         return this.checksum;
     }
+
     getGroupCount(): number {
         return this.groupCount;
     }
+
     getGroupIds(): Uint32Array {
         return this.groupIds;
     }
+
     getHighestGroupId(): number {
         return this.highestGroupId;
     }
+
     getGroupFileCount(groupId: number): number {
         return this.groupsFileCount[groupId];
     }
+
     getGroupFileArrayLength(groupId: number): number {
         return this.groupsFileArrayLength[groupId];
     }
+
     getCRC(groupId: number): number {
         return this.groupsCompressedCrc[groupId];
     }
+
     getVersion(groupId: number): number {
         return this.groupsVersion[groupId];
     }
+
     getGroupDigest(groupId: number): Packet | null {
         return this.groupsWhirlpool?.[groupId] ?? null;
     }
@@ -179,16 +204,24 @@ export class Js5Index {
     }
 
     getFileIds(groupId: number): Int32Array | Uint32Array | undefined {
-        if (!this.doesGroupExist(groupId)) return undefined;
+        if (!this.doesGroupExist(groupId)) {
+            return undefined;
+        }
         const sparse = this.groupFileIds?.[groupId];
-        if (sparse) return sparse;
+        if (sparse) {
+            return sparse;
+        }
         const ids = new Uint32Array(this.groupsFileCount[groupId]);
-        for (let id = 0; id < ids.length; id++) ids[id] = id;
+        for (let id = 0; id < ids.length; id++) {
+            ids[id] = id;
+        }
         return ids;
     }
 
     hasSequentialFileIds(groupId: number): boolean {
-        if (!this.doesGroupExist(groupId)) throw new Error('1401 ');
+        if (!this.doesGroupExist(groupId)) {
+            throw new Error('1401 ');
+        }
         return this.groupFileIds?.[groupId] == null;
     }
 
@@ -197,7 +230,9 @@ export class Js5Index {
     }
 
     doesFileExist(groupId: number, fileId: number): boolean {
-        if (!this.doesGroupExist(groupId) || fileId === undefined) return false;
+        if (!this.doesGroupExist(groupId) || fileId === undefined) {
+            return false;
+        }
         const exists = this.groupFileExists?.[groupId];
         return exists ? exists[fileId] === 1 : fileId >= 0 && fileId < this.groupsFileArrayLength[groupId];
     }

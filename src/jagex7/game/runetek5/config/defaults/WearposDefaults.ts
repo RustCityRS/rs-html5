@@ -1,92 +1,46 @@
 // 858 bootstrap.bmt (module 765)
-export function WearposDefaults(q) {
-    const d = {} as {
-        member7916: any;
-        member7915: any;
-        member10300: any;
-        member7914: () => any;
-        member10301: () => any;
-        member7808: () => number;
-        member7810: () => number;
-        member7809: () => any;
-        member7811: () => any;
-    };
-    const h = 0;
-    d.member7916 = h;
-    const e = 1;
-    d.member7915 = e;
-    const c = 2;
-    d.member10300 = c;
-    let j = null;
-    d.member7914 = function () {
-        return j;
-    };
-    let o = null;
-    d.member10301 = function () {
-        return o;
-    };
-    let n = 0;
-    let s = 0;
-    let k = -1;
-    d.member7808 = function () {
-        return k;
-    };
-    let b = -1;
-    d.member7810 = function () {
-        return b;
-    };
-    let m = null;
-    d.member7809 = function () {
-        return m;
-    };
-    let i = null;
-    d.member7811 = function () {
-        return i;
-    };
-    if (q.data !== undefined) {
-        const packet = q.data;
-        while (true) {
-            const r = packet.g1();
-            if (r === 0) {
-                break;
-            } else if (r === 1) {
-                j = new Array(packet.g1());
-                n = 0;
-                s = 0;
-                for (var g = 0; g < j.length; g++) {
-                    j[g] = packet.g1();
-                    if (j[g] === h) {
-                        n++;
-                    } else if (j[g] === c) {
-                        s++;
-                    }
-                }
-            } else if (r === 3) {
-                k = packet.g1();
-            } else if (r === 4) {
-                b = packet.g1();
-            } else if (r === 5) {
-                m = new Array(packet.g1());
-                for (var g = 0; g < m.length; g++) {
-                    m[g] = packet.g1();
-                }
-            } else if (r === 6) {
-                i = new Array(packet.g1());
-                for (var g = 0; g < i.length; g++) {
-                    i[g] = packet.g1();
-                }
-            } else if (r === 7) {
-                o = new Array(j.length);
-                for (var g = 0; g < j.length; g++) {
-                    o[g] = packet.g1() - 1;
+import type { Packet } from '../../../../bytepacking/Packet';
+
+function readSlots(packet: Packet): number[] {
+    const slots = new Array<number>(packet.g1());
+    for (let slot = 0; slot < slots.length; slot++) {
+        slots[slot] = packet.g1();
+    }
+    return slots;
+}
+
+export class WearposDefaults {
+    readonly customisable = 0;
+    readonly hidden = 1;
+    readonly fixed = 2;
+
+    readonly wearposTypes: number[] | null = null;
+    readonly slotMapping: number[] | null = null;
+    readonly replaceHeldLeftWearPos: number = -1;
+    readonly replaceHeldRightWearPos: number = -1;
+    readonly replaceHeldLeftResetWearPos: number[] | null = null;
+    readonly replaceHeldRightResetWearPos: number[] | null = null;
+
+    constructor(packet: Packet) {
+        for (let opcode = packet.g1(); opcode !== 0; opcode = packet.g1()) {
+            if (opcode === 1) {
+                this.wearposTypes = readSlots(packet);
+            } else if (opcode === 3) {
+                this.replaceHeldLeftWearPos = packet.g1();
+            } else if (opcode === 4) {
+                this.replaceHeldRightWearPos = packet.g1();
+            } else if (opcode === 5) {
+                this.replaceHeldLeftResetWearPos = readSlots(packet);
+            } else if (opcode === 6) {
+                this.replaceHeldRightResetWearPos = readSlots(packet);
+            } else if (opcode === 7) {
+                this.slotMapping = new Array<number>(this.wearposTypes.length);
+                for (let slot = 0; slot < this.slotMapping.length; slot++) {
+                    this.slotMapping[slot] = packet.g1() - 1;
                 }
             } else {
-                throw new Error('1025 ' + r);
+                throw new Error('1025 ' + opcode);
             }
         }
-    } else {
-        throw new Error('1026 ');
     }
-    q = undefined;
-    return d;
 }

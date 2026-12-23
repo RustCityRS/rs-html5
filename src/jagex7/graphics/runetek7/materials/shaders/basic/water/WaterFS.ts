@@ -1,4 +1,6 @@
 // 858 f.dlj, g.eua, bootstrap.bgo (module 36)
+import type { ShaderInput } from '../../../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../../../effects/EffectList';
 import { EffectType } from '../../../../effects/EffectType';
 import { LightScatteringEffectShader } from '../../effects/lightscattering/LightScatteringEffectShader';
 import { UnpackRGBAUtils } from '../../../../../shaderlib/utils/UnpackRGBAUtils';
@@ -8,11 +10,13 @@ import { TextureAtlasLookupMode } from '../../shared/TextureAtlasLookupMode';
 import { ShadowMapFiltering } from '../../shared/ShadowMapFiltering';
 import { DistanceFog } from '../../shared/DistanceFog';
 import { ShaderElement } from '../../ShaderElement';
+
 export class WaterFS {
     static member283() {
         return '';
     }
-    static getSource(b) {
+
+    static getSource(b: EffectList) {
         let c = '';
         c += 'precision mediump float;\n';
         c += 'varying vec4 vPosition;\n';
@@ -241,8 +245,9 @@ export class WaterFS {
         c += '}';
         return c;
     }
-    static getShaderConstants(b) {
-        const c = new Array(0);
+
+    static getShaderConstants(b: EffectList): ShaderInput[] {
+        const c = new Array<ShaderInput>(0);
         if (b.isEnabled(EffectType.member89)) {
             if (b.isEnabled(EffectType.SPECULAR_LIGHTING)) {
                 c.push(ShaderElement.member150);

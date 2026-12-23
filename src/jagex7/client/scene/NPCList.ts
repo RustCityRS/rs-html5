@@ -1,4 +1,6 @@
 // 858 bootstrap.ek (module 789)
+import type { Client } from '../../../Client';
+import type { Packet } from '../../bytepacking/Packet';
 import { CoordGrid } from '../../game/shared/movement/CoordGrid';
 import { MoveSpeed } from '../../game/runetek5/movement/MoveSpeed';
 import { CoordFine } from '../../game/shared/movement/CoordFine';
@@ -8,13 +10,84 @@ import { NPCConstants } from './NPCConstants';
 import { GraphNode } from '../../graphics/runetek7/scenegraph/GraphNode';
 import { NPCEntity } from './entities/NPCEntity';
 import { AngleConversion } from '../../math/conversion/AngleConversion';
+
 export class NPCList {
-    declare static init: typeof t;
-    declare static changeMainState: typeof z;
-    declare static mainLogic: typeof v;
-    declare static mainDraw: typeof D;
-    declare static member9882: typeof c;
-    static iterateNPCs(callback) {
+    static init(gameClient: typeof Client) {
+        client = gameClient;
+    }
+
+    static changeMainState(F: number, E: number) {
+        n = {};
+        A = 0;
+        q = 0;
+    }
+
+    static mainLogic() {
+        for (let G = 0; G < A; G++) {
+            const E = g[G];
+            const F = n[E];
+            if (F === undefined) {
+                throw new Error('915 ' + E);
+            }
+            F.member7708();
+            if (F.member3400()) {
+                F.member7736();
+            }
+        }
+    }
+
+    static mainDraw() {
+        for (let G = 0; G < A; G++) {
+            const E = g[G];
+            const F = n[E];
+            if (F === undefined) {
+                throw new Error('916 ' + E);
+            }
+            F.member7708();
+            F.build();
+        }
+    }
+
+    static member9882(G: Packet, H: number) {
+        let E: NPCEntity | undefined;
+
+        B++;
+        q = 0;
+        j = 0;
+        G.enterBitMode();
+        i(G);
+        y(G, H);
+        G.leaveBitMode();
+        x(G);
+        for (let J = 0; J < q; J++) {
+            const I = C[J];
+            E = n[I];
+            if (E !== undefined && E.member7676() !== B) {
+                if (client.miniMenu.isOpen() && client.miniMenu.member9734(I)) {
+                    client.miniMenu.member9427();
+                }
+                E.getNode().removeFromParent();
+                E.destroy();
+                n[I] = undefined;
+            }
+        }
+        if (G.getPos() !== H) {
+            throw new Error('919 ' + G.getPos() + '919 ' + H);
+        }
+        for (let J = 0; J < A; J++) {
+            if (n[g[J]] === undefined) {
+                throw new Error('920 ' + J + '920 ' + A);
+            }
+        }
+        for (const F in n) {
+            E = n[F];
+            if (E !== undefined && E.member7676() !== B) {
+                throw new Error('921 ' + E.slotID);
+            }
+        }
+    }
+
+    static iterateNPCs(callback: (npc: NPCEntity) => void) {
         for (let H = 0; H < A; H++) {
             const E = g[H];
             const npc = n[E];
@@ -24,10 +97,12 @@ export class NPCList {
             callback(npc);
         }
     }
+
     static getFirst() {
         h = 0;
-        return b();
+        return NPCList.getNext();
     }
+
     static getNext() {
         if (h >= A) {
             return undefined;
@@ -40,106 +115,36 @@ export class NPCList {
         h++;
         return F;
     }
-    static getNPC(E) {
+
+    static getNPC(E: number) {
         return n[E];
     }
-    static member10085(E) {
+
+    static member10085(E: number) {
         o = E;
     }
 }
-let u;
+let client: typeof Client;
 const coordGrid = new CoordGrid();
-const m = true;
+
 const k = 1024;
 let B = 0;
-let o;
-var n = {} as Record<string, any>;
-var A = 0;
-var g = new Array(k);
+let o: number;
+let n: Record<number, NPCEntity | undefined> = {};
+let A = 0;
+const g = new Array<number>(k);
 let q = 0;
-const C = new Array(k);
+const C = new Array<number>(k);
 let j = 0;
-const r = new Array(k);
-var h = 0;
-const t = function (E) {
-    u = E;
-};
-NPCList.init = t;
-const z = function (F, E) {
-    n = {};
-    A = 0;
-    q = 0;
-};
-NPCList.changeMainState = z;
-const v = function () {
-    for (let G = 0; G < A; G++) {
-        const E = g[G];
-        const F = n[E];
-        if (F === undefined) {
-            throw new Error('915 ' + E);
-        }
-        F.member7708();
-        if (F.member3400()) {
-            F.member7736();
-        }
-    }
-};
-NPCList.mainLogic = v;
-const D = function () {
-    for (let G = 0; G < A; G++) {
-        const E = g[G];
-        const F = n[E];
-        if (F === undefined) {
-            throw new Error('916 ' + E);
-        }
-        F.member7708();
-        F.build();
-    }
-};
-NPCList.mainDraw = D;
-const d = NPCList.getFirst;
-var b = NPCList.getNext;
-const c = function (G, H) {
-    B++;
-    q = 0;
-    j = 0;
-    G.enterBitMode();
-    i(G);
-    y(G, H);
-    G.leaveBitMode();
-    x(G);
-    for (var J = 0; J < q; J++) {
-        const I = C[J];
-        var E = n[I];
-        if (E !== undefined && E.member7676() !== B) {
-            if (u.miniMenu.isOpen() && u.miniMenu.member9734(I)) {
-                u.miniMenu.member9427();
-            }
-            E.getNode().removeFromParent();
-            E.destroy();
-            n[I] = undefined;
-        }
-    }
-    if (G.getPos() !== H) {
-        throw new Error('919 ' + G.getPos() + '919 ' + H);
-    }
-    for (var J = 0; J < A; J++) {
-        if (n[g[J]] === undefined) {
-            throw new Error('920 ' + J + '920 ' + A);
-        }
-    }
-    for (let F in n) {
-        var E = n[F];
-        if (E !== undefined && E.member7676() !== B) {
-            throw new Error('921 ' + E.slotID);
-        }
-    }
-};
-NPCList.member9882 = c;
-var i = function (packet) {
+const r = new Array<number>(k);
+let h = 0;
+
+function i(packet: Packet) {
+    let K: number;
+
     const J = packet.gBit(8);
     if (J < A) {
-        for (var L: any = J; L < A; L++) {
+        for (let L: number = J; L < A; L++) {
             C[q++] = g[L];
         }
     }
@@ -147,7 +152,7 @@ var i = function (packet) {
         throw new Error('922 ');
     }
     A = 0;
-    for (var L: any = 0; L < J; L++) {
+    for (let L: number = 0; L < J; L++) {
         const E = g[L];
         const F = n[E];
         const H = packet.gBit(1);
@@ -167,7 +172,7 @@ var i = function (packet) {
             g[A++] = E;
             F.member7677(B);
             e(F, packet.gBit(3), MoveSpeed.WALK);
-            var K = packet.gBit(1);
+            K = packet.gBit(1);
             if (K === 1) {
                 r[j++] = E;
             }
@@ -182,7 +187,7 @@ var i = function (packet) {
             } else {
                 e(F, packet.gBit(3), MoveSpeed.member6111);
             }
-            var K = packet.gBit(1);
+            K = packet.gBit(1);
             if (K === 1) {
                 r[j++] = E;
             }
@@ -193,8 +198,8 @@ var i = function (packet) {
             continue;
         }
     }
-};
-var e = function (F, G, H) {
+}
+function e(F: NPCEntity, G: number, H: number) {
     const coordFine = new CoordFine();
     F.member7722(coordFine);
     if (G === Direction.member10400) {
@@ -219,8 +224,8 @@ var e = function (F, G, H) {
         coordFine.position[2] += MapConstants.FINE_PER_TILE;
     }
     F.member7662(coordFine, H);
-};
-var y = function (packet, J) {
+}
+function y(packet: Packet, J: number) {
     while (true) {
         if (packet.getRemainingBits(J) < NPCConstants.member9995) {
             break;
@@ -238,7 +243,7 @@ var y = function (packet, J) {
                 parent: null,
                 world: null,
                 level: -1,
-                client: u,
+                client: client,
                 slotID: N
             });
             graphNode.setEntity(npcEntity);
@@ -266,11 +271,11 @@ var y = function (packet, J) {
         if (F) {
             npcEntity.member7762(K);
         }
-        const player = u.getUserDetails().getPlayer();
+        const player = client.getUserDetails().getPlayer();
         player.member7720(coordGrid);
         let I = MapConstants.FINE_PER_TILE / 2;
         if (!F) {
-            I *= npcEntity.member7678();
+            I *= npcEntity.getSize();
         }
         const coordFine = new CoordFine({
             level: E,
@@ -282,12 +287,12 @@ var y = function (packet, J) {
             npcEntity.member7679();
         }
     }
-};
-var x = function (packet) {
+}
+function x(packet: Packet) {
     for (let I = 0; I < j; I++) {
         const E = r[I];
         const F = n[E];
         const G = packet.g2();
         F.member7685(packet, G);
     }
-};
+}

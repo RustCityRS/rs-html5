@@ -1,18 +1,63 @@
 // 858 f.dnq, g.ewd, bootstrap.pr (module 37)
-export const mat3 = {} as {
-    create: typeof create;
-    set: typeof set;
-    identity: typeof identity;
-    transpose: typeof transpose;
-    member315: typeof d;
-    toMat4: typeof toMat4;
-    member317: typeof a;
-    str: typeof str;
-    inverse: typeof b;
-    multiplyVec3: typeof j;
-    determinant: typeof h;
+import type { NumericArray } from './NumericArray';
+
+export const mat3 = {
+    create,
+    set<T extends NumericArray>(mat: ArrayLike<number>, dest: T): T {
+        dest[0] = mat[0];
+        dest[1] = mat[1];
+        dest[2] = mat[2];
+        dest[3] = mat[3];
+        dest[4] = mat[4];
+        dest[5] = mat[5];
+        dest[6] = mat[6];
+        dest[7] = mat[7];
+        dest[8] = mat[8];
+        return dest;
+    },
+    identity,
+    transpose,
+    member315: fromDirection,
+    toMat4,
+    member317: toQuat,
+    str(mat: ArrayLike<number>): string {
+        return (
+            '[' +
+            mat[0] +
+            ', ' +
+            mat[1] +
+            ', ' +
+            mat[2] +
+            ', ' +
+            mat[3] +
+            ', ' +
+            mat[4] +
+            ', ' +
+            mat[5] +
+            ', ' +
+            mat[6] +
+            ', ' +
+            mat[7] +
+            ', ' +
+            mat[8] +
+            ']'
+        );
+    },
+    inverse,
+    multiplyVec3,
+    determinant(mat: ArrayLike<number>): number {
+        return (
+            mat[0] * mat[4] * mat[8] +
+            mat[1] * mat[5] * mat[6] +
+            mat[2] * mat[3] * mat[7] -
+            mat[2] * mat[4] * mat[6] -
+            mat[1] * mat[3] * mat[8] -
+            mat[0] * mat[5] * mat[7]
+        );
+    }
 };
-const create = function (mat?: any) {
+
+function create(mat?: ArrayLike<number>) {
     const out = new Float32Array(9);
     if (mat) {
         out[0] = mat[0];
@@ -26,22 +71,11 @@ const create = function (mat?: any) {
         out[8] = mat[8];
     }
     return out;
-};
-mat3.create = create;
-const set = function (mat, dest) {
-    dest[0] = mat[0];
-    dest[1] = mat[1];
-    dest[2] = mat[2];
-    dest[3] = mat[3];
-    dest[4] = mat[4];
-    dest[5] = mat[5];
-    dest[6] = mat[6];
-    dest[7] = mat[7];
-    dest[8] = mat[8];
-    return dest;
-};
-mat3.set = set;
-const identity = function (dest?: any) {
+}
+
+function identity(dest?: undefined): Float32Array<ArrayBuffer>;
+function identity<T extends NumericArray>(dest: T): T;
+function identity(dest?: NumericArray): NumericArray {
     if (!dest) {
         dest = create();
     }
@@ -55,13 +89,15 @@ const identity = function (dest?: any) {
     dest[7] = 0;
     dest[8] = 1;
     return dest;
-};
-mat3.identity = identity;
-const transpose = function (mat, dest?: any) {
+}
+
+function transpose<T extends NumericArray>(mat: T, dest?: undefined): T;
+function transpose<T extends NumericArray>(mat: ArrayLike<number>, dest: T): T;
+function transpose(mat: NumericArray, dest?: NumericArray): NumericArray {
     if (!dest || mat === dest) {
         const a01 = mat[1],
-            a02 = mat[2],
-            a12 = mat[5];
+            a02 = mat[2];
+        const a12 = mat[5];
         mat[1] = mat[3];
         mat[2] = mat[6];
         mat[3] = a01;
@@ -80,30 +116,34 @@ const transpose = function (mat, dest?: any) {
     dest[7] = mat[5];
     dest[8] = mat[8];
     return dest;
-};
-mat3.transpose = transpose;
-const d = function (u, t, s, r, q, B, y) {
-    if (!y) {
-        y = create();
+}
+
+function fromDirection(x: number, y: number, z: number, upX: number, upY: number, upZ: number, dest?: undefined): Float32Array<ArrayBuffer>;
+function fromDirection<T extends NumericArray>(x: number, y: number, z: number, upX: number, upY: number, upZ: number, dest: T): T;
+function fromDirection(x: number, y: number, z: number, upX: number, upY: number, upZ: number, dest?: NumericArray): NumericArray {
+    if (!dest) {
+        dest = create();
     }
-    const o = q * s - B * t;
-    const A = B * u - r * s;
-    const z = r * t - q * u;
-    const x = 1 / Math.sqrt(o * o + A * A + z * z);
-    const v = 1 / Math.sqrt(u * u + t * t + s * s);
-    y[0] = o * x;
-    y[3] = A * x;
-    y[6] = z * x;
-    y[2] = u * v;
-    y[4] = t * v;
-    y[8] = s * v;
-    y[1] = y[4] * y[3] - y[8] * y[3];
-    y[4] = y[8] * y[0] - y[2] * y[6];
-    y[7] = y[2] * y[3] - y[5] * y[0];
-    return y;
-};
-mat3.member315 = d;
-const toMat4 = function (mat, dest?: any) {
+    const rightX = upY * z - upZ * y;
+    const rightY = upZ * x - upX * z;
+    const rightZ = upX * y - upY * x;
+    const invRightLength = 1 / Math.sqrt(rightX * rightX + rightY * rightY + rightZ * rightZ);
+    const invLength = 1 / Math.sqrt(x * x + y * y + z * z);
+    dest[0] = rightX * invRightLength;
+    dest[3] = rightY * invRightLength;
+    dest[6] = rightZ * invRightLength;
+    dest[2] = x * invLength;
+    dest[4] = y * invLength;
+    dest[8] = z * invLength;
+    dest[1] = dest[4] * dest[3] - dest[8] * dest[3];
+    dest[4] = dest[8] * dest[0] - dest[2] * dest[6];
+    dest[7] = dest[2] * dest[3] - dest[5] * dest[0];
+    return dest;
+}
+
+function toMat4(mat: ArrayLike<number>, dest?: undefined): Float32Array<ArrayBuffer>;
+function toMat4<T extends NumericArray>(mat: ArrayLike<number>, dest: T): T;
+function toMat4(mat: ArrayLike<number>, dest?: NumericArray): NumericArray {
     if (!dest) {
         dest = new Float32Array(16);
     }
@@ -124,113 +164,89 @@ const toMat4 = function (mat, dest?: any) {
     dest[1] = mat[1];
     dest[0] = mat[0];
     return dest;
-};
-mat3.toMat4 = toMat4;
-const a = function (s, q) {
-    if (s === undefined) {
-        s = new Float32Array(4);
+}
+
+function toQuat(dest: undefined, mat: ArrayLike<number>): Float32Array<ArrayBuffer>;
+function toQuat<T extends NumericArray>(dest: T, mat: ArrayLike<number>): T;
+function toQuat(dest: NumericArray | undefined, mat: ArrayLike<number>): NumericArray {
+    if (dest === undefined) {
+        dest = new Float32Array(4);
     }
-    const o = 1 + q[0] + q[4] + q[8];
-    if (o > 1e-8) {
-        var r = Math.sqrt(o) * 2;
-        s[0] = (q[7] - q[5]) / r;
-        s[1] = (q[2] - q[6]) / r;
-        s[2] = (q[3] - q[1]) / r;
-        s[3] = 0.25 * r;
-    } else if (q[0] > q[4] && q[0] > q[8]) {
-        var r = Math.sqrt(1 + q[0] - q[4] - q[8]) * 2;
-        s[0] = 0.25 * r;
-        s[1] = (q[3] + q[1]) / r;
-        s[2] = (q[2] + q[6]) / r;
-        s[3] = (q[7] - q[5]) / r;
-    } else if (q[4] > q[8]) {
-        var r = Math.sqrt(1 + q[4] - q[0] - q[8]) * 2;
-        s[0] = (q[3] + q[1]) / r;
-        s[1] = 0.25 * r;
-        s[2] = (q[7] + q[5]) / r;
-        s[3] = (q[2] - q[6]) / r;
+    const trace = 1 + mat[0] + mat[4] + mat[8];
+    if (trace > 1e-8) {
+        const scale = Math.sqrt(trace) * 2;
+        dest[0] = (mat[7] - mat[5]) / scale;
+        dest[1] = (mat[2] - mat[6]) / scale;
+        dest[2] = (mat[3] - mat[1]) / scale;
+        dest[3] = 0.25 * scale;
+    } else if (mat[0] > mat[4] && mat[0] > mat[8]) {
+        const scale = Math.sqrt(1 + mat[0] - mat[4] - mat[8]) * 2;
+        dest[0] = 0.25 * scale;
+        dest[1] = (mat[3] + mat[1]) / scale;
+        dest[2] = (mat[2] + mat[6]) / scale;
+        dest[3] = (mat[7] - mat[5]) / scale;
+    } else if (mat[4] > mat[8]) {
+        const scale = Math.sqrt(1 + mat[4] - mat[0] - mat[8]) * 2;
+        dest[0] = (mat[3] + mat[1]) / scale;
+        dest[1] = 0.25 * scale;
+        dest[2] = (mat[7] + mat[5]) / scale;
+        dest[3] = (mat[2] - mat[6]) / scale;
     } else {
-        var r = Math.sqrt(1 + q[8] - q[0] - q[4]) * 2;
-        s[0] = (q[2] + q[6]) / r;
-        s[1] = (q[7] + q[5]) / r;
-        s[2] = 0.25 * r;
-        s[3] = (q[3] - q[1]) / r;
+        const scale = Math.sqrt(1 + mat[8] - mat[0] - mat[4]) * 2;
+        dest[0] = (mat[2] + mat[6]) / scale;
+        dest[1] = (mat[7] + mat[5]) / scale;
+        dest[2] = 0.25 * scale;
+        dest[3] = (mat[3] - mat[1]) / scale;
     }
-    return s;
-};
-mat3.member317 = a;
-const str = function (mat) {
-    return (
-        '[' +
-        mat[0] +
-        ', ' +
-        mat[1] +
-        ', ' +
-        mat[2] +
-        ', ' +
-        mat[3] +
-        ', ' +
-        mat[4] +
-        ', ' +
-        mat[5] +
-        ', ' +
-        mat[6] +
-        ', ' +
-        mat[7] +
-        ', ' +
-        mat[8] +
-        ']'
-    );
-};
-mat3.str = str;
-const b = function (D, B) {
-    var u = D[0],
-        s = D[1],
-        r = D[2],
-        F = D[3],
-        E = D[4],
-        C = D[5],
-        z = D[6],
-        y = D[7],
-        x = D[8],
-        v = x * E - C * y,
-        q = -x * F + C * z,
-        A = y * F - E * z,
-        t = u * v + s * q + r * A,
-        o;
-    if (!t) {
+    return dest;
+}
+
+function inverse(mat: ArrayLike<number>, dest?: undefined): Float32Array<ArrayBuffer> | null;
+function inverse<T extends NumericArray>(mat: ArrayLike<number>, dest: T): T | null;
+function inverse(mat: ArrayLike<number>, dest?: NumericArray): NumericArray | null {
+    const a00 = mat[0],
+        a01 = mat[1],
+        a02 = mat[2],
+        a10 = mat[3],
+        a11 = mat[4],
+        a12 = mat[5],
+        a20 = mat[6],
+        a21 = mat[7],
+        a22 = mat[8],
+        b01 = a22 * a11 - a12 * a21,
+        b11 = -a22 * a10 + a12 * a20,
+        b21 = a21 * a10 - a11 * a20,
+        det = a00 * b01 + a01 * b11 + a02 * b21;
+    if (!det) {
         return null;
     }
-    o = 1 / t;
-    if (!B) {
-        B = mat3.create();
+    const invDet = 1 / det;
+    if (!dest) {
+        dest = mat3.create();
     }
-    B[0] = v * o;
-    B[1] = (-x * s + r * y) * o;
-    B[2] = (C * s - r * E) * o;
-    B[3] = q * o;
-    B[4] = (x * u - r * z) * o;
-    B[5] = (-C * u + r * F) * o;
-    B[6] = A * o;
-    B[7] = (-y * u + s * z) * o;
-    B[8] = (E * u - s * F) * o;
-    return B;
-};
-mat3.inverse = b;
-const j = function (r, q, u?: any) {
-    if (!u) {
-        u = q;
+    dest[0] = b01 * invDet;
+    dest[1] = (-a22 * a01 + a02 * a21) * invDet;
+    dest[2] = (a12 * a01 - a02 * a11) * invDet;
+    dest[3] = b11 * invDet;
+    dest[4] = (a22 * a00 - a02 * a20) * invDet;
+    dest[5] = (-a12 * a00 + a02 * a10) * invDet;
+    dest[6] = b21 * invDet;
+    dest[7] = (-a21 * a00 + a01 * a20) * invDet;
+    dest[8] = (a11 * a00 - a01 * a10) * invDet;
+    return dest;
+}
+
+function multiplyVec3<T extends NumericArray>(mat: ArrayLike<number>, vec: T, dest?: undefined): T;
+function multiplyVec3<T extends NumericArray>(mat: ArrayLike<number>, vec: ArrayLike<number>, dest: T): T;
+function multiplyVec3(mat: ArrayLike<number>, vec: NumericArray, dest?: NumericArray): NumericArray {
+    if (!dest) {
+        dest = vec;
     }
-    const o = q[0],
-        t = q[1],
-        s = q[2];
-    u[0] = o * r[0] + t * r[3] + s * r[6];
-    u[1] = o * r[1] + t * r[4] + s * r[7];
-    u[2] = o * r[2] + t * r[5] + s * r[8];
-    return u;
-};
-mat3.multiplyVec3 = j;
-const h = function (o) {
-    return o[0] * o[4] * o[8] + o[1] * o[5] * o[6] + o[2] * o[3] * o[7] - o[2] * o[4] * o[6] - o[1] * o[3] * o[8] - o[0] * o[5] * o[7];
-};
-mat3.determinant = h;
+    const x = vec[0],
+        y = vec[1],
+        z = vec[2];
+    dest[0] = x * mat[0] + y * mat[3] + z * mat[6];
+    dest[1] = x * mat[1] + y * mat[4] + z * mat[7];
+    dest[2] = x * mat[2] + y * mat[5] + z * mat[8];
+    return dest;
+}

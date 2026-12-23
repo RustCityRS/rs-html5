@@ -1,66 +1,65 @@
 // 858 f.dps, g.erp, bootstrap.vr (module 76)
+import type { TextureRenderer } from '../../../graphics/runetek7/materials/textures/TextureManager';
 import { RenderResource } from '../../../graphics/runetek7/RenderResource';
 import { RenderResourceTracker } from '../../../graphics/runetek7/RenderResourceTracker';
 import { ArrayBufferRecycler } from '../../../core/memory/ArrayBufferRecycler';
 import { TextureUnits } from '../../../graphics/runetek7/materials/textures/TextureUnits';
+
 export class Texture2D extends RenderResource {
-    declare rt7Core: any;
-    declare rgba: any;
-    declare width: any;
-    declare height: any;
-    declare glTextureId: number;
-    declare textureMemoryUsage: number;
-    declare flipY: boolean;
-    declare mipmap: boolean;
-    declare filter: boolean;
-    declare floatTexels: boolean;
-    declare mipmapsDirty: boolean;
-    declare depthTexture: any;
-    declare member547: any;
-    constructor(rt7Core, width, height, rgba, mipmap, filter?: any, flipY?: any, floatTexels?: any, depthTexture?: any) {
+    readonly rt7Core: TextureRenderer;
+
+    rgba: ArrayBuffer | null;
+
+    readonly width: number;
+    readonly height: number;
+
+    glTextureId: WebGLTexture | -1 = -1;
+    textureMemoryUsage: number = 0;
+
+    readonly flipY: boolean;
+    readonly mipmap: boolean;
+    readonly filter: boolean;
+    readonly floatTexels: boolean;
+
+    mipmapsDirty: boolean;
+
+    readonly depthTexture: boolean;
+
+    member547: HTMLCanvasElement | undefined;
+
+    constructor(
+        rt7Core: TextureRenderer,
+        width: number,
+        height: number,
+        rgba: ArrayBuffer | null,
+        mipmap = true,
+        filter = true,
+        flipY = true,
+        floatTexels = false,
+        depthTexture = false
+    ) {
         super();
-        if (rt7Core === undefined || width === undefined || height === undefined || rgba === undefined) {
-            throw new Error('1010 ');
-        }
         this.rt7Core = rt7Core;
         this.rgba = rgba;
         this.width = width;
         this.height = height;
-        this.glTextureId = -1;
-        this.textureMemoryUsage = 0;
-        this.flipY = true;
-        if (flipY !== undefined) {
-            this.flipY = flipY;
-        }
-        this.mipmap = true;
-        if (mipmap !== undefined) {
-            this.mipmap = mipmap;
-        }
+        this.flipY = flipY;
+        this.mipmap = mipmap;
         if (this.width !== this.height && this.mipmap) {
             throw new Error('1011 ');
         }
-        this.filter = true;
-        if (filter !== undefined) {
-            this.filter = filter;
-        }
-        this.floatTexels = false;
-        if (floatTexels !== undefined) {
-            this.floatTexels = floatTexels;
-        }
+        this.filter = filter;
+        this.floatTexels = floatTexels;
         if (this.floatTexels && !this.rt7Core.isTextureFloatSupported()) {
             throw new Error('1012 ');
         }
         this.mipmapsDirty = false;
-        if (depthTexture === undefined) {
-            depthTexture = false;
-        }
+
         this.depthTexture = depthTexture;
-        if (this.rgba === undefined) {
-            this.mipmap = false;
-            this.flipY = false;
-        }
+
         this.initRenderResource(RenderResourceTracker.member63);
     }
+
     destroy() {
         if (this.glTextureId !== -1) {
             this.rt7Core.gl.deleteTexture(this.glTextureId);
@@ -70,37 +69,46 @@ export class Texture2D extends RenderResource {
             this.rgba = null;
         }
     }
+
     getTexMemoryUsage() {
         return this.textureMemoryUsage;
     }
+
     getData() {
         return this.rgba;
     }
+
     getWidth() {
         return this.width;
     }
+
     getHeight() {
         return this.height;
     }
+
     getTextureId() {
         if (this.glTextureId === -1) {
             throw new Error('1013 ');
         }
         return this.glTextureId;
     }
+
     isFloatTexture() {
         return this.floatTexels;
     }
+
     isMipmapsDirty() {
         return this.mipmapsDirty;
     }
+
     member561() {
         if (this.member547 === undefined) {
             this.member547 = this.rt7Core.member562(this.width, this.height, this.rgba);
         }
         return this.member547;
     }
-    uploadState(c?: any) {
+
+    uploadState(c?: number) {
         if (this.rt7Core.gl === undefined) {
             return;
         }
@@ -118,7 +126,7 @@ export class Texture2D extends RenderResource {
                     b = new Uint8Array(this.rgba);
                 }
             }
-            var d;
+            let d: number;
             if (this.floatTexels) {
                 d = gl.FLOAT;
             } else {
@@ -157,13 +165,14 @@ export class Texture2D extends RenderResource {
         }
         this.rgba = null;
     }
-    updateRegion(x, y, width, height, regenerateMipmaps: boolean, pixels) {
+
+    updateRegion(x: number, y: number, width: number, height: number, regenerateMipmaps: boolean, pixels: Uint8Array | Float32Array) {
         if (this.rt7Core.gl !== undefined) {
             if (this.glTextureId === -1) {
                 throw new Error('1014 ');
             }
             const gl = this.rt7Core.gl;
-            var pixelType;
+            let pixelType: number;
             if (this.floatTexels) {
                 pixelType = gl.FLOAT;
             } else {
@@ -174,7 +183,9 @@ export class Texture2D extends RenderResource {
             gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RGBA, pixelType, pixels);
             if (this.mipmap) {
                 this.mipmapsDirty = true;
-                if (regenerateMipmaps) this.generateMipmaps();
+                if (regenerateMipmaps) {
+                    this.generateMipmaps();
+                }
             }
         } else {
             const b = new Uint32Array(this.rgba);
@@ -191,6 +202,7 @@ export class Texture2D extends RenderResource {
             this.member547 = undefined;
         }
     }
+
     generateMipmaps() {
         if (this.mipmapsDirty && this.mipmap) {
             const gl = this.rt7Core.gl;
@@ -200,7 +212,8 @@ export class Texture2D extends RenderResource {
             this.mipmapsDirty = false;
         }
     }
-    setFilterAnistropic(bind) {
+
+    setFilterAnistropic(bind: boolean) {
         if (!this.rt7Core.getTextureAnistropicFilter()) {
             return;
         }

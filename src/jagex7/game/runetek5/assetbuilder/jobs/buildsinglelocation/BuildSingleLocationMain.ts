@@ -1,51 +1,70 @@
 // 858 bootstrap.xk (module 367)
+import type { SerializedModel as SerializedRenderModel, ModelRT7 } from '../../../../../graphics/runetek7/model/ModelRT7';
+
+import type { LocType, ContourHeights } from '../../../config/loctype/LocType';
 import { AssetJob } from '../../AssetJob';
 import { AssetJobType } from '../../AssetJobType';
 import { AssetWorkerMessage } from '../../AssetWorkerMessage';
 import { MapConstants } from '../../../../../constants/MapConstants';
+
+export interface BuiltSingleLocation {
+    member2374?: Float32Array;
+    member4379?: Float32Array;
+    member2375: SerializedRenderModel;
+}
+
 export class BuildSingleLocationMain extends AssetJob {
-    declare config: any;
-    declare member4220: any;
-    declare member2366: any;
-    declare angle: any;
-    declare member2370: any;
-    declare member2371: any;
-    declare member4221: any;
-    constructor(e, config, d, i, angle, b, c) {
-        if (e === undefined || config === undefined || d === undefined || i === undefined || angle === undefined) {
-            throw new Error('1108 ');
-        }
-        super(AssetJobType.BUILD_SINGLE_LOCATION, AssetWorkerMessage.BUILD_SINGLE_LOCATION, e);
+    readonly config: LocType;
+    readonly baseConfig: LocType;
+    readonly model: ModelRT7;
+    readonly angle: number;
+    readonly centreHeight: number;
+    readonly contourHeights: ContourHeights | null;
+
+    builtLocation: BuiltSingleLocation | null = null;
+
+    constructor(
+        priority: number,
+        config: LocType,
+        baseConfig: LocType,
+        model: ModelRT7,
+        angle: number,
+        centreHeight: number,
+        contourHeights: ContourHeights | null
+    ) {
+        super(AssetJobType.BUILD_SINGLE_LOCATION, AssetWorkerMessage.BUILD_SINGLE_LOCATION, priority);
         this.config = config;
-        this.member4220 = d;
-        this.member2366 = i;
+        this.baseConfig = baseConfig;
+        this.model = model;
         this.angle = angle;
-        this.member2370 = b;
-        this.member2371 = c;
-        this.member4221 = null;
+        this.centreHeight = centreHeight;
+        this.contourHeights = contourHeights;
     }
-    runFirst(d, c) {
-        const b = new Array(0);
-        const g = this.member2366.serialize(true, b);
-        const e = {
-            member2366: g,
+
+    runFirst(_provider?: object, _configs?: object) {
+        const buffers: ArrayBuffer[] = [];
+        const model = this.model.serialize(true, buffers);
+        const request = {
+            member2366: model,
             angle: this.angle,
-            member2242: this.member4220.getLocWidth(this.angle) * MapConstants.FINE_PER_TILE,
-            member2243: this.member4220.getLocLength(this.angle) * MapConstants.FINE_PER_TILE,
+            member2242: this.baseConfig.getLocWidth(this.angle) * MapConstants.FINE_PER_TILE,
+            member2243: this.baseConfig.getLocLength(this.angle) * MapConstants.FINE_PER_TILE,
             hillchange_mode: this.config.getHillChangeMode(),
             hillchange_value: this.config.getHillChangeValue(),
-            member2370: this.member2370,
-            member2371: this.member2371
+            member2370: this.centreHeight,
+            member2371: this.contourHeights
         };
         return {
-            member2865: e,
-            member2866: b
+            member2865: request,
+            member2866: buffers
         };
     }
-    member2867(b) {
-        this.member4221 = b;
+
+    member2867(builtLocation: BuiltSingleLocation) {
+        this.builtLocation = builtLocation;
     }
+
     member2868() {
-        return this.member4221;
+        return this.builtLocation;
     }
 }

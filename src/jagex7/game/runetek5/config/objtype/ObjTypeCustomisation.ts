@@ -1,143 +1,86 @@
 // 858 bootstrap.bka (module 482)
-import { ObjWearModels } from './ObjWearModels';
-export function ObjTypeCustomisation(h) {
-    const n = {} as {
-        getManWear: () => any;
-        getWomanWear: () => any;
-        getRecolD: () => any;
-        getRetexD: () => any;
-        equals: (j?: any) => boolean;
-    };
-    const u = 1 << 0;
-    const c = 1 << 1;
-    const t = 1 << 2;
-    const v = 1 << 3;
-    let objWearModels = null;
-    n.getManWear = function () {
-        return objWearModels;
-    };
-    let r = null;
-    n.getWomanWear = function () {
-        return r;
-    };
-    let b = null;
-    n.getRecolD = function () {
-        return b;
-    };
-    let i = null;
-    n.getRetexD = function () {
-        return i;
-    };
-    if (h.member7820 !== undefined && h.packet !== undefined) {
-        const q = h.member7820;
-        const packet = h.packet;
-        let manWear = q.getManWear();
-        if (manWear !== null) {
-            objWearModels = manWear.clone();
-        } else {
-            objWearModels = new ObjWearModels({});
+import type { Packet } from '../../../../bytepacking/Packet';
+import type { ObjType } from './ObjType';
+import type { ObjWearModels } from './ObjWearModels';
+
+const BODY = 1;
+const HEAD = 2;
+const RECOLOUR = 4;
+const RETEXTURE = 8;
+
+// Each nibble selects a destination slot. Slot 15 consumes no value.
+function readOverrides(packet: Packet, dest: number[], slots: number, count: number): void {
+    for (let i = 0; i < count; i++, slots >>>= 4) {
+        const slot = slots & 15;
+        if (slot !== 15) {
+            dest[slot] = packet.g2();
         }
-        manWear = q.getWomanWear();
-        if (manWear != null) {
-            r = manWear.clone();
-        } else {
-            r = new ObjWearModels({});
-        }
-        if (q.getRecolD() !== null) {
-            b = q.getRecolD().slice(0);
-        }
-        if (q.getRetexD() !== null) {
-            i = q.getRetexD().slice(0);
-        }
-        const d = packet.g1();
-        if ((d & u) !== 0) {
-            objWearModels.setWear1(packet.gSmart2or4null());
-            r.setWear1(packet.gSmart2or4null());
-            if (q.getManWear().getWear2() !== -1 || q.getWomanWear().getWear2() !== -1) {
-                objWearModels.setWear2(packet.gSmart2or4null());
-                r.setWear2(packet.gSmart2or4null());
-            }
-            if (q.getManWear().getWear3() !== -1 || q.getWomanWear().getWear3() !== -1) {
-                objWearModels.setWear3(packet.gSmart2or4null());
-                r.setWear3(packet.gSmart2or4null());
-            }
-        }
-        if ((d & c) !== 0) {
-            objWearModels.setHead1(packet.gSmart2or4null());
-            r.setHead1(packet.gSmart2or4null());
-            if (q.getManWear().getHead2() !== -1 || q.getWomanWear().getHead2() !== -1) {
-                objWearModels.setHead2(packet.gSmart2or4null());
-                r.setHead2(packet.gSmart2or4null());
-            }
-        }
-        if ((d & t) !== 0) {
-            var k = packet.g2();
-            var g = new Array(4);
-            g[0] = k & 15;
-            g[1] = (k >> 4) & 15;
-            g[2] = (k >> 8) & 15;
-            g[3] = (k >> 12) & 15;
-            for (var o = 0; o < 4; o++) {
-                if (g[o] !== 15) {
-                    b[g[o]] = packet.g2();
-                }
-            }
-        }
-        if ((d & v) !== 0) {
-            var k = packet.g1();
-            var g = new Array(2);
-            g[0] = k & 15;
-            g[1] = (k >> 4) & 15;
-            for (var o = 0; o < 2; o++) {
-                if (g[o] !== 15) {
-                    i[g[o]] = packet.g2();
-                }
-            }
-        }
-    } else {
-        throw new Error('887 ');
     }
-    const a = function (y, x) {
-        if (y === undefined) {
-            return x === undefined;
-        }
-        if (x === undefined) {
+}
+
+function sameValues(a: number[] | null, b: number[] | null): boolean {
+    if (a === null || b === null) {
+        return a === b;
+    }
+    if (a.length !== b.length) {
+        return false;
+    }
+    for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) {
             return false;
         }
-        if (y === null) {
-            return x === null;
-        }
-        if (x === null) {
-            return false;
-        }
-        if (y.length !== x.length) {
-            return false;
-        }
-        for (let j = 0; j < y.length; j++) {
-            if (y[j] !== x[j]) {
-                return false;
+    }
+    return true;
+}
+
+export class ObjTypeCustomisation {
+    readonly maleWear: ObjWearModels;
+    readonly femaleWear: ObjWearModels;
+    readonly recolourDest: number[] | null;
+    readonly retextureDest: number[] | null;
+
+    constructor(obj: ObjType, packet: Packet) {
+        const male = (this.maleWear = obj.getWear(false).clone());
+        const female = (this.femaleWear = obj.getWear(true).clone());
+        this.recolourDest = obj.recolourDest?.slice() ?? null;
+        this.retextureDest = obj.retextureDest?.slice() ?? null;
+
+        const flags = packet.g1();
+        if (flags & BODY) {
+            male.wear1 = packet.gSmart2or4null();
+            female.wear1 = packet.gSmart2or4null();
+            if (male.wear2 !== -1 || female.wear2 !== -1) {
+                male.wear2 = packet.gSmart2or4null();
+                female.wear2 = packet.gSmart2or4null();
+            }
+            if (male.wear3 !== -1 || female.wear3 !== -1) {
+                male.wear3 = packet.gSmart2or4null();
+                female.wear3 = packet.gSmart2or4null();
             }
         }
-        return true;
-    };
-    n.equals = function (j) {
-        if (j === null || j === undefined) {
-            return false;
+        if (flags & HEAD) {
+            male.head1 = packet.gSmart2or4null();
+            female.head1 = packet.gSmart2or4null();
+            if (male.head2 !== -1 || female.head2 !== -1) {
+                male.head2 = packet.gSmart2or4null();
+                female.head2 = packet.gSmart2or4null();
+            }
         }
-        if (!objWearModels.equals(j.getManWear())) {
-            return false;
+        if (flags & RECOLOUR) {
+            readOverrides(packet, this.recolourDest, packet.g2(), 4);
         }
-        if (!r.equals(j.getWomanWear())) {
-            return false;
+        if (flags & RETEXTURE) {
+            readOverrides(packet, this.retextureDest, packet.g1(), 2);
         }
-        if (!a(b, j.getRecolD())) {
-            return false;
-        }
-        if (!a(i, j.getRetexD())) {
-            return false;
-        }
-        return true;
-    };
-    h = undefined;
-    return n;
+    }
+
+    equals(other: ObjTypeCustomisation | null | undefined): boolean {
+        return (
+            other != null &&
+            this.maleWear.equals(other.maleWear) &&
+            this.femaleWear.equals(other.femaleWear) &&
+            sameValues(this.recolourDest, other.recolourDest) &&
+            sameValues(this.retextureDest, other.retextureDest)
+        );
+    }
 }

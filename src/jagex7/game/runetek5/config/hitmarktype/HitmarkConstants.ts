@@ -1,19 +1,14 @@
 // 858 bootstrap.bro (module 469)
-export const HitmarkConstants = {} as {
-    member7585: number;
-    member7586: number;
-    member7587: number;
-    member7588: number;
-    member7589: number;
-    member7590: number;
-    member7591: number;
-    member7592: number;
-};
-HitmarkConstants.member7585 = -1;
-HitmarkConstants.member7586 = 0;
-HitmarkConstants.member7587 = 1;
-HitmarkConstants.member7588 = 16777215;
-HitmarkConstants.member7589 = 70;
-HitmarkConstants.member7590 = 2;
-HitmarkConstants.member7591 = 12;
-HitmarkConstants.member7592 = 3;
+export const enum HitmarkReplaceMode {
+    NONE = -1,
+    EARLIEST_EXPIRY = 0,
+    LOWEST_VALUE = 1
+}
+
+export const HitmarkConstants = {
+    DEFAULT_COLOUR: 0xffffff,
+    DEFAULT_DURATION: 70,
+    SPACING: 2,
+    OFFSET_Y: 12,
+    TEXT_OFFSET_Y: 3
+} as const;

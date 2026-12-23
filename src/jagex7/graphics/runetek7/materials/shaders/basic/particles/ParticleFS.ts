@@ -1,14 +1,18 @@
 // 858 f.dzg, g.fdt, bootstrap.bvu (module 62)
+import type { ShaderInput } from '../../../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../../../effects/EffectList';
 import { EffectType } from '../../../../effects/EffectType';
 import { TextureAtlasLookup } from '../../shared/TextureAtlasLookup';
 import { TextureAtlasLookupMode } from '../../shared/TextureAtlasLookupMode';
 import { DistanceFog } from '../../shared/DistanceFog';
 import { ShaderElement } from '../../ShaderElement';
+
 export class ParticleFS {
     static member283() {
         return '';
     }
-    static getSource(b) {
+
+    static getSource(b: EffectList) {
         let c = '';
         c += 'precision mediump float;\n';
         c += 'varying vec4 vVertexAlbedo;\n';
@@ -66,8 +70,9 @@ export class ParticleFS {
         c += '}';
         return c;
     }
-    static getShaderConstants(b) {
-        const c = new Array(0);
+
+    static getShaderConstants(b: EffectList): ShaderInput[] {
+        const c = new Array<ShaderInput>(0);
         if (b.isEnabled(EffectType.TEXTURE_ATLAS)) {
             c.push(ShaderElement.uTextureAtlasPrimary);
             c.push(ShaderElement.uAtlasMetaPrimary);

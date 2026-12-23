@@ -5,7 +5,7 @@ export const LinkMapConstants = {
     LINK_BELOW: 2,
     REMOVE_ROOFS: 4,
     VISIBLE_BELOW: 8,
-    member1178: function (level, b, c) {
+    member1178(level: number, b: number, c: number) {
         if (b === undefined) {
             return false;
         }

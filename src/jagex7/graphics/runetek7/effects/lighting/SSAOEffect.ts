@@ -1,6 +1,9 @@
 // 858 f.eao, g.fub, bootstrap.ey (module 118)
-import { BufferHeap } from '../../../../core/memory/BufferHeap';
-import { Effect } from '../Effect';
+import type { Framebuffer } from '../../../../hal/render/rendertargets/Framebuffer';
+import type { NumericArray } from '../../../../glMatrix/NumericArray';
+import type { GLProgram } from '../../../../hal/render/shaders/GLProgram';
+import type { RT7Core } from '../../RT7Core';
+import { Effect, type EffectParameters, type EffectContext } from '../Effect';
 import { EffectId } from '../EffectId';
 import { EffectList } from '../EffectList';
 import { EffectType } from '../EffectType';
@@ -12,100 +15,169 @@ import { ShaderManager } from '../../materials/shaders/ShaderManager';
 import { ShaderType } from '../../materials/shaders/ShaderType';
 import { TextureUnits } from '../../materials/textures/TextureUnits';
 import { ShaderElement } from '../../materials/shaders/ShaderElement';
-export function SSAOEffect(g) {
-    let r = null;
-    let gl;
-    let o = 0;
-    if (g.rt7Core !== undefined) {
-        r = Effect({
+
+export class SSAOEffect extends Effect {
+    private readonly gl: typeof RT7Core;
+
+    private o = 0;
+    private s = -1;
+    private j = -1;
+    private A: Framebuffer | null = null;
+    private q: Framebuffer | null = null;
+    private e: Framebuffer | null = null;
+    private d: Framebuffer | null = null;
+    private texture2D: Texture2D | null = null;
+    private b: Float32Array<ArrayBuffer> | null = null;
+
+    private readonly k: null = null;
+
+    private screenQuad: ScreenQuad | undefined;
+    private x: ScreenQuad | undefined;
+    private h = false;
+
+    private readonly c = new EffectList([]);
+
+    constructor(options: EffectParameters) {
+        super({
             member526: EffectId.member96
         });
-        gl = g.rt7Core;
-    } else {
-        throw new Error('1204 ');
+        this.gl = options.rt7Core;
     }
-    let s = -1,
-        j = -1;
-    r.member998 = function () {
-        return s;
-    };
-    r.member999 = function () {
-        return j;
-    };
-    let A = null;
-    let q = null;
-    let e = null;
-    let d = null;
-    let texture2D = null;
-    r.member1000 = function () {
-        if (A === null) {
+
+    member998() {
+        return this.s;
+    }
+
+    member999() {
+        return this.j;
+    }
+
+    member1000() {
+        if (this.A === null) {
             return null;
         }
-        return A.getColorTexture();
-    };
-    r.member1001 = function () {
-        return A;
-    };
-    r.member1002 = function () {
-        if (q === null) {
+        return this.A.getColorTexture();
+    }
+
+    member1001() {
+        return this.A;
+    }
+
+    member1002() {
+        if (this.q === null) {
             return null;
         }
-        return q.getColorTexture();
-    };
-    r.member1003 = function () {
-        if (e === null) {
+        return this.q.getColorTexture();
+    }
+
+    member1003() {
+        if (this.e === null) {
             return null;
         }
-        return e.getColorTexture();
-    };
-    let b = null;
-    const k = null;
-    let screenQuad = undefined;
-    let x = undefined;
-    let h = false;
-    r.member1004 = function () {
-        return h;
-    };
-    const c = new EffectList([]);
-    r.member578 = function () {
-        return c.isEnabled(EffectType.member97);
-    };
-    r.member579 = function (B) {
+        return this.e.getColorTexture();
+    }
+
+    member1004() {
+        return this.h;
+    }
+
+    isDebugEnabled() {
+        return this.c.isEnabled(EffectType.member97);
+    }
+
+    setDebugEnabled(B: boolean) {
         if (B) {
-            c.enable(EffectType.member97);
+            this.c.enable(EffectType.member97);
         } else {
-            c.disable(EffectType.member97);
+            this.c.disable(EffectType.member97);
         }
-    };
-    r.mainLogic = function (B) {
-        o = B;
-    };
-    const u = function (B, I, H?: any) {
+    }
+
+    mainLogic(B: number) {
+        this.o = B;
+    }
+
+    beginInner() {
+        if (!this.isEnabled()) {
+            throw new Error('1205 ');
+        }
+        this.u(this.gl.viewportWidth, this.gl.viewportHeight);
+        this.gl.bindOnscreenFramebuffer(this.A);
+        this.gl.setViewport(0, 0, this.s, this.j);
+        this.gl.gl.clearColor(0, 0, 0, 0);
+        this.gl.gl.clear(this.gl.gl.COLOR_BUFFER_BIT);
+        this.gl.gl.depthFunc(this.gl.gl.LEQUAL);
+        this.h = true;
+    }
+
+    endInner(B: EffectContext) {
+        if (!this.isEnabled()) {
+            throw new Error('1206 ');
+        }
+        this.gl.gl.depthFunc(this.gl.gl.LESS);
+        this.gl.bindOnscreenFramebuffer(null);
+        this.h = false;
+    }
+
+    enableInner() {}
+
+    disableInner() {
+        this.clearInner();
+        if (this.A !== null) {
+            this.A.decRefCount();
+            this.A = null;
+            this.q.decRefCount();
+            this.q = null;
+            this.e.decRefCount();
+            this.e = null;
+            this.d.decRefCount();
+            this.d = null;
+        }
+    }
+
+    clearInner() {
+        this.h = false;
+    }
+
+    member583() {
+        this.h = false;
+    }
+
+    perform(C: Texture2D, D: Framebuffer | null, B?: NumericArray, E?: NumericArray) {
+        this.gl.enableDepth();
+        this.m(this.A.getColorTexture(), this.q);
+        this.z(this.q.getColorTexture(), this.e, 1 / this.q.getColorTexture().getWidth(), 0);
+        this.z(this.e.getColorTexture(), this.d, 0, 1 / this.e.getColorTexture().getHeight());
+        this.i(C, this.d.getColorTexture(), D);
+        this.gl.disableDepth();
+    }
+
+    private u(B: number, I: number) {
         const F = Math.floor(B);
         const C = Math.floor(I);
-        let D = A === null || q === null || e === null || d === null;
-        if (s !== F || j !== C) {
-            s = F;
-            j = C;
+        let D = this.A === null || this.q === null || this.e === null || this.d === null;
+        if (this.s !== F || this.j !== C) {
+            this.s = F;
+            this.j = C;
             D = true;
         }
         if (D) {
-            r.disableInner();
-            A = gl.createTexture(s, j, true, false, true);
-            A.incRefCount();
-            q = gl.createTexture(s, j, true, false, false);
-            q.incRefCount();
-            e = gl.createTexture(s * 0.75, j * 0.75, true, false, false);
-            e.incRefCount();
-            d = gl.createTexture(s * 0.75, j * 0.75, true, false, false);
-            d.incRefCount();
-            b = mat4.ortho(0, s, 0, j, 0.1, 5000, b);
-            if (screenQuad === undefined) {
-                screenQuad = new ScreenQuad(gl);
+            this.disableInner();
+            this.A = this.gl.createTexture(this.s, this.j, true, false, true);
+            this.A.incRefCount();
+            this.q = this.gl.createTexture(this.s, this.j, true, false, false);
+            this.q.incRefCount();
+            this.e = this.gl.createTexture(this.s * 0.75, this.j * 0.75, true, false, false);
+            this.e.incRefCount();
+            this.d = this.gl.createTexture(this.s * 0.75, this.j * 0.75, true, false, false);
+            this.d.incRefCount();
+            this.b = mat4.ortho(0, this.s, 0, this.j, 0.1, 5000, this.b);
+            if (this.screenQuad === undefined) {
+                this.screenQuad = new ScreenQuad(this.gl);
             }
-            screenQuad.set(0, 0, s, j);
+            this.screenQuad.set(0, 0, this.s, this.j);
         }
-        if (texture2D === null) {
+        if (this.texture2D === null) {
             const J = new Uint8Array(128 * 128 * 4);
             const E = vec3.create();
             for (let G = 0; G < 128 * 128; G++) {
@@ -118,123 +190,77 @@ export function SSAOEffect(g) {
                 J[G * 4 + 2] = E[2] * 255;
                 J[G * 4 + 3] = 255;
             }
-            texture2D = new Texture2D(gl, 128, 128, J, false);
-            texture2D.uploadState(gl.gl.REPEAT);
+            this.texture2D = new Texture2D(this.gl, 128, 128, J.buffer, false);
+            this.texture2D.uploadState(this.gl.gl.REPEAT);
         }
-    };
-    r.member519 = function () {
-        if (!r.isEnabled()) {
-            throw new Error('1205 ');
-        }
-        u(gl.viewportWidth, gl.viewportHeight);
-        gl.bindOnscreenFramebuffer(A);
-        gl.setViewport(0, 0, s, j);
-        gl.gl.clearColor(0, 0, 0, 0);
-        gl.gl.clear(gl.gl.COLOR_BUFFER_BIT);
-        gl.gl.depthFunc(gl.gl.LEQUAL);
-        h = true;
-    };
-    r.member521 = function (B) {
-        if (!r.isEnabled()) {
-            throw new Error('1206 ');
-        }
-        gl.gl.depthFunc(gl.gl.LESS);
-        gl.bindOnscreenFramebuffer(null);
-        h = false;
-    };
-    r.enableInner = function () {};
-    r.disableInner = function () {
-        r.clearInner();
-        if (A !== null) {
-            A.decRefCount();
-            A = null;
-            q.decRefCount();
-            q = null;
-            e.decRefCount();
-            e = null;
-            d.decRefCount();
-            d = null;
-        }
-    };
-    r.clearInner = function () {
-        h = false;
-    };
-    r.member583 = function () {
-        h = false;
-    };
-    r.perform = function (C, D, B, E) {
-        gl.enableDepth();
-        m(A.getColorTexture(), q);
-        z(q.getColorTexture(), e, 1 / q.getColorTexture().getWidth(), 0);
-        z(e.getColorTexture(), d, 0, 1 / e.getColorTexture().getHeight());
-        i(C, d.getColorTexture(), D);
-        gl.disableDepth();
-    };
-    var m = function (D, E) {
+    }
+
+    private m(D: Texture2D, E: Framebuffer) {
         const program = ShaderManager.getShader(ShaderType.member96.id, undefined);
         ShaderManager.bindShader(program, true);
-        const G = gl.bindTexture(TextureUnits.member539, D.getTextureId(), gl.gl.TEXTURE_2D);
-        gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), G);
-        const C = gl.bindTexture(TextureUnits.member540, texture2D.getTextureId(), gl.gl.TEXTURE_2D);
-        gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uWobbleTexture.id), C);
+        const G = this.gl.bindTexture(TextureUnits.member539, D.getTextureId(), this.gl.gl.TEXTURE_2D);
+        this.gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), G);
+        const C = this.gl.bindTexture(TextureUnits.member540, this.texture2D.getTextureId(), this.gl.gl.TEXTURE_2D);
+        this.gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uWobbleTexture.id), C);
         const F = 1 / Math.max(D.getWidth(), D.getHeight());
-        gl.gl.uniform1f(program.getUniformLocation(ShaderElement.member175.id), F);
-        y(program, E, b);
-        gl.member587();
-    };
-    var z = function (C, D, G, E) {
+        this.gl.gl.uniform1f(program.getUniformLocation(ShaderElement.member175.id), F);
+        this.y(program, E, this.b);
+        this.gl.member587();
+    }
+
+    private z(C: Texture2D, D: Framebuffer, G: number, E: number) {
         const program = ShaderManager.getShader(ShaderType.member396.id, undefined);
         ShaderManager.bindShader(program, true);
-        const F = gl.bindTexture(TextureUnits.member539, C.getTextureId(), gl.gl.TEXTURE_2D);
-        gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), F);
-        gl.gl.uniform2f(program.getUniformLocation(ShaderElement.uTextureStep.id), G, E);
-        y(program, D, b);
-        gl.member587();
-    };
-    var i = function (E, C, F) {
-        const program = ShaderManager.getShader(ShaderType.member415.id, c);
+        const F = this.gl.bindTexture(TextureUnits.member539, C.getTextureId(), this.gl.gl.TEXTURE_2D);
+        this.gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), F);
+        this.gl.gl.uniform2f(program.getUniformLocation(ShaderElement.uTextureStep.id), G, E);
+        this.y(program, D, this.b);
+        this.gl.member587();
+    }
+
+    private i(E: Texture2D, C: Texture2D, F: Framebuffer) {
+        const program = ShaderManager.getShader(ShaderType.member415.id, this.c);
         ShaderManager.bindShader(program, true);
-        const G = gl.bindTexture(TextureUnits.member539, E.getTextureId(), gl.gl.TEXTURE_2D);
-        gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), G);
-        const D = gl.bindTexture(TextureUnits.member540, C.getTextureId(), gl.gl.TEXTURE_2D);
-        gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uWobbleTexture.id), D);
-        y(program, F, b);
-        gl.member587();
-    };
-    var y = function (program, F, G, K?: any, C?: any) {
-        gl.bindOnscreenFramebuffer(F);
-        const canvasWidth = gl.getCanvasWidth();
-        const canvasHeight = gl.getCanvasHeight();
-        gl.setViewport(0, 0, canvasWidth, canvasHeight);
+        const G = this.gl.bindTexture(TextureUnits.member539, E.getTextureId(), this.gl.gl.TEXTURE_2D);
+        this.gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), G);
+        const D = this.gl.bindTexture(TextureUnits.member540, C.getTextureId(), this.gl.gl.TEXTURE_2D);
+        this.gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uWobbleTexture.id), D);
+        this.y(program, F, this.b);
+        this.gl.member587();
+    }
+
+    private y(program: GLProgram, F: Framebuffer, G: Float32Array<ArrayBuffer>, K?: number[], C?: number[]) {
+        this.gl.bindOnscreenFramebuffer(F);
+        const canvasWidth = this.gl.getCanvasWidth();
+        const canvasHeight = this.gl.getCanvasHeight();
+        this.gl.setViewport(0, 0, canvasWidth, canvasHeight);
         if (C !== undefined) {
-            if (x === undefined) {
-                x = new ScreenQuad(gl);
+            if (this.x === undefined) {
+                this.x = new ScreenQuad(this.gl);
             }
-            const I = s;
-            const B = j;
+            const I = this.s;
+            const B = this.j;
             C[1] = canvasHeight - (C[1] + C[3]);
-            var D;
+
             if (K !== undefined && (K[0] !== 0 || K[1] !== 0 || K[2] !== I || K[3] !== B)) {
                 K[1] = B - (K[1] + K[3]);
                 const N = K[0] / I;
                 const M = K[1] / B;
                 const L = (K[0] + K[2]) / I;
                 const J = (K[1] + K[3]) / B;
-                x.set(C[0], C[1], C[2], C[3], N, M, L, J);
+                this.x.set(C[0], C[1], C[2], C[3], N, M, L, J);
             } else {
-                x.set(C[0], C[1], C[2], C[3]);
+                this.x.set(C[0], C[1], C[2], C[3]);
             }
-            x.bind();
-            G = mat4.ortho(0, canvasWidth, 0, canvasHeight, 0.1, 5000, k);
+            this.x.bind();
+            G = mat4.ortho(0, canvasWidth, 0, canvasHeight, 0.1, 5000, this.k);
         } else {
-            screenQuad.bind();
+            this.screenQuad.bind();
         }
-        gl.setBlendState(false);
-        gl.gl.uniformMatrix4fv(program.getUniformLocation(ShaderElement.uProjectionMatrix.id), false, G);
-        gl.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.aVertexPosition.id), 2, gl.gl.FLOAT, false, 16, 0);
-        gl.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.uTextureAtlas.id), 2, gl.gl.FLOAT, false, 16, 8);
-        gl.gl.drawElements(gl.gl.TRIANGLES, 6, gl.gl.UNSIGNED_SHORT, 0);
-    };
-    g = undefined;
-    return r;
+        this.gl.setBlendState(false);
+        this.gl.gl.uniformMatrix4fv(program.getUniformLocation(ShaderElement.uProjectionMatrix.id), false, G);
+        this.gl.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.aVertexPosition.id), 2, this.gl.gl.FLOAT, false, 16, 0);
+        this.gl.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.uTextureAtlas.id), 2, this.gl.gl.FLOAT, false, 16, 8);
+        this.gl.gl.drawElements(this.gl.gl.TRIANGLES, 6, this.gl.gl.UNSIGNED_SHORT, 0);
+    }
 }

@@ -1,22 +1,41 @@
 // 858 bootstrap.bwp (module 325)
+import type { Texture2D } from '../textures/Texture2D';
+import type { RT7Core } from '../../../graphics/runetek7/RT7Core';
 import { RenderResource } from '../../../graphics/runetek7/RenderResource';
 import { RenderResourceTracker } from '../../../graphics/runetek7/RenderResourceTracker';
 import { ColorRenderbuffer } from './ColorRenderbuffer';
 import { DepthRenderbuffer } from './DepthRenderbuffer';
+
+interface FramebufferOptions {
+    rt7Core: typeof RT7Core;
+    width?: number;
+    height?: number;
+    color?: ColorRenderbuffer;
+    depth?: DepthRenderbuffer;
+    floatTexels?: boolean;
+    hasDepthAttachment?: boolean;
+    hasStencilAttachment?: boolean;
+    reuseColor?: ColorRenderbuffer;
+    reuseDepth?: DepthRenderbuffer;
+    member3796?: boolean;
+}
+
 export class Framebuffer extends RenderResource {
-    declare rt7Core: any;
-    declare gl: any;
-    declare color: ColorRenderbuffer;
-    declare depth: DepthRenderbuffer;
-    declare width: any;
-    declare height: any;
-    declare framebufferID: any;
-    constructor(b) {
+    rt7Core: typeof RT7Core;
+    gl: WebGLRenderingContext;
+    color: ColorRenderbuffer | undefined;
+    depth: DepthRenderbuffer | undefined;
+    width: number;
+    height: number;
+    framebufferID: WebGLFramebuffer | undefined;
+
+    constructor(options: FramebufferOptions) {
         super();
-        this.init(b);
+        this.init(options);
         this.initRenderResource(RenderResourceTracker.TYPE_FRAMEBUFFER);
     }
-    init(params) {
+
+    init(params: FramebufferOptions) {
         if (params.rt7Core !== undefined && (params.color !== undefined || params.depth !== undefined)) {
             this.rt7Core = params.rt7Core;
             this.gl = this.rt7Core.gl;
@@ -49,12 +68,7 @@ export class Framebuffer extends RenderResource {
                 }
             }
             this.initFramebuffer();
-        } else if (
-            params.rt7Core !== undefined &&
-            params.floatTexels !== undefined &&
-            params.width !== undefined &&
-            params.height !== undefined
-        ) {
+        } else if (params.floatTexels !== undefined && params.width !== undefined && params.height !== undefined) {
             this.rt7Core = params.rt7Core;
             this.gl = this.rt7Core.gl;
             this.width = params.width;
@@ -75,17 +89,17 @@ export class Framebuffer extends RenderResource {
                 this.color.incRefCount();
             }
             if (params.reuseDepth !== undefined) {
-                this.depth = params.reuseColor;
+                this.depth = params.reuseDepth;
                 this.depth.incRefCount();
                 if (this.depth && (this.depth.getWidth() !== this.width || this.depth.getHeight() !== this.height)) {
                     throw new Error('1552 ');
                 }
             } else if (params.hasDepthAttachment || params.hasStencilAttachment) {
-                var hasDepthAttachment = false;
+                let hasDepthAttachment = false;
                 if (params.hasDepthAttachment !== undefined) {
                     hasDepthAttachment = params.hasDepthAttachment;
                 }
-                var hasStencilAttachment = false;
+                let hasStencilAttachment = false;
                 if (params.hasStencilAttachment !== undefined) {
                     hasStencilAttachment = params.hasStencilAttachment;
                 }
@@ -110,7 +124,8 @@ export class Framebuffer extends RenderResource {
             throw new Error('1553 ');
         }
     }
-    initFramebuffer(b?: any) {
+
+    initFramebuffer() {
         this.framebufferID = this.gl.createFramebuffer();
         this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, this.framebufferID);
         if (this.color !== undefined) {
@@ -121,6 +136,7 @@ export class Framebuffer extends RenderResource {
         }
         this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
     }
+
     destroy() {
         if (this.framebufferID !== undefined) {
             this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, this.framebufferID);
@@ -137,34 +153,42 @@ export class Framebuffer extends RenderResource {
             this.framebufferID = undefined;
         }
     }
+
     getFboMemoryUsage() {
         return 0;
     }
+
     getWidth() {
         return this.width;
     }
+
     getHeight() {
         return this.height;
     }
+
     getFramebufferID() {
         return this.framebufferID;
     }
+
     isFramebufferFloat() {
         if (this.color !== undefined) {
             return this.color.isFloatTexture();
         }
         return false;
     }
+
     getColorRenderbuffer() {
         return this.color;
     }
+
     getColorTexture() {
         if (this.color !== undefined) {
             return this.color.getColorTexture();
         }
         return undefined;
     }
-    setColorRenderbufferTexture(colorTexture) {
+
+    setColorRenderbufferTexture(colorTexture: Texture2D | undefined) {
         if (this.color !== undefined) {
             this.color.setColorTexture(colorTexture);
         } else if (colorTexture !== undefined) {
@@ -176,12 +200,14 @@ export class Framebuffer extends RenderResource {
             colorTexture.incRefCount();
         }
     }
+
     resetColorRenderbufferTexture() {
         if (this.color !== undefined) {
             this.color.resetColorTexture();
         }
     }
-    setColorRenderbuffer(framebuffer) {
+
+    setColorRenderbuffer(framebuffer: Framebuffer) {
         if (this.color !== framebuffer.color) {
             if (this.color !== undefined) {
                 this.color.detachRenderbuffer();
@@ -192,16 +218,19 @@ export class Framebuffer extends RenderResource {
             }
         }
     }
+
     getDepthRenderbuffer() {
         return this.depth;
     }
+
     getDepthTexture() {
         if (this.depth !== undefined) {
             return this.depth.getDepthTexture();
         }
         return undefined;
     }
-    setDepthRenderbuffer(framebuffer) {
+
+    setDepthRenderbuffer(framebuffer: Framebuffer) {
         if (this.depth !== framebuffer.depth) {
             if (this.depth !== undefined) {
                 this.depth.detachRenderbuffer();

@@ -1,5 +1,6 @@
 // 858 bootstrap.bie (module 485)
 import { BigInt } from '../../../math/BigInt';
+
 export const PublicKeys = {
     // Login uses the public key from Shrine's revision 858 HTML5 launcher.
     LOGIN_RSAE: BigInt.str2bigInt('10001', 16, 0),

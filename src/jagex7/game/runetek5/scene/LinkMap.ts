@@ -1,58 +1,36 @@
 // 858 bootstrap.lo (module 492)
+import type { MapSquare } from './entities/MapSquare';
+import type { HeightMapData } from './HeightMap';
 import { MapConstants } from '../../../constants/MapConstants';
 import { LinkMapConstants } from './LinkMapConstants';
-export function LinkMap(e) {
-    const LinkMap = {} as {
-        getTileLink: typeof getTileLink;
-        isLinkBelow: (gridX?: any, gridZ?: any) => boolean;
-        isRemoveRoofs: (decodedLevel?: any, gridX?: any, gridZ?: any) => boolean;
-        isVisibleFrom: (currentLevel?: any, level?: any, gridX?: any, gridZ?: any) => boolean;
-    };
-    let squares = null;
-    let squaresMinX, squaresMaxX;
-    let squaresMinZ, squaresMaxZ;
-    if (
-        e.squares !== undefined &&
-        e.squaresMinX !== undefined &&
-        e.squaresMaxX !== undefined &&
-        e.squaresMinZ !== undefined &&
-        e.squaresMaxZ !== undefined
-    ) {
-        squares = e.squares;
-        squaresMinX = e.squaresMinX;
-        squaresMaxX = e.squaresMaxX;
-        squaresMinZ = e.squaresMinZ;
-        squaresMaxZ = e.squaresMaxZ;
-    } else {
-        throw new Error('1279 ');
+
+export class LinkMap {
+    private readonly squares: (MapSquare | undefined)[][] | null;
+    private readonly squaresMinX: number;
+    private readonly squaresMaxX: number;
+    private readonly squaresMinZ: number;
+    private readonly squaresMaxZ: number;
+
+    constructor(heightMap: HeightMapData) {
+        this.squares = heightMap.squares;
+        this.squaresMinX = heightMap.squaresMinX;
+        this.squaresMaxX = heightMap.squaresMaxX;
+        this.squaresMinZ = heightMap.squaresMinZ;
+        this.squaresMaxZ = heightMap.squaresMaxZ;
     }
-    const getTileLink = function (level, gridX, gridZ) {
-        const squareX = Math.floor(gridX / MapConstants.TILES_PER_SQUARE);
-        if (squareX < squaresMinX || squareX > squaresMaxX) {
-            return -1;
-        }
-        const squareZ = Math.floor(gridZ / MapConstants.TILES_PER_SQUARE);
-        if (squareZ < squaresMinZ || squareZ > squaresMaxZ) {
-            return -1;
-        }
-        const square = squares[squareX - squaresMinX][squareZ - squaresMinZ];
-        if (square === undefined) {
-            return -1;
-        } else {
-            return square.getTileLink(level, gridX % MapConstants.TILES_PER_SQUARE, gridZ % MapConstants.TILES_PER_SQUARE);
-        }
-    };
-    LinkMap.getTileLink = getTileLink;
-    LinkMap.isLinkBelow = function (gridX, gridZ) {
-        const tileLinks = getTileLink(1, gridX, gridZ);
+
+    isLinkBelow(gridX: number, gridZ: number) {
+        const tileLinks = this.getTileLink(1, gridX, gridZ);
         return tileLinks !== -1 && (tileLinks & LinkMapConstants.LINK_BELOW) !== 0;
-    };
-    LinkMap.isRemoveRoofs = function (decodedLevel, gridX, gridZ) {
-        const tileLinks = getTileLink(decodedLevel, gridX, gridZ);
+    }
+
+    isRemoveRoofs(decodedLevel: number, gridX: number, gridZ: number) {
+        const tileLinks = this.getTileLink(decodedLevel, gridX, gridZ);
         return tileLinks !== -1 && (tileLinks & LinkMapConstants.REMOVE_ROOFS) !== 0;
-    };
-    LinkMap.isVisibleFrom = function (currentLevel, level, gridX, gridZ) {
-        const tileLinks = getTileLink(level, gridX, gridZ);
+    }
+
+    isVisibleFrom(currentLevel: number, level: number, gridX: number, gridZ: number) {
+        const tileLinks = this.getTileLink(level, gridX, gridZ);
         if (tileLinks === -1) {
             return true;
         }
@@ -63,7 +41,22 @@ export function LinkMap(e) {
         } else {
             return true;
         }
-    };
-    e = undefined;
-    return LinkMap;
+    }
+
+    getTileLink(level: number, gridX: number, gridZ: number) {
+        const squareX = Math.floor(gridX / MapConstants.TILES_PER_SQUARE);
+        if (squareX < this.squaresMinX || squareX > this.squaresMaxX) {
+            return -1;
+        }
+        const squareZ = Math.floor(gridZ / MapConstants.TILES_PER_SQUARE);
+        if (squareZ < this.squaresMinZ || squareZ > this.squaresMaxZ) {
+            return -1;
+        }
+        const square = this.squares[squareX - this.squaresMinX][squareZ - this.squaresMinZ];
+        if (square === undefined) {
+            return -1;
+        } else {
+            return square.getTileLink(level, gridX % MapConstants.TILES_PER_SQUARE, gridZ % MapConstants.TILES_PER_SQUARE);
+        }
+    }
 }

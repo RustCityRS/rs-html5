@@ -15,13 +15,12 @@ export const Js5WorkerMessageType = {
     HTTP_MASTER_INDEX: 40
 } as const;
 
-type Message = typeof Js5WorkerMessageType;
-type MasterIndex = Message['MASTER_INDEX'] | Message['HTTP_MASTER_INDEX'];
+type MasterIndex = typeof Js5WorkerMessageType.MASTER_INDEX | typeof Js5WorkerMessageType.HTTP_MASTER_INDEX;
 
 // Both the dedicated worker and LocalJs5Worker exchange the same 858 records.
 // Keep the original field names on the wire.
 export interface Js5WorkerInit {
-    messageType: Message['INIT'];
+    messageType: typeof Js5WorkerMessageType.INIT;
     member2754: string; // WebSocket URL
     member2721?: string; // HTTP base URL
     member2722: { id: number };
@@ -30,7 +29,7 @@ export interface Js5WorkerInit {
 }
 
 export interface Js5GroupRequest {
-    messageType: Message['GROUP_FETCH'];
+    messageType: typeof Js5WorkerMessageType.GROUP_FETCH;
     archiveId: number;
     groupId: number;
     member2758: number; // file count
@@ -46,17 +45,17 @@ export interface Js5GroupRequest {
 export type Js5WorkerRequest =
     | Js5WorkerInit
     | Js5GroupRequest
-    | { messageType: Message['SET_ENDPOINTS']; member2754?: string; member2721?: string }
-    | { messageType: Message['GC'] | Message['LOG_CONSTRUCTION_COUNTS'] | MasterIndex }
-    | { messageType: Message['ARCHIVE_INDEX']; archiveId: number; member2757: number; expectedDigest?: Uint8Array };
+    | { messageType: typeof Js5WorkerMessageType.SET_ENDPOINTS; member2754?: string; member2721?: string }
+    | { messageType: typeof Js5WorkerMessageType.GC | typeof Js5WorkerMessageType.LOG_CONSTRUCTION_COUNTS | MasterIndex }
+    | { messageType: typeof Js5WorkerMessageType.ARCHIVE_INDEX; archiveId: number; member2757: number; expectedDigest?: Uint8Array };
 
 export type Js5WorkerResponse =
-    | { messageType: Message['LOG']; logMessage: string }
-    | { messageType: Message['CONNECTION_FAILURES']; member2771: number }
+    | { messageType: typeof Js5WorkerMessageType.LOG; logMessage: string }
+    | { messageType: typeof Js5WorkerMessageType.CONNECTION_FAILURES; member2771: number }
     | { messageType: MasterIndex; member2763: ArrayBuffer | null }
-    | { messageType: Message['ARCHIVE_INDEX']; archiveId: number; member2764?: number; member2765: ArrayBuffer | null }
+    | { messageType: typeof Js5WorkerMessageType.ARCHIVE_INDEX; archiveId: number; member2764?: number; member2765: ArrayBuffer | null }
     | {
-          messageType: Message['GROUP_FETCH'];
+          messageType: typeof Js5WorkerMessageType.GROUP_FETCH;
           archiveId: number;
           groupId: number;
           member2764?: number;
@@ -64,7 +63,7 @@ export type Js5WorkerResponse =
           member2766: [ArrayBuffer] | null;
       }
     | {
-          messageType: Message['STATS'];
+          messageType: typeof Js5WorkerMessageType.STATS;
           available?: number; // The legacy overlay checks the top-level field.
           member2770: SocketStats;
           member2385: number; // service calls per second

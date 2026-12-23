@@ -1,163 +1,163 @@
 // 858 bootstrap.vn (module 516)
-import { BuildMode } from '../../game/runetek5/scene/BuildMode';
-import { IndexedList } from '../../datastructure/IndexedList';
 import { MapConstants } from '../../constants/MapConstants';
-export function SceneRequestList(s) {
-    const g = {} as {
-        member4472: () => any;
-        member8374: (u?: any) => void;
-        changeMainState: (x?: any, v?: any) => void;
-        member8375: (u?: any) => boolean;
-        member8377: (u?: any) => void;
-        member8378: (u?: any) => any;
-        member8379: (x?: any) => any;
-        member8380: () => void;
-        member8382: (x?: any, B?: any) => void;
-        mainLogic: () => void;
-        mainDraw: () => void;
-        toString: () => string;
-        getFirst: () => any;
-        getNext: () => any;
-        remove: () => any;
+import { IndexedList } from '../../datastructure/IndexedList';
+import { BuildMode } from '../../game/runetek5/scene/BuildMode';
+import type { CoordFine } from '../../game/shared/movement/CoordFine';
+
+interface SceneRequest {
+    member8376(): CoordFine;
+    build(): void;
+    destroy(): void;
+}
+
+interface SceneRequestClient {
+    mainLogicManager: {
+        getWorldOrigin(): { x: number; z: number };
+        getMapSize(): number;
     };
-    let client;
-    let m;
-    let q = BuildMode.NORMAL;
-    g.member4472 = function () {
-        return q;
-    };
-    g.member8374 = function (u) {
-        q = u;
-    };
-    const c = new IndexedList();
-    let t;
-    let o;
-    let r;
-    let n;
-    g.changeMainState = function (x, v) {
-        for (let u = c.getFirst(); u !== undefined; u = c.getNext()) {
-            u.destroy();
+}
+
+type RequestMatch<T, Multiple extends boolean> = Multiple extends true ? T[] : T | null;
+
+export class SceneRequestList<T extends SceneRequest = SceneRequest, Multiple extends boolean = false> {
+    private readonly requests = new IndexedList<T>();
+    private readonly client: SceneRequestClient;
+    private readonly multiple: boolean | undefined;
+
+    private mode = BuildMode.NORMAL;
+    private minX: number;
+    private maxX: number;
+    private minZ: number;
+    private maxZ: number;
+
+    constructor(options: { client: SceneRequestClient; member8383?: Multiple }) {
+        this.client = options.client;
+        this.multiple = this.client !== undefined && options.member8383;
+        if (this.client !== undefined) {
+            this.member8380();
         }
-        c.reset();
-        ((t = 0), (o = 0), (r = 0), (n = 0));
-    };
-    const k = g.changeMainState;
-    g.member8375 = function (u) {
-        const position = u.position;
-        return position[0] >= t && position[0] <= o && position[2] >= r && position[2] <= n;
-    };
-    const i = g.member8375;
-    const j = function (x) {
-        const u = m ? new Array() : null;
-        for (let v = c.getFirst(); v !== undefined; v = c.getNext()) {
-            if (x.equals(v.member8376())) {
-                if (m) {
-                    u.push(v);
-                } else {
-                    return v;
-                }
+    }
+
+    member4472() {
+        return this.mode;
+    }
+
+    member8374(value: BuildMode) {
+        this.mode = value;
+    }
+
+    changeMainState(_previous: number, _next: number) {
+        for (let request = this.requests.getFirst(); request !== undefined; request = this.requests.getNext()) {
+            request.destroy();
+        }
+        this.requests.reset();
+        this.minX = this.maxX = this.minZ = this.maxZ = 0;
+    }
+
+    member8377(request: T) {
+        if (!this.multiple && this.find(request.member8376(), false) !== null) {
+            throw new Error('1567 ');
+        }
+        this.requests.member2038(request);
+    }
+
+    member8378(coord: CoordFine) {
+        return this.find(coord, false);
+    }
+
+    member8379(coord: CoordFine) {
+        return this.find(coord, true);
+    }
+
+    member8382(min: CoordFine, max: CoordFine) {
+        for (let request = this.requests.getFirst(); request !== undefined; request = this.requests.getNext()) {
+            const coord = request.member8376();
+            if (coord.level < min.level || coord.level > max.level) {
+                continue;
+            }
+            if (coord.position[0] < min.position[0] || coord.position[2] < min.position[2]) {
+                continue;
+            }
+            if (coord.position[0] > max.position[0] || coord.position[2] > max.position[2]) {
+                continue;
+            }
+
+            this.requests.remove();
+            request.destroy();
+        }
+    }
+
+    mainLogic() {}
+
+    mainDraw() {
+        for (let request = this.requests.getFirst(); request !== undefined; request = this.requests.getNext()) {
+            if (this.member8375(request.member8376())) {
+                request.build();
             }
         }
-        return u;
-    };
-    g.member8377 = function (u) {
-        if (!m) {
-            if (j(u.member8376()) !== null) {
-                throw new Error('1567 ');
-            }
+    }
+
+    toString() {
+        let result = '[\n';
+        for (let request = this.requests.getFirst(); request !== undefined; request = this.requests.getNext()) {
+            result += request.toString() + '\n';
         }
-        c.member2038(u);
-    };
-    const d = g.member8377;
-    g.member8378 = function (u) {
-        return j(u);
-    };
-    g.member8379 = function (x) {
-        const u = m ? [] : null;
-        for (let v = c.getFirst(); v !== undefined; v = c.getNext()) {
-            if (x.equals(v.member8376())) {
-                c.remove();
-                v.destroy();
-                if (m) {
-                    u.push(v);
-                } else {
-                    return v;
-                }
-            }
-        }
-        return u;
-    };
-    g.member8380 = function () {
-        if (q === BuildMode.member4426) {
+        return result + ']\n';
+    }
+
+    getFirst() {
+        return this.requests.getFirst();
+    }
+
+    getNext() {
+        return this.requests.getNext();
+    }
+
+    remove() {
+        return this.requests.remove();
+    }
+
+    member8375(coord: CoordFine): boolean {
+        const position = coord.position;
+        return position[0] >= this.minX && position[0] <= this.maxX && position[2] >= this.minZ && position[2] <= this.maxZ;
+    }
+
+    member8380(): void {
+        if (this.mode === BuildMode.member4426) {
             return;
         }
-        const worldOrigin = client.mainLogicManager.getWorldOrigin();
-        const mapSize = client.mainLogicManager.getMapSize();
-        t = worldOrigin.x * MapConstants.FINE_PER_TILE;
-        o = (worldOrigin.x + mapSize) * MapConstants.FINE_PER_TILE;
-        r = worldOrigin.z * MapConstants.FINE_PER_TILE;
-        n = (worldOrigin.z + mapSize) * MapConstants.FINE_PER_TILE;
-        for (let x = c.getFirst(); x !== undefined; x = c.getNext()) {
-            if (!i(x.member8376())) {
-                c.remove();
-                x.destroy();
+
+        const origin = this.client.mainLogicManager.getWorldOrigin();
+        const size = this.client.mainLogicManager.getMapSize();
+        this.minX = origin.x * MapConstants.FINE_PER_TILE;
+        this.maxX = (origin.x + size) * MapConstants.FINE_PER_TILE;
+        this.minZ = origin.z * MapConstants.FINE_PER_TILE;
+        this.maxZ = (origin.z + size) * MapConstants.FINE_PER_TILE;
+        for (let request = this.requests.getFirst(); request !== undefined; request = this.requests.getNext()) {
+            if (!this.member8375(request.member8376())) {
+                this.requests.remove();
+                request.destroy();
             }
         }
-    };
-    const h = g.member8380;
-    g.member8382 = function (x, B) {
-        const level = x.level;
-        const A = B.level;
-        const position = x.position;
-        const y = B.position;
-        for (let z = c.getFirst(); z !== undefined; z = c.getNext()) {
-            const v = z.member8376();
-            if (v.level < level || v.level > A) {
-                continue;
-            }
-            const D = v.position;
-            if (D[0] < position[0] || D[2] < position[2]) {
-                continue;
-            }
-            if (D[0] > y[0] || D[2] > y[2]) {
-                continue;
-            }
-            c.remove();
-            z.destroy();
-        }
-    };
-    const e = g.member8382;
-    g.mainLogic = function () {};
-    g.mainDraw = function () {
-        for (let u = c.getFirst(); u !== undefined; u = c.getNext()) {
-            if (i(u.member8376())) {
-                u.build();
-            }
-        }
-    };
-    g.toString = function () {
-        let u = '[\n';
-        for (let v = c.getFirst(); v !== undefined; v = c.getNext()) {
-            u += v.toString();
-            u += '\n';
-        }
-        u += ']\n';
-        return u;
-    };
-    g.getFirst = function () {
-        return c.getFirst();
-    };
-    g.getNext = function () {
-        return c.getNext();
-    };
-    g.remove = function () {
-        return c.remove();
-    };
-    if (s.client !== undefined) {
-        client = s.client;
-        m = s.member8383 !== undefined && s.member8383;
-        h();
     }
-    s = undefined;
-    return g;
+
+    private find(coord: CoordFine, remove: boolean): RequestMatch<T, Multiple>;
+
+    private find(coord: CoordFine, remove: boolean): T | T[] | null {
+        const matches: T[] | null = this.multiple ? [] : null;
+        for (let request = this.requests.getFirst(); request !== undefined; request = this.requests.getNext()) {
+            if (!coord.equals(request.member8376())) {
+                continue;
+            }
+            if (remove) {
+                this.requests.remove();
+                request.destroy();
+            }
+            if (matches === null) {
+                return request;
+            }
+            matches.push(request);
+        }
+        return matches;
+    }
 }

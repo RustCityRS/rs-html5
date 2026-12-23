@@ -1,4 +1,8 @@
 // 858 bootstrap.bfy (module 550)
+import type { Component } from '../../../game/runetek5/config/iftype/Component';
+import type { InterfaceDefinition } from '../../../game/runetek5/config/iftype/InterfaceDefinition';
+import { client } from '../ScriptContext';
+import type { ClientScriptState } from '../ClientScriptState';
 import { InterfaceCore } from './InterfaceCore';
 import { ClientScriptOpCode } from '../../../game/runetek5/script/ClientScriptOpCode';
 import { SubInterface } from '../../interface/SubInterface';
@@ -7,72 +11,57 @@ import { Mouse } from '../../../game/shared/framework/input/Mouse';
 import { ComponentPlayerSource } from '../../interface/ComponentPlayerSource';
 import { HookRequest } from '../../../game/runetek5/script/HookRequest';
 import { ComponentDrag } from '../../interface/ComponentDrag';
-export const InterfaceMisc = {} as { init: typeof d };
-let b;
-let n;
-let k;
-let a;
-let m;
-let q;
-const d = function (t, v, s, u) {
-    b = t;
-    n = InterfaceCore.member7319;
-    k = InterfaceCore.member7324;
-    a = v;
-    m = s;
-    q = u;
+
+ClientScriptOpCode._if_close.execute = (state) => {
+    client.interfaceManager.closeModalInterfaces();
 };
-InterfaceMisc.init = d;
-ClientScriptOpCode._if_close.execute = function (state) {
-    m.closeModalInterfaces();
-};
-ClientScriptOpCode._if_opensubclient.execute = function (state) {
+ClientScriptOpCode._if_opensubclient.execute = (state) => {
     state.intStackPointer -= 2;
     const v = state.intStack[state.intStackPointer];
     const u = state.intStack[state.intStackPointer + 1];
-    const s = SubInterface({
+    const s = new SubInterface({
         itf: u,
         layer$1: v,
         kind: 3,
         member8688: true
     });
-    m.openSubInterface(s, true);
+    client.interfaceManager.openSubInterface(s, true);
 };
-ClientScriptOpCode._if_closesubclient.execute = function (state) {
+ClientScriptOpCode._if_closesubclient.execute = (state) => {
     state.intStackPointer -= 1;
     const u = state.intStack[state.intStackPointer];
-    const s = m.member8725(u);
+    const s = client.interfaceManager.member8725(u);
     if (s !== undefined && s.member8683() === 3) {
-        m.closeSubInterface(s, true, true);
+        client.interfaceManager.closeSubInterface(s, true, true);
     }
 };
-ClientScriptOpCode._if_hassub.execute = function (state) {
+ClientScriptOpCode._if_hassub.execute = (state) => {
     const u = state.intStack[--state.intStackPointer];
-    const s = m.member8725(u);
+    const s = client.interfaceManager.member8725(u);
     if (s !== undefined) {
         state.intStack[state.intStackPointer++] = 1;
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-const i = function (state) {
+function i(state: ClientScriptState) {
     state.intStackPointer -= 2;
     const v = state.intStack[state.intStackPointer];
     const u = state.intStack[state.intStackPointer + 1];
-    const s = m.member8725(v);
+    const s = client.interfaceManager.member8725(v);
     if (s !== undefined && s.getInterfaceID() === u) {
         state.intStack[state.intStackPointer++] = 1;
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
-};
-ClientScriptOpCode._if_hassubmodal.execute = function (state) {
+}
+ClientScriptOpCode._if_hassubmodal.execute = (state) => {
     i(state);
 };
-ClientScriptOpCode._if_hassuboverlay.execute = function (state) {
+ClientScriptOpCode._if_hassuboverlay.execute = (state) => {
     i(state);
 };
-ClientScriptOpCode._setup_messagebox.execute = function (state) {
+ClientScriptOpCode._setup_messagebox.execute = (state) => {
     state.intStackPointer -= 11;
     MessageBox.member3609(
         state.intStack[state.intStackPointer],
@@ -88,80 +77,82 @@ ClientScriptOpCode._setup_messagebox.execute = function (state) {
         state.intStack[state.intStackPointer + 10]
     );
 };
-ClientScriptOpCode._get_currentcursor.execute = function (state) {
-    state.intStack[state.intStackPointer++] = m.member8727();
+ClientScriptOpCode._get_currentcursor.execute = (state) => {
+    state.intStack[state.intStackPointer++] = client.interfaceManager.member8727();
 };
-ClientScriptOpCode._get_mousex.execute = function (state) {
+ClientScriptOpCode._get_mousex.execute = (state) => {
     state.intStack[state.intStackPointer++] = Mouse.member3529().x;
 };
-ClientScriptOpCode._get_mousey.execute = function (state) {
+ClientScriptOpCode._get_mousey.execute = (state) => {
     state.intStack[state.intStackPointer++] = Mouse.member3529().y;
 };
-const c = function (v, u, state) {
+function c(v: Component, u: InterfaceDefinition, state: ClientScriptState) {
     const s = state.intStack[--state.intStackPointer];
-    if (b.relationshipManager.member7133() === b.relationshipManager.member7132 && s < b.relationshipManager.member7106()) {
-        v.setLinkedPlayer(b.relationshipManager.member7103(s).name, ComponentPlayerSource.member8689);
+    if (client.relationshipManager.member7133() === client.relationshipManager.member7132 && s < client.relationshipManager.member7106()) {
+        v.setLinkedPlayer(client.relationshipManager.member7103(s).name, ComponentPlayerSource.member8689);
     }
+}
+ClientScriptOpCode._if_setlinkfriend.execute = (state) => {
+    return InterfaceCore.withStaticComponent(state, c);
 };
-ClientScriptOpCode._if_setlinkfriend.execute = function (state) {
-    return k(state, c);
+ClientScriptOpCode._cc_setlinkfriend.execute = (state) => {
+    return InterfaceCore.withActiveComponent(state, c);
 };
-ClientScriptOpCode._cc_setlinkfriend.execute = function (state) {
-    return n(state, c);
-};
-const e = function (v, u, state) {
+function e(v: Component, u: InterfaceDefinition, state: ClientScriptState) {
     const s = state.intStack[--state.intStackPointer];
-    if (b.friendChatManager.member8168() && s >= 0 && s < b.friendChatManager.getUserCount()) {
-        v.setLinkedPlayer(b.friendChatManager.member8174()[s].getDisplayName(), ComponentPlayerSource.member8694);
+    if (client.friendChatManager.inChannel() && s >= 0 && s < client.friendChatManager.getUserCount()) {
+        v.setLinkedPlayer(client.friendChatManager.getUsers()[s].getDisplayName(), ComponentPlayerSource.member8694);
     }
+}
+ClientScriptOpCode._if_setlinkfriendchat.execute = (state) => {
+    return InterfaceCore.withStaticComponent(state, e);
 };
-ClientScriptOpCode._if_setlinkfriendchat.execute = function (state) {
-    return k(state, e);
+ClientScriptOpCode._cc_setlinkfriendchat.execute = (state) => {
+    return InterfaceCore.withActiveComponent(state, e);
 };
-ClientScriptOpCode._cc_setlinkfriendchat.execute = function (state) {
-    return n(state, e);
-};
-const j = function (x, v, state) {
+function j(x: Component, v: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 2;
     const s = state.intStack[state.intStackPointer];
     const t = state.intStack[state.intStackPointer + 1] === 1;
-    if (b.playerGroupManager.member8327() !== undefined) {
+    if (client.playerGroupManager.member8327() !== undefined) {
         if (t) {
-            x.setLinkedPlayer(b.playerGroupManager.member8327().member8302(s).getDisplayName(), ComponentPlayerSource.member8690);
+            x.setLinkedPlayer(client.playerGroupManager.member8327().member8302(s).getDisplayName(), ComponentPlayerSource.member8690);
         } else {
-            x.setLinkedPlayer(b.playerGroupManager.member8327().member8303(s).getDisplayName(), ComponentPlayerSource.member8691);
+            x.setLinkedPlayer(client.playerGroupManager.member8327().member8303(s).getDisplayName(), ComponentPlayerSource.member8691);
         }
     }
+}
+ClientScriptOpCode._if_setlinkplayergroup.execute = (state) => {
+    return InterfaceCore.withStaticComponent(state, j);
 };
-ClientScriptOpCode._if_setlinkplayergroup.execute = function (state) {
-    return k(state, j);
+ClientScriptOpCode._cc_setlinkplayergroup.execute = (state) => {
+    return InterfaceCore.withActiveComponent(state, j);
 };
-ClientScriptOpCode._cc_setlinkplayergroup.execute = function (state) {
-    return n(state, j);
-};
-const g = function (v, u, state) {
+function g(v: Component, u: InterfaceDefinition, state: ClientScriptState) {
     const s = state.intStack[--state.intStackPointer];
     v.setLinkedPlayer(
         state.activeClanChannel.getUser(s).getDisplayName(),
-        state.activeClanChannel === q.getAffinedClanChannel() ? ComponentPlayerSource.member8692 : ComponentPlayerSource.member8693
+        state.activeClanChannel === client.clanManager.getAffinedClanChannel()
+            ? ComponentPlayerSource.member8692
+            : ComponentPlayerSource.member8693
     );
+}
+ClientScriptOpCode._if_setlinkactiveclanchannel.execute = (state) => {
+    return InterfaceCore.withStaticComponent(state, g);
 };
-ClientScriptOpCode._if_setlinkactiveclanchannel.execute = function (state) {
-    return k(state, g);
+ClientScriptOpCode._cc_setlinkactiveclanchannel.execute = (state) => {
+    return InterfaceCore.withActiveComponent(state, g);
 };
-ClientScriptOpCode._cc_setlinkactiveclanchannel.execute = function (state) {
-    return n(state, g);
-};
-const o = function (u, t, s) {
+function o(u: Component, t: InterfaceDefinition, s: ClientScriptState) {
     u.setLinkedPlayer(undefined, undefined);
+}
+ClientScriptOpCode._if_resetlinkplayer.execute = (state) => {
+    return InterfaceCore.withStaticComponent(state, o);
 };
-ClientScriptOpCode._if_resetlinkplayer.execute = function (state) {
-    return k(state, o);
+ClientScriptOpCode._cc_resetlinkplayer.execute = (state) => {
+    return InterfaceCore.withActiveComponent(state, o);
 };
-ClientScriptOpCode._cc_resetlinkplayer.execute = function (state) {
-    return n(state, o);
-};
-const r = function (x, v, s) {
+function r(x: Component, v: InterfaceDefinition, s: ClientScriptState) {
     if (s.hookDepth >= 10) {
         throw new Error('1138 ');
     }
@@ -183,24 +174,24 @@ const r = function (x, v, s) {
         undefined,
         s.hookDepth + 1
     );
-    m.member8733(hookRequest);
+    client.interfaceManager.member8733(hookRequest);
+}
+ClientScriptOpCode._if_callonresize.execute = (state) => {
+    return InterfaceCore.withStaticComponent(state, r);
 };
-ClientScriptOpCode._if_callonresize.execute = function (state) {
-    return k(state, r);
+ClientScriptOpCode._cc_callonresize.execute = (state) => {
+    return InterfaceCore.withActiveComponent(state, r);
 };
-ClientScriptOpCode._cc_callonresize.execute = function (state) {
-    return n(state, r);
-};
-ClientScriptOpCode._force_interface_drag.execute = function (state) {
+ClientScriptOpCode._force_interface_drag.execute = (state) => {
     ComponentDrag.member7003(true);
 };
-ClientScriptOpCode._cancel_interface_drag.execute = function (state) {
+ClientScriptOpCode._cancel_interface_drag.execute = (state) => {
     ComponentDrag.member6990(null, null);
     ComponentDrag.member6991(null);
 };
-ClientScriptOpCode._targetmode_active.execute = function (state) {
-    state.intStack[state.intStackPointer++] = m.member8734() ? 1 : 0;
+ClientScriptOpCode._targetmode_active.execute = (state) => {
+    state.intStack[state.intStackPointer++] = client.interfaceManager.member8734() ? 1 : 0;
 };
-ClientScriptOpCode._targetmode_cancel.execute = function (state) {
-    m.member7523();
+ClientScriptOpCode._targetmode_cancel.execute = (state) => {
+    client.interfaceManager.member7523();
 };

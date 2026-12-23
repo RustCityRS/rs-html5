@@ -1,23 +1,29 @@
 // 858 bootstrap.bxk (module 660)
 import { LinkedList } from '../../datastructure/LinkedList';
 import { MiniMenuPriority } from './MiniMenuPriority';
+import type { MiniMenuEntry } from './MiniMenuEntry';
+
+type MenuEntry = MiniMenuEntry & { prev?: object };
+
 export class MiniMenuGroup {
-    member9694: LinkedList = new LinkedList();
-    declare member9695: any;
-    constructor(b) {
-        if (b !== undefined) {
-            this.member9695 = b;
-        } else {
-            throw new Error('1412 ');
-        }
+    prev?: MiniMenuGroup;
+
+    readonly member9694 = new LinkedList<MenuEntry>();
+    readonly member9695: string | null;
+
+    constructor(label: string | null) {
+        this.member9695 = label;
     }
+
     member9691() {
         return this.member9695;
     }
+
     member9696() {
         return this.member9694.getLength();
     }
-    member2038(c) {
+
+    member2038(c: MenuEntry) {
         let d = true;
         if (c.prev !== undefined) {
             this.member9694.unlink(c);
@@ -32,10 +38,8 @@ export class MiniMenuGroup {
         this.member9694.addLast(c);
         return d;
     }
-    getPriority() {
-        if (this.member9694.getFirst() !== null) {
-            return this.member9694.getFirst().member9697();
-        }
-        return -1;
+
+    getPriorityId(): number | undefined {
+        return this.member9694.getFirst()?.member9697().id;
     }
 }

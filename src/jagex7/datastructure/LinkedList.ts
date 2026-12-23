@@ -1,66 +1,66 @@
 // 858 f.djx, g.fsu, bootstrap.ur (module 103)
-export class LinkedList {
-    declare head: any;
-    declare tail: any;
-    declare length: number;
+interface Links {
+    prev?: Links;
+    next?: Links;
+    __linked_list_root?: unknown;
+}
+
+/** Intrusive circular list. The iteration cursor advances before an item can be removed. */
+export class LinkedList<T extends object = object> {
+    readonly head: Links = {};
+
+    private tail: Links = this.head;
+    private length = 0;
+
     constructor() {
-        this.head = {};
         this.head.prev = this.head;
         this.head.next = this.head;
-        this.tail = this.head;
-        this.length = 0;
     }
-    addFirst(value) {
-        if (value.next !== undefined) {
-            throw new Error('994 ' + value + '994 ' + (value.__linked_list_root || '994 '));
+
+    addFirst(value: T): void {
+        this.insert(value, this.head, this.head.next!, '994 ');
+    }
+
+    addLast(value: T): void {
+        this.insert(value, this.head.prev!, this.head, '995 ');
+    }
+
+    // The 858 API names these operations after the position of the existing anchor.
+    addBefore(value: T, anchor: T): void {
+        const node = anchor as Links;
+        this.insert(value, node, node.next!, '996 ');
+    }
+
+    addAfter(value: T, anchor: T): void {
+        const node = anchor as Links;
+        this.insert(value, node.prev!, node, '997 ');
+    }
+
+    private insert(value: T, prev: Links, next: Links, error: string): void {
+        const node = value as Links;
+        if (node.next !== undefined) {
+            throw new Error(error + value + error + (node.__linked_list_root || error));
         }
-        this.head.next.prev = value;
-        value.next = this.head.next;
-        this.head.next = value;
-        value.prev = this.head;
+        node.prev = prev;
+        node.next = next;
+        prev.next = node;
+        next.prev = node;
         this.length++;
     }
-    addLast(value) {
-        if (value.next !== undefined) {
-            throw new Error('995 ' + value + '995 ' + (value.__linked_list_root || '995 '));
-        }
-        this.head.prev.next = value;
-        value.prev = this.head.prev;
-        this.head.prev = value;
-        value.next = this.head;
-        this.length++;
-    }
-    addBefore(beforeNode, value) {
-        if (beforeNode.next !== undefined) {
-            throw new Error('996 ' + beforeNode + '996 ' + (beforeNode.__linked_list_root || '996 '));
-        }
-        beforeNode.prev = value;
-        beforeNode.next = value.next;
-        beforeNode.next.prev = beforeNode;
-        value.next = beforeNode;
-        this.length++;
-    }
-    addAfter(afterNode, value) {
-        if (afterNode.next !== undefined) {
-            throw new Error('997 ' + afterNode + '997 ' + (afterNode.__linked_list_root || '997 '));
-        }
-        afterNode.prev = value.prev;
-        afterNode.next = value;
-        value.prev.next = afterNode;
-        value.prev = afterNode;
-        this.length++;
-    }
-    unlink(node) {
+
+    unlink(value: T): void {
+        const node = value as Links;
         if (node.next === undefined) {
-            throw new Error('998 ' + node + '998 ');
+            throw new Error('998 ' + value + '998 ');
         }
-        node.prev.next = node.next;
+        node.prev!.next = node.next;
         node.next.prev = node.prev;
         node.prev = undefined;
         node.next = undefined;
         this.length--;
     }
-    reset() {
+
+    reset(): void {
         for (let node = this.getFirst(); node !== null; node = this.getNext()) {
             this.unlink(node);
         }
@@ -68,31 +68,30 @@ export class LinkedList {
         this.head.prev = this.head;
         this.length = 0;
     }
-    getLength() {
+
+    getLength(): number {
         return this.length;
     }
-    getFirst() {
-        if (this.head.next === this.head) {
+
+    getFirst(): T | null {
+        const first = this.head.next!;
+        if (first === this.head) {
             return null;
-        } else {
-            this.tail = this.head.next.next;
-            return this.head.next;
         }
+        this.tail = first.next!;
+        return first as T;
     }
-    getNext() {
+
+    getNext(): T | null {
         if (this.tail === this.head) {
             return null;
-        } else {
-            const b = this.tail;
-            this.tail = this.tail.next;
-            return b;
         }
+        const current = this.tail;
+        this.tail = current.next!;
+        return current as T;
     }
-    getPrevious() {
-        if (this.head.prev === this.head) {
-            return null;
-        } else {
-            return this.head.prev;
-        }
+
+    getPrevious(): T | null {
+        return this.head.prev === this.head ? null : (this.head.prev as T);
     }
 }

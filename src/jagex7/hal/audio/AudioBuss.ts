@@ -1,185 +1,190 @@
 // 858 bootstrap.bjf (module 262)
+import type { AudioNodeHandle } from './AudioNodeHandle';
+import type { AudioMixer } from './AudioMixer';
+import type { BussVolume } from '../../audio/SoundManager';
 import { AudioNodeType } from './AudioNodeType';
-export function AudioBuss() {
-    const e = {} as {
-        hasResourceAllocator: () => boolean;
-        getID: () => number;
-        member3252: (s?: any) => void;
-        member3255: () => number;
-        member3256: () => any;
-        init: (s?: any, t?: any, v?: any, u?: any, y?: any, x?: any) => boolean;
-        member3257: () => any;
-        member3258: () => any;
-        member3259: () => any;
-        member3260: (v?: any, s?: any, u?: any, t?: any) => void;
-        member3264: () => number;
-        member3265: () => any;
-        member3266: () => any;
-        member3262: () => any;
-        updateData: () => void;
-    };
-    let i = false;
-    e.hasResourceAllocator = function () {
-        return i;
-    };
-    let g = -1;
-    let j = 1;
-    e.getID = function () {
-        if (!i) {
+
+export class AudioBuss {
+    private initialized: boolean = false;
+    private id: number = -1;
+    private priority: number = 1;
+    private volume: number = 1;
+    private appliedVolume: number = -1;
+    private nodes: AudioNodeHandle[] | undefined;
+    private mixer: AudioMixer | undefined;
+    private volumeSource: BussVolume | undefined;
+    private parent: AudioBuss | undefined;
+    private targetVolume: number;
+    private startVolume: number;
+    private fadeStart: number;
+    private fadeEnd: number;
+
+    constructor() {}
+
+    isInitialized() {
+        return this.initialized;
+    }
+
+    getID() {
+        if (!this.initialized) {
             return undefined;
         }
-        return g;
-    };
-    let n = 1;
-    e.member3252 = function (s) {
-        if (o == undefined) {
-            r = s;
-            k = n;
-            q = c.member3253().member3254();
-            d = q + 0.1;
+        return this.id;
+    }
+
+    setVolume(volume: number) {
+        if (this.volumeSource == undefined) {
+            this.targetVolume = volume;
+            this.startVolume = this.volume;
+            this.fadeStart = this.mixer.getRenderer().getCurrentTime();
+            this.fadeEnd = this.fadeStart + 0.1;
         }
-    };
-    e.member3255 = function () {
-        if (!i) {
+    }
+
+    getVolume() {
+        if (!this.initialized) {
             return undefined;
         }
-        return n;
-    };
-    let b = -1;
-    let m;
-    e.member3256 = function () {
-        if (!i) {
+        return this.volume;
+    }
+
+    getNodes() {
+        if (!this.initialized) {
             return undefined;
         }
-        return m;
-    };
-    var c;
-    var o;
-    let h;
-    let r;
-    let k;
-    var q;
-    let d;
-    e.init = function (s, t, v, u, y, x) {
-        if (v === undefined || u === undefined) {
+        return this.nodes;
+    }
+
+    init(s: number, priority: number, nodes: AudioNodeHandle[], mixer: AudioMixer, volumeSource?: BussVolume, parent?: AudioBuss) {
+        if (nodes === undefined || mixer === undefined) {
             return false;
         }
-        g = s;
-        m = v;
-        o = y;
-        c = u;
-        i = true;
-        j = t;
-        h = x;
-        r = -1;
-        k = -1;
-        q = -1;
-        d = -1;
+        this.id = s;
+        this.nodes = nodes;
+        this.volumeSource = volumeSource;
+        this.mixer = mixer;
+        this.initialized = true;
+        this.priority = priority;
+        this.parent = parent;
+        this.targetVolume = -1;
+        this.startVolume = -1;
+        this.fadeStart = -1;
+        this.fadeEnd = -1;
         return true;
-    };
-    e.member3257 = function () {
-        return m !== undefined && m.length > 0 ? m[0] : undefined;
-    };
-    e.member3258 = function () {
-        if (!i) {
+    }
+
+    getInputNode() {
+        return this.nodes !== undefined && this.nodes.length > 0 ? this.nodes[0] : undefined;
+    }
+
+    getGainNode() {
+        if (!this.initialized) {
             return undefined;
         }
-        for (let s = 0; s < m.length; s++) {
-            if (m[s].member2776() === AudioNodeType.member3241) {
-                return m[s];
+        for (let index = 0; index < this.nodes.length; index++) {
+            const node = this.nodes[index];
+            if (node.isType(AudioNodeType.GAIN)) {
+                return node;
             }
         }
         return undefined;
-    };
-    e.member3259 = function () {
-        if (!i) {
+    }
+
+    getLowPassFilter() {
+        if (!this.initialized) {
             return undefined;
         }
-        for (let s = 0; s < m.length; s++) {
-            if (m[s].member2776() === AudioNodeType.member3245) {
-                return m[s];
+        for (let index = 0; index < this.nodes.length; index++) {
+            const node = this.nodes[index];
+            if (node.isType(AudioNodeType.LOW_PASS)) {
+                return node;
             }
         }
         return undefined;
-    };
-    e.member3260 = function (v, s, u, t) {
-        let x = e.member3259();
+    }
+
+    setLowPassFilter(v: boolean, s: number, u: number, t: number) {
+        let x = this.getLowPassFilter();
         if (v === true) {
             if (x === undefined) {
-                c.member3253().member3261(m, e.member3262());
-                x = e.member3259();
+                this.mixer.getRenderer().addBussFilter(this.nodes, this.getParent());
+                x = this.getLowPassFilter();
             }
             if (x !== undefined) {
-                c.member3253().member3263(x, s, u, t);
+                this.mixer.getRenderer().setFilterParameters(x, s, u, t);
             }
         } else if (x !== undefined) {
-            c.member3253().member3263(x, 22000, 1, 1);
+            this.mixer.getRenderer().setFilterParameters(x, 22000, 1, 1);
         }
-    };
-    e.member3264 = function () {
-        return j;
-    };
-    e.member3265 = function () {
-        let s = e.member3264();
-        let t = e.member3262();
+    }
+
+    getPriority() {
+        return this.priority;
+    }
+
+    getEffectivePriority() {
+        let s = this.getPriority();
+        let t = this.getParent();
         while (t != undefined) {
-            s *= t.member3264();
-            t = t.member3262();
+            s *= t.getPriority();
+            t = t.getParent();
         }
         return s;
-    };
-    e.member3266 = function () {
-        let t = e.member3255();
-        let s = e.member3262();
+    }
+
+    getEffectiveVolume() {
+        let t = this.getVolume();
+        let s = this.getParent();
         while (s != undefined) {
-            t *= s.member3255();
-            s = s.member3262();
+            t *= s.getVolume();
+            s = s.getParent();
         }
         return t;
-    };
-    e.member3262 = function () {
-        return h;
-    };
-    e.updateData = function () {
-        if (!i) {
+    }
+
+    getParent() {
+        return this.parent;
+    }
+
+    updateData() {
+        if (!this.initialized) {
             return;
         }
-        if (o !== undefined) {
-            var v;
-            if (o.member3268() !== undefined) {
-                v = o.member3268();
+        if (this.volumeSource !== undefined) {
+            let v: number | undefined;
+            if (this.volumeSource.readVolume() !== undefined) {
+                v = this.volumeSource.readVolume();
             } else {
-                v = o.member3269.value;
+                v = this.volumeSource.preference.value;
             }
-            if (o.member3270 !== undefined) {
-                v /= o.member3270;
+            if (this.volumeSource.maxVolume !== undefined) {
+                v /= this.volumeSource.maxVolume;
             }
-            if (n !== v && r < 0) {
-                r = v;
-                k = n;
-                q = c.member3253().member3254();
-                d = q + 0.1;
+            if (this.volume !== v && this.targetVolume < 0) {
+                this.targetVolume = v;
+                this.startVolume = this.volume;
+                this.fadeStart = this.mixer.getRenderer().getCurrentTime();
+                this.fadeEnd = this.fadeStart + 0.1;
             }
         }
-        if (r >= 0) {
-            const x = c.member3253().member3254();
-            if (x > d) {
-                n = r;
-                r = -1;
+        if (this.targetVolume >= 0) {
+            const x = this.mixer.getRenderer().getCurrentTime();
+            if (x > this.fadeEnd) {
+                this.volume = this.targetVolume;
+                this.targetVolume = -1;
             } else {
-                const s = r - k;
-                const t = d - q;
+                const s = this.targetVolume - this.startVolume;
+                const t = this.fadeEnd - this.fadeStart;
                 const u = s / t;
-                n = k + u * (x - q);
-                if (n == r) {
-                    r = -1;
+                this.volume = this.startVolume + u * (x - this.fadeStart);
+                if (this.volume == this.targetVolume) {
+                    this.targetVolume = -1;
                 }
             }
         }
-        if (n !== b) {
-            c.member3253().member3271(m, n);
-            b = n;
+        if (this.volume !== this.appliedVolume) {
+            this.mixer.getRenderer().setBussGain(this.nodes, this.volume);
+            this.appliedVolume = this.volume;
         }
-    };
-    return e;
+    }
 }

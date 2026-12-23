@@ -1,6 +1,8 @@
 // 858 f.dzp, g.fgm, bootstrap.yd (module 21)
+import type { EffectList } from '../../../../effects/EffectList';
+
 export class LightScatteringEffectShader {
-    static buildVSUniforms(b) {
+    static buildVSUniforms(b: Pick<EffectList, 'isEnabled'>) {
         let c = '';
         c += 'uniform vec4 _cp;\n';
         c += 'uniform vec3 _cr;\n';
@@ -9,13 +11,15 @@ export class LightScatteringEffectShader {
         c += 'uniform vec4 _cw;\n';
         return c;
     }
-    static buildVaryings(b) {
+
+    static buildVaryings(b: Pick<EffectList, 'isEnabled'>) {
         let c = '';
         c += 'varying vec3 vOutScattering;\n';
         c += 'varying vec3 vInScattering;\n';
         return c;
     }
-    static buildVSFunctions(b) {
+
+    static buildVSFunctions(b: Pick<EffectList, 'isEnabled'>) {
         let c = '\n';
         c += 'float _rm(float _rn) {\n';
         c += '\treturn 1.0 + (_rn * _rn);\n';
@@ -47,7 +51,8 @@ export class LightScatteringEffectShader {
         c += '}\n\n';
         return c;
     }
-    static buildFSFunctions(b) {
+
+    static buildFSFunctions(b: Pick<EffectList, 'isEnabled'>) {
         let c = '\n';
         c += 'vec3 ApplyInOutScattering(vec3 result, vec3 _ja, vec3 _sm) {\n';
         c += '\treturn vec3(result*_ja+_sm);\n';

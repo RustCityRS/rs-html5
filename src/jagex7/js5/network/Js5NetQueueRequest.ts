@@ -34,19 +34,10 @@ export class Js5NetQueueRequest {
     readonly footerLength: number;
     readonly callback: Js5GroupCallback;
     readonly options?: Js5GroupOptions;
+
     packet: Packet | null = null;
 
     constructor(request: RequestOptions) {
-        if (
-            request === undefined ||
-            request.archiveId === undefined ||
-            request.groupId === undefined ||
-            request.isUrgent === undefined ||
-            request.footerLength === undefined ||
-            request.callback === undefined
-        ) {
-            throw new Error('993 ');
-        }
         this.archiveId = request.archiveId;
         this.groupId = request.groupId;
         this.isUrgent = request.isUrgent;
@@ -59,18 +50,23 @@ export class Js5NetQueueRequest {
     getArchiveId(): number {
         return this.archiveId;
     }
+
     getGroupId(): number {
         return this.groupId;
     }
+
     getUrgent(): boolean {
         return this.isUrgent;
     }
+
     getFooterLength(): number {
         return this.footerLength;
     }
+
     getPriority(): number {
         return this.priority;
     }
+
     getPacket(): Packet | null {
         return this.packet;
     }
@@ -88,7 +84,9 @@ export class Js5NetQueueRequest {
     }
 
     getPercentage(): number {
-        if (this.packet === null) return 0;
+        if (this.packet === null) {
+            return 0;
+        }
         return (this.packet.getPos() * 100) / (this.packet.getSize() - this.footerLength);
     }
 }

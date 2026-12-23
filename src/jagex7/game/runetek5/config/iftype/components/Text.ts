@@ -1,30 +1,32 @@
 // 858 bootstrap.bvw (module 459)
-import { Component } from '../Component';
+import type { FontProvider } from '../../../../../client/draw/FontProvider';
+import type { Packet } from '../../../../../bytepacking/Packet';
+import { Component, type ComponentArgs } from '../Component';
+
 export class Text extends Component {
-    declare member7460: number;
-    declare member7461: boolean;
-    declare member7462: string;
-    declare member7463: number;
-    declare member7464: number;
-    declare member7465: number;
-    declare member7466: boolean;
-    declare member7467: number;
-    declare member7468: boolean;
-    declare member6896: number;
-    declare member6897: number;
-    declare member6899: boolean;
-    declare member7484: any;
-    constructor(e, d, m, n, g, h, i, b, k, c, j) {
+    member7460: number;
+    fontMono: boolean;
+    member7462: string;
+    member7463: number;
+    member7464: number;
+    member7465: number;
+    member7466: boolean;
+    member7467: number;
+    member7468: boolean;
+    member6896: number;
+    member6897: number;
+    member6899: boolean;
+    member7484: boolean | undefined;
+
+    constructor(...args: ComponentArgs) {
         super();
         this.member6885();
-        this.initComponent(e, d, m, n, g, h, i, b, k, c, j);
+        this.initComponent(...args);
     }
-    member6886(b, d, g, e, c) {
-        this.bindComponent(b, d, g, e, c);
-    }
+
     member6885() {
         this.member7460 = -1;
-        this.member7461 = true;
+        this.fontMono = true;
         this.member7462 = '';
         this.member7463 = 0;
         this.member7464 = 0;
@@ -36,14 +38,16 @@ export class Text extends Component {
         this.member6897 = 0;
         this.member6899 = false;
     }
+
     member6909() {
         this.member6885();
         this.clearComponent();
     }
-    decodeSpecific(packet, c, e, b) {
+
+    decodeSpecific(packet: Packet, c: number, e: number, b: number) {
         this.member7460 = packet.gSmart2or4null();
         if (c >= 2) {
-            this.member7461 = packet.g1() === 1;
+            this.fontMono = packet.g1() === 1;
         }
         this.member7462 = packet.gjstr();
         this.member7463 = packet.g1();
@@ -60,73 +64,96 @@ export class Text extends Component {
             alpha: h
         };
     }
+
     member7469() {
         return this.member7460;
     }
-    member7470(b) {
+
+    member7470(b: number) {
         this.member7460 = b;
     }
-    member7471() {
-        return this.member7461;
+
+    isFontMono() {
+        return this.fontMono;
     }
-    member7472(b) {
-        this.member7461 = b;
+
+    setFontMono(b: boolean) {
+        this.fontMono = b;
     }
+
     getText() {
         return this.member7462;
     }
-    setText(b) {
+
+    setText(b: string) {
         this.member7462 = b;
     }
+
     member7473() {
         return this.member7463;
     }
-    member7474(b) {
+
+    member7474(b: number) {
         this.member7463 = b;
     }
+
     member7475() {
         return this.member7464;
     }
-    member7476(b) {
+
+    member7476(b: number) {
         this.member7464 = b;
     }
+
     member7477() {
         return this.member7465;
     }
-    member7478(b) {
+
+    member7478(b: number) {
         this.member7465 = b;
     }
+
     member7479() {
         return this.member7466;
     }
-    member7480(b) {
+
+    member7480(b: boolean) {
         this.member7466 = b;
     }
+
     member7481() {
         return this.member7467;
     }
-    member7482(b) {
+
+    member7482(b: number) {
         this.member7467 = b;
     }
-    member7483(b) {
+
+    member7483(b: boolean) {
         this.member7484 = b;
     }
+
     member7485() {
         return this.member7484;
     }
+
     getObjId() {
         return this.member6896;
     }
-    member6926(b) {
+
+    member6926(b: number) {
         this.member6896 = b;
     }
-    member6927() {
+
+    getObjCount() {
         return this.member6897;
     }
-    member6928(b) {
+
+    member6928(b: number) {
         this.member6897 = b;
     }
-    member3610(b) {
+
+    member3610(b: typeof FontProvider) {
         return b.member3610(this.member7460);
     }
 }

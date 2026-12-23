@@ -1,126 +1,132 @@
 // 858 bootstrap.bki (module 235)
+import type { AnimFrame } from '../../../../graphics/runetek5/AnimFrame';
+import { Skeleton } from '../../../../graphics/runetek7/animation/Skeleton';
+import type { AssetBuilder } from '../../assetbuilder/AssetBuilder';
+import type { Model } from '../../../../graphics/runetek5/model/Model';
+import type { SeqGroupType } from './SeqGroupType';
+import type { SeqTypeList } from './SeqTypeList';
+import type { Packet } from '../../../../bytepacking/Packet';
+import { getConfigParam, readParams, type ConfigParams } from '../ConfigDecode';
 import { LRUCache } from '../../../../datastructure/LRUCache';
 import { SequenceConstants } from '../../animation/SequenceConstants';
 import { AnimationManager } from '../../../../graphics/runetek7/animation/AnimationManager';
 import { BuildAnimationMain } from '../../assetbuilder/jobs/buildanimation/BuildAnimationMain';
 import { Animation } from '../../../../graphics/runetek7/animation/Animation';
+
 const b = true;
+
 export class SeqType {
-    declare member2869: LRUCache;
-    declare member2870: LRUCache;
-    declare myID: any;
-    declare myList: any;
-    declare member2872: any;
-    declare member1995: any[];
-    declare member2873: any[];
-    declare member2236: any[];
-    declare member2874: number;
-    declare member2875: any[];
-    declare loop: number;
-    declare priority: number;
-    declare member2876: number;
-    declare member2877: number;
-    declare member2878: number;
-    declare member2879: number;
-    declare member2880: number;
-    declare member2881: number;
-    declare member2882: number;
-    declare member2883: boolean;
-    declare member2884: any[];
-    declare member2885: any[];
-    declare member2886: any[];
-    declare member2887: number;
-    declare params: any;
-    constructor(myID, myList) {
-        this.member2869 = new LRUCache({
+    readonly member2869: LRUCache<Animation>;
+    readonly member2870: LRUCache<BuildAnimationMain>;
+    readonly myID: number;
+    readonly myList: SeqTypeList;
+
+    member2872: SeqGroupType | null | undefined;
+    member1995: number[] | null = null;
+    member2873: number[] | null = null;
+    member2236: number[] | null = null;
+    member2874: number = -1;
+    member2875: number[][] | null = null;
+    loop: number = -1;
+    priority: number = 5;
+    member2876: number = -1;
+    member2877: number = -1;
+    member2878: number = 99;
+    member2879: number = 0;
+    member2880: number = -1;
+    member2881: number = -1;
+    member2882: number = 2;
+    member2883: boolean = false;
+    member2884: number[] | null = null;
+    member2885: number[] | null = null;
+    member2886: number[] | null = null;
+    member2887: number = -1;
+    params: ConfigParams | null = null;
+
+    constructor(id: number, list: SeqTypeList) {
+        this.member2869 = new LRUCache<Animation>({
             cacheSize: 16
         });
-        this.member2870 = new LRUCache({
+        this.member2870 = new LRUCache<BuildAnimationMain>({
             cacheSize: 2
         });
-        if (myID !== undefined && myList !== undefined) {
-            this.myID = myID;
-            this.myList = myList;
-        } else {
-            throw new Error('1323 ');
-        }
-        this.member2872 = undefined;
-        this.member1995 = null;
-        this.member2873 = null;
-        this.member2236 = null;
-        this.member2874 = -1;
-        this.member2875 = null;
-        this.loop = -1;
-        this.priority = 5;
-        this.member2876 = -1;
-        this.member2877 = -1;
-        this.member2878 = 99;
-        this.member2879 = 0;
-        this.member2880 = -1;
-        this.member2881 = -1;
-        this.member2882 = 2;
-        this.member2883 = false;
-        this.member2884 = null;
-        this.member2885 = null;
-        this.member2886 = null;
-        this.member2887 = -1;
-        this.params = null;
+        this.myID = id;
+        this.myList = list;
     }
+
     getID() {
         return this.myID;
     }
+
     member2888() {
         return this.member2872;
     }
+
     member2889() {
         return this.member1995;
     }
+
     member2890() {
         return this.member2873;
     }
+
     member2891() {
         return this.member2236;
     }
+
     member2892() {
         return this.member2879;
     }
+
     member2893() {
         return this.member2874;
     }
+
     member2894(): Float32Array | undefined {
         return this.member2872?.member2894();
     }
+
     member2896() {
         return this.member2875;
     }
+
     member2897() {
         return this.loop;
     }
+
     getPriority() {
         return this.priority;
     }
+
     member2898() {
         return this.member2876;
     }
+
     member2899() {
         return this.member2877;
     }
+
     member2900() {
         return this.member2878;
     }
+
     member2901() {
         return this.member2880;
     }
+
     member2902() {
         return this.member2881;
     }
+
     member2903() {
         return this.member2882;
     }
+
     member2904() {
         return this.member2884;
     }
-    member2905(e) {
+
+    member2905(e: number) {
         if (
             this.member2885 === null ||
             this.member2885 === undefined ||
@@ -136,15 +142,16 @@ export class SeqType {
         const d = g + Math.floor(Math.random() * h);
         return d;
     }
+
     member2906() {
         return this.member2887;
     }
-    decode(packet) {
+
+    decode(packet: Packet): null | undefined {
         while (true) {
             const c = packet.g1();
             if (c === undefined) {
                 throw new Error('1324 ');
-                break;
             }
             if (c === 0) {
                 break;
@@ -155,11 +162,16 @@ export class SeqType {
         }
         return undefined;
     }
-    decodeNext(packet, t) {
+
+    decodeNext(packet: Packet, t: number): null | undefined {
+        let j: number;
+        let i: number;
+        let o: number;
+
         if (t === 1) {
-            var j = packet.g2();
+            j = packet.g2();
             this.member2236 = new Array(j);
-            for (var i = 0; i < j; i++) {
+            for (i = 0; i < j; i++) {
                 this.member2236[i] = packet.g2();
             }
             this.member1995 = new Array(j);
@@ -191,14 +203,14 @@ export class SeqType {
         } else if (t === 11) {
             this.member2882 = packet.g1();
         } else if (t === 12 || t === 112) {
-            var s;
+            let s: number;
             if (t === 12) {
                 s = packet.g1();
             } else {
                 s = packet.g2();
             }
             this.member2873 = new Array(s);
-            for (var o = 0; o < s; o++) {
+            for (o = 0; o < s; o++) {
                 this.member2873[o] = packet.g2();
             }
             for (o = 0; o < s; o++) {
@@ -207,7 +219,7 @@ export class SeqType {
         } else if (t === 13) {
             const v = packet.g2();
             this.member2875 = new Array(v);
-            for (var u: any = 0; u < v; u++) {
+            for (let u = 0; u < v; u++) {
                 j = packet.g1();
                 if (j > 0) {
                     this.member2875[u] = new Array(j);
@@ -223,11 +235,11 @@ export class SeqType {
         } else if (t === 19 || t === 119) {
             if (this.member2884 === null) {
                 this.member2884 = new Array(this.member2875.length);
-                for (var u: any = 0; u < this.member2884.length; u++) {
+                for (let u = 0; u < this.member2884.length; u++) {
                     this.member2884[u] = 255;
                 }
             }
-            var c;
+            let c: number;
             if (t === 19) {
                 c = packet.g1();
             } else {
@@ -238,11 +250,11 @@ export class SeqType {
             if (this.member2885 === null) {
                 this.member2885 = new Array(this.member2875.length);
                 this.member2886 = new Array(this.member2875.length);
-                for (var u: any = 0; u < this.member2875.length; u++) {
+                for (let u = 0; u < this.member2875.length; u++) {
                     this.member2885[u] = this.member2886[u] = 256;
                 }
             }
-            var u: any;
+            let u: number;
             if (t === 20) {
                 u = packet.g1();
             } else {
@@ -261,22 +273,11 @@ export class SeqType {
                 return null;
             }
         } else if (t === 249) {
-            const x = packet.g1();
-            if (this.params === null) {
-                this.params = {};
-            }
-            for (let m = 0; m < x; m++) {
-                const g = packet.g1() === 1;
-                const d = packet.g3();
-                if (g) {
-                    this.params[d] = packet.gjstr();
-                } else {
-                    this.params[d] = packet.g4s();
-                }
-            }
+            this.params = readParams(packet, this.params);
         }
         return undefined;
     }
+
     postDecode() {
         if (this.member2880 === -1) {
             if (this.member2872 !== undefined && this.member2872.member2894() !== undefined) {
@@ -298,36 +299,41 @@ export class SeqType {
             }
         }
     }
-    member2910(o, t, e, s) {
-        if (s === null) {
-            throw new Error('1325 ');
-        }
+
+    member2910(o: typeof AssetBuilder, t: number, e: number, s: Model | Skeleton) {
+        let i: Animation | null;
+        let m;
+        let h: AnimFrame | null;
+
         const g = this.member2869.find(e);
         if (g !== null) {
             return g;
         }
         if (this.member2874 !== -1) {
-            var i = AnimationManager.member2142(this.member2874, s);
+            if (!(s instanceof Skeleton)) {
+                return null;
+            }
+            i = AnimationManager.member2142(this.member2874, s);
             if (i === null) {
                 return null;
             }
             this.member2869.put(i, 1, e);
             return i;
         } else {
-            if (this.member1995 === null) {
+            if (s instanceof Skeleton || this.member1995 === null) {
                 return AnimationManager.member2134();
             }
             if (!b) {
                 if (!this.member2911()) {
                     return null;
                 }
-                var m = new Array(this.member1995.length);
-                for (var d = 0; d < this.member1995.length; d++) {
-                    var h = this.myList.member2912(this.member1995[d]);
+                m = new Array(this.member1995.length);
+                for (let d = 0; d < this.member1995.length; d++) {
+                    h = this.myList.member2912(this.member1995[d]);
                     m[d] = h;
                 }
                 s.member2233();
-                var i = AnimationManager.member2144(m, this.member2236, s);
+                i = AnimationManager.member2144(m, this.member2236, s);
                 return i;
             } else {
                 const c = this.member2870.find(e);
@@ -337,15 +343,15 @@ export class SeqType {
                         if (!this.member2911()) {
                             return null;
                         }
-                        var m = new Array(this.member1995.length);
-                        const q = [];
-                        for (var d = 0; d < this.member1995.length; d++) {
-                            var h = this.myList.member2912(this.member1995[d]);
+                        m = new Array(this.member1995.length);
+                        const q: ArrayBuffer[] = [];
+                        for (let d = 0; d < this.member1995.length; d++) {
+                            h = this.myList.member2912(this.member1995[d]);
                             if (h !== undefined) {
                                 m[d] = h.serialize(q);
                             }
                         }
-                        const r = [];
+                        const r: ArrayBuffer[] = [];
                         const u = s.serialize(true, r);
                         const buildAnimationMain = new BuildAnimationMain(t, u, r, m, q, this.member2236, this.loop);
                         if (o.member2913(buildAnimationMain)) {
@@ -365,7 +371,7 @@ export class SeqType {
                             return null;
                         }
                         const k = c.member2868();
-                        var i = AnimationManager.member2134();
+                        i = AnimationManager.member2134();
                         if (k !== null) {
                             i = new Animation(AnimationManager, undefined, undefined, undefined, undefined, undefined, undefined, k);
                             this.member2869.put(i, 1, e);
@@ -376,6 +382,7 @@ export class SeqType {
             }
         }
     }
+
     member2911() {
         if (this.member1995 === null) {
             return true;
@@ -388,26 +395,12 @@ export class SeqType {
         }
         return c;
     }
-    getParam(e, d) {
-        if (this.params === null) {
-            return d;
-        }
-        const c = this.params[e];
-        if (c === undefined) {
-            return d;
-        } else {
-            return c;
-        }
+
+    getParam(id: number, fallback: number): number {
+        return getConfigParam(this.params, id, fallback);
     }
-    member2915(e, d) {
-        if (this.params === null) {
-            return d;
-        }
-        const c = this.params[e];
-        if (c === undefined) {
-            return d;
-        } else {
-            return c;
-        }
+
+    getStringParam(id: number, fallback: string): string {
+        return getConfigParam(this.params, id, fallback);
     }
 }

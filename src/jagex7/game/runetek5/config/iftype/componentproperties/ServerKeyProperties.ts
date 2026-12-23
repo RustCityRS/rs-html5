@@ -8,17 +8,25 @@ type KeyBindings = Array<number[] | undefined>;
 export class ServerKeyProperties {
     private keyEnabled = false;
     private charEnabled = false;
+
     opKey: KeyBindings = new Array(KEY_SLOTS);
     opKeyModifier: KeyBindings = new Array(KEY_SLOTS);
+
     readonly opKeyRate = new Int32Array(KEY_SLOTS);
+
     opKeyRepeatCycle: Int32Array | null = null;
+
     readonly opKeyDelay = new Int32Array(KEY_SLOTS);
+
     opKeyChar: Array<number | undefined> = new Array(KEY_SLOTS);
-    member6528 = null;
+
+    readonly member6528: null = null;
 
     static decode(packet: Packet): ServerKeyProperties | undefined {
         let header = packet.g1();
-        if (header === 0) return undefined;
+        if (header === 0) {
+            return undefined;
+        }
         const properties = new ServerKeyProperties();
         while (header !== 0) {
             // A one-based operation number shares the header with the high bits of the rate.
@@ -29,7 +37,9 @@ export class ServerKeyProperties {
             properties.opKeyRate[slot] = rate === 0xfff ? -1 : rate;
             properties.opKey[slot] = [key];
             properties.opKeyModifier[slot] = [modifier];
-            if (key !== 0) properties.keyEnabled = true;
+            if (key !== 0) {
+                properties.keyEnabled = true;
+            }
             header = packet.g1();
         }
         return properties.keyEnabled ? properties : undefined;
@@ -38,42 +48,55 @@ export class ServerKeyProperties {
     opKeyEnabled(): boolean {
         return this.keyEnabled;
     }
+
     setOpKeyEnabled(enabled: boolean): void {
         this.keyEnabled = enabled;
     }
+
     getOpKey(): KeyBindings {
         return this.opKey;
     }
+
     setOpKey(keys: KeyBindings): void {
         this.opKey = keys;
     }
+
     getOpKeyModifiers(): KeyBindings {
         return this.opKeyModifier;
     }
+
     setOpKeyModifier(modifiers: KeyBindings): void {
         this.opKeyModifier = modifiers;
     }
+
     getOpKeyRate(): Int32Array {
         return this.opKeyRate;
     }
+
     getOpKeyRepeatCycle(): Int32Array | null {
         return this.opKeyRepeatCycle;
     }
+
     setOpKeyRepeatCycle(cycles: Int32Array | null): void {
         this.opKeyRepeatCycle = cycles;
     }
+
     getOpKeyDelay(): Int32Array {
         return this.opKeyDelay;
     }
+
     getOpKeyChar(): Array<number | undefined> {
         return this.opKeyChar;
     }
+
     setOpKeyChar(chars: Array<number | undefined>): void {
         this.opKeyChar = chars;
     }
+
     opCharEnabled(): boolean {
         return this.charEnabled;
     }
+
     setOpCharEnabled(enabled: boolean): void {
         this.charEnabled = enabled;
     }

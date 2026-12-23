@@ -1,47 +1,53 @@
 // 858 f.dnb, g.fib, bootstrap.bhq (module 172)
+import type { Packet } from '../../bytepacking/Packet';
+
 export class BillboardRaw {
     textureID: number = -1;
-    declare member1676: number;
-    declare member1677: number;
-    declare blendMode: number;
-    declare member1678: number;
-    declare member1679: boolean;
-    declare member654: boolean;
-    constructor(c) {
+    member1676: number;
+    member1677: number;
+    blendMode: number;
+    member1678: number;
+    member1679: boolean;
+    member654: boolean;
+
+    constructor(packet: Packet) {
         ((this.member1676 = 64), (this.member1677 = 64));
         this.blendMode = 2;
         this.member1678 = 1;
         this.member1679 = false;
         this.member654 = false;
-        if (c !== undefined) {
-            b.call(this, c);
-        } else {
-            throw new Error('1740 ');
-        }
+        b.call(this, packet);
     }
+
     getMaterialID() {
         return this.textureID;
     }
+
     member1680() {
         return this.member1676;
     }
+
     member1681() {
         return this.member1677;
     }
+
     getBlendMode() {
         return this.blendMode;
     }
+
     member1682() {
         return this.member1678;
     }
+
     member1893() {
         return this.member1679;
     }
+
     member1783() {
         return this.member654;
     }
 }
-var b = function (packet) {
+function b(this: BillboardRaw, packet: Packet) {
     while (true) {
         const c = packet.g1();
         if (c === 0) {
@@ -68,4 +74,4 @@ var b = function (packet) {
             throw new Error('1741 ' + c);
         }
     }
-};
+}

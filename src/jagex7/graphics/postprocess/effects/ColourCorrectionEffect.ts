@@ -1,6 +1,9 @@
 // 858 f.dvr, g.fuo, bootstrap.bps (module 117)
-import { BufferHeap } from '../../../core/memory/BufferHeap';
-import { Effect } from '../../runetek7/effects/Effect';
+import type { Framebuffer } from '../../../hal/render/rendertargets/Framebuffer';
+import type { NumericArray } from '../../../glMatrix/NumericArray';
+import type { Js5ResourceProvider } from '../../../js5/Js5ResourceProvider';
+import type { RT7Core } from '../../runetek7/RT7Core';
+import { Effect, type EffectTransition, type EffectParameters } from '../../runetek7/effects/Effect';
 import { EffectId } from '../../runetek7/effects/EffectId';
 import { LRUCache } from '../../../datastructure/LRUCache';
 import { mat4 } from '../../../glMatrix/mat4';
@@ -14,131 +17,89 @@ import { ShaderManager } from '../../runetek7/materials/shaders/ShaderManager';
 import { ShaderType } from '../../runetek7/materials/shaders/ShaderType';
 import { TextureUnits } from '../../runetek7/materials/textures/TextureUnits';
 import { ShaderElement } from '../../runetek7/materials/shaders/ShaderElement';
-export function ColourCorrectionEffect(client) {
-    let s = null;
-    let gl;
-    let js5ResourceProvider;
-    let q = 0;
-    if (client.rt7Core !== undefined && client.js5ResourceProvider != undefined) {
-        s = Effect({
-            member526: EffectId.member503
-        });
-        gl = client.rt7Core;
-        js5ResourceProvider = client.js5ResourceProvider;
-    } else {
-        throw new Error('1001 ');
-    }
-    const cachedRemaps = new LRUCache({
+
+export class ColourCorrectionEffect extends Effect {
+    private readonly gl: typeof RT7Core;
+    private readonly js5ResourceProvider: typeof Js5ResourceProvider;
+
+    private currentTime = 0;
+
+    private readonly cachedRemaps = new LRUCache<Texture2D>({
         cacheSize: 12,
-        cacheAddListener: function (A) {
+        cacheAddListener(A) {
             A.incRefCount();
         },
-        cacheRemoveListener: function (A) {
+        cacheRemoveListener(A) {
             A.decRefCount();
         }
     });
-    const e = [
+    private readonly defaultSettings = [
         [-1, 0],
         [-1, 0],
         [-1, 0]
     ];
-    const y = {
-        member466: e,
-        member873: -1,
-        member874: e,
-        member875: -1,
-        member876: e
+    private readonly transition: EffectTransition<number[][]> = {
+        current: this.defaultSettings,
+        startTime: -1,
+        start: this.defaultSettings,
+        endTime: -1,
+        target: this.defaultSettings
     };
-    let t = -1,
-        m = -1;
-    let projectionMatrix = null;
-    const n = null;
-    let screenQuad = undefined;
-    let z = undefined;
-    s.member996 = function (B, A, C) {
-        v(
-            y,
-            [
-                [B[0], A[0]],
-                [B[1], A[1]],
-                [B[2], A[2]]
-            ],
-            C
-        );
-    };
-    var v = function (B, C, A) {
-        if (A < 1 || j(B.member466, C)) {
-            B.member466 = C;
-            B.member875 = -1;
-        } else {
-            B.member874 = B.member466.slice(0);
-            B.member873 = q;
-            B.member876 = C;
-            B.member875 = q + A;
-        }
-    };
-    var j = function (B, A) {
-        return !(
-            B[0][0] !== A[0][0] ||
-            B[0][1] !== A[0][1] ||
-            B[1][0] !== A[1][0] ||
-            B[1][1] !== A[1][1] ||
-            B[2][0] !== A[2][0] ||
-            B[2][1] !== A[2][1]
-        );
-    };
-    s.mainLogic = function (A) {
-        q = A;
-        d(y, q);
-        cachedRemaps.clean(100);
-    };
-    // The shader has three remap samplers. Combine matching tables before
-    // selecting the strongest three, preserving the blended total intensity.
-    function d(state: typeof y, time: number) {
-        if (state.member875 < 0) return false;
-        if (time >= state.member875 || state.member875 <= state.member873) {
-            state.member466 = state.member876;
-            state.member875 = -1;
-            return true;
-        }
-        const fraction = Math.max(0, (time - state.member873) / (state.member875 - state.member873));
-        const weights = new Map<number, number>();
-        function add(tables: number[][], scale: number) {
-            for (const [id, weight] of tables) {
-                if (id >= 0) weights.set(id, (weights.get(id) ?? 0) + weight * scale);
-            }
-        }
-        add(state.member874, 1 - fraction);
-        add(state.member876, fraction);
-        const blended = Array.from(weights);
-        if (blended.length > 3) {
-            const total = blended.reduce((sum, pair) => sum + pair[1], 0);
-            blended.sort((a, b) => b[1] - a[1]);
-            blended.length = 3;
-            const kept = blended.reduce((sum, pair) => sum + pair[1], 0);
-            if (kept > 0) {
-                for (const pair of blended) pair[1] *= total / kept;
-            }
-        }
-        while (blended.length < 3) blended.push([-1, 0]);
-        state.member466 = blended;
-        return true;
+
+    private width = -1;
+    private height = -1;
+    private projectionMatrix: Float32Array<ArrayBuffer> | null = null;
+
+    private readonly canvasProjection: null = null;
+
+    private screenQuad: ScreenQuad | undefined;
+    private viewportQuad: ScreenQuad | undefined;
+
+    constructor(client: EffectParameters & { js5ResourceProvider: typeof Js5ResourceProvider }) {
+        super({
+            member526: EffectId.member503
+        });
+        this.gl = client.rt7Core;
+        this.js5ResourceProvider = client.js5ResourceProvider;
     }
-    s.enableInner = function () {};
-    s.disableInner = function () {
-        if (screenQuad !== undefined) {
-            screenQuad.member497();
-            screenQuad = undefined;
+
+    setColourRemaps(spriteIds: ArrayLike<number>, weights: ArrayLike<number>, duration: number) {
+        this.setTransition(
+            this.transition,
+            [
+                [spriteIds[0], weights[0]],
+                [spriteIds[1], weights[1]],
+                [spriteIds[2], weights[2]]
+            ],
+            duration
+        );
+    }
+
+    mainLogic(time: number) {
+        this.currentTime = time;
+        this.updateTransition(this.transition, this.currentTime);
+        this.cachedRemaps.clean(100);
+    }
+
+    enableInner() {}
+
+    disableInner() {
+        if (this.screenQuad !== undefined) {
+            this.screenQuad.member497();
+            this.screenQuad = undefined;
         }
-        if (z !== undefined) {
-            z.member497();
-            z = undefined;
+        if (this.viewportQuad !== undefined) {
+            this.viewportQuad.member497();
+            this.viewportQuad = undefined;
         }
-    };
-    s.clearInner = function () {};
-    s.member583 = function () {};
-    s.member517 = function () {
-        const A = y.member466;
+    }
+
+    clearInner() {}
+
+    member583() {}
+
+    isNeutralInner() {
+        const A = this.transition.current;
         if (A[0][0] !== -1 || A[1][0] !== -1 || A[2][0] !== -1) {
             return false;
         }
@@ -146,55 +107,17 @@ export function ColourCorrectionEffect(client) {
             return false;
         }
         return true;
-    };
-    const x = function (D, C) {
-        const B = D;
-        const A = C;
-        if (t !== B || m !== A) {
-            t = B;
-            m = A;
-            projectionMatrix = mat4.ortho(0, t, 0, m, 0.1, 5000, projectionMatrix);
-            if (screenQuad === undefined) {
-                screenQuad = new ScreenQuad(gl);
-            }
-            screenQuad.set(0, 0, t, m);
-        } else if (screenQuad === undefined) {
-            screenQuad = new ScreenQuad(gl);
-            screenQuad.set(0, 0, t, m);
-        }
-    };
-    const getRemapTexture = function (spriteId) {
-        if (spriteId === -1) {
-            return null;
-        }
-        const A = cachedRemaps.find(spriteId);
-        if (A !== null) {
-            return A;
-        }
-        let file = js5ResourceProvider.getFile(Js5Archive.JS5_SPRITES, spriteId, 0, Js5FetchPriority.member840, Priority.HIGH);
-        if (file === undefined) {
-            return null;
-        }
-        if (file === null) {
-            return null;
-        }
-        let D = RAWDecoder.loadSprite(file);
-        const texture = new Texture2D(gl, D.getWidth(), D.getHeight(), D.getRGBA(), false, true, false);
-        D = null;
-        file = null;
-        if (texture === null) {
-            return null;
-        }
-        texture.uploadState();
-        cachedRemaps.put(texture, 1, spriteId);
-        return texture;
-    };
-    s.perform = function (C, P, G, R) {
-        const width = C.getWidth();
-        const height = C.getHeight();
-        x(width, height);
-        gl.enableDepth();
-        const colourRemaps = y.member466;
+    }
+
+    perform(sourceTexture: Texture2D, destination: Framebuffer | null, sourceRect?: NumericArray, destinationRect?: NumericArray) {
+        let L: number;
+        let O: Texture2D | null;
+
+        const width = sourceTexture.getWidth();
+        const height = sourceTexture.getHeight();
+        this.resize(width, height);
+        this.gl.enableDepth();
+        const colourRemaps = this.transition.current;
         let program = null;
         if (colourRemaps[2][0] > -1) {
             program = ShaderManager.getShader(ShaderType.COLOUR_REMAPS_3.id, undefined);
@@ -204,70 +127,177 @@ export function ColourCorrectionEffect(client) {
             program = ShaderManager.getShader(ShaderType.COLOUR_REMAPS_1.id, undefined);
         }
         ShaderManager.bindShader(program, true);
-        var L = gl.bindTexture(TextureUnits.member539, C.getTextureId(), gl.gl.TEXTURE_2D);
-        gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), L);
+        L = this.gl.bindTexture(TextureUnits.member539, sourceTexture.getTextureId(), this.gl.gl.TEXTURE_2D);
+        this.gl.gl.uniform1i(program.getUniformLocation(ShaderElement.uColorTexture.id), L);
         if (colourRemaps[0][0] > -1) {
-            var O = getRemapTexture(colourRemaps[0][0]);
+            O = this.getRemapTexture(colourRemaps[0][0]);
             if (O !== null) {
-                var L = gl.bindTexture(TextureUnits.COLOUR_REMAP_1, O.getTextureId(), gl.gl.TEXTURE_2D);
-                gl.gl.uniform1i(program.getUniformLocation(ShaderElement.sColourRemapTex1.id), L);
+                L = this.gl.bindTexture(TextureUnits.COLOUR_REMAP_1, O.getTextureId(), this.gl.gl.TEXTURE_2D);
+                this.gl.gl.uniform1i(program.getUniformLocation(ShaderElement.sColourRemapTex1.id), L);
             }
         }
         if (colourRemaps[1][0] > -1) {
-            var O = getRemapTexture(colourRemaps[1][0]);
+            O = this.getRemapTexture(colourRemaps[1][0]);
             if (O !== null) {
-                var L = gl.bindTexture(TextureUnits.COLOUR_REMAP_2, O.getTextureId(), gl.gl.TEXTURE_2D);
-                gl.gl.uniform1i(program.getUniformLocation(ShaderElement.sColourRemapTex2.id), L);
+                L = this.gl.bindTexture(TextureUnits.COLOUR_REMAP_2, O.getTextureId(), this.gl.gl.TEXTURE_2D);
+                this.gl.gl.uniform1i(program.getUniformLocation(ShaderElement.sColourRemapTex2.id), L);
             }
         }
         if (colourRemaps[2][0] > -1) {
-            var O = getRemapTexture(colourRemaps[2][0]);
+            O = this.getRemapTexture(colourRemaps[2][0]);
             if (O !== null) {
-                var L = gl.bindTexture(TextureUnits.COLOUR_REMAP_3, O.getTextureId(), gl.gl.TEXTURE_2D);
-                gl.gl.uniform1i(program.getUniformLocation(ShaderElement.sColourRemapTex3.id), L);
+                L = this.gl.bindTexture(TextureUnits.COLOUR_REMAP_3, O.getTextureId(), this.gl.gl.TEXTURE_2D);
+                this.gl.gl.uniform1i(program.getUniformLocation(ShaderElement.sColourRemapTex3.id), L);
             }
         }
         const totalWeight = 1 - (colourRemaps[0][1] + colourRemaps[1][1] + colourRemaps[2][1]);
-        gl.gl.uniform4f(
+        this.gl.gl.uniform4f(
             program.getUniformLocation(ShaderElement.uColourRemapWeightings.id),
             totalWeight,
             colourRemaps[0][1],
             colourRemaps[1][1],
             colourRemaps[2][1]
         );
-        gl.bindOnscreenFramebuffer(P);
-        const canvasWidth = gl.getCanvasWidth();
-        const canvasHeight = gl.getCanvasHeight();
-        gl.setViewport(0, 0, canvasWidth, canvasHeight);
-        let Q = projectionMatrix;
-        if (R !== undefined) {
-            if (z === undefined) {
-                z = new ScreenQuad(gl);
+        this.gl.bindOnscreenFramebuffer(destination);
+        const canvasWidth = this.gl.getCanvasWidth();
+        const canvasHeight = this.gl.getCanvasHeight();
+        this.gl.setViewport(0, 0, canvasWidth, canvasHeight);
+        let Q = this.projectionMatrix;
+        if (destinationRect !== undefined) {
+            if (this.viewportQuad === undefined) {
+                this.viewportQuad = new ScreenQuad(this.gl);
             }
-            R[1] = canvasHeight - (R[1] + R[3]);
-            var E;
-            if (G !== undefined && (G[0] !== 0 || G[1] !== 0 || G[2] !== width || G[3] !== height)) {
-                G[1] = height - (G[1] + G[3]);
-                const K = G[0] / width;
-                const J = G[1] / height;
-                const H = (G[0] + G[2]) / width;
-                const F = (G[1] + G[3]) / height;
-                z.set(R[0], R[1], R[2], R[3], K, J, H, F);
+            destinationRect[1] = canvasHeight - (destinationRect[1] + destinationRect[3]);
+
+            if (
+                sourceRect !== undefined &&
+                (sourceRect[0] !== 0 || sourceRect[1] !== 0 || sourceRect[2] !== width || sourceRect[3] !== height)
+            ) {
+                sourceRect[1] = height - (sourceRect[1] + sourceRect[3]);
+                const K = sourceRect[0] / width;
+                const J = sourceRect[1] / height;
+                const H = (sourceRect[0] + sourceRect[2]) / width;
+                const F = (sourceRect[1] + sourceRect[3]) / height;
+                this.viewportQuad.set(destinationRect[0], destinationRect[1], destinationRect[2], destinationRect[3], K, J, H, F);
             } else {
-                z.set(R[0], R[1], R[2], R[3]);
+                this.viewportQuad.set(destinationRect[0], destinationRect[1], destinationRect[2], destinationRect[3]);
             }
-            z.bind();
-            Q = mat4.ortho(0, canvasWidth, 0, canvasHeight, 0.1, 5000, n);
+            this.viewportQuad.bind();
+            Q = mat4.ortho(0, canvasWidth, 0, canvasHeight, 0.1, 5000, this.canvasProjection);
         } else {
-            screenQuad.bind();
+            this.screenQuad.bind();
         }
-        gl.setBlendState(false);
-        gl.gl.uniformMatrix4fv(program.getUniformLocation(ShaderElement.uProjectionMatrix.id), false, Q);
-        gl.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.aVertexPosition.id), 2, gl.gl.FLOAT, false, 16, 0);
-        gl.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.uTextureAtlas.id), 2, gl.gl.FLOAT, false, 16, 8);
-        gl.gl.drawElements(gl.gl.TRIANGLES, 6, gl.gl.UNSIGNED_SHORT, 0);
-        gl.disableDepth();
-    };
-    client = undefined;
-    return s;
+        this.gl.setBlendState(false);
+        this.gl.gl.uniformMatrix4fv(program.getUniformLocation(ShaderElement.uProjectionMatrix.id), false, Q);
+        this.gl.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.aVertexPosition.id), 2, this.gl.gl.FLOAT, false, 16, 0);
+        this.gl.gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.uTextureAtlas.id), 2, this.gl.gl.FLOAT, false, 16, 8);
+        this.gl.gl.drawElements(this.gl.gl.TRIANGLES, 6, this.gl.gl.UNSIGNED_SHORT, 0);
+        this.gl.disableDepth();
+    }
+
+    private setTransition(state: EffectTransition<number[][]>, target: number[][], duration: number) {
+        if (duration < 1 || this.sameRemaps(state.current, target)) {
+            state.current = target;
+            state.endTime = -1;
+        } else {
+            state.start = state.current.slice(0);
+            state.startTime = this.currentTime;
+            state.target = target;
+            state.endTime = this.currentTime + duration;
+        }
+    }
+
+    private sameRemaps(left: number[][], right: number[][]) {
+        return !(
+            left[0][0] !== right[0][0] ||
+            left[0][1] !== right[0][1] ||
+            left[1][0] !== right[1][0] ||
+            left[1][1] !== right[1][1] ||
+            left[2][0] !== right[2][0] ||
+            left[2][1] !== right[2][1]
+        );
+    }
+
+    private updateTransition(state: EffectTransition<number[][]>, time: number) {
+        if (state.endTime < 0) {
+            return false;
+        }
+        if (time >= state.endTime || state.endTime <= state.startTime) {
+            state.current = state.target;
+            state.endTime = -1;
+            return true;
+        }
+        const fraction = Math.max(0, (time - state.startTime) / (state.endTime - state.startTime));
+        const weights = new Map<number, number>();
+        function add(tables: number[][], scale: number) {
+            for (const [id, weight] of tables) {
+                if (id >= 0) {
+                    weights.set(id, (weights.get(id) ?? 0) + weight * scale);
+                }
+            }
+        }
+        add(state.start, 1 - fraction);
+        add(state.target, fraction);
+        const blended = Array.from(weights);
+        if (blended.length > 3) {
+            const total = blended.reduce((sum, pair) => sum + pair[1], 0);
+            blended.sort((a, b) => b[1] - a[1]);
+            blended.length = 3;
+            const kept = blended.reduce((sum, pair) => sum + pair[1], 0);
+            if (kept > 0) {
+                for (const pair of blended) {
+                    pair[1] *= total / kept;
+                }
+            }
+        }
+        while (blended.length < 3) {
+            blended.push([-1, 0]);
+        }
+        state.current = blended;
+        return true;
+    }
+
+    private resize(targetWidth: number, targetHeight: number) {
+        const B = targetWidth;
+        const A = targetHeight;
+        if (this.width !== B || this.height !== A) {
+            this.width = B;
+            this.height = A;
+            this.projectionMatrix = mat4.ortho(0, this.width, 0, this.height, 0.1, 5000, this.projectionMatrix);
+            if (this.screenQuad === undefined) {
+                this.screenQuad = new ScreenQuad(this.gl);
+            }
+            this.screenQuad.set(0, 0, this.width, this.height);
+        } else if (this.screenQuad === undefined) {
+            this.screenQuad = new ScreenQuad(this.gl);
+            this.screenQuad.set(0, 0, this.width, this.height);
+        }
+    }
+
+    private getRemapTexture(spriteId: number) {
+        if (spriteId === -1) {
+            return null;
+        }
+        const A = this.cachedRemaps.find(spriteId);
+        if (A !== null) {
+            return A;
+        }
+        let file = this.js5ResourceProvider.getFile(Js5Archive.JS5_SPRITES, spriteId, 0, Js5FetchPriority.SHARED, Priority.HIGH);
+        if (file === undefined) {
+            return null;
+        }
+        if (file === null) {
+            return null;
+        }
+        let D = RAWDecoder.loadSprite(file);
+        const texture = new Texture2D(this.gl, D.getWidth(), D.getHeight(), D.getRGBA(), false, true, false);
+        D = null;
+        file = null;
+        if (texture === null) {
+            return null;
+        }
+        texture.uploadState();
+        this.cachedRemaps.put(texture, 1, spriteId);
+        return texture;
+    }
 }

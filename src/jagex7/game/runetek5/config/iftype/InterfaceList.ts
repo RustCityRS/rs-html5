@@ -1,4 +1,9 @@
 // 858 bootstrap.bfp (module 546)
+import type { Component } from './Component';
+import type { ComponentPool } from '../../../../client/interface/ComponentPool';
+import type { ConfigProvider } from '../../../../client/config/ConfigProvider';
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
+import type { Texture2D } from '../../../../hal/render/textures/Texture2D';
 import { LRUCache } from '../../../../datastructure/LRUCache';
 import { Js5Archive } from '../Js5Archive';
 import { ComponentType } from './ComponentType';
@@ -6,130 +11,111 @@ import { Layer } from './components/Layer';
 import { Line } from './components/Line';
 import { IfModel } from './components/IfModel';
 import { Rectangle } from './components/Rectangle';
-import { Sprite } from './components/Sprite';
+import { Sprite, type ComponentTexture } from './components/Sprite';
 import { Text } from './components/Text';
 import { Priority } from '../../../../constants/Priority';
 import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
 import { InterfaceDefinition } from './InterfaceDefinition';
-export function InterfaceList(client) {
-    const e = {} as {
-        getResourceProvider: () => any;
-        getCapacity: () => number;
-        getVarTypeProvider: () => any;
-        member8678: () => any;
-        member6964: () => any;
-        constructGameComponent: (v?: any, u?: any) => any;
-        member8680: (v?: any, u?: any) => any;
-        getInterface: (D?: any, L?: any, x?: any) => any;
-        member6988: (v?: any, u?: any) => any;
-        getStaticComponent: (u?: any) => any;
-        member7517: (x?: any, u?: any) => any;
-        member7768: (v?: any, u?: any) => void;
-    };
-    let js5ResourceProvider = null;
-    e.getResourceProvider = function () {
-        return js5ResourceProvider;
-    };
-    const n = 0;
-    e.getCapacity = function () {
-        return n;
-    };
-    let configProvider = null;
-    e.getVarTypeProvider = function () {
-        return configProvider;
-    };
-    const lruCache = new LRUCache({
-        cacheSize: 400,
-        cacheAddListener: function (u) {
-            u.texture.incRefCount();
-        },
-        cacheRemoveListener: function (u) {
-            u.texture.decRefCount();
-        }
-    });
-    e.member8678 = function () {
-        return lruCache;
-    };
-    const o = new LRUCache({
-        cacheSize: 256,
-        cacheAddListener: function (u) {
-            u.texture.incRefCount();
-        },
-        cacheRemoveListener: function (u) {
-            u.texture.decRefCount();
-        }
-    });
-    e.member6964 = function () {
-        return o;
-    };
-    const m = new LRUCache({
-        cacheSize: 8
-    });
-    const j = new LRUCache({
-        cacheSize: 4
-    });
-    let k = null;
-    if (client.js5ResourceProvider !== null && client.configProvider !== undefined) {
-        js5ResourceProvider = client.js5ResourceProvider;
-        configProvider = client.configProvider;
-    } else {
-        throw new Error('1326 ');
+
+export class InterfaceList {
+    private readonly js5ResourceProvider: typeof Js5ResourceProvider;
+
+    private readonly n: number = 0;
+
+    private readonly configProvider: typeof ConfigProvider;
+
+    private readonly lruCache: LRUCache<{ texture: Texture2D }>;
+    private readonly o: LRUCache<ComponentTexture>;
+
+    private k: (InterfaceDefinition | undefined)[] | null = null;
+
+    constructor(resources: typeof Js5ResourceProvider, configProvider: typeof ConfigProvider) {
+        this.lruCache = new LRUCache<{ texture: Texture2D }>({
+            cacheSize: 400,
+            cacheAddListener(u) {
+                u.texture.incRefCount();
+            },
+            cacheRemoveListener(u) {
+                u.texture.decRefCount();
+            }
+        });
+        this.o = new LRUCache<ComponentTexture>({
+            cacheSize: 256,
+            cacheAddListener(u) {
+                u.texture.incRefCount();
+            },
+            cacheRemoveListener(u) {
+                u.texture.decRefCount();
+            }
+        });
+        this.js5ResourceProvider = resources;
+        this.configProvider = configProvider;
     }
-    const r = function () {
-        if (!js5ResourceProvider.indexReady(Js5Archive.JS5_INTERFACES)) {
-            return;
-        }
-        k = new Array(js5ResourceProvider.getIndex(Js5Archive.JS5_INTERFACES).getHighestGroupId());
-    };
-    e.constructGameComponent = function (v, u) {
+
+    getResourceProvider() {
+        return this.js5ResourceProvider;
+    }
+
+    getCapacity() {
+        return this.n;
+    }
+
+    getVarTypeProvider() {
+        return this.configProvider;
+    }
+
+    member8678() {
+        return this.lruCache;
+    }
+
+    member6964() {
+        return this.o;
+    }
+
+    constructGameComponent(v: number, u: number) {
         let x = undefined;
-        switch (v) {
-            case ComponentType.LAYER:
-                x = Layer;
-                break;
-            case ComponentType.LINE:
-                x = Line;
-                break;
-            case ComponentType.MODEL:
-                x = IfModel;
-                break;
-            case ComponentType.RECTANGLE:
-                x = Rectangle;
-                break;
-            case ComponentType.SPRITE:
-                x = Sprite;
-                break;
-            case ComponentType.TEXT:
-                x = Text;
-                break;
-            default:
-                throw new Error('1327 ' + v + '1327 ' + u);
-                break;
+        if (v === ComponentType.LAYER) {
+            x = Layer;
+        } else if (v === ComponentType.LINE) {
+            x = Line;
+        } else if (v === ComponentType.MODEL) {
+            x = IfModel;
+        } else if (v === ComponentType.RECTANGLE) {
+            x = Rectangle;
+        } else if (v === ComponentType.SPRITE) {
+            x = Sprite;
+        } else if (v === ComponentType.TEXT) {
+            x = Text;
+        } else {
+            throw new Error('1327 ' + v + '1327 ' + u);
         }
         return x;
-    };
-    e.member8680 = function (v, u) {
+    }
+
+    member8680(v: number, u: number): ((component: Component) => void) | undefined {
         return undefined;
-    };
-    e.getInterface = function (D, L, x) {
-        if (k === null) {
-            r();
+    }
+
+    getInterface(D: number, L?: boolean, x?: (scriptId: number) => void) {
+        let u: string;
+
+        if (this.k === null) {
+            this.r();
         }
-        if (k === null) {
+        if (this.k === null) {
             return null;
         }
-        if (k[D] === undefined) {
-            if (js5ResourceProvider.groupReady(Js5Archive.JS5_INTERFACES, D, Priority.HIGHEST)) {
-                const groupFileArrayLength = js5ResourceProvider.getIndex(Js5Archive.JS5_INTERFACES).getGroupFileArrayLength(D);
-                const v = new Array(groupFileArrayLength);
-                const B = {} as Record<string, any>;
-                const C = new Array(groupFileArrayLength);
-                for (var F = 0; F < groupFileArrayLength; F++) {
-                    const packet = js5ResourceProvider.getFile(
+        if (this.k[D] === undefined) {
+            if (this.js5ResourceProvider.groupReady(Js5Archive.JS5_INTERFACES, D, Priority.HIGHEST)) {
+                const groupFileArrayLength = this.js5ResourceProvider.getIndex(Js5Archive.JS5_INTERFACES).getGroupFileArrayLength(D);
+                const v = new Array<Component>(groupFileArrayLength);
+                const C = new Array<Component[] | undefined>(groupFileArrayLength);
+                for (let F = 0; F < groupFileArrayLength; F++) {
+                    const packet = this.js5ResourceProvider.getFile(
                         Js5Archive.JS5_INTERFACES,
                         D,
                         F,
-                        Js5FetchPriority.member841,
+                        Js5FetchPriority.COPY,
                         Priority.HIGHEST
                     );
                     if (packet === undefined) {
@@ -142,63 +128,66 @@ export function InterfaceList(client) {
                     let G = packet.g1();
                     if ((G & 128) != 0) {
                         G &= 127;
-                        var u = packet.gjstr();
+                        u = packet.gjstr();
                     }
                     const I = packet.g2();
-                    const H = e.constructGameComponent(G, I);
-                    const J = new H(e, D, F, undefined, undefined, G, E, packet, u, x, I);
-                    const y = e.member8680(G, I);
+                    const H = this.constructGameComponent(G, I);
+                    const J = new H(this, D, F, undefined, undefined, G, E, packet, u, x, I);
+                    const y = this.member8680(G, I);
                     if (y !== undefined) {
                         y(J);
                     }
                     const layerID = J.getLayerID();
                     if (C[layerID] === undefined) {
-                        C[layerID] = new Array(0);
+                        C[layerID] = [];
                     }
                     C[layerID][C[layerID].length] = J;
                     v[F] = J;
                 }
-                for (var F = 0; F < groupFileArrayLength; F++) {
+                for (let F = 0; F < groupFileArrayLength; F++) {
                     if (C[F] !== undefined) {
-                        v[F].member7458(C[F]);
+                        const parent = v[F];
+                        if (parent instanceof Layer) {
+                            parent.member7458(C[F]);
+                        }
                     }
                 }
-                k[D] = InterfaceDefinition({
+                this.k[D] = new InterfaceDefinition({
                     itf: D,
                     member8675: v,
                     disableClientPredictionsRollback: L,
                     member8677: C[-1]
                 });
-                return k[D];
+                return this.k[D];
             } else {
                 return null;
             }
         } else {
-            return k[D];
+            return this.k[D];
         }
-    };
-    const h = e.getInterface;
-    e.member6988 = function (v, u) {
+    }
+
+    member6988(v: number, u: number) {
         if (u === -1) {
-            return i(v);
+            return this.getStaticComponent(v);
         } else {
-            return g(v, u);
+            return this.member7517(v, u);
         }
-    };
-    const b = e.member6988;
-    e.getStaticComponent = function (u) {
+    }
+
+    getStaticComponent(u: number) {
         const v = u >> 16;
-        const x = h(v, false);
+        const x = this.getInterface(v, false);
         if (x === null) {
             return null;
         } else {
             return x.getStaticComponent(u & 65535);
         }
-    };
-    var i = e.getStaticComponent;
-    e.member7517 = function (x, u) {
-        const y = i(x);
-        if (y === null) {
+    }
+
+    member7517(x: number, u: number) {
+        const y = this.getStaticComponent(x);
+        if (!(y instanceof Layer)) {
             return null;
         } else {
             const v = y.member7328();
@@ -208,16 +197,20 @@ export function InterfaceList(client) {
                 return v[u];
             }
         }
-    };
-    var g = e.member7517;
-    e.member7768 = function (v, u) {
-        if (k[v] === undefined) {
+    }
+
+    member7768(v: number, u?: typeof ComponentPool) {
+        if (this.k[v] === undefined) {
             return;
         }
-        k[v].destroy(u);
-        delete k[v];
-    };
-    const d = e.member7768;
-    client = undefined;
-    return e;
+        this.k[v].destroy(u);
+        delete this.k[v];
+    }
+
+    private r() {
+        if (!this.js5ResourceProvider.indexReady(Js5Archive.JS5_INTERFACES)) {
+            return;
+        }
+        this.k = new Array(this.js5ResourceProvider.getIndex(Js5Archive.JS5_INTERFACES).getHighestGroupId());
+    }
 }

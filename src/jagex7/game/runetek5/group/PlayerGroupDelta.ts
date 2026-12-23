@@ -1,270 +1,296 @@
 // 858 bootstrap.mz (module 507)
+import type { PlayerGroup, PlayerGroupResourceProvider } from './PlayerGroup';
+import type { Packet, PacketLong } from '../../../bytepacking/Packet';
 import { PlayerGroupMember } from './PlayerGroupMember';
 import { PlayerGroupBanned } from './PlayerGroupBanned';
-const b = 1;
-const o = 2;
-const q = 3;
-const m = 4;
-const i = 5;
-const j = 6;
-const n = 7;
-const d = 8;
-const c = 9;
-const k = 10;
-const e = 11;
-const a = 12;
-const h = 13;
-const g = 14;
-export const PlayerGroupDelta = function (I, K) {
-    const L = {} as { member8299: () => number; member8317: (N?: any) => void; member8318: () => boolean };
-    let H = -1;
-    L.member8299 = function () {
-        return H;
-    };
-    let G;
-    L.member8317 = function (N) {
-        if (N.member8299() !== H) {
+
+const ADD_MEMBER = 1;
+const DELETE_MEMBER = 2;
+const ADD_BANNED = 3;
+const DELETE_BANNED = 4;
+const SET_MEMBER_RANK = 5;
+const SET_MEMBER_ONLINE = 6;
+const SET_MEMBER_OFFLINE = 7;
+const SET_MEMBER_READY = 8;
+const SET_GAME_LOADING = 9;
+const START_GAME = 10;
+const UPDATE_MEMBER = 11;
+const SET_VAR_VALUE = 12;
+const SET_VARBIT_VALUE = 13;
+const SET_MEMBER_TEAM = 14;
+
+interface GroupUpdate {
+    decode(packet: Packet, types: PlayerGroupResourceProvider): void;
+    apply(group: PlayerGroup): void;
+}
+
+class AddMember {
+    member2996: PlayerGroupMember;
+
+    decode(packet: Packet, N: PlayerGroupResourceProvider) {
+        if (packet.g1() !== 255) {
+            throw new Error('967 ');
+        }
+        this.member2996 = new PlayerGroupMember(packet, N);
+    }
+
+    apply(M: PlayerGroup) {
+        M.member8304(this.member2996);
+    }
+}
+
+class RemoveMember {
+    member8319: number;
+
+    decode(packet: Packet) {
+        this.member8319 = packet.g2();
+    }
+
+    apply(M: PlayerGroup) {
+        M.member8305(this.member8319);
+    }
+}
+
+class AddBanned {
+    member8320: PlayerGroupBanned;
+
+    decode(packet: Packet) {
+        if (packet.g1() !== 255) {
+            throw new Error('968 ');
+        }
+        this.member8320 = new PlayerGroupBanned(packet);
+    }
+
+    apply(M: PlayerGroup) {
+        M.member8306(this.member8320);
+    }
+}
+
+class RemoveBanned {
+    member8319: number;
+
+    decode(packet: Packet) {
+        this.member8319 = packet.g2();
+    }
+
+    apply(M: PlayerGroup) {
+        M.member8307(this.member8319);
+    }
+}
+
+class SetMemberRank {
+    member8319: number;
+    member8321: number;
+
+    decode(packet: Packet) {
+        this.member8319 = packet.g2();
+        this.member8321 = packet.g1();
+    }
+
+    apply(M: PlayerGroup) {
+        M.member8308(this.member8319, this.member8321);
+    }
+}
+
+class SetMemberOnline {
+    member8319: number;
+    worldId: number;
+
+    decode(packet: Packet) {
+        this.member8319 = packet.g2();
+        this.worldId = packet.g2();
+    }
+
+    apply(M: PlayerGroup) {
+        M.member8309(this.member8319, this.worldId);
+    }
+}
+
+class SetMemberOffline {
+    member8319: number;
+
+    decode(packet: Packet) {
+        this.member8319 = packet.g2();
+    }
+
+    apply(M: PlayerGroup) {
+        M.member8310(this.member8319);
+    }
+}
+
+class SetMemberReady {
+    member8319: number;
+    ready: boolean;
+
+    decode(packet: Packet) {
+        this.member8319 = packet.g2();
+        this.ready = packet.g1() === 1;
+    }
+
+    apply(M: PlayerGroup) {
+        M.member8311(this.member8319, this.ready);
+    }
+}
+
+class SetMemberTeam {
+    member8319: number;
+    team: number;
+
+    decode(packet: Packet) {
+        this.member8319 = packet.g2();
+        this.team = packet.g1();
+    }
+
+    apply(M: PlayerGroup) {
+        M.member8312(this.member8319, this.team);
+    }
+}
+
+class SetGameLoading {
+    decode() {}
+
+    apply(M: PlayerGroup) {
+        M.member8313();
+    }
+}
+
+class StartGame {
+    decode() {}
+
+    apply(M: PlayerGroup) {
+        M.member8314();
+    }
+}
+
+class UpdateMember {
+    member8319: number;
+    member2996: PlayerGroupMember;
+
+    decode(packet: Packet, N: PlayerGroupResourceProvider) {
+        this.member8319 = packet.g2();
+        this.member2996 = new PlayerGroupMember(packet, N);
+    }
+
+    apply(M: PlayerGroup) {
+        M.member8315(this.member8319, this.member2996);
+    }
+}
+
+class SetVarValue {
+    member8323: { id: number; value: number | string | PacketLong } | undefined;
+
+    constructor(private readonly types: PlayerGroupResourceProvider) {}
+
+    decode(packet: Packet) {
+        const pos = packet.getPos();
+        if (packet.g2() !== 65535) {
+            packet.setPos(pos);
+            this.member8323 = this.types.getVarPlayerGroupTypeList().decodeValue(packet);
+        } else {
+            this.member8323 = undefined;
+        }
+    }
+
+    apply(M: PlayerGroup) {
+        if (this.member8323 === undefined) {
+            return;
+        }
+        M.member8295().setVarValue(this.types.getVarPlayerGroupTypeList().list(this.member8323.id), this.member8323.value);
+    }
+}
+
+class SetVarBitValue {
+    member8324: number;
+    member8325: number;
+
+    constructor(private readonly types: PlayerGroupResourceProvider) {}
+
+    decode(packet: Packet) {
+        const M = packet.g2();
+        if (M !== 65535) {
+            this.member8324 = M;
+            this.member8325 = packet.g4();
+        } else {
+            this.member8324 = -1;
+            this.member8325 = 0;
+        }
+    }
+
+    apply(M: PlayerGroup) {
+        if (this.member8324 !== -1) {
+            M.member8295().setVarBitValue(this.types.getVarBitTypeList().list(this.member8324), this.member8325);
+        }
+    }
+}
+
+export class PlayerGroupDelta {
+    private revision: number = -1;
+    private updates: GroupUpdate[];
+
+    constructor(packet: Packet, types: PlayerGroupResourceProvider) {
+        this.decode(packet, types);
+    }
+
+    member8299() {
+        return this.revision;
+    }
+
+    member8317(N: PlayerGroup) {
+        if (N.member8299() !== this.revision) {
             throw new Error('966 ');
         }
-        for (let M = 0; M < G.length; M++) {
-            G[M].apply(N);
+        for (let M = 0; M < this.updates.length; M++) {
+            this.updates[M].apply(N);
         }
         N.member8300();
-    };
-    L.member8318 = function () {
-        return G.length > 0;
-    };
-    class PlayerGroupDeltaPartx {
-        declare member2996: any;
-        constructor() {}
-        decode(packet, N) {
-            if (packet.g1() !== 255) {
-                throw new Error('967 ');
-            }
-            this.member2996 = PlayerGroupMember(packet, N);
-        }
-        apply(M) {
-            M.member8304(this.member2996);
-        }
     }
-    class PlayerGroupDeltaPartA {
-        declare member8319: any;
-        constructor() {}
-        decode(packet, N) {
-            this.member8319 = packet.g2();
-        }
-        apply(M) {
-            M.member8305(this.member8319);
-        }
+
+    member8318() {
+        return this.updates.length > 0;
     }
-    class PlayerGroupDeltaPartD {
-        declare member8320: any;
-        constructor() {}
-        decode(packet, N) {
-            if (packet.g1() !== 255) {
-                throw new Error('968 ');
-            }
-            this.member8320 = PlayerGroupBanned(packet);
-        }
-        apply(M) {
-            M.member8306(this.member8320);
-        }
-    }
-    class PlayerGroupDeltaPartr {
-        declare member8319: any;
-        constructor() {}
-        decode(packet, N) {
-            this.member8319 = packet.g2();
-        }
-        apply(M) {
-            M.member8307(this.member8319);
-        }
-    }
-    class PlayerGroupDeltaPartt {
-        declare member8319: any;
-        declare member8321: any;
-        constructor() {}
-        decode(packet, N) {
-            this.member8319 = packet.g2();
-            this.member8321 = packet.g1();
-        }
-        apply(M) {
-            M.member8308(this.member8319, this.member8321);
-        }
-    }
-    class PlayerGroupDeltaPartB {
-        declare member8319: any;
-        declare worldId: any;
-        constructor() {}
-        decode(packet, N) {
-            this.member8319 = packet.g2();
-            this.worldId = packet.g2();
-        }
-        apply(M) {
-            M.member8309(this.member8319, this.worldId);
-        }
-    }
-    class PlayerGroupDeltaPartz {
-        declare member8319: any;
-        constructor() {}
-        decode(packet, N) {
-            this.member8319 = packet.g2();
-        }
-        apply(M) {
-            M.member8310(this.member8319);
-        }
-    }
-    class PlayerGroupDeltaPartC {
-        declare member8319: any;
-        declare ready: any;
-        constructor() {}
-        decode(packet, N) {
-            this.member8319 = packet.g2();
-            this.ready = packet.g1() === 1;
-        }
-        apply(M) {
-            M.member8311(this.member8319, this.ready);
-        }
-    }
-    class PlayerGroupDeltaPartu {
-        declare member8319: any;
-        declare team: any;
-        constructor() {}
-        decode(packet, N) {
-            this.member8319 = packet.g2();
-            this.team = packet.g1();
-        }
-        apply(M) {
-            M.member8312(this.member8319, this.team);
-        }
-    }
-    class PlayerGroupDeltaPartv {
-        constructor() {}
-        decode(M, N) {}
-        apply(M) {
-            M.member8313();
-        }
-    }
-    class PlayerGroupDeltaParty {
-        constructor() {}
-        decode(M, N) {}
-        apply(M) {
-            M.member8314();
-        }
-    }
-    class PlayerGroupDeltaParts {
-        declare member8319: any;
-        declare member2996: any;
-        constructor() {}
-        decode(packet, N) {
-            this.member8319 = packet.g2();
-            this.member2996 = PlayerGroupMember(packet, N);
-        }
-        apply(M) {
-            M.member8315(this.member8319, this.member2996);
-        }
-    }
-    class PlayerGroupDeltaPartE {
-        declare member8323: any;
-        constructor() {}
-        decode(packet, O) {
-            const pos = packet.getPos();
-            if (packet.g2() !== 65535) {
-                packet.setPos(pos);
-                this.member8323 = O.getVarPlayerGroupTypeList().member3000(packet);
-            } else {
-                this.member8323 = undefined;
-            }
-        }
-        apply(M) {
-            if (this.member8323 === undefined) {
-                return;
-            }
-            M.member8295().setVarValue(K.getVarPlayerGroupTypeList().list(this.member8323.id), this.member8323.value);
-        }
-    }
-    class PlayerGroupDeltaPartF {
-        declare member8324: number;
-        declare member8325: number;
-        constructor() {}
-        decode(packet, O) {
-            const M = packet.g2();
-            if (M !== 65535) {
-                this.member8324 = M;
-                this.member8325 = packet.g4();
-            } else {
-                this.member8324 = -1;
-                this.member8325 = 0;
-            }
-        }
-        apply(M) {
-            if (this.member8324 !== -1) {
-                M.member8295().setVarBitValue(K.getVarBitTypeList().list(this.member8324), this.member8325);
-            }
-        }
-    }
-    const J = function (packet, P) {
-        const N = packet.g8();
-        H = packet.g4();
+
+    private decode(packet: Packet, P: PlayerGroupResourceProvider) {
+        let M: GroupUpdate;
+
+        packet.g8();
+        this.revision = packet.g4();
         let Q = packet.g1();
-        G = new Array();
+        this.updates = new Array();
         while (Q !== 0) {
-            var M;
-            switch (Q) {
-                case b:
-                    M = new PlayerGroupDeltaPartx();
-                    break;
-                case o:
-                    M = new PlayerGroupDeltaPartA();
-                    break;
-                case q:
-                    M = new PlayerGroupDeltaPartD();
-                    break;
-                case m:
-                    M = new PlayerGroupDeltaPartr();
-                    break;
-                case i:
-                    M = new PlayerGroupDeltaPartt();
-                    break;
-                case j:
-                    M = new PlayerGroupDeltaPartB();
-                    break;
-                case n:
-                    M = new PlayerGroupDeltaPartz();
-                    break;
-                case d:
-                    M = new PlayerGroupDeltaPartC();
-                    break;
-                case c:
-                    M = new PlayerGroupDeltaPartv();
-                    break;
-                case k:
-                    M = new PlayerGroupDeltaParty();
-                    break;
-                case e:
-                    M = new PlayerGroupDeltaParts();
-                    break;
-                case a:
-                    M = new PlayerGroupDeltaPartE();
-                    break;
-                case h:
-                    M = new PlayerGroupDeltaPartF();
-                    break;
-                case g:
-                    M = new PlayerGroupDeltaPartu();
-                    break;
-                default:
-                    throw new Error();
+            if (Q === ADD_MEMBER) {
+                M = new AddMember();
+            } else if (Q === DELETE_MEMBER) {
+                M = new RemoveMember();
+            } else if (Q === ADD_BANNED) {
+                M = new AddBanned();
+            } else if (Q === DELETE_BANNED) {
+                M = new RemoveBanned();
+            } else if (Q === SET_MEMBER_RANK) {
+                M = new SetMemberRank();
+            } else if (Q === SET_MEMBER_ONLINE) {
+                M = new SetMemberOnline();
+            } else if (Q === SET_MEMBER_OFFLINE) {
+                M = new SetMemberOffline();
+            } else if (Q === SET_MEMBER_READY) {
+                M = new SetMemberReady();
+            } else if (Q === SET_GAME_LOADING) {
+                M = new SetGameLoading();
+            } else if (Q === START_GAME) {
+                M = new StartGame();
+            } else if (Q === UPDATE_MEMBER) {
+                M = new UpdateMember();
+            } else if (Q === SET_VAR_VALUE) {
+                M = new SetVarValue(P);
+            } else if (Q === SET_VARBIT_VALUE) {
+                M = new SetVarBitValue(P);
+            } else if (Q === SET_MEMBER_TEAM) {
+                M = new SetMemberTeam();
+            } else {
+                throw new Error();
             }
             M.decode(packet, P);
-            G.push(M);
+            this.updates.push(M);
             Q = packet.g1();
         }
-    };
-    if (I !== undefined && K !== undefined) {
-        J(I, K);
-    } else {
-        throw new Error('970 ');
     }
-    return L;
-};
+}

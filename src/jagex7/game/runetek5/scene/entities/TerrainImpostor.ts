@@ -1,4 +1,11 @@
 // 858 bootstrap.blr (module 393)
+import type { DrawableQueueManager } from '../../../../graphics/runetek7/renderer/DrawableQueueManager';
+import type { MapSquare } from './MapSquare';
+import type { World } from '../World';
+import type { GraphNode } from '../../../../graphics/runetek7/scenegraph/GraphNode';
+import type { Texture2D } from '../../../../hal/render/textures/Texture2D';
+import type { ViewTransforms } from '../../../../graphics/view/ViewTransforms';
+import type { RT7Core } from '../../../../graphics/runetek7/RT7Core';
 import { mat4 } from '../../../../glMatrix/mat4';
 import { Entity } from '../Entity';
 import { EntityType } from '../EntityType';
@@ -14,51 +21,42 @@ import { EffectList } from '../../../../graphics/runetek7/effects/EffectList';
 import { EffectType } from '../../../../graphics/runetek7/effects/EffectType';
 import { TextureUnits } from '../../../../graphics/runetek7/materials/textures/TextureUnits';
 import { ShaderElement } from '../../../../graphics/runetek7/materials/shaders/ShaderElement';
+
 const c = mat4.identity();
+
 export class TerrainImpostor extends Entity {
-    declare rt7Core: any;
-    declare squareX: any;
-    declare squareZ: any;
-    declare texture: any;
-    declare world: any;
-    declare member4577: any;
-    declare member4578: any;
-    constructor(rt7Core, node, parent, world, squareX, squareZ) {
+    readonly rt7Core: typeof RT7Core | undefined;
+    readonly squareX: number | undefined;
+    readonly squareZ: number | undefined;
+
+    texture: Texture2D | undefined;
+
+    member4577: WebGLBuffer | undefined;
+
+    readonly member4578: number;
+
+    constructor(rt7Core: typeof RT7Core, node: GraphNode, parent: MapSquare, world: World, squareX: number, squareZ: number) {
         super();
-        this.rt7Core = undefined;
-        this.squareX = undefined;
-        this.squareZ = undefined;
-        this.texture = undefined;
         this.world = undefined;
-        this.member4577 = undefined;
         this.member4578 = 3 * 4 + 2 * 2;
-        if (
-            rt7Core !== undefined &&
-            node !== undefined &&
-            parent !== undefined &&
-            world !== undefined &&
-            squareX !== undefined &&
-            squareZ !== undefined
-        ) {
-            this.initEntity(node, parent, world, EntityType.TERRAINIMPOSTOR, -1);
-            this.rt7Core = rt7Core;
-            this.world = world;
-            this.squareX = squareX;
-            this.squareZ = squareZ;
-            this.setAABB(
-                AABB(new Float32Array([0, -5, 0]), new Float32Array([MapConstants.FINE_PER_SQUARE, 5, MapConstants.FINE_PER_SQUARE]))
-            );
-        } else {
-            throw new Error('923 ');
-        }
+        this.initEntity(node, parent, world, EntityType.TERRAINIMPOSTOR, -1);
+        this.rt7Core = rt7Core;
+        this.world = world;
+        this.squareX = squareX;
+        this.squareZ = squareZ;
+        this.setAABB(
+            AABB.acquire(new Float32Array([0, -5, 0]), new Float32Array([MapConstants.FINE_PER_SQUARE, 5, MapConstants.FINE_PER_SQUARE]))
+        );
     }
+
     destroy() {
         if (this.member4577 !== undefined) {
             this.rt7Core.gl.deleteBuffer(this.member4577);
             this.member4577 = undefined;
         }
     }
-    member3408(e, h, i, k, g) {
+
+    member3408(e: number, h: Float32Array, i: Float32Array, k: Float32Array, g: number) {
         if (this.member4577 === undefined) {
             this.member4579();
         }
@@ -67,6 +65,7 @@ export class TerrainImpostor extends Entity {
         this.member4078(j);
         this.member4072(DrawableSortFlags.FLAG_OPAQUE);
     }
+
     member4579() {
         const g = this.world.getCurrentWorldMapArea().member4581(this.rt7Core);
         if (g === undefined || g === null) {
@@ -129,7 +128,8 @@ export class TerrainImpostor extends Entity {
         i = undefined;
         q = undefined;
     }
-    gatherDrawCommands(k, j, i, h, g) {
+
+    gatherDrawCommands(k: DrawableQueueManager, j: ViewTransforms, i: Float32Array, h: number, g: number) {
         const e = DrawCommandPool.allocate(DrawCommandType.TERRAIN_IMPOSTER, d);
         e.drawEyeDepth = k.drawEyeDepth;
         e.terrainImpostor = this;
@@ -139,7 +139,8 @@ export class TerrainImpostor extends Entity {
         e.alphaMode = g;
         k.append(e);
     }
-    mainDraw(i, h, g, e) {
+
+    mainDraw(i: ViewTransforms, h: Float32Array, g: number, e: number) {
         this.rt7Core.setBlendState(true);
         const program = ShaderManager.getShader(ShaderType.member409.id, new EffectList([EffectType.TEXTURE_ATLAS]));
         ShaderManager.bindShader(program, true);
@@ -171,26 +172,23 @@ export class TerrainImpostor extends Entity {
         this.rt7Core.member587();
     }
 }
+
 class TerrainImpostorDrawCommand extends DrawCommand {
-    declare shaderTypeID: any;
-    declare terrainImpostor: any;
-    declare member441: any;
-    declare member4585: any;
-    declare member4586: any;
-    declare alphaMode: any;
+    terrainImpostor: TerrainImpostor | undefined;
+    member441: ViewTransforms | undefined;
+    member4585: Float32Array | undefined;
+    member4586: number | undefined;
+    alphaMode: number | undefined;
+
     constructor() {
         super();
         this.shaderTypeID = ShaderType.TERRAIN.id;
-        this.terrainImpostor = undefined;
-        this.member441 = undefined;
-        this.member4585 = undefined;
-        this.member4586 = undefined;
-        this.alphaMode = undefined;
     }
+
     execute() {
         this.terrainImpostor.mainDraw(this.member441, this.member4585, this.member4586, this.alphaMode);
     }
 }
-var d = function () {
+function d() {
     return new TerrainImpostorDrawCommand();
-};
+}

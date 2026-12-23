@@ -1,6 +1,8 @@
 // 858 f.egt, g.fkl, bootstrap.yw (module 26)
+import type { EffectList } from '../../runetek7/effects/EffectList';
+
 export class UnpackUtils {
-    static getSource(b) {
+    static getSource(_effects: Pick<EffectList, 'isEnabled'>) {
         let c = '';
         c += 'float UnpackRGBAToFloat(vec4 valueToUnpack4) {\n';
         c += '\tconst vec4 bitShifts=vec4(1.0/(256.0*256.0*256.0),1.0/(256.0*256.0),1.0/256.0,1.0);\n';

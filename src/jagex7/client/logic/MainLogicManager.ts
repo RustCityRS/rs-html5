@@ -1,4 +1,12 @@
 // 858 bootstrap.cu (module 581)
+import type { PlayerEntity } from '../scene/entities/PlayerEntity';
+import type { NPCEntity } from '../scene/entities/NPCEntity';
+import type { ClientPreferences } from '../../game/runetek5/clientoptions/ClientOptions';
+import type { BuildMode } from '../../game/runetek5/scene/BuildMode';
+import type { EnvironmentOverride } from '../../game/runetek5/scene/EnvironmentOverride';
+import type { SceneInsets, SceneViewport } from '../../game/runetek5/scene/World';
+import type { PathingEntity } from '../scene/entities/PathingEntity';
+import type { Client } from '../../../Client';
 import { quat4 } from '../../glMatrix/quat4';
 import { CoordGrid } from '../../game/shared/movement/CoordGrid';
 import { vec3 } from '../../glMatrix/vec3';
@@ -16,79 +24,128 @@ import { RemoveRoofsOption } from '../../game/runetek5/clientoptions/options/Rem
 import { LinkMapConstants } from '../../game/runetek5/scene/LinkMapConstants';
 import { CameraState } from '../../game/runetek5/camera/CameraState';
 import { ClientProt } from '../../game/runetek5/network/protocol/ClientProt';
+
 export class MainLogicManager {
-    declare static init: typeof W;
-    declare static changeMainState: typeof o;
-    declare static member8962: typeof N;
-    static member5985() {
-        return V;
+    static init(gameClient: typeof Client) {
+        client = gameClient;
+        effects = new EffectState({
+            rt7Core: client.rt7Core,
+            js5ResourceProvider: client.js5ResourceProvider
+        });
+        effects.member1018();
+        effects.enableEffect(EffectId.member500);
+        effects.enableEffect(EffectId.member501);
+        effects.enableEffect(EffectId.SKYBOX);
+        effects.enableEffect(EffectId.member503);
+        effects.enableEffect(EffectId.LEVELS);
+        preferences = client.getOptions();
+        preferences.applyPreferences(client.rt7Core, effects);
     }
+
+    static changeMainState(Z: number, Y: number) {
+        worldOrigin = {
+            x: 0,
+            z: 0
+        };
+        if (Y === ClientState.GAME && Z !== ClientState.member7085) {
+            i = new Camera({
+                followMode: true
+            });
+            D = new Camera();
+        }
+        if (Z === ClientState.GAME) {
+            client.sceneManager.destroyWorlds();
+            buildPercentage = 0;
+        }
+    }
+
+    static member8962() {
+        const Y = new CoordGrid(0, worldOrigin.x + mapSize / 2, worldOrigin.z + mapSize / 2);
+        client.sceneManager.createWorldFromWorldArea(Y, effects);
+        buildPercentage = 0;
+    }
+
+    static member5985() {
+        return effects;
+    }
+
     static member8948() {
         return h;
     }
+
     static member8949() {
         h = !h;
         if (h) {
             const Y = vec3.create();
-            c().member3621(Y);
+            MainLogicManager.getActiveCamera().getCameraPosition(Y);
             H.setPosition(Y);
-            H.member3627(c().getNear());
-            H.member3629(c().getDistanceForLOD() * 4);
+            H.setNear(MainLogicManager.getActiveCamera().getNear());
+            H.member3629(MainLogicManager.getActiveCamera().getDistanceForLOD() * 4);
         }
     }
+
     static member8950() {
         return H;
     }
+
     static member8951() {
         return S;
     }
-    static member8952() {
+
+    static getScriptedCamera() {
         return D;
     }
-    static member8953() {
+
+    static getFollowCamera() {
         return i;
     }
-    static member8954() {
+
+    static getActiveCamera() {
         if (S) {
             return D;
         }
         return i;
     }
-    static member8955(Y) {
+
+    static member8955(Y: boolean) {
         if (Y === S) {
             return;
         }
         if (!Y) {
-            b(false);
+            MainLogicManager.member7727(false);
         }
         S = Y;
         if (S) {
-            i.member8903();
+            i.resetCycle();
         } else {
-            D.member8903();
+            D.resetCycle();
         }
     }
-    static member3930(Y) {
+
+    static member3930(Y: boolean) {
         A = Y;
     }
+
     static member8956() {
         return C;
     }
-    static member7727(Y) {
+
+    static member7727(Y: boolean) {
         const player = client.getUserDetails().getPlayer();
         if (player !== undefined) {
-            i.member8935(player, false);
-            i.member8888();
+            i.followEntity(player, false);
+            i.clearEffects();
         } else {
-            i = Camera({
-                member8941: true
+            i = new Camera({
+                followMode: true
             });
         }
         S = Y;
         if (S) {
-            D.member8877(true);
+            D.setClientControlled(true);
         }
     }
+
     static member8957() {
         if (S) {
             return;
@@ -96,37 +153,46 @@ export class MainLogicManager {
         if (!i.ready() || !D.ready()) {
             return;
         }
-        i.member3621(K);
-        i.member8907(u);
-        D.member8939(K, u, client.gameStateManager.getGameCycle());
+        i.getCameraPosition(K);
+        i.getLookatPosition(u);
+        D.startTransition(K, u, client.gameStateManager.getGameCycle());
         S = true;
-        D.member8877(true);
+        D.setClientControlled(true);
     }
+
     static member4472() {
         return buildMode;
     }
+
     static getWorldOrigin() {
         return worldOrigin;
     }
+
     static getMapSize() {
         return mapSize;
     }
+
     static member7927() {
         return x;
     }
-    static member8958(Y) {
+
+    static member8958(Y: number) {
         x = Y;
     }
-    static member8670(Y) {
-        k = Y;
+
+    static member8670(Y: CoordGrid) {
+        preloadCoord = Y;
     }
+
     static member8959() {
-        return k !== undefined;
+        return preloadCoord !== undefined;
     }
+
     static member8671() {
         return Math.floor(buildPercentage);
     }
-    static setWorldBuild(Y, Z) {
+
+    static setWorldBuild(Y: BuildMode, Z: { x: number; z: number }) {
         buildMode = Y;
         worldOrigin = Z;
         a = true;
@@ -135,30 +201,33 @@ export class MainLogicManager {
         client.objStackManager.member8380();
         client.changeLocationRequestManager.member8380();
     }
-    static member8963(Y) {
+
+    static member8963(Y: CoordFine) {
         const player = client.getUserDetails().getPlayer();
         if (player !== undefined) {
             Y.level = player.getLevel();
         } else {
             Y.level = 0;
         }
-        if (!c().ready()) {
+        if (!MainLogicManager.getActiveCamera().ready()) {
             return null;
         }
-        c().member8908(Y.position);
+        MainLogicManager.getActiveCamera().getLookatAnchor(Y.position);
         return Y;
     }
-    static member8822(Y?: any) {
-        return c().member8822(Y);
+
+    static getOrbitYaw(Y?: Float32Array | Float64Array | number[]) {
+        return MainLogicManager.getActiveCamera().getOrbitYaw(Y);
     }
+
     static member8964() {
-        const Y = r();
+        const Y = MainLogicManager.getOrbitYaw();
         if (Y === null) {
             return null;
         }
         quat4.fromAngleAxis(g, Y, E);
         quat4.multiplyVec3(E, P, K);
-        c().member8809(E);
+        MainLogicManager.getActiveCamera().getRotationQuat(E);
         quat4.multiplyVec3(E, K);
         quat4.fromAngleAxis(g, -Y, E);
         quat4.multiplyVec3(E, K);
@@ -168,7 +237,8 @@ export class MainLogicManager {
         }
         return AngleUtils.member4432(K[1], K[2]);
     }
-    static mainLogic(ac) {
+
+    static mainLogic(ac: number) {
         client.sceneManager.mainLogic();
         client.playerList.mainLogic();
         client.npcList.mainLogic();
@@ -179,7 +249,7 @@ export class MainLogicManager {
         if (client.getUserDetails() !== undefined) {
             const player = client.getUserDetails().getPlayer();
             if (!i.ready() && player !== undefined) {
-                i.member8935(player);
+                i.followEntity(player);
             }
         }
         let heightMap = undefined;
@@ -187,11 +257,11 @@ export class MainLogicManager {
         const activeWorld = client.sceneManager.getActiveWorld();
         if (activeWorld !== null) {
             heightMap = activeWorld.getHeightMap();
-            ae = activeWorld.member4082();
+            ae = activeWorld.getLinkMap();
         }
-        const ad = c();
+        const ad = MainLogicManager.getActiveCamera();
         const aa = client.interfaceManager.member7537();
-        let ag, ab;
+        let ag: number, ab: number;
         if (aa !== undefined) {
             ag = aa.getCurrentWidth();
             ab = aa.getCurrentHeight();
@@ -200,12 +270,18 @@ export class MainLogicManager {
             ab = client.rt7Core.getCanvasHeight();
         }
         ad.update(ac, heightMap, ae, ab, ag);
-        if (ad.member8885()) {
+        if (ad.consumeSplineFinished()) {
             client.transmissionManager.member8965();
         }
     }
-    static mainDraw(gameCycle, ah, ao, ak) {
-        k = undefined;
+
+    static mainDraw(gameCycle: number, ah: number, ao: SceneViewport, ak: SceneInsets) {
+        let aa: number;
+        let Z: number;
+        let tileLink: number;
+        let am: number;
+
+        preloadCoord = undefined;
         client.playerList.mainDraw();
         client.npcList.mainDraw();
         client.objStackManager.mainDraw();
@@ -214,15 +290,15 @@ export class MainLogicManager {
         t();
         client.hintArrowList.mainDraw();
         client.hintTrailList.mainDraw();
-        const activeCamera = c();
+        const activeCamera = MainLogicManager.getActiveCamera();
         if (!activeCamera.ready()) {
             return;
         }
-        activeCamera.member8908(coordFine.position);
+        activeCamera.getLookatAnchor(coordFine.position);
         const drawCamera = h ? H : activeCamera;
-        let ai = MapConstants.LEVELS;
+        let ai: number = MapConstants.LEVELS;
         const player = client.getUserDetails().getPlayer();
-        const al = L.getEffectiveRemoveRoofs();
+        const al = preferences.getEffectiveRemoveRoofs();
         if (player !== undefined) {
             const ac = player.member4081();
             const level = player.getLevel();
@@ -232,15 +308,15 @@ export class MainLogicManager {
                 if (al === RemoveRoofsOption.member3765 || A) {
                     ai = ac;
                 } else if (al === RemoveRoofsOption.member3763 && activeWorld !== null) {
-                    const ab = activeWorld.member4082();
+                    const ab = activeWorld.getLinkMap();
                     if (!h) {
-                        activeCamera.member3621(K);
-                        activeCamera.member8907(u);
-                        var aa = K[0] >> MapConstants.TILE_BITS;
-                        var Z = K[2] >> MapConstants.TILE_BITS;
+                        activeCamera.getCameraPosition(K);
+                        activeCamera.getLookatPosition(u);
+                        aa = K[0] >> MapConstants.TILE_BITS;
+                        Z = K[2] >> MapConstants.TILE_BITS;
                         const ar = u[0] >> MapConstants.TILE_BITS;
                         const ap = u[2] >> MapConstants.TILE_BITS;
-                        var tileLink = ab.getTileLink(level, ar, ap);
+                        tileLink = ab.getTileLink(level, ar, ap);
                         if ((tileLink & LinkMapConstants.REMOVE_ROOFS) !== 0) {
                             ai = ac;
                         } else {
@@ -250,8 +326,8 @@ export class MainLogicManager {
                                     ai = ac;
                                 }
                             } else if ((tileLink & LinkMapConstants.REMOVE_ROOFS) !== 0) {
-                                activeCamera.member3620(e);
-                                var am = Math.acos(vec3.dot(e, U));
+                                activeCamera.getViewDirection(e);
+                                am = Math.acos(vec3.dot(e, U));
                                 if (am > B) {
                                     ai = ac;
                                 }
@@ -259,10 +335,10 @@ export class MainLogicManager {
                         }
                         if (
                             ai > ac &&
-                            (activeCamera.member8874() === CameraState.member8868 || activeCamera.member8874() === CameraState.member8863)
+                            (activeCamera.getCameraState() === CameraState.SCRIPTED || activeCamera.getCameraState() === CameraState.FOLLOW)
                         ) {
-                            activeCamera.member3620(e);
-                            var am = Math.acos(vec3.dot(e, U));
+                            activeCamera.getViewDirection(e);
+                            am = Math.acos(vec3.dot(e, U));
                             if (am > B) {
                                 const an = {
                                     member4197: ac
@@ -273,9 +349,9 @@ export class MainLogicManager {
                             }
                         }
                     } else {
-                        drawCamera.member3621(K);
-                        var aa = Math.floor(K[0] / MapConstants.FINE_PER_TILE);
-                        var Z = Math.floor(K[2] / MapConstants.FINE_PER_TILE);
+                        drawCamera.getCameraPosition(K);
+                        aa = Math.floor(K[0] / MapConstants.FINE_PER_TILE);
+                        Z = Math.floor(K[2] / MapConstants.FINE_PER_TILE);
                         tileLink = ab.getTileLink(level, aa, Z);
                         if ((tileLink & LinkMapConstants.REMOVE_ROOFS) !== 0) {
                             ai = ac;
@@ -294,22 +370,25 @@ export class MainLogicManager {
             a = false;
         }
     }
-    static load(Y, Z) {
+
+    static load(Y: number, Z: number) {
         const player = client.getUserDetails().getPlayer();
         if (player !== undefined) {
             player.member7719(coordGrid, false);
-            buildPercentage = client.sceneManager.load(Y, Z, coordGrid, V);
+            buildPercentage = client.sceneManager.load(Y, Z, coordGrid);
         }
     }
-    static member7278(Y, Z) {
-        if (k !== undefined) {
-            buildPercentage = client.sceneManager.member7278(Y, Z, k, V);
+
+    static member7278(Y: number, Z: number) {
+        if (preloadCoord !== undefined) {
+            buildPercentage = client.sceneManager.member7278(Y, Z, preloadCoord, effects);
             if (buildPercentage >= 100) {
-                k = undefined;
+                preloadCoord = undefined;
             }
         }
     }
-    static member8967(ab, aa) {
+
+    static member8967(ab: number, aa: number) {
         const userDetails = client.getUserDetails();
         let ad = 0;
         if (userDetails !== undefined) {
@@ -325,8 +404,9 @@ export class MainLogicManager {
             return 0;
         }
     }
-    static member8968(ab, aa) {
-        const Z = c();
+
+    static member8968(ab: EnvironmentOverride | undefined, aa: number) {
+        const Z = MainLogicManager.getActiveCamera();
         if (!Z.ready()) {
             return false;
         }
@@ -334,96 +414,57 @@ export class MainLogicManager {
         if (activeWorld === null) {
             return false;
         }
-        activeWorld.member8255(coordFine, ab, aa, Z.getNear(), Z.getDistanceForLOD());
+        activeWorld.setEnvironmentOverride(coordFine, ab, aa, Z.getNear(), Z.getDistanceForLOD());
         return true;
     }
 }
 const F = 128;
-var client;
-var L;
-var E = quat4.create();
-var K = new Float32Array(3);
-var u = new Float32Array(3);
-var e = new Float32Array(3);
-var coordGrid = new CoordGrid();
-var P = new Float32Array([0, 0, -1]);
-var g = new Float32Array([0, 1, 0]);
-var U = new Float32Array([0, -1, 0]);
+let client: typeof Client;
+let preferences: ClientPreferences;
+const E = quat4.create();
+const K = new Float32Array(3);
+const u = new Float32Array(3);
+const e = new Float32Array(3);
+const coordGrid = new CoordGrid();
+const P = new Float32Array([0, 0, -1]);
+const g = new Float32Array([0, 1, 0]);
+const U = new Float32Array([0, -1, 0]);
 const T = new Float32Array(3);
 const I = 2 * F + 1;
 const G = new Int32Array(I * I);
 const y = new Int32Array(I * I);
 const s = new Int32Array(1000);
 let m = 0;
-var V;
-var h = false;
-var H = ViewCamera();
-var S = false;
-var D = Camera();
-var i = Camera({
-    member8941: true
+let effects: EffectState;
+let h = false;
+const H = new ViewCamera();
+let S = false;
+let D = new Camera();
+let i = new Camera({
+    followMode: true
 });
-var c = MainLogicManager.member8954;
-var A = false;
-var B = Math.PI / 8;
-var C = SplineManager;
-var b = MainLogicManager.member7727;
-var buildMode = null;
-var worldOrigin = {
+let A = false;
+const B = Math.PI / 8;
+const C = SplineManager;
+let buildMode: BuildMode | null = null;
+let worldOrigin = {
     x: 0,
     z: 0
 };
-var mapSize = 168;
-var a = false;
-var x = DrawOrder.member7816;
-var coordFine = new CoordFine();
-var k = undefined;
-var buildPercentage = 0;
-const W = function (Y) {
-    client = Y;
-    V = EffectState({
-        rt7Core: client.rt7Core,
-        js5ResourceProvider: client.js5ResourceProvider
-    });
-    V.member1018();
-    V.enableEffect(EffectId.member500);
-    V.enableEffect(EffectId.member501);
-    V.enableEffect(EffectId.SKYBOX);
-    V.enableEffect(EffectId.member503);
-    V.enableEffect(EffectId.LEVELS);
-    L = client.getOptions();
-    L.applyPreferences(client.rt7Core, V);
-};
-MainLogicManager.init = W;
-const o = function (Z, Y) {
-    worldOrigin = {
-        x: 0,
-        z: 0
-    };
-    if (Y === ClientState.GAME && Z !== ClientState.member7085) {
-        i = Camera({
-            member8941: true
-        });
-        D = Camera();
-    }
-    if (Z === ClientState.GAME) {
-        client.sceneManager.destroyWorlds();
-        buildPercentage = 0;
-    }
-};
-MainLogicManager.changeMainState = o;
-const N = function () {
-    const Y = new CoordGrid(0, worldOrigin.x + mapSize / 2, worldOrigin.z + mapSize / 2);
-    client.sceneManager.createWorldFromWorldArea(Y, V);
-    buildPercentage = 0;
-};
-MainLogicManager.member8962 = N;
-var r = MainLogicManager.member8822;
-var t = function () {
+const mapSize = 168;
+let a = false;
+let x = DrawOrder.member7816;
+const coordFine = new CoordFine();
+let preloadCoord: CoordGrid | undefined;
+let buildPercentage = 0;
+
+function t() {
+    let Z: PlayerEntity | NPCEntity | undefined;
+
     let worldPosition = undefined;
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
-        var Z = userDetails.getPlayer();
+        Z = userDetails.getPlayer();
         if (Z !== undefined) {
             worldPosition = Z.getWorldPosition();
         }
@@ -436,21 +477,21 @@ var t = function () {
             G[s[Y]] = 0;
         }
         m = 0;
-        for (var Z = client.playerList.getFirst(); Z !== undefined; Z = client.playerList.getNext()) {
+        for (Z = client.playerList.getFirst(); Z !== undefined; Z = client.playerList.getNext()) {
             j(Z, ac, worldPosition);
         }
-        for (var Z = client.npcList.getFirst(); Z !== undefined; Z = client.npcList.getNext()) {
+        for (Z = client.npcList.getFirst(); Z !== undefined; Z = client.npcList.getNext()) {
             j(Z, ac, worldPosition);
         }
-        for (var Z = client.playerList.getFirst(); Z !== undefined; Z = client.playerList.getNext()) {
+        for (Z = client.playerList.getFirst(); Z !== undefined; Z = client.playerList.getNext()) {
             Q(Z, ac, worldPosition);
         }
-        for (var Z = client.npcList.getFirst(); Z !== undefined; Z = client.npcList.getNext()) {
+        for (Z = client.npcList.getFirst(); Z !== undefined; Z = client.npcList.getNext()) {
             Q(Z, ac, worldPosition);
         }
     }
-};
-const M = function (Y, Z) {
+}
+function M(Y: number, Z: Float32Array) {
     if ((Y & 1) === 0) {
         if ((Z[0] & MapConstants.FINE_TILE_MASK) !== 0 || (Z[2] & MapConstants.FINE_TILE_MASK) !== 0) {
             return true;
@@ -462,15 +503,15 @@ const M = function (Y, Z) {
         return true;
     }
     return false;
-};
-var j = function (ag, Z, ab) {
+}
+function j(ag: PathingEntity, Z: number, ab: Float32Array) {
     if (ag.getLevel() !== Z) {
         return;
     }
     if (ag.member7695() === ag.member7667) {
         return;
     }
-    const an = ag.member7678();
+    const an = ag.getSize();
     const worldPosition = ag.getWorldPosition();
     if (M(an, worldPosition)) {
         return;
@@ -519,8 +560,8 @@ var j = function (ag, Z, ab) {
             }
         }
     }
-};
-var Q = function (ag, Z, ab) {
+}
+function Q(ag: PathingEntity, Z: number, ab: Float32Array) {
     if (ag.getLevel() !== Z) {
         return;
     }
@@ -528,7 +569,7 @@ var Q = function (ag, Z, ab) {
         ag.member7699(false);
         return;
     }
-    const an = ag.member7678();
+    const an = ag.getSize();
     const worldPosition = ag.getWorldPosition();
     if (M(an, worldPosition)) {
         return;
@@ -572,8 +613,8 @@ var Q = function (ag, Z, ab) {
         }
     }
     ag.member7699(false);
-};
-var v = function (aa, Z, af, ae, ac) {
+}
+function v(aa: number, Z: number, af: number, ae: number, ac: number) {
     for (let Y = Z; Y <= ae; Y++) {
         for (let ad = af; ad <= ac; ad++) {
             const ab = Y + ad * I;
@@ -583,4 +624,4 @@ var v = function (aa, Z, af, ae, ac) {
         }
     }
     return false;
-};
+}

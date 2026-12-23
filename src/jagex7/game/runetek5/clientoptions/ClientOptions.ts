@@ -1,4 +1,6 @@
 // 858 bootstrap.bzv (module 349)
+import type { RT7Core } from '../../../graphics/runetek7/RT7Core';
+import type { EffectState } from '../../../graphics/runetek7/effects/EffectState';
 import { ComAppOptions } from '../../../framework/sysinitparams/ComAppOptions';
 import { LocalStoragePath } from '../../../hal/paths/LocalStoragePath';
 import { AnimationDetailOption } from './options/AnimationDetailOption';
@@ -36,7 +38,7 @@ import type { ClientOption } from './ClientOption';
 const HIGH_QUALITY_FPS = 20;
 
 export interface ClientPreferences {
-    setRemoveRoofs: (renderer: any, effects: any, value: number) => void;
+    setRemoveRoofs: (renderer: typeof RT7Core, effects: EffectState, value: number) => void;
     getRemoveRoofs: () => number;
     setRemoveRoofsOverride: (value?: number) => void;
     getEffectiveRemoveRoofs: () => number;
@@ -72,221 +74,271 @@ export interface ClientPreferences {
     loginVolume: VolumeOption;
     savePreferences: () => void;
     encode: () => Packet;
-    applyPreferences: (renderer: any, effects: any) => void;
-    getDisabledShaderEffects: () => any[];
-    autoSetupUltra: (renderer: any, effects: any) => void;
-    autoSetupHigh: (renderer: any, effects: any) => void;
-    autoSetupMedium: (renderer: any, effects: any) => void;
-    autoSetupLow: (renderer: any, effects: any) => void;
-    startAutoSetup: (renderer: any, effects: any) => void;
-    applyProfileResults: (renderer: any, effects: any) => void;
+    applyPreferences: (renderer: typeof RT7Core, effects: EffectState) => void;
+    getDisabledShaderEffects: () => number[];
+    autoSetupUltra: (renderer: typeof RT7Core, effects: EffectState) => void;
+    autoSetupHigh: (renderer: typeof RT7Core, effects: EffectState) => void;
+    autoSetupMedium: (renderer: typeof RT7Core, effects: EffectState) => void;
+    autoSetupLow: (renderer: typeof RT7Core, effects: EffectState) => void;
+    startAutoSetup: (renderer: typeof RT7Core, effects: EffectState) => void;
+    applyProfileResults: (renderer: typeof RT7Core, effects: EffectState) => void;
 }
 
 /** Local storage slots and packet fields are independent 858 formats. Keep both in their original order. */
-export function ClientOptions(): ClientPreferences {
-    const prefix = LocalStoragePath.resolve('co');
-    const firstRun = localStorage[prefix + '1'] === undefined;
-    const options = {} as ClientPreferences;
-    const stored = new Map<number, ClientOption>();
-    let roofOverride: number | undefined;
-    let singleButtonMode = false;
 
-    function load<T extends ClientOption>(slot: number, Option: new (options: ClientPreferences, value: number) => T): T {
-        const option = new Option(options, Number.parseInt(localStorage[prefix + slot], 10));
-        stored.set(slot, option);
-        return option;
-    }
+export class ClientOptions implements ClientPreferences {
+    readonly animDetail: AnimationDetailOption;
+    readonly anisotropicFiltering: AnisotropicFilteringOption;
+    readonly antialiasing: AntialiasingOption;
+    readonly antialiasingQuality: AntialiasingQualityOption;
+    readonly bloom: BloomOption;
+    readonly brightness: BrightnessOption;
+    readonly option18: Option18;
+    readonly drawDistance: DrawDistanceOption;
+    readonly flickeringEffects: FlickeringEffectsOption;
+    readonly groundDecor: GroundBlendingOption;
+    readonly lightDetail: LightDetailOption;
+    readonly shadowQuality: ShadowQualityOption;
+    readonly hardShadows: HardShadowsOption;
+    readonly wobble: WobbleOption;
+    readonly depthOfField: DepthOfFieldOption;
+    readonly ambientOcclusion: AmbientOcclusionOption;
+    readonly textureAtlas: TextureAtlasOption;
+    readonly waterDetail: WaterDetailOption;
+    readonly lightScattering: LightScatteringOption;
+    readonly customCursors: CustomCursorsOption;
+    readonly autoSetup: AutoSetupOption;
+    readonly diskCacheSize: DiskCacheSizeOption;
+    readonly consoleOption: ConsoleOption;
+    readonly soundVolume: VolumeOption;
+    readonly backgroundSoundVolume: VolumeOption;
+    readonly speechVolume: VolumeOption;
+    readonly musicVolume: VolumeOption;
+    readonly loginVolume: VolumeOption;
 
-    options.setRemoveRoofs = (renderer, effects, value) => removeRoofs.setValue(renderer, effects, value);
-    options.getRemoveRoofs = () => removeRoofs.getValue();
-    options.setRemoveRoofsOverride = (value) => {
-        roofOverride = value;
-    };
-    options.getEffectiveRemoveRoofs = () => (roofOverride !== undefined ? roofOverride : removeRoofs.getValue());
-    options.isSingleButtonMode = () => singleButtonMode;
-    options.setSingleButtonMode = (enabled) => {
-        singleButtonMode = enabled;
-    };
+    private readonly prefix: string;
+    private readonly firstRun: boolean;
+    private readonly stored: Map<number, ClientOption>;
 
-    options.animDetail = load(22, AnimationDetailOption);
-    options.anisotropicFiltering = load(1, AnisotropicFilteringOption);
-    options.antialiasing = load(2, AntialiasingOption);
-    options.antialiasingQuality = load(24, AntialiasingQualityOption);
-    options.bloom = load(3, BloomOption);
-    options.brightness = load(4, BrightnessOption);
-    options.option18 = load(18, Option18);
-    options.drawDistance = load(5, DrawDistanceOption);
-    options.flickeringEffects = load(6, FlickeringEffectsOption);
-    options.groundDecor = load(7, GroundBlendingOption);
-    options.lightDetail = load(8, LightDetailOption);
-    const removeRoofs = load(20, RemoveRoofsOption);
-    options.shadowQuality = load(25, ShadowQualityOption);
-    options.hardShadows = load(9, HardShadowsOption);
-    options.wobble = load(28, WobbleOption);
-    options.depthOfField = load(27, DepthOfFieldOption);
-    options.ambientOcclusion = load(10, AmbientOcclusionOption);
-    options.textureAtlas = load(26, TextureAtlasOption);
-    options.waterDetail = load(19, WaterDetailOption);
-    options.lightScattering = load(29, LightScatteringOption);
-    options.customCursors = load(11, CustomCursorsOption);
-    options.autoSetup = load(17, AutoSetupOption);
-    options.diskCacheSize = load(21, DiskCacheSizeOption);
-    options.consoleOption = load(23, ConsoleOption);
-    options.soundVolume = load(12, VolumeOption);
-    options.backgroundSoundVolume = load(13, VolumeOption);
-    options.speechVolume = load(14, VolumeOption);
-    options.musicVolume = load(15, VolumeOption);
-    options.loginVolume = load(16, VolumeOption);
+    private roofOverride: number | undefined;
+    private singleButtonMode: boolean;
 
-    // The HTML5 controls edit individual options. A stale auto-setup level would
-    // make the startup script reapply a different preset on the next load.
-    const presets: Record<number, [ClientOption, number][]> = {
-        [AutoSetupOption.ULTRA$1]: [
-            [options.animDetail, AnimationDetailOption.HIGH],
-            [options.antialiasing, AntialiasingOption.FXAA],
-            [options.antialiasingQuality, AntialiasingQualityOption.ULTRA$0],
-            [options.bloom, BloomQuality.ULTRA$0],
-            [options.drawDistance, DrawDistanceOption.HIGH],
-            [options.lightDetail, LightDetailOption.HIGH],
-            [options.hardShadows, HardShadowsOption.member3908],
-            [options.waterDetail, WaterDetailOption.HIGH]
-        ],
-        [AutoSetupOption.HIGH]: [
-            [options.animDetail, AnimationDetailOption.HIGH],
-            [options.antialiasing, AntialiasingOption.FXAA],
-            [options.antialiasingQuality, AntialiasingQualityOption.MEDIUM],
-            [options.lightDetail, LightDetailOption.HIGH],
-            [options.bloom, BloomQuality.MEDIUM],
-            [options.hardShadows, HardShadowsOption.member3908],
-            [options.waterDetail, WaterDetailOption.HIGH],
-            [options.drawDistance, DrawDistanceOption.HIGH]
-        ],
-        [AutoSetupOption.MEDIUM]: [
-            [options.animDetail, AnimationDetailOption.HIGH],
-            [options.antialiasing, AntialiasingOption.OFF],
-            [options.antialiasingQuality, AntialiasingQualityOption.LOW],
-            [options.lightDetail, LightDetailOption.HIGH],
-            [options.bloom, BloomQuality.LOW],
-            [options.hardShadows, HardShadowsOption.OFF],
-            [options.waterDetail, WaterDetailOption.LOW],
-            [options.drawDistance, DrawDistanceOption.MEDIUM]
-        ],
-        [AutoSetupOption.LOW]: [
-            [options.animDetail, AnimationDetailOption.LOW],
-            [options.antialiasing, AntialiasingOption.OFF],
-            [options.antialiasingQuality, AntialiasingQualityOption.LOW],
-            [options.lightDetail, LightDetailOption.LOW],
-            [options.bloom, BloomQuality.member2845],
-            [options.hardShadows, HardShadowsOption.OFF],
-            [options.waterDetail, WaterDetailOption.LOW],
-            [options.drawDistance, DrawDistanceOption.MIN]
-        ]
-    };
+    private readonly removeRoofs: RemoveRoofsOption;
+    private readonly presets: Record<number, [ClientOption, number][]>;
 
-    function reconcilePreset(): void {
-        const level = options.autoSetup.getValue();
-        if (level === AutoSetupOption.MIN || presets[level]?.some(([option, value]) => option.getValue() !== value)) {
-            options.autoSetup.value = AutoSetupOption.AUTOSETUP_CUSTOM;
+    constructor() {
+        this.prefix = LocalStoragePath.resolve('co');
+        this.firstRun = localStorage[this.prefix + '1'] === undefined;
+        this.stored = new Map<number, ClientOption>();
+        this.singleButtonMode = false;
+        this.animDetail = this.load(22, AnimationDetailOption);
+        this.anisotropicFiltering = this.load(1, AnisotropicFilteringOption);
+        this.antialiasing = this.load(2, AntialiasingOption);
+        this.antialiasingQuality = this.load(24, AntialiasingQualityOption);
+        this.bloom = this.load(3, BloomOption);
+        this.brightness = this.load(4, BrightnessOption);
+        this.option18 = this.load(18, Option18);
+        this.drawDistance = this.load(5, DrawDistanceOption);
+        this.flickeringEffects = this.load(6, FlickeringEffectsOption);
+        this.groundDecor = this.load(7, GroundBlendingOption);
+        this.lightDetail = this.load(8, LightDetailOption);
+        this.removeRoofs = this.load(20, RemoveRoofsOption);
+        this.shadowQuality = this.load(25, ShadowQualityOption);
+        this.hardShadows = this.load(9, HardShadowsOption);
+        this.wobble = this.load(28, WobbleOption);
+        this.depthOfField = this.load(27, DepthOfFieldOption);
+        this.ambientOcclusion = this.load(10, AmbientOcclusionOption);
+        this.textureAtlas = this.load(26, TextureAtlasOption);
+        this.waterDetail = this.load(19, WaterDetailOption);
+        this.lightScattering = this.load(29, LightScatteringOption);
+        this.customCursors = this.load(11, CustomCursorsOption);
+        this.autoSetup = this.load(17, AutoSetupOption);
+        this.diskCacheSize = this.load(21, DiskCacheSizeOption);
+        this.consoleOption = this.load(23, ConsoleOption);
+        this.soundVolume = this.load(12, VolumeOption);
+        this.backgroundSoundVolume = this.load(13, VolumeOption);
+        this.speechVolume = this.load(14, VolumeOption);
+        this.musicVolume = this.load(15, VolumeOption);
+        this.loginVolume = this.load(16, VolumeOption);
+        this.presets = {
+            [AutoSetupOption.ULTRA$1]: [
+                [this.animDetail, AnimationDetailOption.HIGH],
+                [this.antialiasing, AntialiasingOption.FXAA],
+                [this.antialiasingQuality, AntialiasingQualityOption.ULTRA$0],
+                [this.bloom, BloomQuality.ULTRA$0],
+                [this.drawDistance, DrawDistanceOption.HIGH],
+                [this.lightDetail, LightDetailOption.HIGH],
+                [this.hardShadows, HardShadowsOption.member3908],
+                [this.waterDetail, WaterDetailOption.HIGH]
+            ],
+            [AutoSetupOption.HIGH]: [
+                [this.animDetail, AnimationDetailOption.HIGH],
+                [this.antialiasing, AntialiasingOption.FXAA],
+                [this.antialiasingQuality, AntialiasingQualityOption.MEDIUM],
+                [this.lightDetail, LightDetailOption.HIGH],
+                [this.bloom, BloomQuality.MEDIUM],
+                [this.hardShadows, HardShadowsOption.member3908],
+                [this.waterDetail, WaterDetailOption.HIGH],
+                [this.drawDistance, DrawDistanceOption.HIGH]
+            ],
+            [AutoSetupOption.MEDIUM]: [
+                [this.animDetail, AnimationDetailOption.HIGH],
+                [this.antialiasing, AntialiasingOption.OFF],
+                [this.antialiasingQuality, AntialiasingQualityOption.LOW],
+                [this.lightDetail, LightDetailOption.HIGH],
+                [this.bloom, BloomQuality.LOW],
+                [this.hardShadows, HardShadowsOption.OFF],
+                [this.waterDetail, WaterDetailOption.LOW],
+                [this.drawDistance, DrawDistanceOption.MEDIUM]
+            ],
+            [AutoSetupOption.LOW]: [
+                [this.animDetail, AnimationDetailOption.LOW],
+                [this.antialiasing, AntialiasingOption.OFF],
+                [this.antialiasingQuality, AntialiasingQualityOption.LOW],
+                [this.lightDetail, LightDetailOption.LOW],
+                [this.bloom, BloomQuality.member2845],
+                [this.hardShadows, HardShadowsOption.OFF],
+                [this.waterDetail, WaterDetailOption.LOW],
+                [this.drawDistance, DrawDistanceOption.MIN]
+            ]
+        };
+        if (!this.firstRun) {
+            this.reconcilePreset();
         }
     }
 
-    if (!firstRun) reconcilePreset();
+    setRemoveRoofs(renderer: typeof RT7Core, effects: EffectState, value: number): void {
+        return this.removeRoofs.setValue(renderer, effects, value);
+    }
 
-    options.savePreferences = function () {
-        reconcilePreset();
-        for (const [slot, option] of stored) localStorage[prefix + slot] = String(option.getValue());
-    };
+    getRemoveRoofs(): number {
+        return this.removeRoofs.getValue();
+    }
 
-    options.encode = function () {
+    setRemoveRoofsOverride(value?: number): void {
+        this.roofOverride = value;
+    }
+
+    getEffectiveRemoveRoofs(): number {
+        return this.roofOverride !== undefined ? this.roofOverride : this.removeRoofs.getValue();
+    }
+
+    isSingleButtonMode(): boolean {
+        return this.singleButtonMode;
+    }
+
+    setSingleButtonMode(enabled: boolean): void {
+        this.singleButtonMode = enabled;
+    }
+
+    savePreferences(): void {
+        this.reconcilePreset();
+        for (const [slot, option] of this.stored) {
+            localStorage[this.prefix + slot] = String(option.getValue());
+        }
+    }
+
+    encode(): Packet {
         const packet = new Packet(ComAppOptions.PACKET_CAPACITY);
         packet.p1(ComAppOptions.VERSION);
-        packet.p1(options.animDetail.getValue());
-        packet.p1(options.antialiasing.getValue());
-        packet.p1(options.antialiasingQuality.getValue());
-        packet.p1(options.bloom.getValue());
-        packet.p1(options.brightness.getValue());
+        packet.p1(this.animDetail.getValue());
+        packet.p1(this.antialiasing.getValue());
+        packet.p1(this.antialiasingQuality.getValue());
+        packet.p1(this.bloom.getValue());
+        packet.p1(this.brightness.getValue());
         packet.p1(LockedClientOption.getBuildAreaValue());
-        packet.p1(options.drawDistance.getValue());
-        packet.p1(options.flickeringEffects.getValue());
+        packet.p1(this.drawDistance.getValue());
+        packet.p1(this.flickeringEffects.getValue());
         packet.p1(LockedClientOption.getFogOnValue());
         packet.p1(LockedClientOption.getGroundBlendingValue());
-        packet.p1(options.groundDecor.getValue());
+        packet.p1(this.groundDecor.getValue());
         packet.p1(LockedClientOption.getIdleAnimsValue());
-        packet.p1(options.lightDetail.getValue());
-        packet.p1(options.hardShadows.getValue());
-        packet.p1(options.shadowQuality.getValue());
-        packet.p1(options.textureAtlas.getValue());
+        packet.p1(this.lightDetail.getValue());
+        packet.p1(this.hardShadows.getValue());
+        packet.p1(this.shadowQuality.getValue());
+        packet.p1(this.textureAtlas.getValue());
         packet.p1(LockedClientOption.getOrthographicValue());
         packet.p1(LockedClientOption.getParticlesValue());
-        packet.p1(removeRoofs.getValue());
+        packet.p1(this.removeRoofs.getValue());
         packet.p1(LockedClientOption.getMaxScreenSizeValue());
         packet.p1(LockedClientOption.getSkyDetailValue());
-        packet.p1(options.hardShadows.getValue());
+        packet.p1(this.hardShadows.getValue());
         packet.p1(LockedClientOption.getTexturingValue());
         packet.p1(LockedClientOption.getDefaultToolkitValue());
         packet.p1(LockedClientOption.member3725());
-        packet.p1(options.waterDetail.getValue());
+        packet.p1(this.waterDetail.getValue());
         packet.p1(LockedClientOption.member3727());
-        packet.p1(options.customCursors.getValue());
-        packet.p1(options.autoSetup.getValue());
+        packet.p1(this.customCursors.getValue());
+        packet.p1(this.autoSetup.getValue());
         packet.p1(LockedClientOption.getCPUUsageValue());
         packet.p1(LockedClientOption.getLoadingScreenValue());
         packet.p1(LockedClientOption.getSafeModeValue());
         packet.p1(LockedClientOption.member3731());
-        packet.p1(options.diskCacheSize.getValue());
-        packet.p1(options.consoleOption.getValue());
-        packet.p1(options.soundVolume.getValue());
-        packet.p1(options.backgroundSoundVolume.getValue());
-        packet.p1(options.speechVolume.getValue());
-        packet.p1(options.musicVolume.getValue());
-        packet.p1(options.loginVolume.getValue());
+        packet.p1(this.diskCacheSize.getValue());
+        packet.p1(this.consoleOption.getValue());
+        packet.p1(this.soundVolume.getValue());
+        packet.p1(this.backgroundSoundVolume.getValue());
+        packet.p1(this.speechVolume.getValue());
+        packet.p1(this.musicVolume.getValue());
+        packet.p1(this.loginVolume.getValue());
         packet.p1(LockedClientOption.getStereoValue());
         return packet;
-    };
-    options.applyPreferences = function (renderer, effects) {
-        for (const option of stored.values()) option.applyValue(renderer, effects);
-    };
-    options.getDisabledShaderEffects = function () {
-        const disabled = new Array(0);
-        if (!firstRun) {
-            if (options.hardShadows.getValue() === HardShadowsOption.OFF) {
+    }
+
+    applyPreferences(renderer: typeof RT7Core, effects: EffectState): void {
+        for (const option of this.stored.values()) {
+            option.applyValue(renderer, effects);
+        }
+    }
+
+    getDisabledShaderEffects(): number[] {
+        const disabled: number[] = [];
+        if (!this.firstRun) {
+            if (this.hardShadows.getValue() === HardShadowsOption.OFF) {
                 disabled.push(EffectType.SHADOW_MAP);
                 disabled.push(EffectType.member110);
             }
-            if (options.waterDetail.getValue() === WaterDetailOption.LOW) {
+            if (this.waterDetail.getValue() === WaterDetailOption.LOW) {
                 disabled.push(EffectType.GLOBAL_ENVIRONMENTMAPPING);
                 disabled.push(EffectType.REFLECTION);
             }
-            if (options.lightDetail.getValue() === LightDetailOption.LOW) {
+            if (this.lightDetail.getValue() === LightDetailOption.LOW) {
                 disabled.push(EffectType.POINT_LIGHTING);
             }
         }
         return disabled;
-    };
-    function applyPreset(level: number, renderer: any, effects: any): void {
-        if (renderer.gl === undefined) return;
-        for (const [option, value] of presets[level]) option.setValue(renderer, effects, value);
-        options.autoSetup.setValue(renderer, effects, level);
-        options.savePreferences();
     }
 
-    options.autoSetupUltra = (renderer, effects) => applyPreset(AutoSetupOption.ULTRA$1, renderer, effects);
-    options.autoSetupHigh = (renderer, effects) => applyPreset(AutoSetupOption.HIGH, renderer, effects);
-    options.autoSetupMedium = (renderer, effects) => applyPreset(AutoSetupOption.MEDIUM, renderer, effects);
-    options.autoSetupLow = (renderer, effects) => applyPreset(AutoSetupOption.LOW, renderer, effects);
-    options.startAutoSetup = function (renderer, effects) {
+    autoSetupUltra(renderer: typeof RT7Core, effects: EffectState): void {
+        return this.applyPreset(AutoSetupOption.ULTRA$1, renderer, effects);
+    }
+
+    autoSetupHigh(renderer: typeof RT7Core, effects: EffectState): void {
+        return this.applyPreset(AutoSetupOption.HIGH, renderer, effects);
+    }
+
+    autoSetupMedium(renderer: typeof RT7Core, effects: EffectState): void {
+        return this.applyPreset(AutoSetupOption.MEDIUM, renderer, effects);
+    }
+
+    autoSetupLow(renderer: typeof RT7Core, effects: EffectState): void {
+        return this.applyPreset(AutoSetupOption.LOW, renderer, effects);
+    }
+
+    startAutoSetup(renderer: typeof RT7Core, effects: EffectState): void {
         if (renderer.gl === undefined) {
             return;
         }
         GraphicsAutoSetup.init(renderer);
         GraphicsAutoSetup.member3744();
-    };
-    options.applyProfileResults = function (renderer, effects) {
+    }
+
+    applyProfileResults(renderer: typeof RT7Core, effects: EffectState): void {
         if (renderer.gl === undefined) {
             return;
         }
         if (GraphicsAutoSetup.member3742() < 8192) {
-            options.autoSetupLow(renderer, effects);
+            this.autoSetupLow(renderer, effects);
             return;
         }
         const profileResult = GraphicsAutoSetup.getProfileResult(GraphicsAutoSetup.FXAA);
@@ -295,10 +347,33 @@ export function ClientOptions(): ClientPreferences {
         const U = GraphicsAutoSetup.getProfileResult(GraphicsAutoSetup.member3738);
         const averageFps = Math.floor((profileResult + T + Z + U) / 4);
         if (averageFps >= HIGH_QUALITY_FPS) {
-            options.autoSetupHigh(renderer, effects);
+            this.autoSetupHigh(renderer, effects);
         } else {
-            options.autoSetupMedium(renderer, effects);
+            this.autoSetupMedium(renderer, effects);
         }
-    };
-    return options;
+    }
+
+    private load<T extends ClientOption>(slot: number, Option: new (options: ClientPreferences, value: number) => T): T {
+        const option = new Option(this, Number.parseInt(localStorage[this.prefix + slot], 10));
+        this.stored.set(slot, option);
+        return option;
+    }
+
+    private reconcilePreset(): void {
+        const level = this.autoSetup.getValue();
+        if (level === AutoSetupOption.MIN || this.presets[level]?.some(([option, value]) => option.getValue() !== value)) {
+            this.autoSetup.value = AutoSetupOption.AUTOSETUP_CUSTOM;
+        }
+    }
+
+    private applyPreset(level: number, renderer: typeof RT7Core, effects: EffectState): void {
+        if (renderer.gl === undefined) {
+            return;
+        }
+        for (const [option, value] of this.presets[level]) {
+            option.setValue(renderer, effects, value);
+        }
+        this.autoSetup.setValue(renderer, effects, level);
+        this.savePreferences();
+    }
 }

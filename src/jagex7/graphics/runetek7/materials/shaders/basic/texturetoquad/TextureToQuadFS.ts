@@ -1,10 +1,14 @@
 // 858 f.egq, g.frx, bootstrap.iq (module 10)
+import type { ShaderInput } from '../../../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../../../effects/EffectList';
 import { ShaderElement } from '../../ShaderElement';
+
 export class TextureToQuadFS {
     static member283() {
         return '';
     }
-    static getSource(b) {
+
+    static getSource(b: EffectList) {
         const c = `precision mediump float;
 
 varying vec2 uTextureUv;
@@ -16,8 +20,9 @@ void main(void) {
 }`;
         return c;
     }
-    static getShaderConstants(b) {
-        const c = new Array(0);
+
+    static getShaderConstants(b: EffectList): ShaderInput[] {
+        const c = new Array<ShaderInput>(0);
         c.push(ShaderElement.uColorTexture);
         return c;
     }

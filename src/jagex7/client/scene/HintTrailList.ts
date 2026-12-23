@@ -1,11 +1,15 @@
 // 858 bootstrap.bek (module 759)
+import type { Client } from '../../../Client';
+import type { Packet } from '../../bytepacking/Packet';
 import { GraphNode } from '../../graphics/runetek7/scenegraph/GraphNode';
 import { HintTrail } from './entities/HintTrail';
+
 export class HintTrailList {
-    static init(e) {
-        a = e;
+    static init(gameClient: typeof Client) {
+        client = gameClient;
     }
-    static changeMainState(h, g) {
+
+    static changeMainState(h: number, g: number) {
         for (let e = 0; e < b.length; e++) {
             if (b[e] !== undefined) {
                 b[e].destroy();
@@ -13,6 +17,7 @@ export class HintTrailList {
             }
         }
     }
+
     static mainDraw() {
         for (let e = 0; e < b.length; e++) {
             if (b[e] !== undefined) {
@@ -20,20 +25,21 @@ export class HintTrailList {
             }
         }
     }
-    static add(packet, u, i) {
-        const player = a.getUserDetails().getPlayer();
+
+    static add(packet: Packet, u: number, i: number) {
+        const player = client.getUserDetails().getPlayer();
         if (player === undefined) {
             return true;
         }
-        const activeWorld = a.sceneManager.getActiveWorld();
+        const activeWorld = client.sceneManager.getActiveWorld();
         if (activeWorld === null) {
             return true;
         }
         const v = u;
         const q = i;
         const o = packet.gSmart1or2s();
-        const g = new Array(o);
-        const x = new Array(o);
+        const g = new Array<number>(o);
+        const x = new Array<number>(o);
         const m = packet.g2();
         const h = packet.g2();
         for (let s = 0; s < o; s++) {
@@ -44,7 +50,7 @@ export class HintTrailList {
             const node = new GraphNode();
             const parent = activeWorld.getSceneRootNode();
             parent.addChild(node);
-            const hintTrail = new HintTrail(a, node, parent, activeWorld, player.getLevel());
+            const hintTrail = new HintTrail(client, node, parent, activeWorld, player.getLevel());
             node.setEntity(hintTrail);
             b[v] = hintTrail;
         }
@@ -52,14 +58,15 @@ export class HintTrailList {
         b[v].build();
         return false;
     }
-    static remove(e) {
+
+    static remove(e: number) {
         b[e].destroy();
         b[e] = undefined;
     }
-    static member8617(e) {
+
+    static member8617(e: number) {
         return b[e] !== undefined;
     }
 }
-var a;
-var b = new Array(8);
-const d = HintTrailList.add;
+let client: typeof Client;
+const b = new Array<HintTrail | undefined>(8);

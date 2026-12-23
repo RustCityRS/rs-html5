@@ -5,92 +5,89 @@ import { CameraEffectType } from './CameraEffectType';
 import { GameShell } from '../../../../framework/baseapp/GameShell';
 import { ShakeMode } from './ShakeMode';
 import { AngleConversion } from '../../../../math/conversion/AngleConversion';
-export function OldShake(o) {
-    const d = {} as { member8850: () => number; member8851: () => any; update: (r?: any) => void; apply: (r?: any) => void };
-    const q = [0, 0, 1];
-    const h = vec3.create();
-    const i = vec3.create();
-    const c = mat4.create();
-    const j = CameraEffectType.member8824;
-    d.member8850 = function () {
-        return j;
-    };
-    let n;
-    d.member8851 = function () {
-        return n;
-    };
-    let e;
-    let m;
-    let k;
-    let position;
-    let b;
-    d.update = function (r) {
-        position += r / GameShell.member3542;
-    };
-    d.apply = function (r) {
-        let t = Math.sin(position * (k / 100)) * m;
-        t += Math.random() * (b * 2 + 1) - b;
-        switch (e) {
-            case ShakeMode.member8842:
-                h[0] = t;
-                h[1] = 0;
-                h[2] = 0;
-                mat4.translate(r, h);
-                break;
-            case ShakeMode.member8843:
-                h[0] = 0;
-                h[1] = t;
-                h[2] = 0;
-                mat4.translate(r, h);
-                break;
-            case ShakeMode.member8844:
-                h[0] = 0;
-                h[1] = 0;
-                h[2] = t;
-                mat4.translate(r, h);
-                break;
-            case ShakeMode.member8849:
-                t = AngleConversion.member4655(t);
-                mat4.toRotationMat(r, c);
-                mat4.multiplyVec3(c, q, h);
-                vec3.normalize(h);
-                vec3.set(h, i);
-                i[1] = 0;
-                vec3.normalize(i);
-                var s = Math.acos(vec3.dot(i, h)) - t;
-                if (s < Math.PI / 8) {
-                    t -= Math.PI / 8 - s;
-                }
-                if (s > (3 * Math.PI) / 8) {
-                    t += s - (3 * Math.PI) / 8;
-                }
-                mat4.rotateX(r, t);
-                break;
-            case ShakeMode.member8848:
-                t = AngleConversion.member4655(t);
-                mat4.rotateY(r, t);
-                break;
-        }
-    };
-    if (
-        o.member3672 !== undefined &&
-        o.member4620 !== undefined &&
-        o.member8853 !== undefined &&
-        o.position !== undefined &&
-        o.random !== undefined
-    ) {
-        n = o.member3672;
-        if (o.member3672 === ShakeMode.member8847) {
+
+export class OldShake {
+    private readonly axisZ: number[] = [0, 0, 1];
+    private readonly direction: Float32Array<ArrayBuffer>;
+    private readonly horizontal: Float32Array<ArrayBuffer>;
+    private readonly rotationMatrix: Float32Array<ArrayBuffer>;
+    private readonly effectType: number;
+
+    private readonly id: number;
+    private readonly mode: number;
+    private readonly amplitude: number;
+    private readonly frequency: number;
+
+    private position: number;
+
+    private readonly randomRange: number;
+
+    constructor(options: { mode: number; amplitude: number; frequency: number; position: number; random: number }) {
+        this.direction = vec3.create();
+        this.horizontal = vec3.create();
+        this.rotationMatrix = mat4.create();
+        this.effectType = CameraEffectType.LEGACY_SHAKE;
+        this.id = options.mode;
+        if (options.mode === ShakeMode.ROTATE_Z) {
             throw new Error('1329 ');
         }
-        e = o.member3672;
-        m = o.member4620;
-        k = o.member8853;
-        position = o.position;
-        b = o.random;
-    } else {
-        throw new Error('1330 ');
+        this.mode = options.mode;
+        this.amplitude = options.amplitude;
+        this.frequency = options.frequency;
+        this.position = options.position;
+        this.randomRange = options.random;
     }
-    o = undefined;
-    return d;
+
+    getEffectType() {
+        return this.effectType;
+    }
+
+    getEffectId() {
+        return this.id;
+    }
+
+    update(r: number) {
+        this.position += r / GameShell.member3542;
+    }
+
+    apply(r: Float32Array) {
+        let t = Math.sin(this.position * (this.frequency / 100)) * this.amplitude;
+        t += Math.random() * (this.randomRange * 2 + 1) - this.randomRange;
+        const shakeMode = this.mode;
+        if (shakeMode === ShakeMode.TRANSLATE_X) {
+            this.direction[0] = t;
+            this.direction[1] = 0;
+            this.direction[2] = 0;
+            mat4.translate(r, this.direction);
+        } else if (shakeMode === ShakeMode.TRANSLATE_Y) {
+            this.direction[0] = 0;
+            this.direction[1] = t;
+            this.direction[2] = 0;
+            mat4.translate(r, this.direction);
+        } else if (shakeMode === ShakeMode.TRANSLATE_Z) {
+            this.direction[0] = 0;
+            this.direction[1] = 0;
+            this.direction[2] = t;
+            mat4.translate(r, this.direction);
+        } else if (shakeMode === ShakeMode.LEGACY_ROTATE_Y) {
+            t = AngleConversion.member4655(t);
+            mat4.toRotationMat(r, this.rotationMatrix);
+            mat4.multiplyVec3(this.rotationMatrix, this.axisZ, this.direction);
+            vec3.normalize(this.direction);
+            vec3.set(this.direction, this.horizontal);
+            this.horizontal[1] = 0;
+            vec3.normalize(this.horizontal);
+            const s = Math.acos(vec3.dot(this.horizontal, this.direction)) - t;
+            if (s < Math.PI / 8) {
+                t -= Math.PI / 8 - s;
+            }
+            if (s > (3 * Math.PI) / 8) {
+                t += s - (3 * Math.PI) / 8;
+            }
+            mat4.rotateX(r, t);
+        } else if (shakeMode === ShakeMode.LEGACY_ROTATE_X) {
+            t = AngleConversion.member4655(t);
+            mat4.rotateY(r, t);
+        }
+    }
 }

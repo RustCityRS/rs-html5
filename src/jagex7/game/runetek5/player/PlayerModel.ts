@@ -1,222 +1,219 @@
 // 858 bootstrap.bwa (module 479)
+import type { IDKType } from '../config/idktype/IDKType';
+import type { ObjType } from '../config/objtype/ObjType';
+import type { ConfigProvider } from '../../../client/config/ConfigProvider';
+import type { Js5ResourceProvider } from '../../../js5/Js5ResourceProvider';
+import type { AssetBuilder } from '../assetbuilder/AssetBuilder';
+import type { GraphicsDefaults } from '../config/defaults/GraphicsDefaults';
+import type { ObjTypeCustomisation } from '../config/objtype/ObjTypeCustomisation';
+import type { AnimationWrapper } from '../animation/AnimationWrapper';
+import type { WearposDefaults } from '../config/defaults/WearposDefaults';
+import type { RT7Core } from '../../../graphics/runetek7/RT7Core';
 import { PlayerGender } from './PlayerGender';
-import { PlayerModelCache } from './PlayerModelCache';
+import { PlayerModelCache, type PlayerEquipment, type PlayerModelSettings } from './PlayerModelCache';
 import { LRUCache } from '../../../datastructure/LRUCache';
 import { Js5ConfigGroup } from '../config/Js5ConfigGroup';
 import { AssetPriority } from '../assetbuilder/AssetPriority';
 import { Model } from '../../../graphics/runetek5/model/Model';
 import { ModelRT7 } from '../../../graphics/runetek7/model/ModelRT7';
+
 const a = -1;
-export function PlayerModel(client) {
-    const P = {} as {
-        member7792: () => number;
-        member7793: (aa?: any) => boolean;
-        member7795: (af?: any, ae?: any, ad?: any, ab?: any, ag?: any, ac?: any, aa?: any) => void;
-        member7796: (aa?: any, ab?: any) => boolean;
-        member7797: (aa?: any, ab?: any) => void;
-        member7798: (aa?: any, ab?: any) => void;
-        member7799: (aa?: any) => void;
-        member7800: () => number;
-        member7801: (ab?: any, aa?: any) => void;
-        member7429: (af?: any) => any;
-        member7428: (ab?: any) => any;
-        member7427: (aa?: any) => any;
-        member7426: (ab?: any) => any;
-        member7802: (ae?: any) => void;
-        member7805: (ab?: any) => void;
-        member7431: (aa?: any) => void;
-        member7432: () => void;
-        destroy: () => void;
-        member7812: (aa?: any) => any;
-        member7813: (aa?: any, ab?: any) => void;
-    };
-    let js5ResourceProvider;
-    let configProvider;
-    let V;
-    let B;
-    let X;
-    let c = null;
-    let Z = undefined;
-    let Y = null;
-    let W = null;
-    let d = PlayerGender.member7780;
-    let N = -1;
-    P.member7792 = function () {
-        return N;
-    };
-    let F = false;
-    P.member7793 = function (aa) {
-        if (!F || !aa) {
-            return F;
-        }
-        F = false;
-        return true;
-    };
-    let H = a;
-    let g = a;
-    let y = a;
-    let Q = a;
-    const O = [8, 11, 4, 6, 9, 7, 10, 0];
-    const r = PlayerModelCache();
-    const L = PlayerModelCache();
-    const T = null;
-    const lruCache = new LRUCache({
-        cacheSize: 100,
-        cacheAddListener: function (aa) {
-            aa.incRefCount();
-        },
-        cacheRemoveListener: function (aa) {
-            aa.decRefCount();
-        }
-    });
-    let model = null;
-    let modelRT7 = null;
-    let u = null;
-    let t = null;
-    if (
-        client.js5ResourceProvider !== undefined &&
-        client.configProvider !== undefined &&
-        client.member7794 !== undefined &&
-        client.assetBuilder !== undefined
-    ) {
-        js5ResourceProvider = client.js5ResourceProvider;
-        configProvider = client.configProvider;
-        V = client.assetBuilder;
-        B = client.member7794;
-    } else {
-        throw new Error('1568 ');
+
+export class PlayerModel {
+    private readonly configProvider: typeof ConfigProvider;
+    private readonly assetBuilder: typeof AssetBuilder;
+    private readonly graphicsDefaults: GraphicsDefaults;
+
+    private wearposDefaults: WearposDefaults;
+    private equipment: (PlayerEquipment | undefined)[] | null = null;
+    private customisations: (ObjTypeCustomisation | undefined)[] | undefined;
+    private colours: number[] | null = null;
+    private textures: number[] | null = null;
+    private gender: number;
+    private npcId: number = -1;
+    private changed: boolean = false;
+    private H: PlayerEquipment | undefined | -1;
+    private g: ObjTypeCustomisation | undefined | -1;
+    private y: PlayerEquipment | undefined | -1;
+    private Q: ObjTypeCustomisation | undefined | -1;
+
+    private readonly bodySlots: number[] = [8, 11, 4, 6, 9, 7, 10, 0];
+    private readonly bodyCache: PlayerModelCache;
+    private readonly headCache: PlayerModelCache;
+    private readonly lruCache: LRUCache<ModelRT7>;
+
+    private model: Model | null = null;
+    private modelRT7: ModelRT7 | null = null;
+    private headModel: Model | null = null;
+    private headModelRT7: ModelRT7 | null = null;
+
+    constructor(client: {
+        js5ResourceProvider: typeof Js5ResourceProvider;
+        configProvider: typeof ConfigProvider;
+        assetBuilder: typeof AssetBuilder;
+        member7794: GraphicsDefaults;
+    }) {
+        this.gender = PlayerGender.member7780;
+        this.H = a;
+        this.g = a;
+        this.y = a;
+        this.Q = a;
+        this.bodyCache = new PlayerModelCache();
+        this.headCache = new PlayerModelCache();
+        this.lruCache = new LRUCache<ModelRT7>({
+            cacheSize: 100,
+            cacheAddListener(aa) {
+                aa.incRefCount();
+            },
+            cacheRemoveListener(aa) {
+                aa.decRefCount();
+            }
+        });
+        this.configProvider = client.configProvider;
+        this.assetBuilder = client.assetBuilder;
+        this.graphicsDefaults = client.member7794;
     }
-    const K = function () {
-        modelRT7 = model = null;
-        t = u = null;
-        F = true;
-    };
-    const I = function () {
-        lruCache.reset();
-    };
-    P.member7795 = function (af, ae, ad, ab, ag, ac, aa) {
-        X = af;
-        c = ae;
-        Z = ad;
-        Y = ab;
-        W = ag;
-        d = ac ? PlayerGender.FEMALE : PlayerGender.MALE;
-        N = aa;
-        H = a;
-        g = a;
-        y = a;
-        Q = a;
-        K();
-        I();
-    };
-    P.member7796 = function (aa, ab) {
-        const ac = O[aa];
-        if (c[ac] !== undefined && c[ac].member7353 !== undefined && c[ac].member7790 === undefined && c[ac].member7353 === ab) {
+
+    member7792() {
+        return this.npcId;
+    }
+
+    member7793(aa: boolean) {
+        if (!this.changed || !aa) {
+            return this.changed;
+        }
+        this.changed = false;
+        return true;
+    }
+
+    member7795(
+        af: WearposDefaults,
+        ae: (PlayerEquipment | undefined)[],
+        ad: (ObjTypeCustomisation | undefined)[],
+        ab: number[],
+        ag: number[],
+        ac: boolean,
+        aa: number
+    ) {
+        this.wearposDefaults = af;
+        this.equipment = ae;
+        this.customisations = ad;
+        this.colours = ab;
+        this.textures = ag;
+        this.gender = ac ? PlayerGender.FEMALE : PlayerGender.MALE;
+        this.npcId = aa;
+        this.H = a;
+        this.g = a;
+        this.y = a;
+        this.Q = a;
+        this.K();
+        this.I();
+    }
+
+    member7796(aa: number, ab: number) {
+        const ac = this.bodySlots[aa];
+        if (
+            this.equipment[ac] !== undefined &&
+            this.equipment[ac].member7353 !== undefined &&
+            this.equipment[ac].member7790 === undefined &&
+            this.equipment[ac].member7353 === ab
+        ) {
             return;
         }
-        c[ac] = {
+        this.equipment[ac] = {
             member7353: ab
         };
-        K();
+        this.K();
         return true;
-    };
-    const v = P.member7796;
-    P.member7797 = function (aa, ab) {
-        if (Y[aa] === ab) {
+    }
+
+    member7797(aa: number, ab: number) {
+        if (this.colours[aa] === ab) {
             return;
         }
-        Y[aa] = ab;
-        K();
-        I();
-    };
-    const s = P.member7797;
-    P.member7798 = function (aa, ab) {
-        if (W[aa] === ab) {
+        this.colours[aa] = ab;
+        this.K();
+        this.I();
+    }
+
+    member7798(aa: number, ab: number) {
+        if (this.textures[aa] === ab) {
             return;
         }
-        W[aa] = ab;
-        K();
-        I();
-    };
-    const q = P.member7798;
-    P.member7799 = function (aa) {
-        d = aa;
-        K();
-    };
-    const n = P.member7799;
-    P.member7800 = function () {
-        return d;
-    };
-    const m = P.member7799;
-    P.member7801 = function (ab, aa) {
-        if (aa === -1 && c[ab] === undefined) {
+        this.textures[aa] = ab;
+        this.K();
+        this.I();
+    }
+
+    member7799(aa: number) {
+        this.gender = aa;
+        this.K();
+    }
+
+    getGender() {
+        return this.gender;
+    }
+
+    member7801(ab: number, aa: number) {
+        if (aa === -1 && this.equipment[ab] === undefined) {
             return;
         }
-        if (c[ab] !== undefined && c[ab].member7790 !== undefined && c[ab].member7353 === undefined && c[ab].member7790 === aa) {
+        if (
+            this.equipment[ab] !== undefined &&
+            this.equipment[ab].member7790 !== undefined &&
+            this.equipment[ab].member7353 === undefined &&
+            this.equipment[ab].member7790 === aa
+        ) {
             return;
         }
         if (aa === -1) {
-            c[ab] = undefined;
+            this.equipment[ab] = undefined;
         } else {
-            c[ab] = {
+            this.equipment[ab] = {
                 member7790: aa
             };
         }
-        K();
-    };
-    const k = P.member7801;
-    const D = function () {
-        const aa = r.member7784(z());
-        if (aa === null) {
-            return false;
-        }
-        model = aa.member2603;
-        modelRT7 = aa.member2375;
-        return true;
-    };
-    const o = function () {
-        const aa = L.member7784(z());
-        if (aa === null) {
-            return false;
-        }
-        u = aa.member2603;
-        t = aa.member2375;
-        return true;
-    };
-    P.member7429 = function (af) {
-        if (N !== -1) {
-            const configType = configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, N);
+        this.K();
+    }
+
+    getBodyModel(af?: typeof RT7Core) {
+        let ab: IDKType | null;
+        let aa: ObjType | null;
+        let ah: ObjTypeCustomisation | undefined;
+
+        if (this.npcId !== -1) {
+            const configType = this.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, this.npcId);
             if (configType === null) {
                 return null;
             }
-            return configType.member7429(af, V, AssetPriority.member4282, undefined);
+            return configType.getBodyModel(af, this.assetBuilder, AssetPriority.member4282, undefined);
         }
-        if (model !== null) {
-            return model;
+        if (this.model !== null) {
+            return this.model;
         }
-        if (D() && model !== null) {
-            return model;
+        if (this.restoreBodyModel() && this.model !== null) {
+            return this.model;
         }
         let ad = true;
-        for (var ae = 0; ae < c.length; ae++) {
-            if (c[ae] === undefined) {
+        for (let ae = 0; ae < this.equipment.length; ae++) {
+            if (this.equipment[ae] === undefined) {
                 continue;
-            } else if (c[ae].member7353 !== undefined) {
-                var ab = configProvider.getConfigType(Js5ConfigGroup.IDKTYPE.groupId, c[ae].member7353);
+            } else if (this.equipment[ae].member7353 !== undefined) {
+                ab = this.configProvider.getConfigType(Js5ConfigGroup.IDKTYPE.groupId, this.equipment[ae].member7353);
                 if (ab === null) {
                     ad = false;
-                } else if (!ab.member7545()) {
+                } else if (!ab.isBodyModelReady()) {
                     ad = false;
                 }
-            } else if (c[ae].member7790 !== undefined) {
-                var aa = configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, c[ae].member7790);
-                var ah;
-                if (Z !== undefined) {
-                    ah = Z[ae];
+            } else if (this.equipment[ae].member7790 !== undefined) {
+                aa = this.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, this.equipment[ae].member7790);
+
+                if (this.customisations !== undefined) {
+                    ah = this.customisations[ae];
                 }
                 if (aa === null) {
                     ad = false;
-                } else if (!aa.member7545(d === PlayerGender.FEMALE, ah)) {
+                } else if (!aa.isBodyModelReady(this.gender === PlayerGender.FEMALE, ah)) {
                     ad = false;
                 }
             }
@@ -224,95 +221,100 @@ export function PlayerModel(client) {
         if (!ad) {
             return null;
         }
-        const ag = new Array(c.length);
-        for (var ae = 0; ae < c.length; ae++) {
-            if (c[ae] === undefined) {
+        const ag = new Array<Model | null | undefined>(this.equipment.length);
+        for (let ae = 0; ae < this.equipment.length; ae++) {
+            if (this.equipment[ae] === undefined) {
                 continue;
-            } else if (c[ae].member7353 !== undefined) {
-                var ab = configProvider.getConfigType(Js5ConfigGroup.IDKTYPE.groupId, c[ae].member7353);
-                ag[ae] = ab.member7429();
-            } else if (c[ae].member7790 !== undefined) {
-                var aa = configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, c[ae].member7790);
-                var ah;
-                if (Z !== undefined) {
-                    ah = Z[ae];
+            } else if (this.equipment[ae].member7353 !== undefined) {
+                ab = this.configProvider.getConfigType(Js5ConfigGroup.IDKTYPE.groupId, this.equipment[ae].member7353);
+                ag[ae] = ab.getBodyModel();
+            } else if (this.equipment[ae].member7790 !== undefined) {
+                aa = this.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, this.equipment[ae].member7790);
+
+                if (this.customisations !== undefined) {
+                    ah = this.customisations[ae];
                 }
-                ag[ae] = aa.member7429(d === PlayerGender.FEMALE, ah);
+                ag[ae] = aa.getBodyModel(this.gender === PlayerGender.FEMALE, ah);
             }
         }
-        model = new Model(undefined, ag);
-        j(model);
-        i(model);
-        model.member2232(64);
-        return model;
-    };
-    const S = P.member7429;
-    P.member7428 = function (ab) {
-        if (N !== -1) {
-            const configType = configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, N);
+        this.model = new Model(undefined, ag);
+        this.applyRecolours(this.model);
+        this.applyRetextures(this.model);
+        this.model.applyAmbient(64);
+        return this.model;
+    }
+
+    getBodyModelRT7(ab: typeof RT7Core) {
+        if (this.npcId !== -1) {
+            const configType = this.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, this.npcId);
             if (configType === null) {
                 return null;
             }
-            return configType.member7428(ab, V, AssetPriority.member4282, undefined);
+            return configType.getBodyModelRT7(ab, this.assetBuilder, AssetPriority.member4282, undefined);
         }
-        if (modelRT7 !== null) {
-            return modelRT7;
+        if (this.modelRT7 !== null) {
+            return this.modelRT7;
         }
-        if (D() && modelRT7 !== null) {
-            return modelRT7;
+        if (this.restoreBodyModel() && this.modelRT7 !== null) {
+            return this.modelRT7;
         }
-        S();
-        if (model === null) {
+        this.getBodyModel();
+        if (this.model === null) {
             return null;
         }
-        if (model === undefined) {
+        if (this.model === undefined) {
             return undefined;
         }
-        modelRT7 = new ModelRT7(model, undefined, ab);
-        if (modelRT7 !== null && model !== null) {
-            r.member7783(modelRT7, model, z());
+        this.modelRT7 = new ModelRT7(this.model, undefined, ab);
+        if (this.modelRT7 !== null && this.model !== null) {
+            this.bodyCache.member7783(this.modelRT7, this.model, this.snapshot());
         }
-        F = true;
-        return modelRT7;
-    };
-    P.member7427 = function (aa) {
-        if (N !== -1) {
-            const configType = configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, N);
+        this.changed = true;
+        return this.modelRT7;
+    }
+
+    getHeadModel(aa?: (PlayerEquipment | undefined)[]) {
+        let ae: IDKType | null;
+        let ad: ObjType | null;
+        let ah: ObjTypeCustomisation | undefined;
+
+        if (this.npcId !== -1) {
+            const configType = this.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, this.npcId);
             if (configType === null) {
                 return null;
             }
-            return configType.member7427(undefined);
+            return configType.getHeadModel(undefined);
         }
-        if (u !== null) {
-            return u;
+        if (this.headModel !== null) {
+            return this.headModel;
         }
-        if (o() && u !== null) {
-            return u;
+        if (this.restoreHeadModel() && this.headModel !== null) {
+            return this.headModel;
         }
         let aj = aa;
         if (aj === undefined) {
-            aj = c;
+            aj = this.equipment;
         }
         let ai = true;
-        for (var ac = 0; ac < aj.length; ac++) {
+        for (let ac = 0; ac < aj.length; ac++) {
             if (aj[ac] === undefined) {
                 continue;
             } else if (aj[ac].member7353 !== undefined) {
-                var ae = configProvider.getConfigType(Js5ConfigGroup.IDKTYPE.groupId, aj[ac].member7353);
+                ae = this.configProvider.getConfigType(Js5ConfigGroup.IDKTYPE.groupId, aj[ac].member7353);
                 if (ae === null) {
                     ai = false;
-                } else if (!ae.member7546()) {
+                } else if (!ae.isHeadModelReady()) {
                     ai = false;
                 }
             } else if (aj[ac].member7790 !== undefined) {
-                var ad = configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, aj[ac].member7790);
-                var ah;
-                if (aa === undefined && Z !== undefined) {
-                    ah = Z[ac];
+                ad = this.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, aj[ac].member7790);
+
+                if (aa === undefined && this.customisations !== undefined) {
+                    ah = this.customisations[ac];
                 }
                 if (ad === null) {
                     ai = false;
-                } else if (!ad.member7546(d === PlayerGender.FEMALE, ah)) {
+                } else if (!ad.isHeadModelReady(this.gender === PlayerGender.FEMALE, ah)) {
                     ai = false;
                 }
             }
@@ -320,234 +322,271 @@ export function PlayerModel(client) {
         if (!ai) {
             return null;
         }
-        const ag = new Array(aj.length);
-        for (var ac = 0; ac < aj.length; ac++) {
+        const ag = new Array<Model | null | undefined>(aj.length);
+        for (let ac = 0; ac < aj.length; ac++) {
             if (aj[ac] === undefined) {
                 continue;
             } else if (aj[ac].member7353 !== undefined) {
-                var ae = configProvider.getConfigType(Js5ConfigGroup.IDKTYPE.groupId, aj[ac].member7353);
-                ag[ac] = ae.member7427();
+                ae = this.configProvider.getConfigType(Js5ConfigGroup.IDKTYPE.groupId, aj[ac].member7353);
+                ag[ac] = ae.getHeadModel();
             } else if (aj[ac].member7790 !== undefined) {
-                var ad = configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, aj[ac].member7790);
-                var ah;
-                if (aa === undefined && Z !== undefined) {
-                    ah = Z[ac];
+                ad = this.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, aj[ac].member7790);
+
+                if (aa === undefined && this.customisations !== undefined) {
+                    ah = this.customisations[ac];
                 }
-                ag[ac] = ad.member7427(d === PlayerGender.FEMALE, ah);
+                ag[ac] = ad.getHeadModel(this.gender === PlayerGender.FEMALE, ah);
             }
         }
         const ab = new Model(undefined, ag);
-        j(ab);
-        i(model);
-        ab.member2232(64);
+        this.applyRecolours(ab);
+        this.applyRetextures(this.model);
+        ab.applyAmbient(64);
         if (aa === undefined) {
-            u = ab;
+            this.headModel = ab;
         }
         return ab;
-    };
-    const R = P.member7427;
-    P.member7426 = function (ab) {
-        if (N !== -1) {
-            const configType = configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, N);
+    }
+
+    getHeadModelRT7(ab: typeof RT7Core) {
+        if (this.npcId !== -1) {
+            const configType = this.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, this.npcId);
             if (configType === null) {
                 return null;
             }
-            return configType.member7426(ab, undefined);
+            return configType.getHeadModelRT7(ab, undefined);
         }
-        if (t !== null) {
-            return t;
+        if (this.headModelRT7 !== null) {
+            return this.headModelRT7;
         }
-        if (o() && t !== null) {
-            return t;
+        if (this.restoreHeadModel() && this.headModelRT7 !== null) {
+            return this.headModelRT7;
         }
-        R();
-        if (u === null) {
+        this.getHeadModel();
+        if (this.headModel === null) {
             return null;
         }
-        if (u === undefined) {
+        if (this.headModel === undefined) {
             return undefined;
         }
-        t = new ModelRT7(u, undefined, ab);
-        if (t !== null && u !== null) {
-            L.member7783(t, u, z());
+        this.headModelRT7 = new ModelRT7(this.headModel, undefined, ab);
+        if (this.headModelRT7 !== null && this.headModel !== null) {
+            this.headCache.member7783(this.headModelRT7, this.headModel, this.snapshot());
         }
-        return t;
-    };
-    P.member7802 = function (ae) {
-        const ab = B.member7803();
-        const ad = B.member7804();
+        return this.headModelRT7;
+    }
+
+    applyRecolours(ae: Model) {
+        const ab = this.graphicsDefaults.playerRecolSource;
+        const ad = this.graphicsDefaults.playerRecolDest;
         for (let ac = 0; ac < 10; ac++) {
             for (let aa = 0; aa < ab[ac].length; aa++) {
-                if (Y[ac] < ad[ac][aa].length) {
-                    ae.member2229(ab[ac][aa], ad[ac][aa][Y[ac]]);
+                if (this.colours[ac] < ad[ac][aa].length) {
+                    ae.recolour(ab[ac][aa], ad[ac][aa][this.colours[ac]]);
                 }
             }
         }
-    };
-    var j = P.member7802;
-    P.member7805 = function (ab) {
-        const ae = B.member7806();
-        const ad = B.member7807();
+    }
+
+    applyRetextures(ab: Model) {
+        const ae = this.graphicsDefaults.playerRematSource;
+        const ad = this.graphicsDefaults.playerRematDest;
         for (let ac = 0; ac < 10; ac++) {
             for (let aa = 0; aa < ae[ac].length; aa++) {
-                if (W[ac] < ad[ac][aa].length) {
-                    ab.member2231(ae[ac][aa], ad[ac][aa][W[ac]]);
+                if (this.textures[ac] < ad[ac][aa].length) {
+                    ab.retexture(ae[ac][aa], ad[ac][aa][this.textures[ac]]);
                 }
             }
         }
-    };
-    var i = P.member7805;
-    const C = function (af, ac) {
-        if (af < 0) {
-            return false;
-        }
-        let ae = false;
-        let ad;
-        let ab;
-        if (ac) {
-            ad = X.member7808();
-            ab = X.member7809();
-        } else {
-            ad = X.member7810();
-            ab = X.member7811();
-        }
-        if (ad === -1) {
-            return false;
-        }
-        if (ac) {
-            if (H === a) {
-                H = c[ad];
-                g = Z[ad];
-            }
-        } else if (y === a) {
-            y = c[ad];
-            Q = Z[ad];
-        }
-        if (af === 65535) {
-            if (c[ad] !== undefined) {
-                ae = true;
-            }
-            c[ad] = undefined;
-        } else {
-            if (c[ad] === undefined || c[ad].member7790 !== af || Z[ad] !== undefined) {
-                ae = true;
-            }
-            c[ad] = {
-                member7790: af
-            };
-        }
-        Z[ad] = undefined;
-        if (ab !== null && ab.length > 0) {
-            for (let aa = 0; aa < ab.length; aa++) {
-                if (c[ab[aa]] !== undefined) {
-                    ae = true;
-                }
-                c[ab[aa]] = undefined;
-            }
-        }
-        if (ae) {
-            K();
-        }
-        return ae;
-    };
-    const J = function (aa) {
-        if ((aa && H === a) || (!aa && y === a)) {
-            return false;
-        }
-        let ac = false;
-        let ab;
-        if (aa) {
-            ab = X.member7808();
-            if (c[ab] !== H || g !== a) {
-                if (c[ab] !== H) {
-                    c[ab] = H;
-                }
-                if (g !== a) {
-                    Z[ab] = g;
-                }
-                H = a;
-                g = a;
-                ac = true;
-            }
-        } else {
-            ab = X.member7810();
-            if (c[ab] !== y || Q !== a) {
-                if (c[ab] !== y) {
-                    c[ab] = y;
-                }
-                if (Q !== a) {
-                    Z[ab] = Q;
-                }
-                y = a;
-                Q = a;
-                ac = true;
-            }
-        }
-        if (ac) {
-            K();
-        }
-        return ac;
-    };
-    P.member7431 = function (aa) {
+    }
+
+    member7431(aa: AnimationWrapper | null) {
         if (aa === null) {
             return;
         }
-        aa.member4270(configProvider);
+        aa.member4270(this.configProvider);
         const ab = aa.member4262();
         if (ab === null) {
             return;
         }
         if (ab.member2898() !== -1) {
-            C(ab.member2898(), true);
+            this.C(ab.member2898(), true);
         } else {
-            J(true);
+            this.J(true);
         }
         if (ab.member2899() !== -1) {
-            C(ab.member2899(), false);
+            this.C(ab.member2899(), false);
         } else {
-            J(false);
+            this.J(false);
         }
-    };
-    const h = P.member7431;
-    P.member7432 = function () {
-        J(true);
-        J(false);
-    };
-    const e = P.member7432;
-    var z = function () {
-        const ab = new Array(c.length);
-        for (let aa = 0; aa < c.length; aa++) {
-            if (c[aa] !== undefined) {
-                if (c[aa].member7790 !== undefined && c[aa].member7790 !== -1) {
+    }
+
+    member7432() {
+        this.J(true);
+        this.J(false);
+    }
+
+    destroy() {
+        this.bodyCache.destroy();
+        this.headCache.destroy();
+        this.lruCache.reset();
+    }
+
+    getCachedObjModel(aa: number) {
+        return this.lruCache.find(aa);
+    }
+
+    cacheObjModel(aa: number, ab: ModelRT7) {
+        this.lruCache.put(ab, 1, aa);
+    }
+
+    private K() {
+        this.modelRT7 = this.model = null;
+        this.headModelRT7 = this.headModel = null;
+        this.changed = true;
+    }
+
+    private I() {
+        this.lruCache.reset();
+    }
+
+    private restoreBodyModel() {
+        const aa = this.bodyCache.member7784(this.snapshot());
+        if (aa === null) {
+            return false;
+        }
+        this.model = aa.member2603;
+        this.modelRT7 = aa.member2375;
+        return true;
+    }
+
+    private restoreHeadModel() {
+        const aa = this.headCache.member7784(this.snapshot());
+        if (aa === null) {
+            return false;
+        }
+        this.headModel = aa.member2603;
+        this.headModelRT7 = aa.member2375;
+        return true;
+    }
+
+    private C(af: number, ac: boolean) {
+        if (af < 0) {
+            return false;
+        }
+        let ae = false;
+        let ad: number;
+        let ab: number[] | null;
+        if (ac) {
+            ad = this.wearposDefaults.replaceHeldLeftWearPos;
+            ab = this.wearposDefaults.replaceHeldLeftResetWearPos;
+        } else {
+            ad = this.wearposDefaults.replaceHeldRightWearPos;
+            ab = this.wearposDefaults.replaceHeldRightResetWearPos;
+        }
+        if (ad === -1) {
+            return false;
+        }
+        if (ac) {
+            if (this.H === a) {
+                this.H = this.equipment[ad];
+                this.g = this.customisations[ad];
+            }
+        } else if (this.y === a) {
+            this.y = this.equipment[ad];
+            this.Q = this.customisations[ad];
+        }
+        if (af === 65535) {
+            if (this.equipment[ad] !== undefined) {
+                ae = true;
+            }
+            this.equipment[ad] = undefined;
+        } else {
+            if (this.equipment[ad] === undefined || this.equipment[ad].member7790 !== af || this.customisations[ad] !== undefined) {
+                ae = true;
+            }
+            this.equipment[ad] = {
+                member7790: af
+            };
+        }
+        this.customisations[ad] = undefined;
+        if (ab !== null && ab.length > 0) {
+            for (let aa = 0; aa < ab.length; aa++) {
+                if (this.equipment[ab[aa]] !== undefined) {
+                    ae = true;
+                }
+                this.equipment[ab[aa]] = undefined;
+            }
+        }
+        if (ae) {
+            this.K();
+        }
+        return ae;
+    }
+
+    private J(aa: boolean) {
+        let ac = false;
+        let ab: number;
+        if (aa) {
+            if (this.H === a) {
+                return false;
+            }
+            ab = this.wearposDefaults.replaceHeldLeftWearPos;
+            if (this.equipment[ab] !== this.H || this.g !== a) {
+                if (this.equipment[ab] !== this.H) {
+                    this.equipment[ab] = this.H;
+                }
+                if (this.g !== a) {
+                    this.customisations[ab] = this.g;
+                }
+                this.H = a;
+                this.g = a;
+                ac = true;
+            }
+        } else {
+            if (this.y === a) {
+                return false;
+            }
+            ab = this.wearposDefaults.replaceHeldRightWearPos;
+            if (this.equipment[ab] !== this.y || this.Q !== a) {
+                if (this.equipment[ab] !== this.y) {
+                    this.equipment[ab] = this.y;
+                }
+                if (this.Q !== a) {
+                    this.customisations[ab] = this.Q;
+                }
+                this.y = a;
+                this.Q = a;
+                ac = true;
+            }
+        }
+        if (ac) {
+            this.K();
+        }
+        return ac;
+    }
+
+    private snapshot(): PlayerModelSettings {
+        const ab = new Array<PlayerEquipment | undefined>(this.equipment.length);
+        for (let aa = 0; aa < this.equipment.length; aa++) {
+            if (this.equipment[aa] !== undefined) {
+                if (this.equipment[aa].member7790 !== undefined && this.equipment[aa].member7790 !== -1) {
                     ab[aa] = {
-                        member7790: c[aa].member7790
+                        member7790: this.equipment[aa].member7790
                     };
-                } else if (c[aa].member7353 !== undefined && c[aa].member7353 !== -1) {
+                } else if (this.equipment[aa].member7353 !== undefined && this.equipment[aa].member7353 !== -1) {
                     ab[aa] = {
-                        member7353: c[aa].member7353
+                        member7353: this.equipment[aa].member7353
                     };
                 }
             }
         }
         return {
-            member7785: d,
-            member7786: ab,
-            member7787: Z.slice(0),
-            member7788: Y.slice(0),
-            member7789: W.slice(0)
+            gender: this.gender,
+            equipment: ab,
+            customisations: this.customisations.slice(0),
+            colours: this.colours.slice(0),
+            textures: this.textures.slice(0)
         };
-    };
-    P.destroy = function () {
-        r.destroy();
-        L.destroy();
-        lruCache.reset();
-    };
-    P.member7812 = function (aa) {
-        return lruCache.find(aa);
-    };
-    P.member7813 = function (aa, ab) {
-        lruCache.put(ab, 1, aa);
-    };
-    client = undefined;
-    return P;
+    }
 }

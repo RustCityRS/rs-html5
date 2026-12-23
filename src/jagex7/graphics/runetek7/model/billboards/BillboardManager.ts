@@ -1,20 +1,36 @@
 // 858 f.eim, g.fkw, bootstrap.mh (module 174)
+import type { Js5ArchiveSettings } from '../../../../js5/Js5ArchiveSettings';
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
 import { BillboardRawLoader } from '../../../runetek5/BillboardRawLoader';
-import { BillboardType } from './BillboardType';
+import { BillboardType, type BillboardData } from './BillboardType';
+
+interface BillboardSource {
+    js5ResourceProvider: typeof Js5ResourceProvider;
+    configBillboardJs5: Js5ArchiveSettings;
+}
+interface BillboardSnapshot {
+    js5ResourceProvider?: undefined;
+    member1689: number;
+    member1898: number;
+    member1899: BillboardData[];
+}
+function hasResources(client: BillboardSource | BillboardSnapshot): client is BillboardSource {
+    return client.js5ResourceProvider !== undefined;
+}
+
 export class BillboardManager {
     static member1709() {
         return c;
     }
-    static init(client) {
-        if (client.js5ResourceProvider !== undefined) {
-            js5ResourceProvider = client.js5ResourceProvider;
-            h = client.configBillboardJs5;
+
+    static init(client: BillboardSource | BillboardSnapshot) {
+        if (hasResources(client)) {
             d = BillboardRawLoader;
-            d.init(js5ResourceProvider, h);
+            d.init(client.js5ResourceProvider, client.configBillboardJs5);
         } else {
             c = client.member1689;
             g = client.member1898;
-            b = client.member1899;
+            b = client.member1899 as BillboardType[];
             for (let i = 0; i < g; i++) {
                 if (b[i] !== undefined) {
                     b[i] = new BillboardType({
@@ -24,8 +40,9 @@ export class BillboardManager {
             }
         }
     }
-    static serialize() {
-        const j = new Array(g);
+
+    static serialize(): BillboardSnapshot {
+        const j = new Array<BillboardData>(g);
         for (let i = 0; i < g; i++) {
             if (b[i] !== undefined) {
                 j[i] = b[i].serialize();
@@ -37,15 +54,18 @@ export class BillboardManager {
             member1899: j
         };
     }
+
     static member1900() {
         return b !== null;
     }
-    static member1719(i) {
+
+    static member1719(i: number) {
         if (b === null) {
             throw new Error('1744 ');
         }
         return b[i];
     }
+
     static mainLogic() {
         if (b === null) {
             const j = d.service();
@@ -76,9 +96,7 @@ export class BillboardManager {
         }
     }
 }
-var js5ResourceProvider;
-var h;
-var d;
-var c;
-var g;
-var b = null;
+let d: typeof BillboardRawLoader | null;
+let c: number;
+let g: number;
+let b: (BillboardType | null | undefined)[] | null = null;

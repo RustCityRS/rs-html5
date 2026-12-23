@@ -55,7 +55,7 @@ describe('signed revision 858 JS5 master index', () => {
 
     function read(data, overrides = {}) {
         const packet = new api.Packet(undefined, Uint8Array.from(data).buffer);
-        return api.Js5MasterIndex({ ...key, ...overrides, packet });
+        return new api.Js5MasterIndex({ ...key, ...overrides, packet });
     }
 
     test('accepts both positive RSA encodings and preserves the archive metadata', () => {
@@ -87,8 +87,8 @@ describe('signed revision 858 JS5 master index', () => {
             api.WebGLSupportQuery.isFileSystemSupported = () => false;
             api.WebGLSupportQuery.isIndexedDBSupported = () => true;
             context.indexedDB = { open: () => ({}) };
-            const archives = api.Js5ArchiveSet();
-            const archive = archives.add(api.Js5ArchiveSettings(0, 0, false, 1, true));
+            const archives = new api.Js5ArchiveSet();
+            const archive = archives.add(new api.Js5ArchiveSettings(0, 0, false, 1, true));
             provider.init('cache', 'ws://test/', 'http://test', { id: 2 }, new ArrayBuffer(0), 1, archives, { code: 'en' }, key);
             const deliver = (messageType, bytes) => worker.onmessage({ data: { messageType, member2763: Uint8Array.from(bytes).buffer } });
             provider.service();

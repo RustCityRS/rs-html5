@@ -1,17 +1,25 @@
 // 858 bootstrap.bnc (module 702)
+import type { NumericArray } from '../../glMatrix/NumericArray';
+import type { Js5ResourceProvider } from '../../js5/Js5ResourceProvider';
 import { TextureManager } from './materials/textures/TextureManager';
 import { DummyGUIManager } from './gui/DummyGUIManager';
+
 export class DummyRT7Core {
-    declare static cliprectLeft: any;
-    declare static clipRectTop: any;
-    declare static clipRectRight: any;
-    declare static clipRectBottom: any;
-    declare static clipRectWidth: any;
-    declare static clipRectHeight: any;
-    declare static member3611: typeof DummyGUIManager;
-    static init(client) {
+    static cliprectLeft = -1;
+    static clipRectTop = -1;
+    static clipRectRight = -1;
+    static clipRectBottom = -1;
+    static clipRectWidth = -1;
+    static clipRectHeight = -1;
+    static member3611: typeof DummyGUIManager;
+
+    static init(client: { canvasContainerElementID: string; canvasElementID: string; js5ResourceProvider: typeof Js5ResourceProvider }) {
         elementById = document.getElementById(client.canvasContainerElementID);
-        i = document.getElementById(client.canvasElementID);
+        const canvas = document.getElementById(client.canvasElementID);
+        if (!(canvas instanceof HTMLCanvasElement)) {
+            throw new TypeError('Expected a canvas for ' + client.canvasElementID);
+        }
+        i = canvas;
         i.width = elementById.offsetWidth;
         i.height = elementById.offsetHeight;
         a = i.getContext('2d');
@@ -25,7 +33,9 @@ export class DummyRT7Core {
         });
         DummyRT7Core.member3611 = DummyGUIManager;
     }
+
     static resetPool() {}
+
     static mainLogic() {
         if (i.width !== elementById.offsetWidth) {
             i.width = elementById.offsetWidth;
@@ -34,17 +44,34 @@ export class DummyRT7Core {
             i.height = elementById.offsetHeight;
         }
     }
+
     static mainDraw() {
         TextureManager.mainDraw();
     }
+
     static member3825() {}
+
     static getCanvasWidth() {
         return i.width;
     }
+
     static getCanvasHeight() {
         return i.height;
     }
-    static member9884(t, I, y, G, J, E, z, x, v, u, r) {
+
+    static member9884(
+        t: CanvasImageSource,
+        I: number,
+        y: number,
+        G: number,
+        J: number,
+        E: number,
+        z: number,
+        x: number,
+        v: number,
+        u: number,
+        r: number
+    ) {
         v = 1 - v;
         r = 1 - r;
         DummyRT7Core.getClipping(e);
@@ -98,7 +125,8 @@ export class DummyRT7Core {
         a.drawImage(t, o, A, k, q, m, N, k * L, q * K);
         a.restore();
     }
-    static fillRect(q, m, n, k, o) {
+
+    static fillRect(q: number, m: number, n: number, k: number, o: number) {
         DummyRT7Core.getClipping(e);
         if (e[0] !== -1) {
             if (q < e[0]) {
@@ -124,7 +152,8 @@ export class DummyRT7Core {
         a.fillRect(q, m, n, k);
         a.restore();
     }
-    static member562(width, height, u) {
+
+    static member562(width: number, height: number, u: ArrayBuffer) {
         const q = document.createElement('canvas');
         q.width = width;
         q.height = height;
@@ -140,35 +169,44 @@ export class DummyRT7Core {
         context.putImageData(k, 0, 0);
         return q;
     }
-    static setClipping(m, k, o, n) {
+
+    static setClipping(m: number, k: number, o: number, n: number) {
         b(m, k, o, n, true);
     }
-    static setSubClipping(m, k, o, n) {
+
+    static setSubClipping(m: number, k: number, o: number, n: number) {
         b(m, k, o, n, false);
     }
-    static getClipping(k) {
+
+    static getClipping(k: NumericArray) {
         k[0] = DummyRT7Core.cliprectLeft;
         k[1] = DummyRT7Core.clipRectTop;
         k[2] = DummyRT7Core.clipRectRight;
         k[3] = DummyRT7Core.clipRectBottom;
     }
+
     static getClippingAspectRatio() {
         return DummyRT7Core.clipRectWidth / DummyRT7Core.clipRectHeight;
     }
+
     static pushClipping() {
         d.push([DummyRT7Core.cliprectLeft, DummyRT7Core.clipRectTop, DummyRT7Core.clipRectWidth, DummyRT7Core.clipRectHeight]);
     }
+
     static popClipping() {
         const k = d.pop();
         b(k[0], k[1], k[2], k[3], true);
     }
+
     static pushViewportClipping() {
         DummyRT7Core.pushClipping();
     }
+
     static popViewportClipping() {
         DummyRT7Core.popClipping();
     }
-    static isClipped(o, k, m, n) {
+
+    static isClipped(o: number, k: number, m: number, n: number) {
         if (DummyRT7Core.cliprectLeft === -1) {
             return true;
         }
@@ -182,228 +220,297 @@ export class DummyRT7Core {
         }
         return true;
     }
-    static pushDebugEvent(k) {
+
+    static pushDebugEvent(k: string) {
         g.push(k);
     }
+
     static clearDebugEvents() {
         g.length = 0;
     }
+
     static getDebugEvents() {
         return g;
     }
+
     static member3803() {
         return false;
     }
-    static getOESVaoExt() {
+
+    static getOESVaoExt(): undefined {
         return undefined;
     }
+
     static isElementIndexUintSupported() {
         return false;
     }
+
     static isTextureFloatSupported() {
         return false;
     }
+
     static isColourBufferFloatSupported() {
         return false;
     }
+
     static isDepthTextureSupported() {
         return false;
     }
+
     static getTextureAnistropicFilter() {
         return false;
     }
-    static member567() {
+
+    static member567(): never {
         throw new Error('1442 ');
     }
-    static getMaxAnistropy() {
+
+    static getMaxAnistropy(): never {
         throw new Error('1443 ');
     }
-    static getMaxAnisotropy() {
+
+    static getMaxAnisotropy(): never {
         throw new Error('1444 ');
     }
-    static member3806() {
+
+    static member3806(): never {
         throw new Error('1445 ');
     }
+
     static member564() {
         return false;
     }
+
     static member3807() {}
-    static member566() {
+
+    static member566(): undefined {
         return undefined;
     }
+
     static member3808() {
         return false;
     }
-    static member3809() {
+
+    static member3809(): never {
         throw new Error('1446 ');
     }
-    static member3810() {
+
+    static member3810(): never {
         throw new Error('1447 ');
     }
+
     static checkContextLost() {}
+
     static getMaxTextureSize() {
         return 0;
     }
+
     static isWireframe() {
         return false;
     }
-    static setWireframe() {
+
+    static setWireframe(): never {
         throw new Error('1448 ');
     }
+
     static getBlendState() {
         return false;
     }
-    static setBlendState() {
+
+    static setBlendState(): never {
         throw new Error('1449 ');
     }
+
     static disableDepth() {}
+
     static enableDepth() {}
-    static enableDepthTest() {
+
+    static enableDepthTest(): never {
         throw new Error('1450 ');
     }
-    static enableDepthMask() {
+
+    static enableDepthMask(): never {
         throw new Error('1451 ');
     }
-    static disableDepthTest() {
+
+    static disableDepthTest(): never {
         throw new Error('1452 ');
     }
-    static disableDepthMask() {
+
+    static disableDepthMask(): never {
         throw new Error('1453 ');
     }
+
     static getDepthMask() {
         return false;
     }
-    static setDepthMask() {
+
+    static setDepthMask(): never {
         throw new Error('1454 ');
     }
+
     static enableScissorTest() {}
+
     static disableScissorTest() {}
+
     static setViewport() {}
-    static pushViewport() {
+
+    static pushViewport(): never {
         throw new Error('1455 ');
     }
-    static popViewport() {
+
+    static popViewport(): never {
         throw new Error('1456 ');
     }
-    static getViewportAspectRatio() {
+
+    static getViewportAspectRatio(): never {
         throw new Error('1457 ');
     }
-    static getViewportSize() {
+
+    static getViewportSize(): never {
         throw new Error('1458 ');
     }
-    static createTexture() {
+
+    static createTexture(): never {
         throw new Error('1459 ');
     }
-    static member3221() {
+
+    static member3221(): never {
         throw new Error('1460 ');
     }
-    static blitTextureToFramebuffer() {
+
+    static blitTextureToFramebuffer(): never {
         throw new Error('1461 ');
     }
-    static bindOnscreenFramebuffer() {
+
+    static bindOnscreenFramebuffer(): never {
         throw new Error('1462 ');
     }
-    static bindTexture() {
+
+    static bindTexture(): never {
         throw new Error('1463 ');
     }
-    static member587() {
+
+    static member587(): never {
         throw new Error('1464 ');
     }
-    static member2127() {
+
+    static member2127(): never {
         throw new Error('1465 ');
     }
-    static member3834() {
+
+    static member3834(): never {
         throw new Error('1466 ');
     }
-    static member468() {
+
+    static member468(): never {
         throw new Error('1467 ');
     }
-    static member3835() {
+
+    static member3835(): never {
         throw new Error('1468 ');
     }
-    static incrementTexBindsCount() {
+
+    static incrementTexBindsCount(): never {
         throw new Error('1469 ');
     }
-    static getTexBindsCount() {
+
+    static getTexBindsCount(): never {
         throw new Error('1470 ');
     }
-    static incrementActiveBatchesCount() {
+
+    static incrementActiveBatchesCount(): never {
         throw new Error('1471 ');
     }
-    static getActiveBatchesCount() {
+
+    static getActiveBatchesCount(): never {
         throw new Error('1472 ');
     }
-    static incrementTotalBatchesCount() {
+
+    static incrementTotalBatchesCount(): never {
         throw new Error('1473 ');
     }
-    static getTotalBatchesCount() {
+
+    static getTotalBatchesCount(): never {
         throw new Error('1474 ');
     }
-    static incrementTrianglesCount() {
+
+    static incrementTrianglesCount(): never {
         throw new Error('1475 ');
     }
-    static getTrianglesCount() {
+
+    static getTrianglesCount(): never {
         throw new Error('1476 ');
     }
-    static member3421() {
+
+    static member3421(): never {
         throw new Error('1477 ');
     }
-    static member2062() {
+
+    static member2062(): never {
         throw new Error('1478 ');
     }
-    static member3422() {
+
+    static member3422(): never {
         throw new Error('1479 ');
     }
-    static member3840() {
+
+    static member3840(): never {
         throw new Error('1480 ');
     }
-    static member3419() {
+
+    static member3419(): never {
         throw new Error('1481 ');
     }
-    static member3841() {
+
+    static member3841(): never {
         throw new Error('1482 ');
     }
-    static member3418() {
+
+    static member3418(): never {
         throw new Error('1483 ');
     }
-    static member3842() {
+
+    static member3842(): never {
         throw new Error('1484 ');
     }
-    static member3420() {
+
+    static member3420(): never {
         throw new Error('1485 ');
     }
-    static member1892() {
+
+    static member1892(): never {
         throw new Error('1486 ');
     }
-    static member2046() {
+
+    static member2046(): never {
         throw new Error('1487 ');
     }
-    static incrementEnabledVAttAttrCount() {
+
+    static incrementEnabledVAttAttrCount(): never {
         throw new Error('1488 ');
     }
-    static incrementDisabledVAttAttrCount() {
+
+    static incrementDisabledVAttAttrCount(): never {
         throw new Error('1489 ');
     }
-    static getEnabledVAttArrCount() {
+
+    static getEnabledVAttArrCount(): never {
         throw new Error('1490 ');
     }
-    static getDisabledVAttArrCount() {
+
+    static getDisabledVAttArrCount(): never {
         throw new Error('1491 ');
     }
 }
-var e = new Float32Array(4);
-var elementById;
-var i;
-var a;
-const j = false;
-var d = new Array();
-DummyRT7Core.cliprectLeft = -1;
-DummyRT7Core.clipRectTop = -1;
-DummyRT7Core.clipRectRight = -1;
-DummyRT7Core.clipRectBottom = -1;
-DummyRT7Core.clipRectWidth = -1;
-DummyRT7Core.clipRectHeight = -1;
-var b = function (m, k, q, n, o) {
+const e = new Float32Array(4);
+let elementById: HTMLElement;
+let i: HTMLCanvasElement;
+let a: CanvasRenderingContext2D;
+
+const d: [number, number, number, number][] = [];
+
+function b(m: number, k: number, q: number, n: number, o: boolean) {
     if (
         o ||
         m !== DummyRT7Core.cliprectLeft ||
@@ -425,5 +532,5 @@ var b = function (m, k, q, n, o) {
         DummyRT7Core.clipRectWidth = DummyRT7Core.clipRectRight - DummyRT7Core.cliprectLeft;
         DummyRT7Core.clipRectHeight = DummyRT7Core.clipRectBottom - DummyRT7Core.clipRectTop;
     }
-};
-var g = new Array(0);
+}
+const g: string[] = [];

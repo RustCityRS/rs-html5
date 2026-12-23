@@ -1,130 +1,110 @@
 // 858 bootstrap.qg (module 454)
+import type { ActiveComponent } from '../../../game/runetek5/script/activepointers/ActiveComponent';
+import type { Component } from '../../../game/runetek5/config/iftype/Component';
+import type { InterfaceDefinition } from '../../../game/runetek5/config/iftype/InterfaceDefinition';
+import { interfaces, client } from '../ScriptContext';
+import type { ClientScriptState } from '../ClientScriptState';
 import { HookProperties } from '../../../game/runetek5/config/iftype/componentproperties/HookProperties';
 import { ComponentType } from '../../../game/runetek5/config/iftype/ComponentType';
 import { ClientScriptOpCode } from '../../../game/runetek5/script/ClientScriptOpCode';
-export const InterfaceCore = {} as {
-    init: typeof s;
-    member7319: typeof b;
-    member7320: typeof g;
-    member7324: typeof a;
-    member7325: typeof e;
-    member7326: typeof v;
-    member7332: typeof u;
-};
-let h;
-let k;
-let n;
-let componentPool;
-const s = function (z, y, x) {
-    h = z;
-    k = y;
-    n = x;
-    componentPool = n.member7315();
-};
-InterfaceCore.init = s;
-const b = function (state, A) {
-    const y = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
-    const B = y.member6988();
-    const z = y.member6989();
-    if (A(B, z, state)) {
-        return true;
-    }
-};
-InterfaceCore.member7319 = b;
-const g = function (state, B) {
-    const z = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
-    const C = z.member6988();
-    const A = z.member6989();
-    let hooks = C.getHooks();
+
+type ComponentHandler = (component: Component, itf: InterfaceDefinition, state: ClientScriptState) => boolean | void;
+type HookHandler = (component: Component, hooks: HookProperties, state: ClientScriptState) => void;
+
+function ensureHooks(component: Component): HookProperties {
+    let hooks = component.getHooks();
     if (hooks === undefined) {
         hooks = new HookProperties();
-        C.setHooks(hooks);
+        component.setHooks(hooks);
     }
-    if (B(C, hooks, A, state)) {
-        return true;
+    return hooks;
+}
+
+export class InterfaceCore {
+    static withActiveComponent(state: ClientScriptState, run: ComponentHandler): true | void {
+        const active = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
+        if (run(active.member6988(), active.member6989(), state)) {
+            return true;
+        }
     }
-};
-InterfaceCore.member7320 = g;
-const a = function (state, A) {
-    const y = state.intStack[--state.intStackPointer];
-    const staticComponent = k.getStaticComponent(y);
-    if (staticComponent === null) {
-        state.intStackPointer++;
-        return true;
-    } else {
-        const z = k.getInterface(y >> 16, true, n.member7323);
-        if (A(staticComponent, z, state)) {
+
+    static withStaticComponent(state: ClientScriptState, run: ComponentHandler): true | void {
+        const id = state.intStack[--state.intStackPointer];
+        const component = interfaces.getStaticComponent(id);
+        if (component === null) {
+            state.intStackPointer++;
+            return true;
+        }
+        const itf = interfaces.getInterface(id >> 16, true, client.interfaceManager.member7323);
+        if (run(component, itf, state)) {
             state.intStackPointer++;
             return true;
         }
     }
-};
-InterfaceCore.member7324 = a;
-const e = function (state, B) {
-    const z = state.intStack[--state.intStackPointer];
-    const staticComponent = k.getStaticComponent(z);
-    if (staticComponent === null) {
-        state.intStackPointer++;
-        return true;
-    } else {
-        const A = k.getInterface(z >> 16, true, n.member7323);
-        let hooks = staticComponent.getHooks();
-        if (hooks === undefined) {
-            hooks = new HookProperties();
-            staticComponent.setHooks(hooks);
+
+    static popStaticComponent(state: ClientScriptState) {
+        const id = state.intStack[--state.intStackPointer];
+        const component = interfaces.getStaticComponent(id);
+        if (component === null) {
+            state.intStackPointer++;
         }
-        if (B(staticComponent, hooks, A, state)) {
+        return component;
+    }
+
+    static withActiveHooks(state: ClientScriptState, set: HookHandler): void {
+        const active = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
+        const component = active.member6988();
+        set(component, ensureHooks(component), state);
+    }
+
+    static withStaticHooks(state: ClientScriptState, set: HookHandler): true | void {
+        const id = state.intStack[--state.intStackPointer];
+        const component = interfaces.getStaticComponent(id);
+        if (component === null) {
             state.intStackPointer++;
             return true;
         }
+        interfaces.getInterface(id >> 16, true, client.interfaceManager.member7323);
+        set(component, ensureHooks(component), state);
     }
-};
-InterfaceCore.member7325 = e;
-const v = function (state) {
-    const y = state.intStack[--state.intStackPointer];
-    const staticComponent = k.getStaticComponent(y);
-    if (staticComponent === null) {
-        state.intStackPointer++;
-        return null;
-    } else {
-        return staticComponent;
-    }
-};
-InterfaceCore.member7326 = v;
-const u = function (itf, layerID, type, subID, dot, scriptSTate) {
+}
+
+function createChild(itf: InterfaceDefinition, layerID: number, type: number, subID: number, dot: boolean, state: ClientScriptState) {
     if (type === ComponentType.LAYER) {
         throw new Error('1139 ');
     }
     const layer = itf.member7327()[layerID];
-    if (layer.member7328 === undefined) {
+    if (!layer.isLayer()) {
         return;
     }
-    layer.member7329(subID, componentPool);
-    const y = componentPool.member6988(k, itf.getInterfaceID(), layer.getParentLayerID(), layer.getParentLayerID(), subID, type);
+    layer.member7329(subID, client.interfaceManager.member7315());
+    const y = client.interfaceManager
+        .member7315()
+        .member6988(interfaces, itf.getInterfaceID(), layer.getParentLayerID(), layer.getParentLayerID(), subID, type);
     layer.member7330(subID, y);
-    let F;
+    let F: ActiveComponent;
     if (dot) {
-        F = scriptSTate.dotActiveComponent;
+        F = state.dotActiveComponent;
     } else {
-        F = scriptSTate.activeComponent;
+        F = state.activeComponent;
     }
     F.member7331(itf);
     F.member6990(y);
-};
-InterfaceCore.member7332 = u;
-ClientScriptOpCode._cc_create.execute = function (state) {
+}
+
+ClientScriptOpCode._cc_create.execute = (state) => {
     state.intStackPointer -= 3;
     const combinedID = state.intStack[state.intStackPointer];
     const type = state.intStack[state.intStackPointer + 1];
     const subID = state.intStack[state.intStackPointer + 2];
-    const itf = k.getInterface(combinedID >>> 16, false, n.member7323);
+    const itf = interfaces.getInterface(combinedID >>> 16, false, client.interfaceManager.member7323);
     if (itf === null) {
         state.intStackPointer += 3;
         return true;
     }
-    u(itf, combinedID & 65535, type, subID, state.dotCommand, state);
+    createChild(itf, combinedID & 65535, type, subID, state.dotCommand, state);
 };
-ClientScriptOpCode._cc_delete.execute = function (state) {
+ClientScriptOpCode._cc_delete.execute = (state) => {
     const y = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
     if (y.member6988().getStaticID() === -1) {
         if (state.dotCommand) {
@@ -134,26 +114,28 @@ ClientScriptOpCode._cc_delete.execute = function (state) {
         }
     }
     const z = y.member7333();
-    z.member7329(y.member6988().getStaticID(), componentPool);
+    if (z.isLayer()) {
+        z.member7329(y.member6988().getStaticID(), client.interfaceManager.member7315());
+    }
 };
-ClientScriptOpCode._cc_deleteall.execute = function (state) {
-    const staticComponent = k.getStaticComponent(state.intStack[--state.intStackPointer]);
+ClientScriptOpCode._cc_deleteall.execute = (state) => {
+    const staticComponent = interfaces.getStaticComponent(state.intStack[--state.intStackPointer]);
     if (staticComponent === null) {
         state.intStackPointer++;
         return true;
     }
-    if (staticComponent.member7334 === undefined || staticComponent.member7335 === undefined) {
+    if (!staticComponent.isLayer()) {
         return;
     }
-    staticComponent.member7336(componentPool);
+    staticComponent.member7336(client.interfaceManager.member7315());
 };
-ClientScriptOpCode._if_getnextsubid.execute = function (state) {
-    const staticComponent = k.getStaticComponent(state.intStack[--state.intStackPointer]);
+ClientScriptOpCode._if_getnextsubid.execute = (state) => {
+    const staticComponent = interfaces.getStaticComponent(state.intStack[--state.intStackPointer]);
     if (staticComponent === null) {
         state.intStackPointer++;
         return true;
     }
-    if (staticComponent.member7328 === undefined) {
+    if (!staticComponent.isLayer()) {
         state.intStack[state.intStackPointer++] = 0;
         return;
     }
@@ -171,15 +153,15 @@ ClientScriptOpCode._if_getnextsubid.execute = function (state) {
     }
     state.intStack[state.intStackPointer++] = y;
 };
-ClientScriptOpCode._cc_getid.execute = function (state) {
+ClientScriptOpCode._cc_getid.execute = (state) => {
     const y = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
     state.intStack[state.intStackPointer++] = y.member6988().getStaticID();
 };
-ClientScriptOpCode._cc_find.execute = function (state) {
+ClientScriptOpCode._cc_find.execute = (state) => {
     state.intStackPointer -= 2;
     const A = state.intStack[state.intStackPointer];
     const x = state.intStack[state.intStackPointer + 1];
-    let z;
+    let z: ActiveComponent;
     if (state.dotCommand) {
         z = state.dotActiveComponent;
     } else {
@@ -188,21 +170,21 @@ ClientScriptOpCode._cc_find.execute = function (state) {
     if (x === -1) {
         state.intStack[state.intStackPointer++] = 0;
     } else {
-        const B = z.member7337(k, A, x);
+        const B = z.member7337(interfaces, A, x);
         if (B === null) {
         }
         state.intStack[state.intStackPointer++] = B ? 1 : 0;
     }
 };
-ClientScriptOpCode._if_find.execute = function (state) {
+ClientScriptOpCode._if_find.execute = (state) => {
     const z = state.intStack[--state.intStackPointer];
-    let y;
+    let y: ActiveComponent;
     if (state.dotCommand) {
         y = state.dotActiveComponent;
     } else {
         y = state.activeComponent;
     }
-    const A = y.member7338(k, z);
+    const A = y.member7338(interfaces, z);
     if (A === null) {
         state.intStackPointer++;
         return true;
@@ -210,52 +192,50 @@ ClientScriptOpCode._if_find.execute = function (state) {
         state.intStack[state.intStackPointer++] = A ? 1 : 0;
     }
 };
-const j = function (z, y, x) {
-    q(z, y, m);
-};
-const t = function (z, y, x) {
-    q(z, y, d);
-};
-var q = function (C, B, A) {
-    if (C !== null) {
-        const staticComponent = B.getStaticComponent(C.getLayerID());
-        if (C.getStaticID() !== -1) {
-            A(
-                C,
-                C.getStaticID(),
-                staticComponent.member7328(),
-                staticComponent.getDynamicChildrenWithOptionalRenderOrder(),
-                staticComponent,
-                staticComponent.member7335
-            );
-        } else if (staticComponent !== undefined) {
-            var x = 0;
-            var z = staticComponent.getStaticChildrenWithOptionalRenderOrder();
-            for (; x < z.length; x++) {
-                if (z[x] === C) {
-                    break;
-                }
-            }
-            if (x >= z.length) {
-                return;
-            }
-            A(C, x, staticComponent.member7341(), z, staticComponent, staticComponent.member7342);
+function j(z: Component, y: InterfaceDefinition, x: ClientScriptState) {
+    reorderComponent(z, y, m);
+}
+function t(z: Component, y: InterfaceDefinition, x: ClientScriptState) {
+    reorderComponent(z, y, d);
+}
+type ReorderComponent = (
+    component: Component,
+    index: number,
+    children: Component[],
+    order: Component[],
+    parent: Component | InterfaceDefinition,
+    setOrder: (order: Component[]) => void
+) => void;
+
+function reorderComponent(component: Component, itf: InterfaceDefinition, reorder: ReorderComponent) {
+    if (component === null) {
+        return;
+    }
+
+    const parent = itf.getStaticComponent(component.getLayerID());
+    if (parent !== undefined) {
+        if (!parent.isLayer()) {
+            return;
+        }
+        const childId = component.getStaticID();
+        if (childId !== -1) {
+            reorder(component, childId, parent.member7328(), parent.getDynamicChildrenWithOptionalRenderOrder(), parent, parent.member7335);
         } else {
-            var x = 0;
-            var z = B.getTopLevelComponents();
-            for (; x < z.length; x++) {
-                if (z[x] === C) {
-                    break;
-                }
+            const children = parent.getStaticChildrenWithOptionalRenderOrder();
+            const index = children.indexOf(component);
+            if (index !== -1) {
+                reorder(component, index, parent.member7341(), children, parent, parent.member7342);
             }
-            if (x >= z.length) {
-                return;
-            }
-            A(C, x, B.member7344(), z, B, B.setTopLevelComponents);
+        }
+    } else {
+        const children = itf.getTopLevelComponents();
+        const index = children.indexOf(component);
+        if (index !== -1) {
+            reorder(component, index, itf.member7344(), children, itf, itf.setTopLevelComponents);
         }
     }
-};
-var m = function (D, x, A, z, C, B) {
+}
+function m(D: Component, x: number, A: Component[], z: Component[], C: Component | InterfaceDefinition, B: (order: Component[]) => void) {
     if (A === z) {
         z = new Array();
         z = z.concat(A.slice(0, x));
@@ -275,8 +255,8 @@ var m = function (D, x, A, z, C, B) {
         z.splice(y, 1);
         z.push(D);
     }
-};
-var d = function (D, x, A, z, C, B) {
+}
+function d(D: Component, x: number, A: Component[], z: Component[], C: Component | InterfaceDefinition, B: (order: Component[]) => void) {
     if (A === z) {
         z = new Array();
         z.push(D);
@@ -296,22 +276,22 @@ var d = function (D, x, A, z, C, B) {
         z.unshift(D);
         z.splice(y + 1, 1);
     }
+}
+ClientScriptOpCode._if_sendtofront.execute = (state) => {
+    return InterfaceCore.withStaticComponent(state, j);
 };
-ClientScriptOpCode._if_sendtofront.execute = function (state) {
-    return a(state, j);
+ClientScriptOpCode._cc_sendtofront.execute = (state) => {
+    return InterfaceCore.withActiveComponent(state, j);
 };
-ClientScriptOpCode._cc_sendtofront.execute = function (state) {
-    return b(state, j);
+ClientScriptOpCode._if_sendtoback.execute = (state) => {
+    return InterfaceCore.withStaticComponent(state, t);
 };
-ClientScriptOpCode._if_sendtoback.execute = function (state) {
-    return a(state, t);
+ClientScriptOpCode._cc_sendtoback.execute = (state) => {
+    return InterfaceCore.withActiveComponent(state, t);
 };
-ClientScriptOpCode._cc_sendtoback.execute = function (state) {
-    return b(state, t);
-};
-ClientScriptOpCode._if_resume_pausebutton.execute = function (state) {
+ClientScriptOpCode._if_resume_pausebutton.execute = (state) => {
     const y = state.intStack[--state.intStackPointer];
-    const staticComponent = k.getStaticComponent(y);
+    const staticComponent = interfaces.getStaticComponent(y);
     if (staticComponent === null) {
         state.intStackPointer++;
         return true;
@@ -319,31 +299,31 @@ ClientScriptOpCode._if_resume_pausebutton.execute = function (state) {
         cc_if_resume_pausebutton(staticComponent);
     }
 };
-ClientScriptOpCode._cc_resume_pausebutton.execute = function (state) {
+ClientScriptOpCode._cc_resume_pausebutton.execute = (state) => {
     const y = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
     const z = y.member6988();
     cc_if_resume_pausebutton(z);
 };
-var cc_if_resume_pausebutton = function (x) {
-    if (n.member7346() === null) {
-        n.member7347(x);
-        n.resumePauseButton();
+function cc_if_resume_pausebutton(x: Component) {
+    if (client.interfaceManager.member7346() === null) {
+        client.interfaceManager.member7347(x);
+        client.interfaceManager.resumePauseButton();
     }
-};
-ClientScriptOpCode._if_getlayer.execute = function (state) {
-    const y = v(state);
+}
+ClientScriptOpCode._if_getlayer.execute = (state) => {
+    const y = InterfaceCore.popStaticComponent(state);
     if (y === null) {
         return true;
     } else {
         state.intStack[state.intStackPointer++] = y.getCombinedID();
     }
 };
-ClientScriptOpCode._cc_getlayer.execute = function (state) {
+ClientScriptOpCode._cc_getlayer.execute = (state) => {
     const y = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
     state.intStack[state.intStackPointer++] = y.member6988().getCombinedID();
 };
-const cc_if_getparentlayer = function (A, z, state) {
-    const x = n.getParentLayer$1(A, z);
+function cc_if_getparentlayer(A: Component, z: InterfaceDefinition, state: ClientScriptState) {
+    const x = client.interfaceManager.getParentLayer$1(A, z);
     if (x === null) {
         return true;
     }
@@ -352,10 +332,10 @@ const cc_if_getparentlayer = function (A, z, state) {
     } else {
         state.intStack[state.intStackPointer++] = x.getParentLayer$0();
     }
+}
+ClientScriptOpCode._if_getparentlayer.execute = (state) => {
+    return InterfaceCore.withStaticComponent(state, cc_if_getparentlayer);
 };
-ClientScriptOpCode._if_getparentlayer.execute = function (state) {
-    return a(state, cc_if_getparentlayer);
-};
-ClientScriptOpCode._cc_getparentlayer.execute = function (state) {
-    return b(state, cc_if_getparentlayer);
+ClientScriptOpCode._cc_getparentlayer.execute = (state) => {
+    return InterfaceCore.withActiveComponent(state, cc_if_getparentlayer);
 };

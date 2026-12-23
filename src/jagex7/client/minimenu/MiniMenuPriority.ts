@@ -1,7 +1,8 @@
 // 858 bootstrap.buu (module 659)
-import { MiniMenuAction } from './MiniMenuAction';
+import { MiniMenuAction, type MenuAction } from './MiniMenuAction';
+
 export class MiniMenuPriority {
-    static member9692(c, b) {
+    static member9692(c: number, b: number) {
         if (b >= 1000) {
             return true;
         }
@@ -16,7 +17,8 @@ export class MiniMenuPriority {
         }
         return false;
     }
-    static member9693(b) {
+
+    static member9693(b: number | MenuAction) {
         return (
             b === MiniMenuAction.TGT_GROUND ||
             b === MiniMenuAction.TGT_LOC ||

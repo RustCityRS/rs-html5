@@ -1,12 +1,16 @@
 // 858 f.eeg, g.fgc, bootstrap.zc (module 53)
+import type { ShaderInput } from '../../../../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../../../../effects/EffectList';
 import { EffectType } from '../../../../../effects/EffectType';
 import { AnimationConstants } from '../../../../../animation/AnimationConstants';
 import { ShaderElement } from '../../../ShaderElement';
+
 export class ModelBillboardVS {
     static member283() {
         return '';
     }
-    static getSource(b) {
+
+    static getSource(b: EffectList) {
         let c = '';
         c += 'attribute vec4 aVertexPosition;\n';
         c += 'attribute vec4 _ho;\n';
@@ -71,8 +75,9 @@ export class ModelBillboardVS {
         c += '}\n';
         return c;
     }
-    static getShaderConstants(b) {
-        const c = new Array(0);
+
+    static getShaderConstants(b: EffectList): ShaderInput[] {
+        const c = new Array<ShaderInput>(0);
         c.push(ShaderElement.aVertexPosition);
         c.push(ShaderElement.member265);
         c.push(ShaderElement.uTextureAtlas);

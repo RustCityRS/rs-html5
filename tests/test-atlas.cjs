@@ -48,17 +48,23 @@ for (const [backend, args] of [
                     const shader = gl.createShader(type);
                     gl.shaderSource(shader, source);
                     gl.compileShader(shader);
-                    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+                    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                        throw new Error(gl.getShaderInfoLog(shader));
+                    }
                     gl.attachShader(program, shader);
                     gl.deleteShader(shader);
                 }
                 gl.linkProgram(program);
-                if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+                if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+                    throw new Error(gl.getProgramInfoLog(program));
+                }
                 for (const { name, isAttribute } of inputs) {
                     const missing = isAttribute
                         ? gl.getAttribLocation(program, name) === -1
                         : gl.getUniformLocation(program, name) === null;
-                    if (missing) throw new Error('Missing colour remap input ' + name);
+                    if (missing) {
+                        throw new Error('Missing colour remap input ' + name);
+                    }
                 }
                 gl.deleteProgram(program);
             }
@@ -86,7 +92,9 @@ function drawTriangle({ vertex, fragment, uv, atlas, wrap }) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 256;
     const gl = canvas.getContext('webgl', { antialias: false });
-    if (!gl || !gl.getExtension('OES_standard_derivatives')) throw new Error('WebGL with standard derivatives is required');
+    if (!gl || !gl.getExtension('OES_standard_derivatives')) {
+        throw new Error('WebGL with standard derivatives is required');
+    }
     const debug = gl.getExtension('WEBGL_debug_renderer_info');
     const renderer = gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
     const program = gl.createProgram();
@@ -97,11 +105,15 @@ function drawTriangle({ vertex, fragment, uv, atlas, wrap }) {
         const shader = gl.createShader(kind);
         gl.shaderSource(shader, source);
         gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            throw new Error(gl.getShaderInfoLog(shader));
+        }
         gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(program));
+    }
     gl.useProgram(program);
 
     // Project with w = z. Different depths make interpolation drift observable
@@ -121,7 +133,9 @@ function drawTriangle({ vertex, fragment, uv, atlas, wrap }) {
     // One texel per atlas cell. Only the requested cell is green.
     const slot = 62991;
     const pixels = new Uint8Array(256 * 256 * 4);
-    for (let i = 0; i < pixels.length; i += 4) pixels[i] = pixels[i + 3] = 255;
+    for (let i = 0; i < pixels.length; i += 4) {
+        pixels[i] = pixels[i + 3] = 255;
+    }
     pixels.set([0, 255, 0, 255], 4 * slot);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
@@ -134,13 +148,19 @@ function drawTriangle({ vertex, fragment, uv, atlas, wrap }) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.readPixels(0, 0, 256, 256, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     const error = gl.getError();
-    if (error !== gl.NO_ERROR) throw new Error(`WebGL error ${error}`);
+    if (error !== gl.NO_ERROR) {
+        throw new Error(`WebGL error ${error}`);
+    }
     let covered = 0;
     let wrong = 0;
     for (let i = 0; i < pixels.length; i += 4) {
-        if (!pixels[i + 3]) continue;
+        if (!pixels[i + 3]) {
+            continue;
+        }
         covered++;
-        if (pixels[i + 1] !== 255) wrong++;
+        if (pixels[i + 1] !== 255) {
+            wrong++;
+        }
     }
     // Shrink a fine checkerboard so each fragment covers several source texels.
     for (let y = 0; y < 256; y++) {
@@ -168,7 +188,9 @@ function drawTriangle({ vertex, fragment, uv, atlas, wrap }) {
         let sum = 0,
             count = 0;
         for (let i = 0; i < 31 * 31 * 4; i += 4) {
-            if (!pixels[i + 3]) continue;
+            if (!pixels[i + 3]) {
+                continue;
+            }
             sum += Math.abs(pixels[i] - 127.5);
             count++;
         }

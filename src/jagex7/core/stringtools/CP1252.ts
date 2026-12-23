@@ -1,11 +1,46 @@
 // 858 f.dmk, g.exh, h.gdb, bootstrap.vp (module 122)
 export class CP1252 {
-    declare static member1034: typeof c;
-    declare static member1035: typeof b;
-    declare static decodeChar: typeof a;
-    static encodeString(y) {
+    static member1034(x: number) {
+        x = x & 255;
+        if (x >= 128 && x < 160) {
+            if (s[x - 128] === 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static member1035(x: number) {
+        let y: number;
+        if ((x > 0 && x < 128) || (x >= 160 && x <= 255)) {
+            y = x;
+        } else {
+            y = u[x];
+        }
+        if (y === undefined) {
+            y = i;
+        }
+        return y;
+    }
+
+    static decodeChar(x: number) {
+        let y = x & 255;
+        if (y === 0) {
+            throw new Error('963 ' + x);
+        }
+        if (y >= 128 && y < 160) {
+            let z = s[y - 128];
+            if (z === 0) {
+                z = i;
+            }
+            y = z;
+        }
+        return y;
+    }
+
+    static encodeString(y: string) {
         const z = y.length;
-        const A = new Array(z);
+        const A = new Array<number>(z);
         for (let x = 0; x < z; x++) {
             const B = y.charCodeAt(x);
             if ((B > 0 && B < 128) || (B >= 160 && B <= 255)) {
@@ -19,7 +54,8 @@ export class CP1252 {
         }
         return A;
     }
-    static decodeString(y) {
+
+    static decodeString(y: Uint8Array): string {
         const z = y.length;
         const A = new Uint16Array(z);
         let C = 0;
@@ -39,12 +75,13 @@ export class CP1252 {
         }
         return String.fromCharCode.apply(undefined, A.subarray(0, C));
     }
-    static member1039(C) {
+
+    static member1039(C: string) {
         let A = '';
-        let z;
-        let B;
-        let y;
-        let D;
+        let z: string;
+        let B: number;
+        let y: number;
+        let D: number;
         for (let x = 0; x < C.length; x++) {
             z = C.charAt(x);
             B = z.charCodeAt(0);
@@ -53,7 +90,7 @@ export class CP1252 {
             } else if (z === ' ') {
                 A += '+';
             } else {
-                y = encodeString(z);
+                y = encodeString(z)[0];
                 A += '%';
                 D = (y >> 4) & 15;
                 if (D >= 10) {
@@ -71,11 +108,12 @@ export class CP1252 {
         }
         return A;
     }
-    static member1040(D) {
+
+    static member1040(D: string) {
         let z = '';
-        let y;
-        let C;
-        let B;
+        let y: string;
+        let C: number;
+        let B: number;
         const A = D.length;
         for (let x = 0; x < A; x++) {
             y = D.charAt(x);
@@ -106,8 +144,8 @@ export class CP1252 {
                     z += '%';
                     continue;
                 }
-                if (B !== 0 && c(B)) {
-                    z += a(B);
+                if (B !== 0 && CP1252.member1034(B)) {
+                    z += CP1252.decodeChar(B);
                 }
             } else if (y === '+') {
                 z += ' ';
@@ -118,16 +156,16 @@ export class CP1252 {
         return z;
     }
 }
-var i = '?'.charCodeAt(0);
-var m = 'A'.charCodeAt(0);
-var n = 'a'.charCodeAt(0);
-var g = 'F'.charCodeAt(0);
-var d = 'f'.charCodeAt(0);
-var v = 'Z'.charCodeAt(0);
-var h = 'z'.charCodeAt(0);
-var j = '0'.charCodeAt(0);
-var e = '9'.charCodeAt(0);
-var u = {} as Record<string, any>;
+const i = '?'.charCodeAt(0);
+const m = 'A'.charCodeAt(0);
+const n = 'a'.charCodeAt(0);
+const g = 'F'.charCodeAt(0);
+const d = 'f'.charCodeAt(0);
+const v = 'Z'.charCodeAt(0);
+const h = 'z'.charCodeAt(0);
+const j = '0'.charCodeAt(0);
+const e = '9'.charCodeAt(0);
+const u: Record<number, number> = {};
 u['\u20AC'.charCodeAt(0)] = 128;
 u['\u201A'.charCodeAt(0)] = 130;
 u['ƒ'.charCodeAt(0)] = 131;
@@ -155,7 +193,7 @@ u['\u203A'.charCodeAt(0)] = 155;
 u['œ'.charCodeAt(0)] = 156;
 u['ž'.charCodeAt(0)] = 158;
 u['Ÿ'.charCodeAt(0)] = 159;
-var s = [
+const s = [
     '\u20AC'.charCodeAt(0),
     0,
     '\u201A'.charCodeAt(0),
@@ -189,45 +227,5 @@ var s = [
     'ž'.charCodeAt(0),
     'Ÿ'.charCodeAt(0)
 ];
-var c = function (x) {
-    x = x & 255;
-    if (x >= 128 && x < 160) {
-        if (s[x - 128] === 0) {
-            return false;
-        }
-    }
-    return true;
-};
-CP1252.member1034 = c;
-const b = function (x) {
-    let y;
-    if ((x > 0 && x < 128) || (x >= 160 && x <= 255)) {
-        y = x;
-    } else {
-        y = u[x];
-    }
-    if (y === undefined) {
-        y = i;
-    }
-    return y;
-};
-CP1252.member1035 = b;
-var a = function (x) {
-    let y = x & 255;
-    if (y === 0) {
-        throw new Error('963 ' + x);
-    }
-    if (y >= 128 && y < 160) {
-        let z = s[y - 128];
-        if (z === 0) {
-            z = i;
-        }
-        y = z;
-    }
-    return y;
-};
-CP1252.decodeChar = a;
-var encodeString = CP1252.encodeString;
-const r = CP1252.decodeString;
-const q = CP1252.member1039;
-const o = CP1252.member1040;
+
+const encodeString = CP1252.encodeString;

@@ -1,5 +1,5 @@
 // 858 bootstrap.wn (module 465)
-const CreateAccountReplyEntries = {
+export const CreateAccountReply = {
     NONE: -2,
     INPROGRESS: -3,
     OK: 2,
@@ -18,17 +18,9 @@ const CreateAccountReplyEntries = {
     PASSWORDTOOEASY2: 32,
     PASSWORDTOOEASY3: 33,
     INVALIDPASSWORD2: 34,
-    IPBLOCKED2: 38
-};
-export const CreateAccountReply = CreateAccountReplyEntries as typeof CreateAccountReplyEntries & { member6023: typeof b };
-const c = new Array(40);
-for (let d in CreateAccountReply) {
-    c[CreateAccountReply[d]] = CreateAccountReply[d];
-}
-const b = function (e) {
-    if (c[e] === undefined) {
-        return false;
+    IPBLOCKED2: 38,
+
+    isValid(reply: number): boolean {
+        return Object.values(CreateAccountReply).some((value) => value === reply);
     }
-    return true;
-};
-CreateAccountReply.member6023 = b;
+} as const;

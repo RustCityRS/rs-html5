@@ -1,13 +1,18 @@
 // 858 f.ekr, bootstrap.bhy (module 194)
+import type { RT7Core } from '../RT7Core';
+import type { ViewTransforms } from '../../view/ViewTransforms';
+import type { PointLightList } from '../lighting/PointLightList';
+import type { Material } from '../materials/Material';
+import type { DrawableQueueManager } from '../renderer/DrawableQueueManager';
+import type { WaterPatch } from './WaterPatch';
 import { vec3 } from '../../../glMatrix/vec3';
 import { mat3 } from '../../../glMatrix/mat3';
-import { mat4 } from '../../../glMatrix/mat4';
 import { quat4 } from '../../../glMatrix/quat4';
 import { EffectList } from '../effects/EffectList';
 import { RenderResource } from '../RenderResource';
 import { RenderResourceTracker } from '../RenderResourceTracker';
 import { MaterialManager } from '../materials/MaterialManager';
-import { TextureAtlasesInfo } from '../materials/textures/TextureAtlasesInfo';
+import { TextureAtlasesInfo, type SerializedTextureAtlases } from '../materials/textures/TextureAtlasesInfo';
 import { TextureAtlasSettings } from '../materials/textures/TextureAtlasSettings';
 import { TextureManager } from '../materials/textures/TextureManager';
 import { TextureAtlasManager } from '../materials/textures/TextureAtlasManager';
@@ -22,12 +27,28 @@ import { EffectType } from '../effects/EffectType';
 import { ShadowQuality } from '../effects/shadows/ShadowQuality';
 import { ShaderManager } from '../materials/shaders/ShaderManager';
 import { ShaderElement } from '../materials/shaders/ShaderElement';
+
+export interface SerializedWaterPatch {
+    hasVisibleSurface: boolean;
+    patch: WaterPatch;
+    faceCount: number;
+    arrayBufferData: ArrayBuffer | null;
+    indexBufferData: ArrayBuffer | null;
+    textureAtlasesInfo: SerializedTextureAtlases;
+}
+
+interface WaterPatchOptions {
+    patch?: WaterPatch;
+    sampleHeight?: (x: number, z: number) => number;
+    rt7Core?: typeof RT7Core;
+    textureAtlasesInfo?: TextureAtlasesInfo;
+    member680?: SerializedWaterPatch;
+}
+
 const n = new Float32Array(4);
 const m = vec3.create();
 const d = vec3.create();
-const b = mat3.create();
-const a = mat4.create();
-const e = quat4.create();
+
 const g = new Float32Array(2);
 const c = new EffectList();
 const k = Math.pow(2, 16) - 1;
@@ -37,199 +58,203 @@ i += 4 * 2;
 i += 4 * 2;
 i += 1 * 2;
 i += 2;
+
 export class WaterPatchRenderer extends RenderResource {
-    declare member2239: boolean;
-    declare member1564: any;
-    declare member2246: Float32Array;
-    declare waterColour: Float32Array;
-    declare member2256: boolean;
-    declare textureAtlasesInfo: TextureAtlasesInfo;
-    declare member2257: boolean;
-    declare faceCount: number;
-    declare arrayBufferData: ArrayBuffer;
-    declare indexBufferData: ArrayBuffer;
-    declare member1567: boolean;
-    declare member2262: number;
-    declare member2264: number;
-    declare member1573: any;
-    declare member2265: any;
-    declare rt7Core: any;
-    declare member2240: any;
-    declare member2248: any;
-    declare member2249: any;
-    declare member2250: any;
-    declare member2251: any;
-    declare member2252: any;
-    declare member2253: any;
-    declare member2254: any;
-    declare member2255: any;
-    declare member2241: any;
-    declare member2247: any;
-    declare member2258: Float32Array;
-    declare member2259: Float32Array;
-    declare member2260: Float32Array;
-    declare member2261: Float32Array;
-    declare width: any;
-    declare length: any;
-    declare arrayBufferDataShort: Int16Array;
-    declare member2263: Uint16Array;
-    declare member1571: any;
-    declare member1701: any;
-    declare arrayBufferId: any;
-    declare indexBufferId: any;
-    constructor(q) {
+    hasVisibleSurface: boolean = false;
+
+    readonly member1564: null | undefined = null;
+    readonly foamColour: Float32Array;
+    readonly waterColour: Float32Array;
+
+    geometryReady: boolean = false;
+    textureAtlasesInfo: TextureAtlasesInfo | null = null;
+    member2257: boolean = false;
+    faceCount: number = 0;
+    arrayBufferData: ArrayBuffer | null = null;
+    indexBufferData: ArrayBuffer | null = null;
+    member1567: boolean = false;
+    vertexByteOffset: number = 0;
+
+    readonly member2264: number = 0;
+
+    member1573: Record<string, WebGLVertexArrayObjectOES> = {};
+
+    readonly rotationMatrix: Float32Array;
+
+    rt7Core: typeof RT7Core | undefined;
+    patch: WaterPatch;
+    diffuseMaterial: Material | undefined;
+    normalMaterial: Material | undefined;
+    secondaryDiffuseMaterial: Material | undefined;
+    secondaryNormalMaterial: Material | undefined;
+    blendDuration: number;
+    foamMaterial: Material | undefined;
+    blendMaskMaterial: Material | undefined;
+    blendMaskSpeed: number;
+    sampleHeight: (x: number, z: number) => number;
+    flowVelocity: number[];
+    primaryTextureParams: Float32Array | undefined;
+    secondaryTextureParams: Float32Array | undefined;
+    foamTextureParams: Float32Array | undefined;
+    blendMaskParams: Float32Array | undefined;
+    width: number;
+    length: number;
+    arrayBufferDataShort: Int16Array;
+    indices: Uint16Array;
+    member1571: number;
+    member1701: number;
+    arrayBufferId: WebGLBuffer | null;
+    indexBufferId: WebGLBuffer | null;
+
+    constructor(options: WaterPatchOptions) {
         super();
-        this.member2239 = false;
-        this.member1564 = null;
-        this.member2246 = new Float32Array(4);
+        this.foamColour = new Float32Array(4);
         this.waterColour = new Float32Array(3);
-        this.member2256 = false;
-        this.textureAtlasesInfo = null;
-        this.member2257 = false;
-        this.faceCount = 0;
-        this.arrayBufferData = null;
-        this.indexBufferData = null;
-        this.member1567 = false;
-        this.member2262 = 0;
-        this.member2264 = 0;
-        this.member1573 = {};
-        this.init(q);
-        this.member2265 = mat3.create();
+        this.init(options);
+        this.rotationMatrix = mat3.create();
         this.initRenderResource(RenderResourceTracker.member62);
     }
-    init(q) {
-        if (q.member2240 !== undefined && q.member2241 !== undefined) {
-            this.rt7Core = q.rt7Core;
-            this.member2240 = q.member2240;
-            if (q.textureAtlasesInfo !== undefined) {
-                this.textureAtlasesInfo = q.textureAtlasesInfo;
+
+    init(options: WaterPatchOptions) {
+        if (options.patch !== undefined && options.sampleHeight !== undefined) {
+            this.rt7Core = options.rt7Core;
+            this.patch = options.patch;
+            if (options.textureAtlasesInfo !== undefined) {
+                this.textureAtlasesInfo = options.textureAtlasesInfo;
             }
-            this.member2248 = MaterialManager.getMaterial(this.member2240.member2248);
-            this.member2249 = MaterialManager.getMaterial(this.member2240.member2249);
-            this.member2250 = MaterialManager.getMaterial(this.member2240.member2250);
-            this.member2251 = MaterialManager.getMaterial(this.member2240.member2251);
-            this.member2252 = this.member2240.member2252;
-            this.member2253 = MaterialManager.getMaterial(this.member2240.member2253);
-            this.member2254 = MaterialManager.getMaterial(this.member2240.member2254);
-            this.member2255 = this.member2240.member2255;
-            this.member2241 = q.member2241;
-            this.member2266();
-            this.member2267();
-        } else if (q.rt7Core !== undefined && q.member680 !== undefined) {
-            this.rt7Core = q.rt7Core;
-            this.member2239 = q.member680.member2239;
-            this.member2240 = q.member680.member2240;
-            this.faceCount = q.member680.faceCount;
-            this.arrayBufferData = q.member680.arrayBufferData;
-            this.indexBufferData = q.member680.indexBufferData;
-            this.textureAtlasesInfo = new TextureAtlasesInfo(q.member680.textureAtlasesInfo);
-            this.member2248 = MaterialManager.getMaterial(this.member2240.member2248);
-            this.member2249 = MaterialManager.getMaterial(this.member2240.member2249);
-            this.member2250 = MaterialManager.getMaterial(this.member2240.member2250);
-            this.member2251 = MaterialManager.getMaterial(this.member2240.member2251);
-            this.member2252 = this.member2240.member2252;
-            this.member2253 = MaterialManager.getMaterial(this.member2240.member2253);
-            this.member2254 = MaterialManager.getMaterial(this.member2240.member2254);
-            this.member2255 = this.member2240.member2255;
-            this.member2256 = true;
-            this.member2266();
+            this.resolveMaterials();
+            this.sampleHeight = options.sampleHeight;
+            this.prepareTextures();
+            this.buildGeometry();
+        } else if (options.rt7Core !== undefined && options.member680 !== undefined) {
+            this.rt7Core = options.rt7Core;
+            this.hasVisibleSurface = options.member680.hasVisibleSurface;
+            this.patch = options.member680.patch;
+            this.faceCount = options.member680.faceCount;
+            this.arrayBufferData = options.member680.arrayBufferData;
+            this.indexBufferData = options.member680.indexBufferData;
+            this.textureAtlasesInfo = new TextureAtlasesInfo(options.member680.textureAtlasesInfo);
+            this.resolveMaterials();
+            this.geometryReady = true;
+            this.prepareTextures();
             this.uploadState();
         } else {
             throw new Error('1827 ');
         }
     }
-    member2266() {
-        this.member2247 = [
-            this.member2240.member2268 * TextureAtlasSettings.atlasTextureScale,
-            this.member2240.member2269 * TextureAtlasSettings.atlasTextureScale
+
+    private resolveMaterials(): void {
+        this.diffuseMaterial = MaterialManager.getMaterial(this.patch.material.diffuseMaterialId);
+        this.normalMaterial = MaterialManager.getMaterial(this.patch.material.normalMaterialId);
+        this.secondaryDiffuseMaterial = MaterialManager.getMaterial(this.patch.material.secondaryDiffuseMaterialId);
+        this.secondaryNormalMaterial = MaterialManager.getMaterial(this.patch.material.secondaryNormalMaterialId);
+        this.blendDuration = this.patch.material.blendDuration;
+        this.foamMaterial = MaterialManager.getMaterial(this.patch.material.foamMaterialId);
+        this.blendMaskMaterial = MaterialManager.getMaterial(this.patch.material.blendMaskMaterialId);
+        this.blendMaskSpeed = this.patch.material.blendMaskSpeed;
+    }
+
+    prepareTextures() {
+        this.flowVelocity = [
+            this.patch.flowX * TextureAtlasSettings.atlasTextureScale,
+            this.patch.flowZ * TextureAtlasSettings.atlasTextureScale
         ];
-        this.member2246[0] = (this.member2240.member2246 >> 24) & 255;
-        this.member2246[1] = (this.member2240.member2246 >> 16) & 255;
-        this.member2246[2] = (this.member2240.member2246 >> 8) & 255;
-        this.member2246[3] = this.member2240.member2246 & 255;
-        if (this.member2248 !== undefined || this.member2249 !== undefined) {
-            var q = this.textureAtlasesInfo.getPrimaryTextureAtlas();
-            if (this.member2248 !== undefined && this.member2248.isHdr() && TextureManager.isTextureFloatSupported()) {
+        this.foamColour[0] = (this.patch.material.foamRgba >> 24) & 255;
+        this.foamColour[1] = (this.patch.material.foamRgba >> 16) & 255;
+        this.foamColour[2] = (this.patch.material.foamRgba >> 8) & 255;
+        this.foamColour[3] = this.patch.material.foamRgba & 255;
+        if (this.diffuseMaterial !== undefined || this.normalMaterial !== undefined) {
+            let q = this.textureAtlasesInfo.getPrimaryTextureAtlas();
+            if (this.diffuseMaterial !== undefined && this.diffuseMaterial.isHdr() && TextureManager.isTextureFloatSupported()) {
                 q = this.textureAtlasesInfo.getSecondaryTextureAtlas();
             }
             if (q !== undefined) {
-                if (this.member2248 !== undefined && this.member2248.member1361()) {
+                if (this.diffuseMaterial !== undefined && this.diffuseMaterial.member1361()) {
                     this.member2257 = true;
                 }
-                var r = this.member2248 !== undefined ? this.member2248.getSize() : this.member2249.getSize();
-                this.member2258 = new Float32Array([
+                const r = this.diffuseMaterial !== undefined ? this.diffuseMaterial.getSize() : this.normalMaterial.getSize();
+                this.primaryTextureParams = new Float32Array([
                     r * TextureAtlasSettings.atlasTextureScale,
-                    this.member2248 !== undefined ? q.getTextureSlotID(this.member2248.getID()) : -1,
-                    this.member2249 !== undefined ? q.getTextureSlotID(this.member2249.getID()) : -1,
-                    this.member2240.member2270 / TextureAtlasSettings.atlasTextureScale
+                    this.diffuseMaterial !== undefined ? q.getTextureSlotID(this.diffuseMaterial.getID()) : -1,
+                    this.normalMaterial !== undefined ? q.getTextureSlotID(this.normalMaterial.getID()) : -1,
+                    this.patch.material.materialScale / TextureAtlasSettings.atlasTextureScale
                 ]);
             }
         }
-        if (this.member2250 !== undefined || this.member2251 !== undefined) {
-            var q = this.textureAtlasesInfo.getPrimaryTextureAtlas();
-            if (this.member2250 !== undefined && this.member2250.isHdr() && TextureManager.isTextureFloatSupported()) {
+        if (this.secondaryDiffuseMaterial !== undefined || this.secondaryNormalMaterial !== undefined) {
+            let q = this.textureAtlasesInfo.getPrimaryTextureAtlas();
+            if (
+                this.secondaryDiffuseMaterial !== undefined &&
+                this.secondaryDiffuseMaterial.isHdr() &&
+                TextureManager.isTextureFloatSupported()
+            ) {
                 q = this.textureAtlasesInfo.getSecondaryTextureAtlas();
             }
             if (q !== undefined) {
-                if (this.member2250 !== undefined && this.member2250.member1361()) {
+                if (this.secondaryDiffuseMaterial !== undefined && this.secondaryDiffuseMaterial.member1361()) {
                     this.member2257 = true;
                 }
-                var r = this.member2248 !== undefined ? this.member2250.getSize() : this.member2251.getSize();
-                this.member2259 = new Float32Array([
+                const r =
+                    this.diffuseMaterial !== undefined ? this.secondaryDiffuseMaterial.getSize() : this.secondaryNormalMaterial.getSize();
+                this.secondaryTextureParams = new Float32Array([
                     r * TextureAtlasSettings.atlasTextureScale,
-                    this.member2250 !== undefined ? q.getTextureSlotID(this.member2250.getID()) : -1,
-                    this.member2251 !== undefined ? q.getTextureSlotID(this.member2251.getID()) : -1,
-                    this.member2240.member2271 / TextureAtlasSettings.atlasTextureScale
+                    this.secondaryDiffuseMaterial !== undefined ? q.getTextureSlotID(this.secondaryDiffuseMaterial.getID()) : -1,
+                    this.secondaryNormalMaterial !== undefined ? q.getTextureSlotID(this.secondaryNormalMaterial.getID()) : -1,
+                    this.patch.material.secondaryMaterialScale / TextureAtlasSettings.atlasTextureScale
                 ]);
             }
         }
-        if (this.member2253 !== undefined) {
-            var q = this.textureAtlasesInfo.getPrimaryTextureAtlas();
-            if (this.member2253.isHdr() && TextureManager.isTextureFloatSupported()) {
+        if (this.foamMaterial !== undefined) {
+            let q = this.textureAtlasesInfo.getPrimaryTextureAtlas();
+            if (this.foamMaterial.isHdr() && TextureManager.isTextureFloatSupported()) {
                 q = this.textureAtlasesInfo.getSecondaryTextureAtlas();
             }
             if (q !== undefined) {
-                this.member2260 = new Float32Array([
-                    this.member2253.getSize() * TextureAtlasSettings.atlasTextureScale,
-                    q.getTextureSlotID(this.member2253.getID()),
+                this.foamTextureParams = new Float32Array([
+                    this.foamMaterial.getSize() * TextureAtlasSettings.atlasTextureScale,
+                    q.getTextureSlotID(this.foamMaterial.getID()),
                     -1,
-                    1 / this.member2240.member2272 / TextureAtlasSettings.atlasTextureScale
+                    1 / this.patch.material.foamMaterialScale / TextureAtlasSettings.atlasTextureScale
                 ]);
             }
         }
-        if (this.member2254 !== undefined) {
-            var q = this.textureAtlasesInfo.getPrimaryTextureAtlas();
-            if (this.member2254.isHdr() && TextureManager.isTextureFloatSupported()) {
+        if (this.blendMaskMaterial !== undefined) {
+            let q = this.textureAtlasesInfo.getPrimaryTextureAtlas();
+            if (this.blendMaskMaterial.isHdr() && TextureManager.isTextureFloatSupported()) {
                 q = this.textureAtlasesInfo.getSecondaryTextureAtlas();
             }
             if (q !== undefined) {
-                this.member2261 = new Float32Array([
-                    this.member2254.getSize() * TextureAtlasSettings.atlasTextureScale,
-                    q.getTextureSlotID(this.member2254.getID()),
+                this.blendMaskParams = new Float32Array([
+                    this.blendMaskMaterial.getSize() * TextureAtlasSettings.atlasTextureScale,
+                    q.getTextureSlotID(this.blendMaskMaterial.getID()),
                     -1,
-                    this.member2240.member2273 / TextureAtlasSettings.atlasTextureScale
+                    this.patch.material.blendMaskScale / TextureAtlasSettings.atlasTextureScale
                 ]);
             }
         }
     }
-    member2274() {
-        return this.member2240;
+
+    getPatch() {
+        return this.patch;
     }
+
     member2275() {
-        return this.member2256;
+        return this.geometryReady;
     }
-    member2276(s, u) {
-        const r = this.member2277(s, u);
+
+    member2276(gridX: number, gridZ: number) {
+        const r = this.member2277(gridX, gridZ);
         this.member2278(r);
-        const q = this.member2241(r[0], r[2]);
-        const t = r[1] + this.member2240.member2279 - q;
+        const q = this.sampleHeight(r[0], r[2]);
+        const t = r[1] + this.patch.material.heightOffset - q;
         return t;
     }
-    member2280(q, x) {
-        const s = q * this.member2240.member1592;
-        const u = x * this.member2240.member1592;
-        const r = this.member2240.width - s;
-        const t = this.member2240.length - u;
+
+    member2280(gridX: number, gridZ: number) {
+        const s = gridX * this.patch.gridSize;
+        const u = gridZ * this.patch.gridSize;
+        const r = this.patch.width - s;
+        const t = this.patch.length - u;
         let v = s < u ? s : u;
         v = v < r ? v : r;
         v = v < t ? v : t;
@@ -238,39 +263,40 @@ export class WaterPatchRenderer extends RenderResource {
         }
         return v;
     }
-    member2267() {
+
+    buildGeometry() {
         if (this.textureAtlasesInfo === null) {
             this.textureAtlasesInfo = TextureAtlasManager.createTextureAtlasesInfoFromMaterials([
-                this.member2240.member2248,
-                this.member2240.member2249,
-                this.member2240.member2250,
-                this.member2240.member2251,
-                this.member2240.member2253,
-                this.member2240.member2254
+                this.diffuseMaterial,
+                this.normalMaterial,
+                this.secondaryDiffuseMaterial,
+                this.secondaryNormalMaterial,
+                this.foamMaterial,
+                this.blendMaskMaterial
             ]);
         }
-        this.width = Math.floor(this.member2240.width / this.member2240.member1592) + 2;
-        this.length = Math.floor(this.member2240.length / this.member2240.member1592) + 2;
+        this.width = Math.floor(this.patch.width / this.patch.gridSize) + 2;
+        this.length = Math.floor(this.patch.length / this.patch.gridSize) + 2;
         this.arrayBufferData = new ArrayBuffer(this.width * this.length * i);
         this.arrayBufferDataShort = new Int16Array(this.arrayBufferData);
         this.indexBufferData = new ArrayBuffer(this.width * this.length * 2 * 3 * 2);
-        this.member2263 = new Uint16Array(this.indexBufferData);
-        this.member2239 = false;
-        if (this.member2240.member2281 !== 0) {
-            for (var q = 0; q < this.width; ++q) {
-                for (var y = 0; y < this.length; ++y) {
-                    if (!this.member2239) {
-                        this.member2239 = this.member2276(q, y) >= 0;
+        this.indices = new Uint16Array(this.indexBufferData);
+        this.hasVisibleSurface = false;
+        if (this.patch.material.waveAmplitude !== 0) {
+            for (let q = 0; q < this.width; ++q) {
+                for (let y = 0; y < this.length; ++y) {
+                    if (!this.hasVisibleSurface) {
+                        this.hasVisibleSurface = this.member2276(q, y) >= 0;
                     }
                     this.addVertex(q, y);
                     if (q < this.width - 1 && y < this.length - 1) {
-                        this.member2263[this.faceCount * 3 + 0] = q * this.length + y;
-                        this.member2263[this.faceCount * 3 + 1] = (q + 1) * this.length + y;
-                        this.member2263[this.faceCount * 3 + 2] = q * this.length + y + 1;
+                        this.indices[this.faceCount * 3 + 0] = q * this.length + y;
+                        this.indices[this.faceCount * 3 + 1] = (q + 1) * this.length + y;
+                        this.indices[this.faceCount * 3 + 2] = q * this.length + y + 1;
                         this.faceCount++;
-                        this.member2263[this.faceCount * 3 + 0] = (q + 1) * this.length + y;
-                        this.member2263[this.faceCount * 3 + 1] = (q + 1) * this.length + y + 1;
-                        this.member2263[this.faceCount * 3 + 2] = q * this.length + y + 1;
+                        this.indices[this.faceCount * 3 + 0] = (q + 1) * this.length + y;
+                        this.indices[this.faceCount * 3 + 1] = (q + 1) * this.length + y + 1;
+                        this.indices[this.faceCount * 3 + 2] = q * this.length + y + 1;
                         this.faceCount++;
                     }
                 }
@@ -278,13 +304,14 @@ export class WaterPatchRenderer extends RenderResource {
         } else {
             const s = new ArrayBuffer(this.width * this.length * 2);
             const t = new Uint16Array(s);
-            const v = new ArrayBuffer(this.width * this.length);
-            for (var q = 0; q < this.width; ++q) {
-                for (var y = 0; y < this.length; ++y) {
+            // The original cache stores booleans as indexed properties of the buffer object.
+            const v = new ArrayBuffer(this.width * this.length) as ArrayBuffer & Record<number, boolean>;
+            for (let q = 0; q < this.width; ++q) {
+                for (let y = 0; y < this.length; ++y) {
                     const z = this.member2276(q, y);
-                    this.member2239 ||= z >= 0;
+                    this.hasVisibleSurface ||= z >= 0;
                     const u = this.member2280(q, y);
-                    const r = z < 0 || z <= this.member2240.member2282 * 8 || u <= this.member2240.member2283 * 1.5;
+                    const r = z < 0 || z <= this.patch.material.opacityDepth * 8 || u <= this.patch.material.edgeFadeDistance * 1.5;
                     v[q * this.length + y] = !r;
                     t[q * this.length + y] = k;
                 }
@@ -294,37 +321,38 @@ export class WaterPatchRenderer extends RenderResource {
         if (this.rt7Core !== undefined) {
             this.uploadState();
         }
-        this.member2256 = true;
+        this.geometryReady = true;
     }
-    member2284(q, E, G, F, D, B) {
-        if (F - G === 0 || B - D === 0) {
+
+    member2284(indices: Uint16Array, mergeable: Record<number, boolean>, startX: number, endX: number, startZ: number, endZ: number) {
+        if (endX - startX === 0 || endZ - startZ === 0) {
             return;
         }
-        const t = new Array();
+        const t: [number, number, number, number][] = [];
         let s = 1;
-        t[0] = [G, F, D, B];
+        t[0] = [startX, endX, startZ, endZ];
         while (s > 0) {
             --s;
-            G = t[s][0];
-            F = t[s][1];
-            D = t[s][2];
-            B = t[s][3];
-            const A = F - G;
-            const v = B - D;
-            var C;
+            startX = t[s][0];
+            endX = t[s][1];
+            startZ = t[s][2];
+            endZ = t[s][3];
+            const A = endX - startX;
+            const v = endZ - startZ;
+            let C: boolean;
             if (A > 1 && v > 1) {
                 C = true;
-                for (let z = G; C && z <= F; z++) {
+                for (let z = startX; C && z <= endX; z++) {
                     if (z <= 0 || z >= this.width) {
                         C = false;
                         continue;
                     }
-                    for (let r = D; r <= B; r++) {
+                    for (let r = startZ; r <= endZ; r++) {
                         if (r <= 0 || r >= this.length) {
                             C = false;
                             break;
                         }
-                        if (!E[z * this.length + r]) {
+                        if (!mergeable[z * this.length + r]) {
                             C = false;
                             break;
                         }
@@ -334,100 +362,105 @@ export class WaterPatchRenderer extends RenderResource {
                 C = A === 1 && v === 1;
             }
             if (C) {
-                this.member2285(q, G, D);
-                this.member2285(q, F, D);
-                this.member2285(q, G, B);
-                this.member2285(q, F, B);
-                this.member2263[this.faceCount * 3 + 0] = q[G * this.length + D];
-                this.member2263[this.faceCount * 3 + 1] = q[F * this.length + D];
-                this.member2263[this.faceCount * 3 + 2] = q[G * this.length + B];
+                this.member2285(indices, startX, startZ);
+                this.member2285(indices, endX, startZ);
+                this.member2285(indices, startX, endZ);
+                this.member2285(indices, endX, endZ);
+                this.indices[this.faceCount * 3 + 0] = indices[startX * this.length + startZ];
+                this.indices[this.faceCount * 3 + 1] = indices[endX * this.length + startZ];
+                this.indices[this.faceCount * 3 + 2] = indices[startX * this.length + endZ];
                 this.faceCount++;
-                this.member2263[this.faceCount * 3 + 0] = q[F * this.length + D];
-                this.member2263[this.faceCount * 3 + 1] = q[F * this.length + B];
-                this.member2263[this.faceCount * 3 + 2] = q[G * this.length + B];
+                this.indices[this.faceCount * 3 + 0] = indices[endX * this.length + startZ];
+                this.indices[this.faceCount * 3 + 1] = indices[endX * this.length + endZ];
+                this.indices[this.faceCount * 3 + 2] = indices[startX * this.length + endZ];
                 this.faceCount++;
             } else {
                 const y = Math.floor(A / 2);
                 const u = Math.floor(v / 2);
                 if (y > 0 && u > 0) {
-                    t[s++] = [G, G + y, D, D + u];
+                    t[s++] = [startX, startX + y, startZ, startZ + u];
                 }
-                if (F - y - G > 0 && u > 0) {
-                    t[s++] = [G + y, F, D, D + u];
+                if (endX - y - startX > 0 && u > 0) {
+                    t[s++] = [startX + y, endX, startZ, startZ + u];
                 }
-                if (y > 0 && B - u - D > 0) {
-                    t[s++] = [G, G + y, D + u, B];
+                if (y > 0 && endZ - u - startZ > 0) {
+                    t[s++] = [startX, startX + y, startZ + u, endZ];
                 }
-                if (F - y - G > 0 && B - u - D > 0) {
-                    t[s++] = [G + y, F, D + u, B];
+                if (endX - y - startX > 0 && endZ - u - startZ > 0) {
+                    t[s++] = [startX + y, endX, startZ + u, endZ];
                 }
             }
         }
     }
-    member2285(r, q, s) {
-        if (r[q * this.length + s] === k) {
-            r[q * this.length + s] = this.member2262 / i;
-            this.addVertex(q, s);
+
+    member2285(indices: Uint16Array, gridX: number, gridZ: number) {
+        if (indices[gridX * this.length + gridZ] === k) {
+            indices[gridX * this.length + gridZ] = this.vertexByteOffset / i;
+            this.addVertex(gridX, gridZ);
         }
     }
-    addVertex(r, u) {
-        const q = this.member2277(r, u);
+
+    addVertex(gridX: number, gridZ: number) {
+        const q = this.member2277(gridX, gridZ);
         let s = this.member2278(q, d);
-        this.arrayBufferDataShort[this.member2262 / 2] = Math.round(q[0] / this.member2240.member1592);
-        this.member2262 += 2;
-        this.arrayBufferDataShort[this.member2262 / 2] = q[1];
-        this.member2262 += 2;
-        this.arrayBufferDataShort[this.member2262 / 2] = Math.round(q[2] / this.member2240.member1592);
-        this.member2262 += 2;
-        this.arrayBufferDataShort[this.member2262 / 2] = s[1] - this.member2241(s[0], s[2]);
-        this.member2262 += 2;
-        const t = this.member2280(r, u);
-        s = this.member2277(r, u + 1);
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = Math.round(q[0] / this.patch.gridSize);
+        this.vertexByteOffset += 2;
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = q[1];
+        this.vertexByteOffset += 2;
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = Math.round(q[2] / this.patch.gridSize);
+        this.vertexByteOffset += 2;
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = s[1] - this.sampleHeight(s[0], s[2]);
+        this.vertexByteOffset += 2;
+        const t = this.member2280(gridX, gridZ);
+        s = this.member2277(gridX, gridZ + 1);
         this.member2278(s);
-        this.arrayBufferDataShort[this.member2262 / 2] = s[1];
-        this.member2262 += 2;
-        this.arrayBufferDataShort[this.member2262 / 2] = s[1] - this.member2241(s[0], s[2]);
-        this.member2262 += 2;
-        s = this.member2277(r + 1, u);
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = s[1];
+        this.vertexByteOffset += 2;
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = s[1] - this.sampleHeight(s[0], s[2]);
+        this.vertexByteOffset += 2;
+        s = this.member2277(gridX + 1, gridZ);
         this.member2278(s);
-        this.arrayBufferDataShort[this.member2262 / 2] = s[1];
-        this.member2262 += 2;
-        this.arrayBufferDataShort[this.member2262 / 2] = s[1] - this.member2241(s[0], s[2]);
-        this.member2262 += 2;
-        s = this.member2277(r, u - 1);
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = s[1];
+        this.vertexByteOffset += 2;
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = s[1] - this.sampleHeight(s[0], s[2]);
+        this.vertexByteOffset += 2;
+        s = this.member2277(gridX, gridZ - 1);
         this.member2278(s);
-        this.arrayBufferDataShort[this.member2262 / 2] = s[1];
-        this.member2262 += 2;
-        this.arrayBufferDataShort[this.member2262 / 2] = s[1] - this.member2241(s[0], s[2]);
-        this.member2262 += 2;
-        s = this.member2277(r - 1, u);
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = s[1];
+        this.vertexByteOffset += 2;
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = s[1] - this.sampleHeight(s[0], s[2]);
+        this.vertexByteOffset += 2;
+        s = this.member2277(gridX - 1, gridZ);
         this.member2278(s);
-        this.arrayBufferDataShort[this.member2262 / 2] = s[1];
-        this.member2262 += 2;
-        this.arrayBufferDataShort[this.member2262 / 2] = s[1] - this.member2241(s[0], s[2]);
-        this.member2262 += 2;
-        this.arrayBufferDataShort[this.member2262 / 2] = t;
-        this.member2262 += 2;
-        this.member2262 += 2;
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = s[1];
+        this.vertexByteOffset += 2;
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = s[1] - this.sampleHeight(s[0], s[2]);
+        this.vertexByteOffset += 2;
+        this.arrayBufferDataShort[this.vertexByteOffset / 2] = t;
+        this.vertexByteOffset += 2;
+        this.vertexByteOffset += 2;
     }
-    member2277(q, t) {
-        let r = this.member2240.width / 2;
-        r = Math.floor(r / this.member2240.member1592) * this.member2240.member1592;
-        let s = this.member2240.length / 2;
-        s = Math.floor(s / this.member2240.member1592) * this.member2240.member1592;
-        m[0] = q * this.member2240.member1592 - r;
-        m[2] = t * this.member2240.member1592 - s;
+
+    member2277(gridX: number, gridZ: number) {
+        let r = this.patch.width / 2;
+        r = Math.floor(r / this.patch.gridSize) * this.patch.gridSize;
+        let s = this.patch.length / 2;
+        s = Math.floor(s / this.patch.gridSize) * this.patch.gridSize;
+        m[0] = gridX * this.patch.gridSize - r;
+        m[2] = gridZ * this.patch.gridSize - s;
         m[1] = 0;
         return m;
     }
-    member2278(q, r?: any) {
-        if (r === undefined) {
-            r = q;
+
+    member2278(localPoint: Float32Array, out?: Float32Array) {
+        if (out === undefined) {
+            out = localPoint;
         }
-        quat4.multiplyVec3(this.member2240.rotation, q, r);
-        r[1] += this.member2240.origin[1];
-        return r;
+        quat4.multiplyVec3(this.patch.rotation, localPoint, out);
+        out[1] += this.patch.origin[1];
+        return out;
     }
+
     uploadState() {
         this.member1571 = this.arrayBufferData.byteLength;
         this.member1701 = this.indexBufferData.byteLength;
@@ -441,38 +474,47 @@ export class WaterPatchRenderer extends RenderResource {
         this.indexBufferData = null;
         this.member1567 = true;
     }
-    gatherDrawCommands(drawableQueue, A, y, v, u, t) {
-        if (this.member2256 && !this.member2239) {
+
+    gatherDrawCommands(
+        queue: DrawableQueueManager,
+        time: number,
+        viewTransforms: ViewTransforms,
+        modelMatrix: Float32Array,
+        normalMatrix: Float32Array,
+        tint: Float32Array
+    ) {
+        if (this.geometryReady && !this.hasVisibleSurface) {
             return;
         }
         const drawCommand = DrawCommandPool.allocate(DrawCommandType.WATER, createWaterDrawCommand);
         const effectState = EffectManager.getEffectState();
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
         const r = effect.member987();
-        drawCommand.drawEyeDepth = drawableQueue.drawEyeDepth;
+        drawCommand.drawEyeDepth = queue.drawEyeDepth;
         drawCommand.member2286 = this;
         drawCommand.pointLightEffect = effect;
         drawCommand.member2287 = r;
-        drawCommand.member1938 = A;
-        drawCommand.member441 = y;
-        drawCommand.member1610 = v;
-        drawCommand.member1611 = u;
-        drawCommand.member1612 = t;
-        drawableQueue.append(drawCommand);
+        drawCommand.member1938 = time;
+        drawCommand.member441 = viewTransforms;
+        drawCommand.member1610 = modelMatrix;
+        drawCommand.member1611 = normalMatrix;
+        drawCommand.member1612 = tint;
+        queue.append(drawCommand);
     }
-    member1630(t, K, J, G, F) {
+
+    member1630(time: number, viewTransforms: ViewTransforms, modelMatrix: Float32Array, normalMatrix: Float32Array, tint: Float32Array) {
         const gl = this.rt7Core.gl;
-        if (!this.member2256) {
-            this.member2267();
+        if (!this.geometryReady) {
+            this.buildGeometry();
         }
-        if (!this.member2256) {
+        if (!this.geometryReady) {
             return;
         }
-        if (!this.member2239) {
+        if (!this.hasVisibleSurface) {
             return;
         }
         const effects = EffectManager.getEffectState();
-        const z = effects.isEffectEnabled(EffectId.SUNLIGHT_SHADOWS);
+        effects.isEffectEnabled(EffectId.SUNLIGHT_SHADOWS);
         const u = effects.member522(EffectId.SUNLIGHT_SHADOWS);
         const v = effects.member522(EffectId.member96);
         const B = effects.member1020();
@@ -515,13 +557,13 @@ export class WaterPatchRenderer extends RenderResource {
         const program = ShaderManager.getShader(ShaderType.WATER.id, c);
         const effectList = program.getEffectList();
         const oesVaoExt = this.rt7Core.getOESVaoExt();
-        let x = this.member1573[effectList];
+        let x = this.member1573[String(effectList)];
         ShaderManager.bindShader(program, oesVaoExt === undefined || x === undefined);
         if (x !== undefined) {
             oesVaoExt.bindVertexArrayOES(x);
         } else {
             if (oesVaoExt !== undefined) {
-                x = this.member1573[effectList] = oesVaoExt.createVertexArrayOES();
+                x = this.member1573[String(effectList)] = oesVaoExt.createVertexArrayOES();
                 oesVaoExt.bindVertexArrayOES(x);
                 gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.aVertexPosition.id));
                 gl.enableVertexAttribArray(program.getAttributeLocation(ShaderElement.member275.id));
@@ -535,22 +577,22 @@ export class WaterPatchRenderer extends RenderResource {
             gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.member276.id), 4, gl.SHORT, false, i, 16);
             gl.vertexAttribPointer(program.getAttributeLocation(ShaderElement.member277.id), 1, gl.SHORT, false, i, 24);
         }
-        K.member1631(program);
-        program.setUniform(ShaderElement.uModelMatrix, J);
-        quat4.member334(this.member2240.rotation, this.member2265);
-        program.setUniform(ShaderElement.member148, this.member2265);
-        program.setUniform(ShaderElement.member255, this.member2240.origin[1]);
+        viewTransforms.member1631(program);
+        program.setUniform(ShaderElement.uModelMatrix, modelMatrix);
+        quat4.member334(this.patch.rotation, this.rotationMatrix);
+        program.setUniform(ShaderElement.member148, this.rotationMatrix);
+        program.setUniform(ShaderElement.member255, this.patch.origin[1]);
         if (effectList.isEnabled(EffectType.TEXTURE_ATLAS)) {
             TextureAtlasManager.bindTextureAtlases(this.textureAtlasesInfo, program);
         }
         if (effectList.isEnabled(EffectType.member88) || effectList.isEnabled(EffectType.member89)) {
             effects.member943(program);
             if (effectList.isEnabled(EffectType.SPECULAR_LIGHTING)) {
-                program.setUniform(ShaderElement.uSpecularIntensity, this.member2240.member1928);
+                program.setUniform(ShaderElement.uSpecularIntensity, this.patch.material.specularFactor);
             }
         }
-        if (F !== undefined) {
-            program.setUniform(ShaderElement.member230, F);
+        if (tint !== undefined) {
+            program.setUniform(ShaderElement.member230, tint);
         } else {
             program.setUniform(ShaderElement.member230, n);
         }
@@ -577,27 +619,27 @@ export class WaterPatchRenderer extends RenderResource {
         if (effectList.isEnabled(EffectType.DISTANCE_FOG)) {
             effects.member1026(EffectId.member500, program);
         }
-        program.setUniform(ShaderElement.uTime, t);
-        program.setUniform(ShaderElement.member231, this.member2247);
-        program.setUniform(ShaderElement.member232, this.member2240.member2281);
-        program.setUniform(ShaderElement.member243, this.member2240.member2290 / (Math.PI * 2));
-        program.setUniform(ShaderElement.member233, this.member2240.member1591 / 256);
-        program.setUniform(ShaderElement.member234, this.member2240.member1592);
-        program.setUniform(ShaderElement.member238, this.member2240.member2283);
-        program.setUniform(ShaderElement.member239, this.member2240.member2282);
-        program.setUniform(ShaderElement.member244, this.member2240.member2291);
-        program.setUniform(ShaderElement.member240, this.member2240.member2292);
-        program.setUniform(ShaderElement.member241, this.member2246);
+        program.setUniform(ShaderElement.uTime, time);
+        program.setUniform(ShaderElement.member231, this.flowVelocity);
+        program.setUniform(ShaderElement.member232, this.patch.material.waveAmplitude);
+        program.setUniform(ShaderElement.member243, this.patch.material.wavelength / (Math.PI * 2));
+        program.setUniform(ShaderElement.member233, this.patch.material.baseRgba / 256);
+        program.setUniform(ShaderElement.member234, this.patch.gridSize);
+        program.setUniform(ShaderElement.member238, this.patch.material.edgeFadeDistance);
+        program.setUniform(ShaderElement.member239, this.patch.material.opacityDepth);
+        program.setUniform(ShaderElement.member244, this.patch.material.waveDepth);
+        program.setUniform(ShaderElement.member240, this.patch.material.foamDepth);
+        program.setUniform(ShaderElement.member241, this.foamColour);
         if (effectList.isEnabled(EffectType.GLOBAL_ENVIRONMENTMAPPING) || effectList.isEnabled(EffectType.REFLECTION)) {
-            program.setUniform(ShaderElement.member245, this.member2240.member2293);
+            program.setUniform(ShaderElement.member245, this.patch.material.normalStrength);
         } else {
-            program.setUniform(ShaderElement.member246, this.member2240.member2293);
+            program.setUniform(ShaderElement.member246, this.patch.material.normalStrength);
         }
-        program.setUniform(ShaderElement.member253, this.member2240.member2279);
-        program.setUniform(ShaderElement.uSpecularShininess, this.member2240.member2294);
-        program.setUniform(ShaderElement.uSunColour, this.member2240.member1372);
+        program.setUniform(ShaderElement.member253, this.patch.material.heightOffset);
+        program.setUniform(ShaderElement.uSpecularShininess, this.patch.material.specularShininess);
+        program.setUniform(ShaderElement.uSunColour, this.patch.material.sunColour);
         if (effectList.isEnabled(EffectType.GLOBAL_ENVIRONMENTMAPPING)) {
-            let H = 1 - Math.abs(ReflectionManager.member1182() - this.member2240.origin[1]) / 256;
+            let H = 1 - Math.abs(ReflectionManager.member1182() - this.patch.origin[1]) / 256;
             if (H < 0) {
                 H = 0;
             } else if (H > 0) {
@@ -605,31 +647,31 @@ export class WaterPatchRenderer extends RenderResource {
             }
             program.setUniform(ShaderElement.member254, H * ReflectionManager.member1184());
         }
-        program.setUniform(ShaderElement.member242, this.member2240.member2295);
-        program.setUniform(ShaderElement.member247, this.member2240.member2296);
-        program.setUniform(ShaderElement.member248, this.member2297(t));
-        this.waterColour[0] = ((this.member2240.waterColour >> 16) & 255) / 255;
-        this.waterColour[1] = ((this.member2240.waterColour >> 8) & 255) / 255;
-        this.waterColour[2] = (this.member2240.waterColour & 255) / 255;
+        program.setUniform(ShaderElement.member242, this.patch.material.reflectionStrength);
+        program.setUniform(ShaderElement.member247, this.patch.material.fresnelBias);
+        program.setUniform(ShaderElement.member248, this.member2297(time));
+        this.waterColour[0] = ((this.patch.material.waterColour >> 16) & 255) / 255;
+        this.waterColour[1] = ((this.patch.material.waterColour >> 8) & 255) / 255;
+        this.waterColour[2] = (this.patch.material.waterColour & 255) / 255;
         program.setUniform(ShaderElement.member210, this.waterColour);
-        program.setUniform(ShaderElement.member211, this.member2240.member1673);
-        program.setUniform(ShaderElement.member212, this.member2240.member1674);
-        if (this.member2258 !== undefined) {
-            program.setUniform(ShaderElement.member235, this.member2258);
+        program.setUniform(ShaderElement.member211, this.patch.material.colourEndDistance);
+        program.setUniform(ShaderElement.member212, this.patch.material.colourStartDistance);
+        if (this.primaryTextureParams !== undefined) {
+            program.setUniform(ShaderElement.member235, this.primaryTextureParams);
         }
-        if (this.member2259 !== undefined) {
-            program.setUniform(ShaderElement.member236, this.member2259);
+        if (this.secondaryTextureParams !== undefined) {
+            program.setUniform(ShaderElement.member236, this.secondaryTextureParams);
         }
-        if (this.member2260 !== undefined) {
-            if (this.member2240.member2272 !== 0) {
-                this.member2260[3] = 1 / this.member2240.member2272;
+        if (this.foamTextureParams !== undefined) {
+            if (this.patch.material.foamMaterialScale !== 0) {
+                this.foamTextureParams[3] = 1 / this.patch.material.foamMaterialScale;
             }
-            program.setUniform(ShaderElement.member237, this.member2260);
+            program.setUniform(ShaderElement.member237, this.foamTextureParams);
         }
-        if (this.member2261 !== undefined) {
-            program.setUniform(ShaderElement.member249, this.member2261);
+        if (this.blendMaskParams !== undefined) {
+            program.setUniform(ShaderElement.member249, this.blendMaskParams);
         }
-        program.setUniform(ShaderElement.member147, this.member2240.member2298);
+        program.setUniform(ShaderElement.member147, this.patch.flowRotation);
         this.rt7Core.disableDepthMask();
         gl.drawElements(this.rt7Core.polygonMode, this.faceCount * 3, gl.UNSIGNED_SHORT, 0);
         this.rt7Core.enableDepthMask();
@@ -640,31 +682,34 @@ export class WaterPatchRenderer extends RenderResource {
         this.rt7Core.incrementTrianglesCount(this.faceCount);
         this.rt7Core.member587();
     }
-    member2297(r) {
-        if (this.member2252 === 0 || this.member2251 === undefined) {
+
+    member2297(time: number) {
+        if (this.blendDuration === 0 || this.secondaryNormalMaterial === undefined) {
             return 0;
         }
-        let q = r % (2 * this.member2252);
-        if (q > this.member2252) {
-            q = 2 * this.member2252 - q;
+        let q = time % (2 * this.blendDuration);
+        if (q > this.blendDuration) {
+            q = 2 * this.blendDuration - q;
         }
-        return q / this.member2252;
+        return q / this.blendDuration;
     }
-    serialize() {
+
+    serialize(): SerializedWaterPatch {
         return {
-            member2239: this.member2239,
-            member2240: this.member2240,
+            hasVisibleSurface: this.hasVisibleSurface,
+            patch: this.patch,
             faceCount: this.faceCount,
             arrayBufferData: this.arrayBufferData,
             indexBufferData: this.indexBufferData,
             textureAtlasesInfo: this.textureAtlasesInfo.serialize(false)
         };
     }
+
     destroy() {
         if (this.rt7Core !== undefined) {
             const oesVaoExt = this.rt7Core.getOESVaoExt();
             if (oesVaoExt !== undefined) {
-                for (let q in this.member1573) {
+                for (const q in this.member1573) {
                     oesVaoExt.deleteVertexArrayOES(this.member1573[q]);
                 }
                 this.member1573 = {};
@@ -683,6 +728,7 @@ export class WaterPatchRenderer extends RenderResource {
             this.indexBufferData = null;
         }
     }
+
     getVboMemoryUsage() {
         if (this.member1567) {
             let q = 0;
@@ -694,33 +740,27 @@ export class WaterPatchRenderer extends RenderResource {
         }
     }
 }
+
 class WaterDrawCommand extends DrawCommand {
-    declare shaderTypeID: any;
-    declare member2286: any;
-    declare pointLightEffect: any;
-    declare member2287: any;
-    declare member1938: any;
-    declare member441: any;
-    declare member1610: any;
-    declare member1611: any;
-    declare member1612: any;
+    member2286: WaterPatchRenderer | undefined;
+    pointLightEffect: { member990(lights: PointLightList): void } | undefined;
+    member2287: PointLightList | undefined;
+    member1938: number | undefined;
+    member441: ViewTransforms | undefined;
+    member1610: Float32Array | undefined;
+    member1611: Float32Array | undefined;
+    member1612: Float32Array | undefined;
+
     constructor() {
         super();
         this.shaderTypeID = ShaderType.WATER.id;
-        this.member2286 = undefined;
-        this.pointLightEffect = undefined;
-        this.member2287 = undefined;
-        this.member1938 = undefined;
-        this.member441 = undefined;
-        this.member1610 = undefined;
-        this.member1611 = undefined;
-        this.member1612 = undefined;
     }
+
     execute() {
         this.pointLightEffect.member990(this.member2287);
         this.member2286.member1630(this.member1938, this.member441, this.member1610, this.member1611, this.member1612);
     }
 }
-var createWaterDrawCommand = function () {
+function createWaterDrawCommand() {
     return new WaterDrawCommand();
-};
+}

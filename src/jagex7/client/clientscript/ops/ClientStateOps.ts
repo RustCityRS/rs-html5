@@ -1,4 +1,5 @@
 // 858 bootstrap.du (module 544)
+import { client } from '../ScriptContext';
 import { AngleUtils } from '../../../math/AngleUtils';
 import { ClientScriptOpCode } from '../../../game/runetek5/script/ClientScriptOpCode';
 import { CoordGrid } from '../../../game/shared/movement/CoordGrid';
@@ -6,26 +7,17 @@ import { ShaderManager } from '../../../graphics/runetek7/materials/shaders/Shad
 import { StringTools } from '../../../core/stringtools/StringTools';
 import { IDKType } from '../../../game/runetek5/config/idktype/IDKType';
 import { AngleConversion } from '../../../math/conversion/AngleConversion';
-export const ClientStateOps = {} as { init: typeof e };
-let client;
-let b;
-let d;
-const e = function (h, i, g) {
-    client = h;
-    b = i;
-    d = g;
+
+ClientScriptOpCode._clientclock.execute = (state) => {
+    state.intStack[state.intStackPointer++] = client.gameStateManager.getGameCycle();
 };
-ClientStateOps.init = e;
-ClientScriptOpCode._clientclock.execute = function (state) {
-    state.intStack[state.intStackPointer++] = b.getGameCycle();
-};
-ClientScriptOpCode._map_lang.execute = function (state) {
+ClientScriptOpCode._map_lang.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.clientParameters.LANG.value.id;
 };
-ClientScriptOpCode._map_world.execute = function (state) {
-    state.intStack[state.intStackPointer++] = d.member7110().getWorldID();
+ClientScriptOpCode._map_world.execute = (state) => {
+    state.intStack[state.intStackPointer++] = client.worldSwitcher.member7110().getWorldID();
 };
-ClientScriptOpCode._map_isowner.execute = function (state) {
+ClientScriptOpCode._map_isowner.execute = (state) => {
     const g = state.objectStack[--state.objectStackPointer];
     const i = client.clientParameters.OWNER.value;
     if (i !== undefined && i === g) {
@@ -34,51 +26,51 @@ ClientScriptOpCode._map_isowner.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._frombilling.execute = function (state) {
+ClientScriptOpCode._frombilling.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.clientParameters.FROM_BILLING.value ? 1 : 0;
 };
-ClientScriptOpCode._userflowflags.execute = function (state) {
+ClientScriptOpCode._userflowflags.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.clientParameters.USERFLOW_MSB.value;
     state.intStack[state.intStackPointer++] = client.clientParameters.USERFLOW_LSB.value;
 };
-ClientScriptOpCode._automatedtestflags.execute = function (state) {
+ClientScriptOpCode._automatedtestflags.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.clientParameters.AUTOMATEDTEST_MSB.value;
     state.intStack[state.intStackPointer++] = client.clientParameters.AUTOMATEDTEST_LSB.value;
 };
-ClientScriptOpCode._reboottimer.execute = function (state) {
+ClientScriptOpCode._reboottimer.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.getServerDetails().getRebootTimer();
 };
-ClientScriptOpCode._playercountry.execute = function (state) {
+ClientScriptOpCode._playercountry.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.clientParameters.COUNTRY.value;
 };
-ClientScriptOpCode._map_members.execute = function (state) {
+ClientScriptOpCode._map_members.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.getServerDetails().isMapMembers() ? 1 : 0;
 };
-ClientScriptOpCode._map_quickchat.execute = function (state) {
+ClientScriptOpCode._map_quickchat.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.getServerDetails().isMapQuickchat() ? 1 : 0;
 };
-ClientScriptOpCode._map_preload.execute = function (state) {
+ClientScriptOpCode._map_preload.execute = (state) => {
     const g = state.intStack[--state.intStackPointer];
     if (g !== -1) {
         const coordGrid = new CoordGrid(g);
         client.mainLogicManager.member8670(coordGrid);
     }
 };
-ClientScriptOpCode._map_loadedpercent.execute = function (state) {
+ClientScriptOpCode._map_loadedpercent.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.mainLogicManager.member8671();
 };
-ClientScriptOpCode._shader_preload_allow.execute = function (state) {
+ClientScriptOpCode._shader_preload_allow.execute = (state) => {
     const h = state.intStack[--state.intStackPointer] === 1;
     ShaderManager.member470(h);
 };
-ClientScriptOpCode._shader_preload_percent.execute = function (state) {
+ClientScriptOpCode._shader_preload_percent.execute = (state) => {
     state.intStack[state.intStackPointer++] = ShaderManager.getWarmupPercent();
 };
-ClientScriptOpCode._shader_preload_throttle.execute = function (state) {
+ClientScriptOpCode._shader_preload_throttle.execute = (state) => {
     const h = state.intStack[--state.intStackPointer];
     ShaderManager.member471(h * 10);
 };
-ClientScriptOpCode._playermember.execute = function (state) {
+ClientScriptOpCode._playermember.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.isPlayerMember() ? 1 : 0;
@@ -86,7 +78,7 @@ ClientScriptOpCode._playermember.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_quickchat.execute = function (state) {
+ClientScriptOpCode._userdetail_quickchat.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined && userDetails.member8058() && !userDetails.member8064()) {
         state.intStack[state.intStackPointer++] = 1;
@@ -94,7 +86,7 @@ ClientScriptOpCode._userdetail_quickchat.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_lobby_membership.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_membership.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = Math.floor(userDetails.getSubscriptionExpiry() / 60000);
@@ -108,7 +100,7 @@ ClientScriptOpCode._userdetail_lobby_membership.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_lobby_recoveryday.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_recoveryday.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.getLobbyRecoveryDay();
@@ -116,7 +108,7 @@ ClientScriptOpCode._userdetail_lobby_recoveryday.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_lobby_unreadmessages.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_unreadmessages.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.getLobbyUnreadMessages();
@@ -124,7 +116,7 @@ ClientScriptOpCode._userdetail_lobby_unreadmessages.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_lobby_lastloginday.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_lastloginday.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.getLobbyLastLoginDay();
@@ -132,7 +124,7 @@ ClientScriptOpCode._userdetail_lobby_lastloginday.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_lobby_lastloginaddress.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_lastloginaddress.execute = (state) => {
     const userDetails = client.getUserDetails();
     let g = '';
     if (userDetails !== undefined) {
@@ -143,7 +135,7 @@ ClientScriptOpCode._userdetail_lobby_lastloginaddress.execute = function (state)
     }
     state.objectStack[state.objectStackPointer++] = g;
 };
-ClientScriptOpCode._userdetail_lobby_emailstatus.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_emailstatus.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.member8072();
@@ -151,7 +143,7 @@ ClientScriptOpCode._userdetail_lobby_emailstatus.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_lobby_ccexpiry.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_ccexpiry.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.member8080();
@@ -159,7 +151,7 @@ ClientScriptOpCode._userdetail_lobby_ccexpiry.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_lobby_graceexpiry.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_graceexpiry.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.getLobbyGraceExpiry();
@@ -167,7 +159,7 @@ ClientScriptOpCode._userdetail_lobby_graceexpiry.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_lobby_dobrequested.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_dobrequested.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.member8062() ? 1 : 0;
@@ -175,7 +167,7 @@ ClientScriptOpCode._userdetail_lobby_dobrequested.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_dob.execute = function (state) {
+ClientScriptOpCode._userdetail_dob.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.member8060() ? 1 : 0;
@@ -183,7 +175,7 @@ ClientScriptOpCode._userdetail_dob.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_lobby_membersstats.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_membersstats.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.member8098();
@@ -191,7 +183,7 @@ ClientScriptOpCode._userdetail_lobby_membersstats.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_lobby_playage.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_playage.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.member8096();
@@ -199,15 +191,15 @@ ClientScriptOpCode._userdetail_lobby_playage.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_lobby_jcoins_balance.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_jcoins_balance.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
-        state.intStack[state.intStackPointer++] = userDetails.member8084();
+        state.intStack[state.intStackPointer++] = userDetails.getLobbyJCoinsBalance();
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._userdetail_lobby_loyalty_balance.execute = function (state) {
+ClientScriptOpCode._userdetail_lobby_loyalty_balance.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.member8086();
@@ -215,7 +207,7 @@ ClientScriptOpCode._userdetail_lobby_loyalty_balance.execute = function (state) 
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._chat_playername_unfiltered.execute = function (state) {
+ClientScriptOpCode._chat_playername_unfiltered.execute = (state) => {
     const userDetails = client.getUserDetails();
     let displayName = undefined;
     if (userDetails !== undefined) {
@@ -226,24 +218,23 @@ ClientScriptOpCode._chat_playername_unfiltered.execute = function (state) {
     }
     state.objectStack[state.objectStackPointer++] = displayName;
 };
-ClientScriptOpCode._runenergy_visible.execute = function (state) {
+ClientScriptOpCode._runenergy_visible.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.gameStateManager.member8672().member8673();
 };
-ClientScriptOpCode._runweight_visible.execute = function (state) {
+ClientScriptOpCode._runweight_visible.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.gameStateManager.member8672().member8674();
 };
-ClientScriptOpCode._comlevel_active.execute = function (state) {
+ClientScriptOpCode._comlevel_active.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.getUserDetails().getPlayer().member7899();
 };
-ClientScriptOpCode._gender.execute = function (state) {
+ClientScriptOpCode._gender.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         const player = userDetails.getPlayer();
         if (player !== undefined) {
             const j = player.member7019();
             if (j !== null) {
-                var g = j.member7800(g);
-                state.intStack[state.intStackPointer++] = g;
+                state.intStack[state.intStackPointer++] = j.getGender();
                 return;
             }
         } else {
@@ -253,7 +244,7 @@ ClientScriptOpCode._gender.execute = function (state) {
     }
     state.intStack[state.intStackPointer++] = -1;
 };
-ClientScriptOpCode._staffmodlevel.execute = function (state) {
+ClientScriptOpCode._staffmodlevel.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = userDetails.member7909();
@@ -261,25 +252,25 @@ ClientScriptOpCode._staffmodlevel.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._playermod.execute = function (state) {
+ClientScriptOpCode._playermod.execute = (state) => {
     const userDetails = client.getUserDetails();
-    const i = 0;
+
     if (userDetails !== undefined && userDetails.member8057()) {
         state.intStack[state.intStackPointer++] = 1;
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._playermodlevel.execute = function (state) {
+ClientScriptOpCode._playermodlevel.execute = (state) => {
     const userDetails = client.getUserDetails();
-    const i = 0;
+
     if (userDetails !== undefined && userDetails.member8057()) {
         state.intStack[state.intStackPointer++] = userDetails.member8055();
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._baseidkit.execute = function (state) {
+ClientScriptOpCode._baseidkit.execute = (state) => {
     state.intStackPointer -= 2;
     const m = state.intStack[state.intStackPointer];
     const h = state.intStack[state.intStackPointer + 1];
@@ -292,20 +283,20 @@ ClientScriptOpCode._baseidkit.execute = function (state) {
     if (k === null) {
         return;
     }
-    for (var g = 0; g < IDKType.member7547.length; g++) {
-        if (IDKType.member7547[g] === m) {
+    for (let g = 0; g < IDKType.maleKitParts.length; g++) {
+        if (IDKType.maleKitParts[g] === m) {
             k.member7796(g, h);
             return;
         }
     }
-    for (var g = 0; g < IDKType.member7548.length; g++) {
-        if (IDKType.member7548[g] === m) {
+    for (let g = 0; g < IDKType.femaleKitParts.length; g++) {
+        if (IDKType.femaleKitParts[g] === m) {
             k.member7796(g, h);
             return;
         }
     }
 };
-ClientScriptOpCode._basecolour.execute = function (state) {
+ClientScriptOpCode._basecolour.execute = (state) => {
     state.intStackPointer -= 2;
     const j = state.intStack[state.intStackPointer];
     const k = state.intStack[state.intStackPointer + 1];
@@ -320,7 +311,7 @@ ClientScriptOpCode._basecolour.execute = function (state) {
     }
     i.member7797(j, k);
 };
-ClientScriptOpCode._basematerial.execute = function (state) {
+ClientScriptOpCode._basematerial.execute = (state) => {
     state.intStackPointer -= 2;
     const k = state.intStack[state.intStackPointer];
     const i = state.intStack[state.intStackPointer + 1];
@@ -335,7 +326,7 @@ ClientScriptOpCode._basematerial.execute = function (state) {
     }
     j.member7798(k, i);
 };
-ClientScriptOpCode._setgender.execute = function (state) {
+ClientScriptOpCode._setgender.execute = (state) => {
     let g = state.intStack[--state.intStackPointer];
     g = g === 1 ? 1 : 0;
     const userDetails = client.getUserDetails();
@@ -349,7 +340,7 @@ ClientScriptOpCode._setgender.execute = function (state) {
     }
     j.member7799(g);
 };
-ClientScriptOpCode._setobj.execute = function (state) {
+ClientScriptOpCode._setobj.execute = (state) => {
     state.intStackPointer -= 2;
     const j = state.intStack[state.intStackPointer];
     const k = state.intStack[state.intStackPointer + 1];
@@ -364,7 +355,7 @@ ClientScriptOpCode._setobj.execute = function (state) {
     }
     i.member7801(j, k);
 };
-ClientScriptOpCode._facing_fine.execute = function (state) {
+ClientScriptOpCode._facing_fine.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = AngleConversion.member4657(userDetails.getPlayer().member7575());
@@ -372,7 +363,7 @@ ClientScriptOpCode._facing_fine.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._get_selfyangle.execute = function (state) {
+ClientScriptOpCode._get_selfyangle.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = AngleConversion.member4657(userDetails.getPlayer().member7575() >> AngleUtils.member4430);
@@ -380,13 +371,13 @@ ClientScriptOpCode._get_selfyangle.execute = function (state) {
         state.intStack[state.intStackPointer++] = 0;
     }
 };
-ClientScriptOpCode._playerdemo.execute = function (state) {
+ClientScriptOpCode._playerdemo.execute = (state) => {
     state.intStack[state.intStackPointer++] = 0;
 };
-ClientScriptOpCode._map_build_complete.execute = function (state) {
+ClientScriptOpCode._map_build_complete.execute = (state) => {
     const activeWorld = client.sceneManager.getActiveWorld();
     if (activeWorld !== null) {
-        state.intStack[state.intStackPointer++] = activeWorld.member8228() ? 1 : 0;
+        state.intStack[state.intStackPointer++] = activeWorld.isCurrentSquareReady() ? 1 : 0;
         return;
     }
     state.intStack[state.intStackPointer++] = 0;

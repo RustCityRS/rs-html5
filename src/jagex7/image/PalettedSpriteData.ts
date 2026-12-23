@@ -1,46 +1,55 @@
 // 858 f.dwj, g.emr, bootstrap.hv (module 79)
+import type { SpritePixels } from './SpriteData';
+
+export interface PalettedSpritePixels extends SpritePixels {
+    palette: number[];
+    alpha?: Uint8Array;
+}
+
 export class PalettedSpriteData {
-    declare paddingLeft: number;
-    declare paddingRight: number;
-    declare paddingTop: number;
-    declare paddingBottom: number;
-    declare width: any;
-    declare height: any;
-    declare palette: any;
-    declare image: any;
-    declare alpha: any;
-    constructor(b) {
+    paddingLeft: number;
+    paddingRight: number;
+    paddingTop: number;
+    paddingBottom: number;
+    width: number;
+    height: number;
+
+    readonly palette: number[];
+
+    image: Uint8Array;
+    alpha: Uint8Array | undefined;
+
+    constructor(pixels: PalettedSpritePixels) {
         ((this.paddingLeft = 0), (this.paddingRight = 0), (this.paddingTop = 0), (this.paddingBottom = 0));
-        if (b.width !== undefined && b.height !== undefined && b.palette !== undefined && b.image !== undefined) {
-            this.width = b.width;
-            this.height = b.height;
-            if (b.paddingLeft !== undefined) {
-                this.paddingLeft = b.paddingLeft;
-            }
-            if (b.paddingRight !== undefined) {
-                this.paddingRight = b.paddingRight;
-            }
-            if (b.paddingTop !== undefined) {
-                this.paddingTop = b.paddingTop;
-            }
-            if (b.paddingBottom !== undefined) {
-                this.paddingBottom = b.paddingBottom;
-            }
-            this.palette = b.palette;
-            this.image = b.image;
-            if (b.alpha !== undefined) {
-                this.alpha = b.alpha;
-            }
-        } else {
-            throw new Error('1059 ');
+        this.width = pixels.width;
+        this.height = pixels.height;
+        if (pixels.paddingLeft !== undefined) {
+            this.paddingLeft = pixels.paddingLeft;
+        }
+        if (pixels.paddingRight !== undefined) {
+            this.paddingRight = pixels.paddingRight;
+        }
+        if (pixels.paddingTop !== undefined) {
+            this.paddingTop = pixels.paddingTop;
+        }
+        if (pixels.paddingBottom !== undefined) {
+            this.paddingBottom = pixels.paddingBottom;
+        }
+        this.palette = pixels.palette;
+        this.image = pixels.image;
+        if (pixels.alpha !== undefined) {
+            this.alpha = pixels.alpha;
         }
     }
+
     getWidth() {
         return this.width;
     }
+
     getHeight() {
         return this.height;
     }
+
     member595() {
         return {
             left: this.paddingLeft,
@@ -49,15 +58,19 @@ export class PalettedSpriteData {
             bottom: this.paddingBottom
         };
     }
-    member604() {
+
+    clearPadding(): void {
         this.paddingLeft = this.paddingRight = this.paddingTop = this.paddingBottom = 0;
     }
+
     member598() {
         return this.paddingLeft + this.width + this.paddingRight;
     }
+
     member599() {
         return this.paddingBottom + this.height + this.paddingTop;
     }
+
     getRGBA() {
         const b = new Uint8Array(this.width * this.height * 4);
         for (let c = 0; c < this.width * this.height; c++) {
@@ -74,8 +87,9 @@ export class PalettedSpriteData {
         }
         return b.buffer;
     }
+
     member601() {
-        let paddingBottom;
+        let paddingBottom: number;
         for (let g = (this.height >> 1) - 1; g >= 0; g--) {
             let e = g * this.width;
             let d = (this.height - g - 1) * this.width;
@@ -96,11 +110,12 @@ export class PalettedSpriteData {
         this.paddingTop = this.paddingBottom;
         this.paddingBottom = paddingBottom;
     }
+
     member602() {
         const image = new Uint8Array(this.width * this.height);
         let d = 0;
-        for (var b = 0; b < this.width; b++) {
-            for (var h = this.height - 1; h >= 0; h--) {
+        for (let b = 0; b < this.width; b++) {
+            for (let h = this.height - 1; h >= 0; h--) {
                 image[d++] = this.image[b + h * this.width];
             }
         }
@@ -108,8 +123,8 @@ export class PalettedSpriteData {
         this.image = image;
         if (this.alpha !== undefined) {
             d = 0;
-            for (var b = 0; b < this.width; b++) {
-                for (var h = this.height - 1; h >= 0; h--) {
+            for (let b = 0; b < this.width; b++) {
+                for (let h = this.height - 1; h >= 0; h--) {
                     alpha[d++] = this.alpha[b + h * this.width];
                 }
             }

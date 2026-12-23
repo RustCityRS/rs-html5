@@ -37,7 +37,9 @@ async function loadClient(root, entry, { worker = false, overrides = {}, url = '
                 new SyntheticModule(
                     Object.keys(exports),
                     function () {
-                        for (const [key, value] of Object.entries(exports)) this.setExport(key, value);
+                        for (const [key, value] of Object.entries(exports)) {
+                            this.setExport(key, value);
+                        }
                     },
                     { context, identifier: id }
                 )
@@ -65,12 +67,16 @@ async function loadClient(root, entry, { worker = false, overrides = {}, url = '
         // but stop before the browser entry point starts a live game session.
         for (const { specifier } of main.moduleRequests) {
             const dependency = link(specifier, main);
-            if (dependency.status !== 'evaluated') await dependency.evaluate({ timeout: 5000 });
+            if (dependency.status !== 'evaluated') {
+                await dependency.evaluate({ timeout: 5000 });
+            }
         }
     }
     const api = {};
     for (const mod of modules.values()) {
-        if (mod.status === 'evaluated') Object.assign(api, mod.namespace);
+        if (mod.status === 'evaluated') {
+            Object.assign(api, mod.namespace);
+        }
     }
     return { api, context, messages, intervals };
 }

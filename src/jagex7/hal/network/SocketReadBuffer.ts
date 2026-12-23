@@ -2,47 +2,44 @@
 import type { Packet } from '../../bytepacking/Packet';
 import { ArrayQueue } from '../../datastructure/ArrayQueue';
 
-export interface SocketReadBuffer {
-    available(): number;
-    append(frame: ArrayBuffer): void;
-    getData(destination: Packet, length: number): void;
-    reset(): void;
-}
-
 /** A JS5 read can span multiple WebSocket frames or consume part of one. */
-export function SocketReadBuffer(): SocketReadBuffer {
-    let frames = new ArrayQueue(false);
-    let offset = 0;
-    let available = 0;
+export class SocketReadBuffer {
+    private frames = new ArrayQueue<ArrayBuffer>(false);
+    private offset = 0;
+    private remainingBytes = 0;
 
-    function append(frame: ArrayBuffer): void {
-        frames.member2698(frame);
-        available += frame.byteLength;
+    available(): number {
+        return this.remainingBytes;
     }
 
-    function getData(destination: Packet, length: number): void {
-        if (length > available) throw new Error('886 ');
+    append(frame: ArrayBuffer): void {
+        this.frames.member2698(frame);
+        this.remainingBytes += frame.byteLength;
+    }
+
+    getData(destination: Packet, length: number): void {
+        if (length > this.remainingBytes) {
+            throw new Error('886 ');
+        }
 
         let remaining = length;
         while (remaining > 0) {
-            const frame: ArrayBuffer = frames.member2700();
-            const count = Math.min(frame.byteLength - offset, remaining);
-            destination.pArrayBuffer(frame, offset, count);
+            const frame: ArrayBuffer = this.frames.member2700();
+            const count = Math.min(frame.byteLength - this.offset, remaining);
+            destination.pArrayBuffer(frame, this.offset, count);
             remaining -= count;
-            offset += count;
-            if (offset === frame.byteLength) {
-                frames.member2699();
-                offset = 0;
+            this.offset += count;
+            if (this.offset === frame.byteLength) {
+                this.frames.member2699();
+                this.offset = 0;
             }
         }
-        available -= length;
+        this.remainingBytes -= length;
     }
 
-    function reset(): void {
-        frames = new ArrayQueue(false);
-        offset = 0;
-        available = 0;
+    reset(): void {
+        this.frames = new ArrayQueue<ArrayBuffer>(false);
+        this.offset = 0;
+        this.remainingBytes = 0;
     }
-
-    return { available: () => available, append, getData, reset };
 }

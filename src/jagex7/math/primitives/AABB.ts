@@ -1,7 +1,11 @@
 // 858 f.deb, g.eqd, bootstrap.bcl (module 166)
+import type { AssetTransferBuffer } from '../../game/runetek5/assetbuilder/AssetTransferBuffer';
+import type { Packet } from '../../bytepacking/Packet';
+import type { Capsule } from './Capsule';
 import { vec3 } from '../../glMatrix/vec3';
 import { mat4 } from '../../glMatrix/mat4';
 import { FastPool } from '../../datastructure/FastPool';
+
 const tempVec3 = new Float32Array(3);
 const temp2Vec3 = new Float32Array(3);
 const temp3Vec3 = new Float32Array(3);
@@ -21,19 +25,42 @@ const c = {
     member1788: 0
 };
 const MAX_VALUE = Math.pow(2, 32) - 1;
-class AABBInstance {
-    minPoint: Float32Array = undefined;
-    maxPoint: Float32Array = undefined;
-    computedSize: any = undefined;
-    constructor(u, v) {
-        this.init(u, v);
+interface Bounds {
+    minPoint: Float32Array;
+    maxPoint: Float32Array;
+}
+interface BoundsOptions {
+    minPoint?: Float32Array;
+    maxPoint?: Float32Array;
+    aabb?: AABB;
+    member680?: Bounds;
+    serialisedPacket?: Packet | AssetTransferBuffer;
+    clickboxPacket?: Packet;
+}
+type BoundsSource = Float32Array | AABB | BoundsOptions;
+
+export class AABB {
+    static acquire(source: BoundsSource, max?: Float32Array): AABB {
+        return pool.get(source, max);
     }
-    init(param1, param2) {
+
+    minPoint: Float32Array | undefined;
+    maxPoint: Float32Array | undefined;
+    computedSize: number | undefined;
+
+    constructor(bounds: BoundsSource, maxPoint?: Float32Array) {
+        this.init(bounds, maxPoint);
+    }
+
+    init(param1: BoundsSource, param2?: Float32Array) {
         this.makeSizeInvalid();
-        if (param1 instanceof AABBInstance) {
+        if (param1 instanceof AABB) {
             this.minPoint = vec3.create(param1.getMinPoint());
             this.maxPoint = vec3.create(param1.getMaxPoint());
-        } else if (param1 instanceof Float32Array && param2 instanceof Float32Array) {
+        } else if (param1 instanceof Float32Array) {
+            if (!(param2 instanceof Float32Array)) {
+                throw new Error('1719 ');
+            }
             this.minPoint = param1;
             this.maxPoint = param2;
         } else if (param1.minPoint !== undefined && param1.maxPoint !== undefined) {
@@ -67,13 +94,16 @@ class AABBInstance {
             throw new Error('1719 ');
         }
     }
+
     makeSizeInvalid() {
         this.computedSize = undefined;
     }
+
     serialize() {
         return this;
     }
-    serializeToPacket(packet) {
+
+    serializeToPacket(packet: Packet | AssetTransferBuffer) {
         packet.pFloat(this.minPoint[0]);
         packet.pFloat(this.minPoint[1]);
         packet.pFloat(this.minPoint[2]);
@@ -81,6 +111,7 @@ class AABBInstance {
         packet.pFloat(this.maxPoint[1]);
         packet.pFloat(this.maxPoint[2]);
     }
+
     reset() {
         this.minPoint[0] = +MAX_VALUE;
         this.minPoint[1] = +MAX_VALUE;
@@ -90,17 +121,20 @@ class AABBInstance {
         this.maxPoint[2] = -MAX_VALUE;
         this.makeSizeInvalid();
     }
-    setAabb(other) {
+
+    setAabb(other: AABB) {
         vec3.set(other.getMinPoint(), this.minPoint);
         vec3.set(other.getMaxPoint(), this.maxPoint);
         this.makeSizeInvalid();
     }
-    translate(u) {
+
+    translate(u: ArrayLike<number>) {
         vec3.add(this.minPoint, u);
         vec3.add(this.maxPoint, u);
         this.makeSizeInvalid();
     }
-    scale(u) {
+
+    scale(u: number) {
         this.getCenter(tempVec3);
         vec3.subtract(this.minPoint, tempVec3, temp2Vec3);
         vec3.subtract(this.maxPoint, tempVec3, temp3Vec3);
@@ -110,7 +144,8 @@ class AABBInstance {
         vec3.add(tempVec3, temp3Vec3, this.maxPoint);
         this.makeSizeInvalid();
     }
-    transform(A) {
+
+    transform(A: ArrayLike<number>) {
         vec3.set(this.minPoint, tempVec3);
         vec3.set(this.maxPoint, temp2Vec3);
         this.minPoint[0] = this.maxPoint[0] = A[12];
@@ -132,7 +167,8 @@ class AABBInstance {
         }
         this.makeSizeInvalid();
     }
-    addPoint(point) {
+
+    addPoint(point: ArrayLike<number>) {
         for (let axis = 0; axis < 3; axis++) {
             if (point[axis] < this.minPoint[axis]) {
                 this.minPoint[axis] = point[axis];
@@ -143,7 +179,8 @@ class AABBInstance {
         }
         this.makeSizeInvalid();
     }
-    addBox(box) {
+
+    addBox(box: AABB) {
         const minPoint = box.getMinPoint();
         const maxPoint = box.getMaxPoint();
         for (let axis = 0; axis < 3; axis++) {
@@ -156,21 +193,27 @@ class AABBInstance {
         }
         this.makeSizeInvalid();
     }
+
     getMinPoint() {
         return this.minPoint;
     }
+
     getMaxPoint() {
         return this.maxPoint;
     }
+
     getWidth() {
         return this.maxPoint[0] - this.minPoint[0];
     }
+
     getHeight() {
         return this.maxPoint[1] - this.minPoint[1];
     }
+
     getLength() {
         return this.maxPoint[2] - this.minPoint[2];
     }
+
     member1801() {
         if (this.computedSize === undefined) {
             tempVec3[0] = Math.max(Math.abs(this.minPoint[0]), Math.abs(this.maxPoint[0]));
@@ -180,7 +223,8 @@ class AABBInstance {
         }
         return this.computedSize;
     }
-    getCenter(out) {
+
+    getCenter(out: Float32Array) {
         if (out === undefined) {
             out = new Float32Array(3);
         }
@@ -189,7 +233,8 @@ class AABBInstance {
             (out[2] = this.minPoint[2] + (this.maxPoint[2] - this.minPoint[2]) / 2));
         return out;
     }
-    intersectsPoint(point) {
+
+    intersectsPoint(point: ArrayLike<number>) {
         if (
             point[0] >= this.minPoint[0] &&
             point[0] <= this.maxPoint[0] &&
@@ -203,7 +248,8 @@ class AABBInstance {
             return false;
         }
     }
-    intersectsBox(box) {
+
+    intersectsBox(box: AABB) {
         const boxMin = box.getMinPoint();
         const boxMax = box.getMaxPoint();
         if (this.minPoint[0] > boxMax[0] || this.maxPoint[0] < boxMin[0]) {
@@ -217,7 +263,8 @@ class AABBInstance {
         }
         return true;
     }
-    withinBox(box) {
+
+    withinBox(box: AABB) {
         const boxMin = box.getMinPoint();
         const boxMax = box.getMaxPoint();
         if (this.minPoint[0] < boxMin[0] || this.maxPoint[0] > boxMax[0]) {
@@ -231,7 +278,8 @@ class AABBInstance {
         }
         return true;
     }
-    intersectLine(p1, p2) {
+
+    intersectLine(p1: ArrayLike<number>, p2: ArrayLike<number>) {
         this.getCenter(tempVec3);
         const v1 = temp2Vec3;
         vec3.subtract(tempVec3, p1, v1);
@@ -269,7 +317,8 @@ class AABBInstance {
         }
         return true;
     }
-    constrainPoint(point, dest) {
+
+    constrainPoint(point: ArrayLike<number>, dest: Float32Array) {
         let x = point[0];
         if (x < this.minPoint[0]) {
             x = this.minPoint[0];
@@ -292,7 +341,8 @@ class AABBInstance {
         }
         dest[2] = z;
     }
-    member1807(point) {
+
+    member1807(point: ArrayLike<number>) {
         if (this.intersectsPoint(point)) {
             return 0;
         } else {
@@ -301,7 +351,8 @@ class AABBInstance {
             return vec3.length(temp2Vec3);
         }
     }
-    member1808(u) {
+
+    member1808(u: ArrayLike<number>) {
         if (this.intersectsPoint(u)) {
             return 0;
         } else {
@@ -311,7 +362,8 @@ class AABBInstance {
             return vec3.length(temp2Vec3);
         }
     }
-    member1809(u) {
+
+    member1809(u: ArrayLike<number>) {
         if (this.intersectsPoint(u)) {
             return 0;
         } else {
@@ -321,7 +373,8 @@ class AABBInstance {
             return vec3.dot(temp2Vec3, temp2Vec3);
         }
     }
-    member1810(u, y) {
+
+    member1810(u: ArrayLike<number>, y: ArrayLike<number>) {
         const z = this.maxPoint;
         const x = temp2Vec3;
         x[0] = this.maxPoint[0] - this.getWidth();
@@ -333,7 +386,8 @@ class AABBInstance {
         v[2] = this.maxPoint[2] - this.getLength();
         return q(u, y, z, x, v, e);
     }
-    member1811(u, y) {
+
+    member1811(u: ArrayLike<number>, y: ArrayLike<number>) {
         const z = this.minPoint;
         const x = temp2Vec3;
         x[0] = this.minPoint[0] + this.getWidth();
@@ -345,7 +399,8 @@ class AABBInstance {
         v[2] = this.minPoint[2] + this.getLength();
         return q(u, y, z, x, v, c);
     }
-    testVisibility(projectionMatrix, viewMatrix, width, height, z) {
+
+    testVisibility(projectionMatrix: ArrayLike<number>, viewMatrix: ArrayLike<number>, width: number, height: number, z: Capsule) {
         const center = this.getCenter(tempVec3);
         temp1Vec4[0] = center[0];
         temp1Vec4[1] = this.minPoint[1];
@@ -367,16 +422,16 @@ class AABBInstance {
             return false;
         }
         if (temp1Vec4[2] / temp1Vec4[3] > temp2Vec4[2] / temp2Vec4[3]) {
-            var B = temp1Vec4[0] + projectionMatrix[0] * radius + projectionMatrix[12];
-            var C = temp1Vec4[3] + projectionMatrix[3] * radius + projectionMatrix[15];
+            const B = temp1Vec4[0] + projectionMatrix[0] * radius + projectionMatrix[12];
+            const C = temp1Vec4[3] + projectionMatrix[3] * radius + projectionMatrix[15];
             temp1Vec4[0] = Math.floor(((temp1Vec4[0] / temp1Vec4[3] + 1) / 2) * width);
             temp1Vec4[1] = Math.floor(((temp1Vec4[1] / temp1Vec4[3] + 1) / 2) * height);
             temp2Vec4[0] = Math.floor(((temp2Vec4[0] / temp2Vec4[3] + 1) / 2) * width);
             temp2Vec4[1] = Math.floor(((temp2Vec4[1] / temp2Vec4[3] + 1) / 2) * height);
             radius = Math.floor(((B / C + 1) / 2) * width) - temp1Vec4[0];
         } else {
-            var B = temp2Vec4[0] + projectionMatrix[0] * radius + projectionMatrix[12];
-            var C = temp2Vec4[3] + projectionMatrix[3] * radius + projectionMatrix[15];
+            const B = temp2Vec4[0] + projectionMatrix[0] * radius + projectionMatrix[12];
+            const C = temp2Vec4[3] + projectionMatrix[3] * radius + projectionMatrix[15];
             temp1Vec4[0] = Math.floor(((temp1Vec4[0] / temp1Vec4[3] + 1) / 2) * width);
             temp1Vec4[1] = Math.floor(((temp1Vec4[1] / temp1Vec4[3] + 1) / 2) * height);
             temp2Vec4[0] = Math.floor(((temp2Vec4[0] / temp2Vec4[3] + 1) / 2) * width);
@@ -394,6 +449,7 @@ class AABBInstance {
         z.setRadius(radius);
         return true;
     }
+
     str() {
         return (
             '([' +
@@ -411,11 +467,12 @@ class AABBInstance {
             '])'
         );
     }
+
     recycle() {
         pool.destruct(this);
     }
 }
-const n = function (A, y, x) {
+function n(A: Float32Array, y: Float32Array, x: Float32Array) {
     const v = tempVec3;
     vec3.subtract(A, y, v);
     const u = temp2Vec3;
@@ -427,8 +484,8 @@ const n = function (A, y, x) {
     temp1Vec4[2] = z[2];
     temp1Vec4[3] = z[0] * -A[0] + z[1] * -A[1] + z[2] * -A[2];
     return temp1Vec4;
-};
-var q = function (v, u, C, A, B, x) {
+}
+function q(v: ArrayLike<number>, u: ArrayLike<number>, C: Float32Array, A: Float32Array, B: Float32Array, x: typeof e) {
     const y = n(C, A, B);
     const D = -(y[0] * v[0] + y[1] * v[1] + y[2] * v[2] + y[3]) / (y[0] * u[0] + y[1] * u[1] + y[2] * u[2]);
     const z = tempVec3;
@@ -439,15 +496,12 @@ var q = function (v, u, C, A, B, x) {
             (Math.sqrt(y[0] * y[0] + y[1] * y[1] + y[2] * y[2]) * Math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]))
     );
     return x;
-};
-var pool = new FastPool(
-    function (v, u) {
-        return new AABBInstance(v, u);
-    },
+}
+const pool = new FastPool<AABB, [BoundsSource, Float32Array?]>(
+    (source, max) => new AABB(source, max),
     undefined,
-    AABBInstance.prototype.init,
+    function reset(source, max) {
+        this.init(source, max);
+    },
     50
 );
-export const AABB = function (v, u?: any) {
-    return pool.get(v, u);
-};

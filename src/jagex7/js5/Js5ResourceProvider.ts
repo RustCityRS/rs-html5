@@ -3,7 +3,7 @@ import { Packet } from '../bytepacking/Packet';
 import { Js5FetchPriority } from '../constants/Js5FetchPriority';
 import { Priority } from '../constants/Priority';
 import { DebugMonitor } from '../core/debug/DebugMonitor';
-import { PriorityList } from '../datastructure/PriorityList';
+import { PriorityList, type PriorityNode } from '../datastructure/PriorityList';
 import { GameShell } from '../framework/baseapp/GameShell';
 import { FileSystemFileAPI } from '../hal/file/FileSystemFileAPI';
 import { IndexedDBFileAPI } from '../hal/file/IndexedDBFileAPI';
@@ -24,19 +24,15 @@ import {
     type Js5WorkerResponse
 } from './worker/Js5WorkerMessageType';
 
-type Archive = ReturnType<typeof Js5ArchiveSettings>;
-type ArchiveSet = ReturnType<typeof Js5ArchiveSet>;
-type MasterIndex = ReturnType<typeof Js5MasterIndex>;
-type DiskCache = ReturnType<typeof Js5DiskCache>;
+type Archive = Js5ArchiveSettings;
+type ArchiveSet = Js5ArchiveSet;
+type DiskCache = Js5DiskCache;
 type DiskRecord = { data: ArrayBuffer; crc: number; version: number };
 type IndexState = 'idle' | 'disk' | 'network' | 'ready';
 
-interface GroupRequest extends Js5GroupRequest {
+interface GroupRequest extends Js5GroupRequest, PriorityNode {
     member3974: boolean; // sent to worker
     member3975?: number; // HTTP file id
-    next?: unknown;
-    prev?: unknown;
-    unlink?(): void;
 }
 
 const MAX_DISK_REQUESTS = 9999;
@@ -53,11 +49,11 @@ let worker: Worker;
 let workerError: unknown;
 let connectionFailures = 0;
 let status = 'Disconnected';
-let masterIndex: MasterIndex | null = null;
+let masterIndex: Js5MasterIndex | null = null;
 let masterIndexKey: Js5PublicKey | null;
 let masterPending = false;
 let httpEnabled = false;
-let httpIndex: MasterIndex | null = null;
+let httpIndex: Js5MasterIndex | null = null;
 let httpPending = false;
 let indexErrors = 0;
 let indices: (Js5Index | null)[];
@@ -69,7 +65,8 @@ let packedCache: Js5MemoryCache;
 let diskRequests: Record<number, number>[];
 let serverRequests: Record<number, GroupRequest>[];
 const diskCounts: number[] = [];
-const serverQueue = PriorityList(MAX_SERVER_REQUESTS);
+// MAX_SERVER_REQUESTS limits dispatch. Pending requests remain eligible for reprioritization.
+const serverQueue = new PriorityList<GroupRequest>();
 let inFlight = 0;
 let lowestPriority = 0;
 for (const priority of Object.values(Priority)) {
@@ -99,10 +96,10 @@ export class Js5ResourceProvider {
         cacheName = name;
         masterIndexKey = verificationKey;
         archives = archiveSet;
-        if (lang === undefined) throw new Error('1632 ');
+
         language = lang;
         worker = Js5WorkerFactory.member3900();
-        const legacy = worker as Worker & { webkitPostMessage?: Worker['postMessage'] };
+        const legacy = worker as Worker & { webkitPostMessage?: typeof worker.postMessage };
         worker.postMessage = legacy.webkitPostMessage || worker.postMessage;
         worker.onmessage = workerOnMessage;
         worker.onerror = () => {
@@ -122,15 +119,19 @@ export class Js5ResourceProvider {
     static getConnectionFailures(): number {
         return connectionFailures;
     }
+
     static getCacheName(): string {
         return cacheName;
     }
-    static getMasterIndex(): MasterIndex | null {
+
+    static getMasterIndex(): Js5MasterIndex | null {
         return masterIndex;
     }
 
     static member3238(): string {
-        if (!diskCache) return status;
+        if (!diskCache) {
+            return status;
+        }
         return [status, diskCache.member3238(), memoryCache.member3238(), packedCache.member3238()].join(', ');
     }
 
@@ -144,11 +145,19 @@ export class Js5ResourceProvider {
     }
 
     static indexReady(archive?: Archive): boolean {
-        if (masterIndex === null) return false;
-        if (archive === undefined) return true;
+        if (masterIndex === null) {
+            return false;
+        }
+        if (archive === undefined) {
+            return true;
+        }
         const archiveId = archive.getID();
-        if (archives.getByID(archiveId) !== archive) throw new Error('1631 ');
-        if (indices[archiveId] !== null) return true;
+        if (archives.getByID(archiveId) !== archive) {
+            throw new Error('1631 ');
+        }
+        if (indices[archiveId] !== null) {
+            return true;
+        }
 
         const state = indexStates[archiveId];
         if ((state === 'idle' || state === 'disk') && !requestGroupFromDisk(archive, INDEX_GROUP, Priority.HIGH)) {
@@ -167,11 +176,17 @@ export class Js5ResourceProvider {
 
     /** A missing group or file yields undefined. Pending requests yield false. */
     static fileReady(archive: Archive, groupId: number, fileId: number, priority?: number, urgent?: boolean): boolean | undefined {
-        if (!Js5ResourceProvider.indexReady(archive)) return false;
+        if (!Js5ResourceProvider.indexReady(archive)) {
+            return false;
+        }
         const archiveId = archive.getID();
         const index = indices[archiveId]!;
-        if (!index.doesGroupExist(groupId) || !index.doesFileExist(groupId, fileId)) return undefined;
-        if (cacheFor(archive).member3236(archiveId, groupId, fileId, index)) return true;
+        if (!index.doesGroupExist(groupId) || !index.doesFileExist(groupId, fileId)) {
+            return undefined;
+        }
+        if (cacheFor(archive).member3236(archiveId, groupId, fileId, index)) {
+            return true;
+        }
         if (!requestGroupFromDisk(archive, groupId, priority)) {
             requestGroupFromServer(archive, groupId, fileId, priority, urgent);
         }
@@ -183,14 +198,24 @@ export class Js5ResourceProvider {
     }
 
     static prefetchGroup(archive: Archive, groupId: number): true | null | undefined {
-        if (!Js5ResourceProvider.indexReady(archive)) return null;
+        if (!Js5ResourceProvider.indexReady(archive)) {
+            return null;
+        }
         const index = indices[archive.getID()]!;
-        if (!index.doesGroupExist(groupId)) return undefined;
-        if (!Js5ResourceProvider.isDiskCacheReady()) return null;
+        if (!index.doesGroupExist(groupId)) {
+            return undefined;
+        }
+        if (!Js5ResourceProvider.isDiskCacheReady()) {
+            return null;
+        }
 
         const state = diskCache!.member3965(archive, groupId, index);
-        if (state === Js5CacheStatus.member3961) return null;
-        if (state === Js5CacheStatus.member3959) return true;
+        if (state === Js5CacheStatus.member3961) {
+            return null;
+        }
+        if (state === Js5CacheStatus.member3959) {
+            return true;
+        }
         if (!requestGroupFromDisk(archive, groupId, Priority.LOW)) {
             requestGroupFromServer(archive, groupId, 0, Priority.LOW, false);
         }
@@ -205,14 +230,20 @@ export class Js5ResourceProvider {
         priority?: number,
         urgent?: boolean
     ): Packet | null | undefined {
-        if (!Js5ResourceProvider.indexReady(archive)) return null;
+        if (!Js5ResourceProvider.indexReady(archive)) {
+            return null;
+        }
         const archiveId = archive.getID();
         const index = indices[archiveId]!;
-        if (!index.doesGroupExist(groupId) || !index.doesFileExist(groupId, fileId)) return undefined;
+        if (!index.doesGroupExist(groupId) || !index.doesFileExist(groupId, fileId)) {
+            return undefined;
+        }
         const data = cacheFor(archive).getFile(archiveId, groupId, fileId, index);
         if (data !== undefined) {
-            if (fetchPriority === Js5FetchPriority.member840) return data;
-            if (fetchPriority === Js5FetchPriority.member2810 || fetchPriority === Js5FetchPriority.member841) {
+            if (fetchPriority === Js5FetchPriority.SHARED) {
+                return data;
+            }
+            if (fetchPriority === Js5FetchPriority.COPY_FOR_WORKER || fetchPriority === Js5FetchPriority.COPY) {
                 return new Packet(undefined, data.getData().slice(0));
             }
             throw new Error('1633 ');
@@ -224,7 +255,9 @@ export class Js5ResourceProvider {
     }
 
     static service(): void {
-        if (workerError !== undefined) throw workerError;
+        if (workerError !== undefined) {
+            throw workerError;
+        }
         if (masterIndex === null && !masterPending) {
             masterPending = true;
             send({ messageType: Message.MASTER_INDEX });
@@ -238,8 +271,10 @@ export class Js5ResourceProvider {
             memoryCache.service();
         }
         while (serverQueue.getLength() > 0) {
-            const request: GroupRequest | null = serverQueue.getFirst();
-            if (request === null) break;
+            const request = serverQueue.getFirst();
+            if (request === null) {
+                break;
+            }
             request.unlink!();
             if (inFlight < MAX_SERVER_REQUESTS) {
                 // Linked-list references and methods cannot cross the worker boundary.
@@ -278,12 +313,15 @@ export class Js5ResourceProvider {
     static member3980(): void {
         send({ messageType: Message.GC });
     }
+
     static member3981(): void {
         send({ messageType: Message.LOG_CONSTRUCTION_COUNTS });
     }
+
     static member9(): void {
         diskCache!.member9();
     }
+
     static resetPool(): void {
         diskCache?.resetPool();
     }
@@ -292,60 +330,55 @@ export class Js5ResourceProvider {
 function workerOnMessage({ data }: MessageEvent<Js5WorkerResponse>): void {
     try {
         const { messageType } = data;
-        switch (messageType) {
-            case Message.GROUP_FETCH: {
-                const { archiveId, groupId, member2764: checksum, member2766: buffers } = data;
-                inFlight--;
-                delete serverRequests[archiveId][groupId];
-                // The archive may have changed while the worker fetched the group.
-                // Drop stale responses so the next lookup can request the current data.
-                const index = indices[archiveId];
-                if (!index || buffers === null || checksum === undefined || checksum !== index.getCRC(groupId)) break;
+        if (messageType === Message.GROUP_FETCH) {
+            const { archiveId, groupId, member2764: checksum, member2766: buffers } = data;
+            inFlight--;
+            delete serverRequests[archiveId][groupId];
+            // The archive may have changed while the worker fetched the group.
+            // Drop stale responses so the next lookup can request the current data.
+            const index = indices[archiveId];
+            if (!index || buffers === null || checksum === undefined || checksum !== index.getCRC(groupId)) {
+                return;
+            }
 
-                const archive = archives.getByID(archiveId);
-                const version = index.getVersion(groupId);
-                if (data.isUrgent) cacheFor(archive).member3228(archiveId, groupId, version, checksum, buffers[0]);
-                diskCache!.member3228(archive, groupId, buffers[0], checksum, version);
-                break;
+            const archive = archives.getByID(archiveId);
+            const version = index.getVersion(groupId);
+            if (data.isUrgent) {
+                cacheFor(archive).member3228(archiveId, groupId, version, checksum, buffers[0]);
             }
-            case Message.STATS: {
-                const connected = data.available !== -1;
-                status = connected ? Math.floor(data.member2770.totalBytesRead / 1024) + 'KB Read' : 'Disconnected';
-                const loops = DebugMonitor.document.getElementById('js5lps');
-                const active = DebugMonitor.document.getElementById('js5active');
-                const activity = DebugMonitor.document.getElementById('js5activity');
-                if (loops && active && activity) {
-                    loops.textContent = String(data.member2385);
-                    active.textContent = data.activity + '%';
-                    activity.textContent = connected ? status + ' ' + diskCounts[Priority.HIGH] + ',' + diskCounts[Priority.LOW] : status;
-                }
-                break;
+            diskCache!.member3228(archive, groupId, buffers[0], checksum, version);
+        } else if (messageType === Message.STATS) {
+            const connected = data.available !== -1;
+            status = connected ? Math.floor(data.member2770.totalBytesRead / 1024) + 'KB Read' : 'Disconnected';
+            const loops = DebugMonitor.document.getElementById('js5lps');
+            const active = DebugMonitor.document.getElementById('js5active');
+            const activity = DebugMonitor.document.getElementById('js5activity');
+            if (loops && active && activity) {
+                loops.textContent = String(data.member2385);
+                active.textContent = data.activity + '%';
+                activity.textContent = connected ? status + ' ' + diskCounts[Priority.HIGH] + ',' + diskCounts[Priority.LOW] : status;
             }
-            case Message.LOG:
-                console.log(data.logMessage);
-                break;
-            case Message.ARCHIVE_INDEX: {
-                const { archiveId, member2765: bytes } = data;
-                if (bytes === null) {
-                    indexStates[archiveId] = 'idle';
-                    break;
-                }
-                const entry = masterIndex!.getArchive(archiveId)!;
-                if (data.member2764 !== entry.checksum) throw new Error('1627 ' + archiveId);
-                indices[archiveId] = decodeIndex(archiveId, bytes);
-                diskCache!.member3228(archives.getByID(archiveId), INDEX_GROUP, bytes, entry.checksum, entry.version);
-                indexStates[archiveId] = 'ready';
-                break;
+        } else if (messageType === Message.LOG) {
+            console.log(data.logMessage);
+        } else if (messageType === Message.ARCHIVE_INDEX) {
+            const { archiveId, member2765: bytes } = data;
+            if (bytes === null) {
+                indexStates[archiveId] = 'idle';
+                return;
             }
-            case Message.MASTER_INDEX:
-            case Message.HTTP_MASTER_INDEX:
-                readMasterIndex(data.member2763, messageType === Message.HTTP_MASTER_INDEX);
-                break;
-            case Message.CONNECTION_FAILURES:
-                connectionFailures = data.member2771;
-                break;
-            default:
-                throw new Error('1628 ' + messageType);
+            const entry = masterIndex!.getArchive(archiveId)!;
+            if (data.member2764 !== entry.checksum) {
+                throw new Error('1627 ' + archiveId);
+            }
+            indices[archiveId] = decodeIndex(archiveId, bytes);
+            diskCache!.member3228(archives.getByID(archiveId), INDEX_GROUP, bytes, entry.checksum, entry.version);
+            indexStates[archiveId] = 'ready';
+        } else if (messageType === Message.MASTER_INDEX || messageType === Message.HTTP_MASTER_INDEX) {
+            readMasterIndex(data.member2763, messageType === Message.HTTP_MASTER_INDEX);
+        } else if (messageType === Message.CONNECTION_FAILURES) {
+            connectionFailures = data.member2771;
+        } else {
+            throw new Error('1628 ' + messageType);
         }
     } catch (error) {
         // Surface asynchronous failures on the next main-thread service tick.
@@ -365,14 +398,17 @@ function decodeIndex(archiveId: number, data: ArrayBuffer): Js5Index {
 
 function readMasterIndex(data: ArrayBuffer | null, http: boolean): void {
     if (data === null) {
-        if (http) httpPending = false;
-        else masterPending = false;
+        if (http) {
+            httpPending = false;
+        } else {
+            masterPending = false;
+        }
         return;
     }
 
     // Both transports must verify before any archive state can change.
     const key = masterIndexKey === null ? { exponent: null, modulus: null } : masterIndexKey;
-    const index = Js5MasterIndex({ ...key, packet: new Packet(undefined, data) });
+    const index = new Js5MasterIndex({ ...key, packet: new Packet(undefined, data) });
     try {
         if (http) {
             httpIndex = index;
@@ -382,15 +418,22 @@ function readMasterIndex(data: ArrayBuffer | null, http: boolean): void {
             updateArchives(index);
         }
     } catch (error) {
-        if (++indexErrors === MAX_INDEX_ERRORS) throw error;
-        if (http) Js5ResourceProvider.resetHttpMasterIndex();
-        else Js5ResourceProvider.resetMasterIndex();
+        if (++indexErrors === MAX_INDEX_ERRORS) {
+            throw error;
+        }
+        if (http) {
+            Js5ResourceProvider.resetHttpMasterIndex();
+        } else {
+            Js5ResourceProvider.resetMasterIndex();
+        }
     }
 }
 
-function validateHttpArchives(index: MasterIndex): void {
+function validateHttpArchives(index: Js5MasterIndex): void {
     for (let archive = archives.getFirst(); archive !== undefined; archive = archives.getNext()) {
-        if (!archive.member783()) continue;
+        if (!archive.member783()) {
+            continue;
+        }
         const id = archive.getID();
         const http = index.getArchive(id);
         const current = masterIndex!.getArchive(id);
@@ -400,7 +443,7 @@ function validateHttpArchives(index: MasterIndex): void {
     }
 }
 
-function updateArchives(index: MasterIndex): void {
+function updateArchives(index: Js5MasterIndex): void {
     const count = index.getArchiveCount();
     for (let archive = archives.getFirst(); archive !== undefined; archive = archives.getNext()) {
         const entry = index.getArchive(archive.getID());
@@ -418,11 +461,13 @@ function updateArchives(index: MasterIndex): void {
         const length = archives.member771() + 1;
         diskRequests = Array.from({ length }, () => ({}));
         serverRequests = Array.from({ length }, () => ({}));
-        diskCache = Js5DiskCache({ member3962: openFileSystem(), member3963: language, member3964: archives });
+        diskCache = new Js5DiskCache({ member3962: openFileSystem(), member3963: language, member3964: archives });
     } else {
         for (let id = 0; id < count; id++) {
             const current = indices[id];
-            if (current === null) continue;
+            if (current === null) {
+                continue;
+            }
             const entry = index.getArchive(id)!;
             if (current.getIndexVersion() !== entry.version || current.getIndexChecksum() !== entry.checksum) {
                 indices[id] = null;
@@ -436,11 +481,13 @@ function updateArchives(index: MasterIndex): void {
 
 function openFileSystem() {
     if (WebGLSupportQuery.isFileSystemSupported()) {
-        return FileSystemFileAPI(cacheName, GameShell.getSettings().getMaxDiskCacheSizeMB());
+        return new FileSystemFileAPI(cacheName, GameShell.getSettings().getMaxDiskCacheSizeMB());
     }
-    if (WebGLSupportQuery.isIndexedDBSupported()) return IndexedDBFileAPI(cacheName, 'js5');
+    if (WebGLSupportQuery.isIndexedDBSupported()) {
+        return new IndexedDBFileAPI(cacheName, 'js5');
+    }
     if (WebGLSupportQuery.isWebSQLSupported()) {
-        return WebSQLFileAPI(cacheName, GameShell.getSettings().getMaxDiskCacheSizeMB());
+        return new WebSQLFileAPI(cacheName, GameShell.getSettings().getMaxDiskCacheSizeMB());
     }
     throw new Error('1629 ');
 }
@@ -474,7 +521,9 @@ function diskReadCompleted(archive: Archive, groupId: number, records: Record<nu
     // One packed file may satisfy several groups from the same archive.
     for (const key in records) {
         const id = parseInt(key);
-        if (id === INDEX_GROUP) continue;
+        if (id === INDEX_GROUP) {
+            continue;
+        }
         const { data, crc, version } = records[id];
         cacheFor(archive).member3228(archiveId, id, version, crc, data);
     }
@@ -483,12 +532,16 @@ function diskReadCompleted(archive: Archive, groupId: number, records: Record<nu
 
 function diskReadFailed(archive: Archive, groupId: number): void {
     const archiveId = archive.getID();
-    if (groupId === INDEX_GROUP) requestArchiveIndex(archiveId);
+    if (groupId === INDEX_GROUP) {
+        requestArchiveIndex(archiveId);
+    }
     finishDiskRequest(archiveId, groupId);
 }
 
 function requestGroupFromDisk(archive: Archive, groupId: number, priority?: number): boolean | undefined {
-    if (!Js5ResourceProvider.isDiskCacheReady()) return true;
+    if (!Js5ResourceProvider.isDiskCacheReady()) {
+        return true;
+    }
     const archiveId = archive.getID();
     const metadata =
         groupId === INDEX_GROUP
@@ -500,30 +553,48 @@ function requestGroupFromDisk(archive: Archive, groupId: number, priority?: numb
             : indices[archiveId];
 
     const state = diskCache!.member3965(archive, groupId, metadata);
-    if (state === Js5CacheStatus.member3960) return false;
-    if (state === Js5CacheStatus.member3961) return true;
+    if (state === Js5CacheStatus.member3960) {
+        return false;
+    }
+    if (state === Js5CacheStatus.member3961) {
+        return true;
+    }
 
     const level = priority ?? Priority.LOW;
     let pending = 0;
-    for (let i = 0; i <= level; i++) pending += diskCounts[i];
-    if (pending >= MAX_DISK_REQUESTS) return;
-    if (diskRequests[archiveId][groupId] !== undefined) return true;
+    for (let i = 0; i <= level; i++) {
+        pending += diskCounts[i];
+    }
+    if (pending >= MAX_DISK_REQUESTS) {
+        return;
+    }
+    if (diskRequests[archiveId][groupId] !== undefined) {
+        return true;
+    }
     diskRequests[archiveId][groupId] = level;
     diskCounts[level]++;
-    if (groupId === INDEX_GROUP) indexStates[archiveId] = 'disk';
+    if (groupId === INDEX_GROUP) {
+        indexStates[archiveId] = 'disk';
+    }
     diskCache!.member3966(archive, groupId, metadata, diskReadCompleted, diskReadFailed);
     return true;
 }
 
 function requestGroupFromServer(archive: Archive, groupId: number, fileId: number, priority?: number, urgent = true): void {
     const level = priority ?? Priority.LOW;
-    if (inFlight >= MAX_SERVER_REQUESTS) return;
-    if (archive.member783() && !archive.member790()) return;
+    if (inFlight >= MAX_SERVER_REQUESTS) {
+        return;
+    }
+    if (archive.member783() && !archive.member790()) {
+        return;
+    }
 
     const archiveId = archive.getID();
     const previous = serverRequests[archiveId][groupId];
     if (previous !== undefined) {
-        if (previous.member3974 || level >= previous.priority!) return;
+        if (previous.member3974 || level >= previous.priority!) {
+            return;
+        }
         previous.unlink!();
     }
     const index = indices[archiveId]!;

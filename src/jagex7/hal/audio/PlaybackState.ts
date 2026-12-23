@@ -1,5 +1,5 @@
 // 858 bootstrap.bfv (module 265)
 export const PlaybackState = {
-    member3285: 0,
+    PLAYING_STATE: 0,
     FINISHED_STATE: 1
 };

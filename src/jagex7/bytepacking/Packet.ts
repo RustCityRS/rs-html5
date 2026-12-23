@@ -25,6 +25,7 @@ function signedShort(value: number): number {
 export class Packet {
     readonly data: ArrayBuffer;
     readonly arr: Uint8Array;
+
     pos = 0;
     bitpos = 0;
     cipher: PacketCipher | undefined;
@@ -176,7 +177,7 @@ export class Packet {
         this.p2(0);
     }
 
-    pArrayBuffer(source: ArrayBuffer, offset: number, length: number): void {
+    pArrayBuffer(source: ArrayBufferLike, offset: number, length: number): void {
         this.arr.set(new Uint8Array(source, offset, length), this.pos);
         this.pos += length;
     }

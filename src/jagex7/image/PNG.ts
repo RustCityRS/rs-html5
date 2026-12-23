@@ -1,46 +1,44 @@
 // 858 h.hbr, bootstrap.bje (module 218)
 import { Packet } from '../bytepacking/Packet';
 import { Zlib } from '../js5/compression/Zlib';
-export function PNG(u) {
-    const ae = {} as { getPixels: () => any; getWidth: () => any; getHeight: () => any };
-    let pixels;
-    ae.getPixels = function () {
-        return pixels;
-    };
-    let palette;
-    let width;
-    ae.getWidth = function () {
-        return width;
-    };
-    let height;
-    ae.getHeight = function () {
-        return height;
-    };
-    let bits;
-    let colorType;
-    const COLORTYPE_GRAYSCALE = 0;
-    const COLORTYPE_TRUECOLOR = 2;
-    const COLORTYPE_INDEXED = 3;
-    const COLORTYPE_GRAYSCALE_ALPHA = 4;
-    const COLORTYPE_TRUECOLOR_ALPHA = 6;
-    let compressionMethod;
-    const r = 0;
-    var filterMethod: any;
-    const i = 0;
-    let interlaceMethod;
-    const x = 0;
-    const ai = 1;
-    let pixelBitlength;
-    let pixelBytes;
-    const FILTER_NONE = 0;
-    const FILTER_SUB = 1;
-    const FILTER_UP = 2;
-    const FILTER_AVERAGE = 3;
-    const FILTER_PAETH = 4;
-    let W = false;
-    if (u.data !== undefined) {
-        const packet = new Packet(undefined, u.data);
-        if (u.member2728) {
+
+export class PNG {
+    private readonly pixels: Uint8Array<ArrayBuffer>;
+    private readonly width: number;
+    private readonly height: number;
+
+    constructor(options: { data: ArrayBuffer; member2728?: boolean }) {
+        let bitsPerPixel: number;
+        let al: number;
+        let n: number;
+        let ah: number;
+        let L: number;
+        let D: number;
+        let palette: number[];
+        let bits: number;
+        let colorType: number;
+        const COLORTYPE_GRAYSCALE = 0;
+        const COLORTYPE_TRUECOLOR = 2;
+        const COLORTYPE_INDEXED = 3;
+        const COLORTYPE_GRAYSCALE_ALPHA = 4;
+        const COLORTYPE_TRUECOLOR_ALPHA = 6;
+        let compressionMethod: number;
+        const r = 0;
+        let filterMethod: number;
+        const i = 0;
+        let interlaceMethod: number;
+        const x = 0;
+        const ai = 1;
+        let pixelBitlength: number;
+        let pixelBytes: number;
+        const FILTER_NONE = 0;
+        const FILTER_SUB = 1;
+        const FILTER_UP = 2;
+        const FILTER_AVERAGE = 3;
+        const FILTER_PAETH = 4;
+        let W = false;
+        const packet = new Packet(undefined, options.data);
+        if (options.member2728) {
             W = true;
         }
         packet.g1();
@@ -51,17 +49,17 @@ export function PNG(u) {
             throw new Error('1069 ');
         }
         packet.g4();
-        let imgData = null;
+        let imgData: Packet | null = null;
         while (true) {
             const chunkSize = packet.g4();
             let section = '';
-            for (var an = 0; an < 4; an++) {
+            for (let an = 0; an < 4; an++) {
                 section += String.fromCharCode(packet.g1());
             }
             const pos = packet.getPos();
             if (section === 'IHDR') {
-                width = packet.g4();
-                height = packet.g4();
+                this.width = packet.g4();
+                this.height = packet.g4();
                 bits = packet.g1();
                 if (bits !== 8) {
                     throw new Error('1070 ' + bits);
@@ -79,8 +77,8 @@ export function PNG(u) {
                 if (interlaceMethod !== x && interlaceMethod !== ai) {
                     throw new Error('1073 ' + interlaceMethod);
                 }
-                pixels = new Uint8Array(width * height * 4);
-                var bitsPerPixel;
+                this.pixels = new Uint8Array(this.width * this.height * 4);
+
                 if (colorType === COLORTYPE_GRAYSCALE) {
                     bitsPerPixel = 1;
                 } else if (colorType === COLORTYPE_TRUECOLOR) {
@@ -97,7 +95,7 @@ export function PNG(u) {
             } else if (section === 'PLTE') {
                 const paletteSize = chunkSize / 3;
                 palette = new Array(paletteSize);
-                for (var an = 0; an < paletteSize; an++) {
+                for (let an = 0; an < paletteSize; an++) {
                     const col = packet.g3();
                     if (W && col === 0) {
                         palette[an] = 0;
@@ -109,7 +107,7 @@ export function PNG(u) {
                 if (imgData === null) {
                     imgData = new Packet(chunkSize);
                 } else {
-                    const K = imgData;
+                    const K: Packet = imgData;
                     imgData = new Packet(K.getSize() + chunkSize);
                     imgData.pArrayBuffer(K.getData(), 0, K.getSize());
                 }
@@ -117,7 +115,7 @@ export function PNG(u) {
                 packet.setPos(packet.getPos() + chunkSize);
             } else if (section === 'tRNS') {
                 if (colorType === COLORTYPE_INDEXED) {
-                    for (var an = 0; an < palette.length; an++) {
+                    for (let an = 0; an < palette.length; an++) {
                         palette[an] &= 4294967040;
                         palette[an] |= packet.g1();
                     }
@@ -136,50 +134,50 @@ export function PNG(u) {
             if (pos + chunkSize !== packet.getPos()) {
                 throw new Error('1077 ' + section);
             }
-            const am = packet.g4();
+            packet.g4();
         }
         const g = new Zlib.FlateStream(new Uint8Array(imgData.getData()));
-        const R = new Packet(undefined, g.getBytes());
-        const ab = new Uint8Array(width * height * (pixelBitlength / 8));
+        const R = new Packet(undefined, g.getBytes().slice().buffer);
+        const ab = new Uint8Array(this.width * this.height * (pixelBitlength / 8));
         let y = 0;
         let N = 0;
-        while (y < height) {
-            var filterMethod: any = R.g1();
+        while (y < this.height) {
+            const filterMethod = R.g1();
             if (filterMethod === FILTER_NONE) {
-                for (var an = 0; an < width * pixelBytes; an++) {
+                for (let an = 0; an < this.width * pixelBytes; an++) {
                     ab[N++] = R.g1();
                 }
             } else if (filterMethod === FILTER_SUB) {
-                for (var an = 0; an < width * pixelBytes; an++) {
-                    var al = R.g1();
-                    var n = an < pixelBytes ? 0 : ab[N - pixelBytes];
+                for (let an = 0; an < this.width * pixelBytes; an++) {
+                    al = R.g1();
+                    n = an < pixelBytes ? 0 : ab[N - pixelBytes];
                     ab[N++] = (al + n) & 255;
                 }
             } else if (filterMethod === FILTER_UP) {
-                for (var an = 0; an < width * pixelBytes; an++) {
-                    var al = R.g1();
-                    var ah = y <= 0 ? 0 : ab[N - width * pixelBytes];
+                for (let an = 0; an < this.width * pixelBytes; an++) {
+                    al = R.g1();
+                    ah = y <= 0 ? 0 : ab[N - this.width * pixelBytes];
                     ab[N++] = (al + ah) & 255;
                 }
             } else if (filterMethod === FILTER_AVERAGE) {
-                for (var an = 0; an < width * pixelBytes; an++) {
-                    var al = R.g1();
-                    var n = an < pixelBytes ? 0 : ab[N - pixelBytes];
-                    var ah = y <= 0 ? 0 : ab[N - width * pixelBytes];
+                for (let an = 0; an < this.width * pixelBytes; an++) {
+                    al = R.g1();
+                    n = an < pixelBytes ? 0 : ab[N - pixelBytes];
+                    ah = y <= 0 ? 0 : ab[N - this.width * pixelBytes];
                     const E = Math.floor((n + ah) / 2);
                     ab[N++] = (al + E) & 255;
                 }
             } else if (filterMethod === FILTER_PAETH) {
-                for (var an = 0; an < width * pixelBytes; an++) {
-                    var al = R.g1();
-                    var n = an < pixelBytes ? 0 : ab[N - pixelBytes];
-                    var ah = y <= 0 ? 0 : ab[N - width * pixelBytes];
-                    const ag = y <= 0 || an < pixelBytes ? 0 : ab[N - width * pixelBytes - pixelBytes];
+                for (let an = 0; an < this.width * pixelBytes; an++) {
+                    al = R.g1();
+                    n = an < pixelBytes ? 0 : ab[N - pixelBytes];
+                    ah = y <= 0 ? 0 : ab[N - this.width * pixelBytes];
+                    const ag = y <= 0 || an < pixelBytes ? 0 : ab[N - this.width * pixelBytes - pixelBytes];
                     const ad = n + ah - ag;
                     const J = Math.abs(ad - n);
                     const I = Math.abs(ad - ah);
                     const G = Math.abs(ad - ag);
-                    var L;
+
                     if (J <= I && J <= G) {
                         L = n;
                     } else if (I <= G) {
@@ -194,62 +192,70 @@ export function PNG(u) {
             }
             y++;
         }
-        if (N !== width * height * (pixelBitlength / 8)) {
+        if (N !== this.width * this.height * (pixelBitlength / 8)) {
             throw new Error('1079 ' + N);
         }
         const scanlines = new Packet(undefined, ab.buffer);
         if (colorType === COLORTYPE_GRAYSCALE) {
-            for (var an = 0; an < width * height; an++) {
-                var D = scanlines.g1();
-                pixels[an * 4 + 0] = D;
-                pixels[an * 4 + 1] = D;
-                pixels[an * 4 + 2] = D;
-                pixels[an * 4 + 3] = 255;
+            for (let an = 0; an < this.width * this.height; an++) {
+                D = scanlines.g1();
+                this.pixels[an * 4 + 0] = D;
+                this.pixels[an * 4 + 1] = D;
+                this.pixels[an * 4 + 2] = D;
+                this.pixels[an * 4 + 3] = 255;
             }
         } else if (colorType === COLORTYPE_TRUECOLOR) {
-            for (var an = 0; an < width * height; an++) {
-                pixels[an * 4 + 0] = scanlines.g1();
-                pixels[an * 4 + 1] = scanlines.g1();
-                pixels[an * 4 + 2] = scanlines.g1();
-                if (W && pixels[an * 4] === 0 && pixels[an * 4 + 1] === 0 && pixels[an * 4 + 2] === 0) {
-                    pixels[an * 4 + 3] = 0;
+            for (let an = 0; an < this.width * this.height; an++) {
+                this.pixels[an * 4 + 0] = scanlines.g1();
+                this.pixels[an * 4 + 1] = scanlines.g1();
+                this.pixels[an * 4 + 2] = scanlines.g1();
+                if (W && this.pixels[an * 4] === 0 && this.pixels[an * 4 + 1] === 0 && this.pixels[an * 4 + 2] === 0) {
+                    this.pixels[an * 4 + 3] = 0;
                 } else {
-                    pixels[an * 4 + 3] = 255;
+                    this.pixels[an * 4 + 3] = 255;
                 }
             }
         } else if (colorType === COLORTYPE_INDEXED) {
-            for (var an = 0; an < width * height; an++) {
+            for (let an = 0; an < this.width * this.height; an++) {
                 const V = palette[scanlines.g1()];
                 if (V === undefined) {
                     throw new Error('1080 ');
                 }
-                pixels[an * 4 + 0] = (V >> 24) & 255;
-                pixels[an * 4 + 1] = (V >> 16) & 255;
-                pixels[an * 4 + 2] = (V >> 8) & 255;
-                pixels[an * 4 + 3] = V & 255;
+                this.pixels[an * 4 + 0] = (V >> 24) & 255;
+                this.pixels[an * 4 + 1] = (V >> 16) & 255;
+                this.pixels[an * 4 + 2] = (V >> 8) & 255;
+                this.pixels[an * 4 + 3] = V & 255;
             }
         } else if (colorType === COLORTYPE_GRAYSCALE_ALPHA) {
-            for (var an = 0; an < width * height; an++) {
-                var D = scanlines.g1();
-                pixels[an * 4 + 0] = D;
-                pixels[an * 4 + 1] = D;
-                pixels[an * 4 + 2] = D;
-                pixels[an * 4 + 3] = scanlines.g1();
+            for (let an = 0; an < this.width * this.height; an++) {
+                D = scanlines.g1();
+                this.pixels[an * 4 + 0] = D;
+                this.pixels[an * 4 + 1] = D;
+                this.pixels[an * 4 + 2] = D;
+                this.pixels[an * 4 + 3] = scanlines.g1();
             }
         } else if (colorType === COLORTYPE_TRUECOLOR_ALPHA) {
-            for (var an = 0; an < width * height; an++) {
-                pixels[an * 4 + 0] = scanlines.g1();
-                pixels[an * 4 + 1] = scanlines.g1();
-                pixels[an * 4 + 2] = scanlines.g1();
-                pixels[an * 4 + 3] = scanlines.g1();
+            for (let an = 0; an < this.width * this.height; an++) {
+                this.pixels[an * 4 + 0] = scanlines.g1();
+                this.pixels[an * 4 + 1] = scanlines.g1();
+                this.pixels[an * 4 + 2] = scanlines.g1();
+                this.pixels[an * 4 + 3] = scanlines.g1();
             }
         }
         if (scanlines.getPos() !== scanlines.getSize()) {
             throw new Error('1081 ');
         }
-    } else {
-        throw new Error('1082 ');
     }
-    u = undefined;
-    return ae;
+
+    getPixels() {
+        return this.pixels;
+    }
+
+    getWidth() {
+        return this.width;
+    }
+
+    getHeight() {
+        return this.height;
+    }
 }

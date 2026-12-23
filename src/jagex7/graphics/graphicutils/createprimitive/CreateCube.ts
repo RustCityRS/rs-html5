@@ -1,48 +1,93 @@
 // 858 f.dou, bootstrap.bvc (module 179)
+import type { NumericArray } from '../../../glMatrix/NumericArray';
 import { ModelRaw } from '../../runetek7/model/ModelRaw';
-export function CreateCube(r) {
-    const c = {} as {
-        member1881: () => any;
-        member1882: () => any;
-        member1883: () => any;
-        getRGBA: () => any;
-        member2005: (s?: any) => void;
-        member1884: () => any;
-        member2006: (u?: any, y?: any, x?: any, v?: any) => void;
-        member2008: () => any;
-    };
-    let e;
-    c.member1881 = function () {
-        return e;
-    };
-    let o;
-    c.member1882 = function () {
-        return o;
-    };
-    let g;
-    c.member1883 = function () {
-        return g;
-    };
-    let n;
-    c.getRGBA = function () {
-        return n;
-    };
-    c.member2005 = function (s) {
-        n = s;
-    };
-    let i = undefined;
-    c.member1884 = function () {
-        return i;
-    };
-    c.member2006 = function (u, y, x, v) {
-        if (i === undefined) {
-            i = new Array(8);
+
+export class CreateCube {
+    private readonly vertices: NumericArray[];
+    private readonly boneIds: number[];
+    private readonly faces: number[][];
+
+    private rgba: number;
+    private vertexColours: number[] | undefined;
+
+    constructor(options: { position: NumericArray; size: NumericArray; rgba: number; member2007?: number }) {
+        this.rgba = options.rgba;
+        let k = -1;
+        if (options.member2007 !== undefined) {
+            k = options.member2007;
+        }
+        const m = options.position[0];
+        const j = options.position[1];
+        const b = options.position[2];
+        const d = options.size[0] / 2;
+        const h = options.size[1] / 2;
+        const q = options.size[2] / 2;
+        this.vertices = new Array(8);
+        this.boneIds = new Array(8);
+        this.vertices[0] = [m - d, j - h, b - q];
+        this.boneIds[0] = k;
+        this.vertices[1] = [m - d, j - h, b + q];
+        this.boneIds[1] = k;
+        this.vertices[2] = [m + d, j - h, b + q];
+        this.boneIds[2] = k;
+        this.vertices[3] = [m + d, j - h, b - q];
+        this.boneIds[3] = k;
+        this.vertices[4] = [m - d, j + h, b - q];
+        this.boneIds[4] = k;
+        this.vertices[5] = [m - d, j + h, b + q];
+        this.boneIds[5] = k;
+        this.vertices[6] = [m + d, j + h, b + q];
+        this.boneIds[6] = k;
+        this.vertices[7] = [m + d, j + h, b - q];
+        this.boneIds[7] = k;
+        this.faces = new Array(12);
+        this.faces[0] = [0, 1, 2];
+        this.faces[1] = [0, 2, 3];
+        this.faces[2] = [0, 7, 4];
+        this.faces[3] = [0, 3, 7];
+        this.faces[4] = [3, 6, 7];
+        this.faces[5] = [3, 2, 6];
+        this.faces[6] = [2, 5, 6];
+        this.faces[7] = [2, 1, 5];
+        this.faces[8] = [1, 4, 5];
+        this.faces[9] = [1, 0, 4];
+        this.faces[10] = [4, 6, 5];
+        this.faces[11] = [4, 7, 6];
+    }
+
+    member1881() {
+        return this.vertices;
+    }
+
+    member1882() {
+        return this.boneIds;
+    }
+
+    member1883() {
+        return this.faces;
+    }
+
+    getRGBA() {
+        return this.rgba;
+    }
+
+    member2005(s: number) {
+        this.rgba = s;
+    }
+
+    member1884() {
+        return this.vertexColours;
+    }
+
+    member2006(u: boolean, y: boolean, x: boolean, v: number) {
+        if (this.vertexColours === undefined) {
+            this.vertexColours = new Array(8);
             for (let t = 0; t < 8; t++) {
-                i[t] = v;
+                this.vertexColours[t] = v;
             }
             return;
         }
-        let s;
+        let s: number;
         if (y) {
             if (u) {
                 s = x ? 6 : 7;
@@ -54,59 +99,12 @@ export function CreateCube(r) {
         } else {
             s = x ? 1 : 0;
         }
-        i[s] = v;
-    };
-    if (r.position !== undefined && r.size !== undefined && r.rgba !== undefined) {
-        n = r.rgba;
-        let k = -1;
-        if (r.member2007 !== undefined) {
-            k = r.member2007;
-        }
-        const m = r.position[0];
-        const j = r.position[1];
-        const b = r.position[2];
-        const d = r.size[0] / 2;
-        const h = r.size[1] / 2;
-        const q = r.size[2] / 2;
-        e = new Array(8);
-        o = new Array(8);
-        e[0] = [m - d, j - h, b - q];
-        o[0] = k;
-        e[1] = [m - d, j - h, b + q];
-        o[1] = k;
-        e[2] = [m + d, j - h, b + q];
-        o[2] = k;
-        e[3] = [m + d, j - h, b - q];
-        o[3] = k;
-        e[4] = [m - d, j + h, b - q];
-        o[4] = k;
-        e[5] = [m - d, j + h, b + q];
-        o[5] = k;
-        e[6] = [m + d, j + h, b + q];
-        o[6] = k;
-        e[7] = [m + d, j + h, b - q];
-        o[7] = k;
-        g = new Array(12);
-        g[0] = [0, 1, 2];
-        g[1] = [0, 2, 3];
-        g[2] = [0, 7, 4];
-        g[3] = [0, 3, 7];
-        g[4] = [3, 6, 7];
-        g[5] = [3, 2, 6];
-        g[6] = [2, 5, 6];
-        g[7] = [2, 1, 5];
-        g[8] = [1, 4, 5];
-        g[9] = [1, 0, 4];
-        g[10] = [4, 6, 5];
-        g[11] = [4, 7, 6];
-    } else {
-        throw new Error('902 ');
+        this.vertexColours[s] = v;
     }
-    c.member2008 = function () {
-        return ModelRaw({
-            member1880: c
+
+    getModel() {
+        return new ModelRaw({
+            member1880: this
         });
-    };
-    r = undefined;
-    return c;
+    }
 }

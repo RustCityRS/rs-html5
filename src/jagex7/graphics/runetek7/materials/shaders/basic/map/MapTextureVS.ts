@@ -1,11 +1,15 @@
 // 858 f.edu, g.eoj, bootstrap.so (module 19)
+import type { ShaderInput } from '../../../../../../hal/render/shaders/GLProgram';
+import type { EffectList } from '../../../../effects/EffectList';
 import { EffectType } from '../../../../effects/EffectType';
 import { ShaderElement } from '../../ShaderElement';
+
 export class MapTextureVS {
     static member283() {
         return '';
     }
-    static getSource(b) {
+
+    static getSource(b: EffectList) {
         let c = '';
         c += 'attribute vec3 aVertexPosition;\n';
         if (b.isEnabled(EffectType.member109)) {
@@ -32,8 +36,9 @@ export class MapTextureVS {
         c += '}';
         return c;
     }
-    static getShaderConstants(b) {
-        const c = new Array(0);
+
+    static getShaderConstants(b: EffectList): ShaderInput[] {
+        const c = new Array<ShaderInput>(0);
         c.push(ShaderElement.aVertexPosition);
         if (b.isEnabled(EffectType.member109)) {
             c.push(ShaderElement.member265);

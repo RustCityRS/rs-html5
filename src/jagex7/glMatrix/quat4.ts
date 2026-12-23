@@ -1,29 +1,65 @@
 // 858 f.dqp, g.fqr, bootstrap.uu (module 140)
+import type { NumericArray } from './NumericArray';
 import { mat3 } from './mat3';
 import { mat4 } from './mat4';
-export const quat4 = {} as {
-    create: typeof create;
-    identity: typeof identity;
-    fromAngleAxis: typeof fromAngleAxis;
-    set: typeof set;
-    calculateW: typeof calculateW;
-    dot: typeof dot;
-    inverse: typeof inverse;
-    conjugate: typeof conjugate;
-    negate: typeof m;
-    length: typeof length;
-    normalize: typeof normalize;
-    multiply: typeof multiply;
-    multiplyVec3: typeof multiplyVec3;
-    member334: typeof h;
-    toMat4: typeof toMat4;
-    slerp: typeof slerp;
-    member1357: typeof b;
-    member1358: typeof a;
-    str: typeof str;
-    member1359: typeof x;
+
+export const quat4 = {
+    create,
+    identity,
+    fromAngleAxis<T extends NumericArray>(axis: ArrayLike<number>, angle: number, dest: T): T {
+        const s = Math.sin(angle * 0.5);
+        const c = Math.cos(angle * 0.5);
+        dest[0] = axis[0] * s;
+        dest[1] = axis[1] * s;
+        dest[2] = axis[2] * s;
+        dest[3] = c;
+        return dest;
+    },
+    set,
+    calculateW,
+    dot,
+    inverse,
+    conjugate,
+    negate,
+    length(quat: ArrayLike<number>): number {
+        const x = quat[0],
+            y = quat[1],
+            z = quat[2],
+            w = quat[3];
+        return Math.sqrt(x * x + y * y + z * z + w * w);
+    },
+    normalize,
+    multiply,
+    multiplyVec3,
+    member334: toMat3,
+    toMat4,
+    slerp,
+    member1357<T extends NumericArray>(dest: T, quat: ArrayLike<number>): T {
+        const vector = [dest[0], dest[1], dest[2], 1];
+        const inverse = identity();
+        conjugate(quat, inverse);
+        const result = identity();
+        multiply(inverse, vector, result);
+        multiply(result, quat);
+        dest[0] = result[0];
+        dest[1] = result[1];
+        dest[2] = result[2];
+        return dest;
+    },
+    member1358: nlerp,
+    str(quat: ArrayLike<number>): string {
+        return '[' + quat[0] + ', ' + quat[1] + ', ' + quat[2] + ', ' + quat[3] + ']';
+    },
+    member1359(quat: ArrayLike<number>): number {
+        const x = quat[0],
+            y = quat[1],
+            z = quat[2],
+            w = quat[3];
+        return x * x + y * y + z * z + w * w;
+    }
 };
-const create = function (quat?: any) {
+
+function create(quat?: ArrayLike<number>) {
     const dest = new Float32Array(4);
     if (quat) {
         dest[0] = quat[0];
@@ -32,9 +68,11 @@ const create = function (quat?: any) {
         dest[3] = quat[3];
     }
     return dest;
-};
-quat4.create = create;
-const identity = function (dest?: any) {
+}
+
+function identity(dest?: undefined): Float32Array<ArrayBuffer>;
+function identity<T extends NumericArray>(dest: T): T;
+function identity(dest?: NumericArray): NumericArray {
     if (!dest) {
         dest = create();
     }
@@ -43,27 +81,19 @@ const identity = function (dest?: any) {
     dest[2] = 0;
     dest[3] = 1;
     return dest;
-};
-quat4.identity = identity;
-const fromAngleAxis = function (axis, angle, dest) {
-    const s = Math.sin(angle * 0.5);
-    const c = Math.cos(angle * 0.5);
-    dest[0] = axis[0] * s;
-    dest[1] = axis[1] * s;
-    dest[2] = axis[2] * s;
-    dest[3] = c;
-    return dest;
-};
-quat4.fromAngleAxis = fromAngleAxis;
-const set = function (quat, dest) {
+}
+
+function set<T extends NumericArray>(quat: ArrayLike<number>, dest: T): T {
     dest[0] = quat[0];
     dest[1] = quat[1];
     dest[2] = quat[2];
     dest[3] = quat[3];
     return dest;
-};
-quat4.set = set;
-const calculateW = function (quat, dest?: any) {
+}
+
+function calculateW<T extends NumericArray>(quat: T, dest?: undefined): T;
+function calculateW<T extends NumericArray>(quat: ArrayLike<number>, dest: T): T;
+function calculateW(quat: NumericArray, dest?: NumericArray): NumericArray {
     const x = quat[0],
         y = quat[1],
         z = quat[2];
@@ -76,34 +106,38 @@ const calculateW = function (quat, dest?: any) {
     dest[2] = z;
     dest[3] = -Math.sqrt(Math.abs(1 - x * x - y * y - z * z));
     return dest;
-};
-quat4.calculateW = calculateW;
-const dot = function (quat, quat2) {
+}
+
+function dot(quat: ArrayLike<number>, quat2: ArrayLike<number>): number {
     return quat[0] * quat2[0] + quat[1] * quat2[1] + quat[2] * quat2[2] + quat[3] * quat2[3];
-};
-quat4.dot = dot;
-const inverse = function (quat, G) {
-    var q0 = quat[0],
+}
+
+function inverse<T extends NumericArray>(quat: T, dest?: undefined): T;
+function inverse<T extends NumericArray>(quat: ArrayLike<number>, dest: T): T;
+function inverse(quat: NumericArray, dest?: NumericArray): NumericArray {
+    const q0 = quat[0],
         q1 = quat[1],
         q2 = quat[2],
         q3 = quat[3],
         dot = q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3,
         invDot = dot ? 1 / dot : 0;
-    if (!G || quat === G) {
+    if (!dest || quat === dest) {
         quat[0] *= -invDot;
         quat[1] *= -invDot;
         quat[2] *= -invDot;
         quat[3] *= invDot;
         return quat;
     }
-    G[0] = -quat[0] * invDot;
-    G[1] = -quat[1] * invDot;
-    G[2] = -quat[2] * invDot;
-    G[3] = quat[3] * invDot;
-    return G;
-};
-quat4.inverse = inverse;
-const conjugate = function (quat, dest?: any) {
+    dest[0] = -quat[0] * invDot;
+    dest[1] = -quat[1] * invDot;
+    dest[2] = -quat[2] * invDot;
+    dest[3] = quat[3] * invDot;
+    return dest;
+}
+
+function conjugate<T extends NumericArray>(quat: T, dest?: undefined): T;
+function conjugate<T extends NumericArray>(quat: ArrayLike<number>, dest: T): T;
+function conjugate(quat: NumericArray, dest?: NumericArray): NumericArray {
     if (!dest || quat === dest) {
         quat[0] *= -1;
         quat[1] *= -1;
@@ -115,36 +149,32 @@ const conjugate = function (quat, dest?: any) {
     dest[2] = -quat[2];
     dest[3] = quat[3];
     return dest;
-};
-quat4.conjugate = conjugate;
-const m = function (z, A?: any) {
-    if (!A || z === A) {
-        z[0] *= -1;
-        z[1] *= -1;
-        z[2] *= -1;
-        z[3] *= -1;
-        return z;
+}
+
+function negate<T extends NumericArray>(quat: T, dest?: undefined): T;
+function negate<T extends NumericArray>(quat: ArrayLike<number>, dest: T): T;
+function negate(quat: NumericArray, dest?: NumericArray): NumericArray {
+    if (!dest || quat === dest) {
+        quat[0] *= -1;
+        quat[1] *= -1;
+        quat[2] *= -1;
+        quat[3] *= -1;
+        return quat;
     }
-    A[0] = -z[0];
-    A[1] = -z[1];
-    A[2] = -z[2];
-    A[3] = -z[3];
-    return A;
-};
-quat4.negate = m;
-const length = function (quat) {
-    const x = quat[0],
-        y = quat[1],
-        z = quat[2],
-        w = quat[3];
-    return Math.sqrt(x * x + y * y + z * z + w * w);
-};
-quat4.length = length;
-const normalize = function (quat, dest?: any) {
+    dest[0] = -quat[0];
+    dest[1] = -quat[1];
+    dest[2] = -quat[2];
+    dest[3] = -quat[3];
+    return dest;
+}
+
+function normalize<T extends NumericArray>(quat: T, dest?: undefined): T;
+function normalize<T extends NumericArray>(quat: ArrayLike<number>, dest: T): T;
+function normalize(quat: NumericArray, dest?: NumericArray): NumericArray {
     if (!dest) {
         dest = quat;
     }
-    var x = quat[0],
+    const x = quat[0],
         y = quat[1],
         z = quat[2],
         w = quat[3],
@@ -156,15 +186,17 @@ const normalize = function (quat, dest?: any) {
         dest[3] = 0;
         return dest;
     }
-    len = 1 / len;
-    dest[0] = x * len;
-    dest[1] = y * len;
-    dest[2] = z * len;
-    dest[3] = w * len;
+    const invLength = 1 / len;
+    dest[0] = x * invLength;
+    dest[1] = y * invLength;
+    dest[2] = z * invLength;
+    dest[3] = w * invLength;
     return dest;
-};
-quat4.normalize = normalize;
-const multiply = function (quat, quat2, dest?: any) {
+}
+
+function multiply<T extends NumericArray>(quat: T, quat2: ArrayLike<number>, dest?: undefined): T;
+function multiply<T extends NumericArray>(quat: ArrayLike<number>, quat2: ArrayLike<number>, dest: T): T;
+function multiply(quat: NumericArray, quat2: ArrayLike<number>, dest?: NumericArray): NumericArray {
     if (!dest) {
         dest = quat;
     }
@@ -173,21 +205,23 @@ const multiply = function (quat, quat2, dest?: any) {
         qaz = quat[2],
         qaw = quat[3],
         qbx = quat2[0],
-        wby = quat2[1],
+        qby = quat2[1],
         qbz = quat2[2],
         qbw = quat2[3];
-    dest[0] = qax * qbw + qaw * qbx + qay * qbz - qaz * wby;
-    dest[1] = qay * qbw + qaw * wby + qaz * qbx - qax * qbz;
-    dest[2] = qaz * qbw + qaw * qbz + qax * wby - qay * qbx;
-    dest[3] = qaw * qbw - qax * qbx - qay * wby - qaz * qbz;
+    dest[0] = qax * qbw + qaw * qbx + qay * qbz - qaz * qby;
+    dest[1] = qay * qbw + qaw * qby + qaz * qbx - qax * qbz;
+    dest[2] = qaz * qbw + qaw * qbz + qax * qby - qay * qbx;
+    dest[3] = qaw * qbw - qax * qbx - qay * qby - qaz * qbz;
     return dest;
-};
-quat4.multiply = multiply;
-const multiplyVec3 = function (quat, vec, dest?: any) {
+}
+
+function multiplyVec3<T extends NumericArray>(quat: ArrayLike<number>, vec: T, dest?: undefined): T;
+function multiplyVec3<T extends NumericArray>(quat: ArrayLike<number>, vec: ArrayLike<number>, dest: T): T;
+function multiplyVec3(quat: ArrayLike<number>, vec: NumericArray, dest?: NumericArray): NumericArray {
     if (!dest) {
         dest = vec;
     }
-    var x = vec[0],
+    const x = vec[0],
         y = vec[1],
         z = vec[2],
         qx = quat[0],
@@ -202,88 +236,90 @@ const multiplyVec3 = function (quat, vec, dest?: any) {
     dest[1] = iy * qw + iw * -qy + iz * -qx - ix * -qz;
     dest[2] = iz * qw + iw * -qz + ix * -qy - iy * -qx;
     return dest;
-};
-quat4.multiplyVec3 = multiplyVec3;
-const h = function (z, O) {
-    if (!O) {
-        O = mat3.create();
+}
+
+function toMat3(quat: ArrayLike<number>, dest?: undefined): Float32Array<ArrayBuffer>;
+function toMat3<T extends NumericArray>(quat: ArrayLike<number>, dest: T): T;
+function toMat3(quat: ArrayLike<number>, dest?: NumericArray): NumericArray {
+    if (!dest) {
+        dest = mat3.create();
     }
-    var J = z[0],
-        I = z[1],
-        F = z[2],
-        K = z[3],
-        P = J + J,
-        C = I + I,
-        L = F + F,
-        D = J * P,
-        B = J * C,
-        A = J * L,
-        N = I * C,
-        M = I * L,
-        Q = F * L,
-        E = K * P,
-        G = K * C,
-        H = K * L;
-    O[0] = 1 - (N + Q);
-    O[1] = B + H;
-    O[2] = A - G;
-    O[3] = B - H;
-    O[4] = 1 - (D + Q);
-    O[5] = M + E;
-    O[6] = A + G;
-    O[7] = M - E;
-    O[8] = 1 - (D + N);
-    return O;
-};
-quat4.member334 = h;
-const toMat4 = function (z, O) {
-    if (!O) {
-        O = mat4.create();
+    const x = quat[0],
+        y = quat[1],
+        z = quat[2],
+        w = quat[3],
+        x2 = x + x,
+        y2 = y + y,
+        z2 = z + z,
+        xx = x * x2,
+        xy = x * y2,
+        xz = x * z2,
+        yy = y * y2,
+        yz = y * z2,
+        zz = z * z2,
+        wx = w * x2,
+        wy = w * y2,
+        wz = w * z2;
+    dest[0] = 1 - (yy + zz);
+    dest[1] = xy + wz;
+    dest[2] = xz - wy;
+    dest[3] = xy - wz;
+    dest[4] = 1 - (xx + zz);
+    dest[5] = yz + wx;
+    dest[6] = xz + wy;
+    dest[7] = yz - wx;
+    dest[8] = 1 - (xx + yy);
+    return dest;
+}
+
+function toMat4(quat: ArrayLike<number>, dest?: undefined): Float32Array<ArrayBuffer>;
+function toMat4<T extends NumericArray>(quat: ArrayLike<number>, dest: T): T;
+function toMat4(quat: ArrayLike<number>, dest?: NumericArray): NumericArray {
+    if (!dest) {
+        dest = mat4.create();
     }
-    var J = z[0],
-        I = z[1],
-        F = z[2],
-        K = z[3],
-        P = J + J,
-        C = I + I,
-        L = F + F,
-        D = J * P,
-        B = J * C,
-        A = J * L,
-        N = I * C,
-        M = I * L,
-        Q = F * L,
-        E = K * P,
-        G = K * C,
-        H = K * L;
-    O[0] = 1 - (N + Q);
-    O[1] = B + H;
-    O[2] = A - G;
-    O[3] = 0;
-    O[4] = B - H;
-    O[5] = 1 - (D + Q);
-    O[6] = M + E;
-    O[7] = 0;
-    O[8] = A + G;
-    O[9] = M - E;
-    O[10] = 1 - (D + N);
-    O[11] = 0;
-    O[12] = 0;
-    O[13] = 0;
-    O[14] = 0;
-    O[15] = 1;
-    return O;
-};
-quat4.toMat4 = toMat4;
-const slerp = function (quat, quat2, slerp, dest) {
+    const x = quat[0],
+        y = quat[1],
+        z = quat[2],
+        w = quat[3],
+        x2 = x + x,
+        y2 = y + y,
+        z2 = z + z,
+        xx = x * x2,
+        xy = x * y2,
+        xz = x * z2,
+        yy = y * y2,
+        yz = y * z2,
+        zz = z * z2,
+        wx = w * x2,
+        wy = w * y2,
+        wz = w * z2;
+    dest[0] = 1 - (yy + zz);
+    dest[1] = xy + wz;
+    dest[2] = xz - wy;
+    dest[3] = 0;
+    dest[4] = xy - wz;
+    dest[5] = 1 - (xx + zz);
+    dest[6] = yz + wx;
+    dest[7] = 0;
+    dest[8] = xz + wy;
+    dest[9] = yz - wx;
+    dest[10] = 1 - (xx + yy);
+    dest[11] = 0;
+    dest[12] = 0;
+    dest[13] = 0;
+    dest[14] = 0;
+    dest[15] = 1;
+    return dest;
+}
+
+function slerp<T extends NumericArray>(quat: T, quat2: ArrayLike<number>, amount: number, dest?: undefined): T;
+function slerp<T extends NumericArray>(quat: ArrayLike<number>, quat2: ArrayLike<number>, amount: number, dest: T): T;
+function slerp(quat: NumericArray, quat2: ArrayLike<number>, amount: number, dest?: NumericArray): NumericArray {
     if (!dest) {
         dest = quat;
     }
-    let cosHalfTheta = quat[0] * quat2[0] + quat[1] * quat2[1] + quat[2] * quat2[2] + quat[3] * quat2[3],
-        halfTheta,
-        sinHalfTheta,
-        ratioA,
-        ratioB;
+    const cosHalfTheta = quat[0] * quat2[0] + quat[1] * quat2[1] + quat[2] * quat2[2] + quat[3] * quat2[3];
     if (Math.abs(cosHalfTheta) >= 1) {
         if (dest !== quat) {
             dest[0] = quat[0];
@@ -293,8 +329,8 @@ const slerp = function (quat, quat2, slerp, dest) {
         }
         return dest;
     }
-    halfTheta = Math.acos(cosHalfTheta);
-    sinHalfTheta = Math.sqrt(1 - cosHalfTheta * cosHalfTheta);
+    const halfTheta = Math.acos(cosHalfTheta);
+    const sinHalfTheta = Math.sqrt(1 - cosHalfTheta * cosHalfTheta);
     if (Math.abs(sinHalfTheta) < 0.001) {
         dest[0] = quat[0] * 0.5 + quat2[0] * 0.5;
         dest[1] = quat[1] * 0.5 + quat2[1] * 0.5;
@@ -302,58 +338,34 @@ const slerp = function (quat, quat2, slerp, dest) {
         dest[3] = quat[3] * 0.5 + quat2[3] * 0.5;
         return dest;
     }
-    ratioA = Math.sin((1 - slerp) * halfTheta) / sinHalfTheta;
-    ratioB = Math.sin(slerp * halfTheta) / sinHalfTheta;
+    const ratioA = Math.sin((1 - amount) * halfTheta) / sinHalfTheta;
+    const ratioB = Math.sin(amount * halfTheta) / sinHalfTheta;
     dest[0] = quat[0] * ratioA + quat2[0] * ratioB;
     dest[1] = quat[1] * ratioA + quat2[1] * ratioB;
     dest[2] = quat[2] * ratioA + quat2[2] * ratioB;
     dest[3] = quat[3] * ratioA + quat2[3] * ratioB;
     return dest;
-};
-quat4.slerp = slerp;
-const b = function (z, C) {
-    const A = [z[0], z[1], z[2], 1];
-    const B = identity();
-    conjugate(C, B);
-    const D = identity();
-    multiply(B, A, D);
-    multiply(D, C);
-    z[0] = D[0];
-    z[1] = D[1];
-    z[2] = D[2];
-    return z;
-};
-quat4.member1357 = b;
-const a = function (A, C, z, B?: any) {
-    if (!B) {
-        B = A;
+}
+
+function nlerp<T extends NumericArray>(quat: T, quat2: ArrayLike<number>, amount: number, dest?: undefined): T;
+function nlerp<T extends NumericArray>(quat: ArrayLike<number>, quat2: ArrayLike<number>, amount: number, dest: T): T;
+function nlerp(quat: NumericArray, quat2: ArrayLike<number>, amount: number, dest?: NumericArray): NumericArray {
+    if (!dest) {
+        dest = quat;
     } else {
-        set(A, B);
+        set(quat, dest);
     }
-    if (dot(A, C) < 0) {
-        m(B);
+    if (dot(quat, quat2) < 0) {
+        negate(dest);
     }
-    B[0] *= 1 - z;
-    B[1] *= 1 - z;
-    B[2] *= 1 - z;
-    B[3] *= 1 - z;
-    B[0] += C[0] * z;
-    B[1] += C[1] * z;
-    B[2] += C[2] * z;
-    B[3] += C[3] * z;
-    normalize(B);
-    return B;
-};
-quat4.member1358 = a;
-const str = function (z) {
-    return '[' + z[0] + ', ' + z[1] + ', ' + z[2] + ', ' + z[3] + ']';
-};
-quat4.str = str;
-const x = function (B) {
-    const z = B[0],
-        D = B[1],
-        C = B[2],
-        A = B[3];
-    return z * z + D * D + C * C + A * A;
-};
-quat4.member1359 = x;
+    dest[0] *= 1 - amount;
+    dest[1] *= 1 - amount;
+    dest[2] *= 1 - amount;
+    dest[3] *= 1 - amount;
+    dest[0] += quat2[0] * amount;
+    dest[1] += quat2[1] * amount;
+    dest[2] += quat2[2] * amount;
+    dest[3] += quat2[3] * amount;
+    normalize(dest);
+    return dest;
+}

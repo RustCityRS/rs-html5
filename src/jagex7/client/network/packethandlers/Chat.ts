@@ -1,19 +1,16 @@
 // 858 bootstrap.bfz (module 705)
+import { client } from '../PacketContext';
 import { ServerProt } from '../../../game/runetek5/network/protocol/ServerProt';
 import { ChatCrownType } from '../../../game/shared/framework/chat/ChatCrownType';
 import { Js5ConfigGroup } from '../../../game/runetek5/config/Js5ConfigGroup';
 import { FontRenderer } from '../../../graphics/runetek7/fonts/FontRenderer';
 import { ChatType } from '../../../game/shared/framework/chat/ChatType';
 import { StringTools } from '../../../core/stringtools/StringTools';
-export const Chat = {} as { init: typeof init };
-let client;
+
 const d = 32768;
 const g = 32767;
-const init = function (j) {
-    client = j;
-};
-Chat.init = init;
-ServerProt.MESSAGE_PUBLIC.handler = function (packet, size) {
+
+ServerProt.MESSAGE_PUBLIC.handler = (packet, size) => {
     if (!client.wordPack.ready()) {
         return true;
     }
@@ -25,8 +22,8 @@ ServerProt.MESSAGE_PUBLIC.handler = function (packet, size) {
     let r = packet.g2();
     const k = (r & d) !== 0;
     const byID = ChatCrownType.getByID(packet.g1());
-    let t;
-    let j;
+    let t: string;
+    let j: number;
     if (k) {
         r &= g;
         j = packet.g2();
@@ -34,11 +31,11 @@ ServerProt.MESSAGE_PUBLIC.handler = function (packet, size) {
         if (configType === null) {
             return true;
         }
-        t = configType.member3608(packet);
+        t = configType.getText(packet);
     } else {
         t = FontRenderer.member3585(client.wordPack.decode(packet));
     }
-    if (byID.member9922) {
+    if (byID.ignorable) {
         const userDetails = client.getUserDetails();
         if (
             userDetails !== undefined &&
@@ -50,19 +47,19 @@ ServerProt.MESSAGE_PUBLIC.handler = function (packet, size) {
             return;
         }
     }
-    player.member7904(t.trim(), r >> 8, r & 255);
-    let o;
-    if (byID.member9921) {
+    player.showChat(t.trim(), r >> 8, r & 255);
+    let o: number;
+    if (byID.moderator) {
         o = k ? ChatType.PUBLICQUICKCHAT : ChatType.MODCHAT;
     } else {
         o = k ? ChatType.PUBLICQUICKCHAT : ChatType.PUBLICCHAT;
     }
-    if (byID.member9920 !== -1) {
+    if (byID.id !== -1) {
         client.chatHistory.addChat(
             o,
             0,
-            StringTools.member3695(byID.member9920).concat(player.member7674(true)),
-            StringTools.member3695(byID.member9920).concat(player.getDisplayName(false)),
+            StringTools.member3695(byID.id).concat(player.member7674(true)),
+            StringTools.member3695(byID.id).concat(player.getDisplayName(false)),
             player.getDisplayName(false),
             t,
             byID,
@@ -83,7 +80,7 @@ ServerProt.MESSAGE_PUBLIC.handler = function (packet, size) {
         );
     }
 };
-ServerProt.MESSAGE_GAME.handler = function (packet, size) {
+ServerProt.MESSAGE_GAME.handler = (packet, size) => {
     const n = packet.gSmart1or2();
     const k = packet.g4();
     const m = packet.g1();
@@ -109,14 +106,14 @@ ServerProt.MESSAGE_GAME.handler = function (packet, size) {
         client.chatHistory.addChat(n, k, r, q, r, j);
     }
 };
-ServerProt.CHAT_FILTER_SETTINGS.handler = function (packet, size) {
+ServerProt.CHAT_FILTER_SETTINGS.handler = (packet, size) => {
     client.chatHistory.setTradeChatFilter(packet.g1_alt2());
     client.chatHistory.setPublicChatFilter(packet.g1_alt1());
 };
-const b = 100;
-let e = 0;
-const c = [];
-ServerProt.MESSAGE_PRIVATE.handler = function (packet, size) {
+const MESSAGE_HISTORY_SIZE = 100;
+let nextMessageIndex = 0;
+const recentMessageIds: number[] = [];
+ServerProt.MESSAGE_PRIVATE.handler = (packet, size) => {
     if (!client.wordPack.ready()) {
         return true;
     }
@@ -130,12 +127,12 @@ ServerProt.MESSAGE_PRIVATE.handler = function (packet, size) {
     const v = packet.g3();
     const byID = ChatCrownType.getByID(packet.g1());
     const o = t * Math.pow(2, 24) + v;
-    for (let n = 0; n < c.length; n++) {
-        if (c[n] === o) {
+    for (let n = 0; n < recentMessageIds.length; n++) {
+        if (recentMessageIds[n] === o) {
             return;
         }
     }
-    if (byID.member9922) {
+    if (byID.ignorable) {
         const userDetails = client.getUserDetails();
         if (
             userDetails !== undefined &&
@@ -147,25 +144,17 @@ ServerProt.MESSAGE_PRIVATE.handler = function (packet, size) {
             return;
         }
     }
-    c[e] = o;
-    e = (e + 1) % b;
+    recentMessageIds[nextMessageIndex] = o;
+    nextMessageIndex = (nextMessageIndex + 1) % MESSAGE_HISTORY_SIZE;
     const q = FontRenderer.member3585(client.wordPack.decode(packet));
-    const k = byID.member9921 ? ChatType.MODPRIVATECHAT : ChatType.PRIVATECHAT;
-    if (byID.member9920 !== -1) {
-        client.chatHistory.addChat(
-            k,
-            0,
-            StringTools.member3695(byID.member9920).concat(y),
-            StringTools.member3695(byID.member9920).concat(s),
-            y,
-            q,
-            byID
-        );
+    const k = byID.moderator ? ChatType.MODPRIVATECHAT : ChatType.PRIVATECHAT;
+    if (byID.id !== -1) {
+        client.chatHistory.addChat(k, 0, StringTools.member3695(byID.id).concat(y), StringTools.member3695(byID.id).concat(s), y, q, byID);
     } else {
         client.chatHistory.addChat(k, 0, y, s, y, q, byID);
     }
 };
-ServerProt.MESSAGE_PRIVATE_ECHO.handler = function (packet, size) {
+ServerProt.MESSAGE_PRIVATE_ECHO.handler = (packet, size) => {
     if (!client.wordPack.ready()) {
         return true;
     }
@@ -173,7 +162,7 @@ ServerProt.MESSAGE_PRIVATE_ECHO.handler = function (packet, size) {
     const n = FontRenderer.member3585(client.wordPack.decode(packet));
     client.chatHistory.addChat(ChatType.PRIVATECHATOUT, 0, j, j, j, n);
 };
-ServerProt.MESSAGE_FRIENDCHANNEL.handler = function (packet, size) {
+ServerProt.MESSAGE_FRIENDCHANNEL.handler = (packet, size) => {
     if (!client.wordPack.ready()) {
         return true;
     }
@@ -188,12 +177,12 @@ ServerProt.MESSAGE_FRIENDCHANNEL.handler = function (packet, size) {
     const v = packet.g3();
     const byID = ChatCrownType.getByID(packet.g1());
     const n = s * Math.pow(2, 24) + v;
-    for (let m = 0; m < c.length; m++) {
-        if (c[m] === n) {
+    for (let m = 0; m < recentMessageIds.length; m++) {
+        if (recentMessageIds[m] === n) {
             return;
         }
     }
-    if (byID.member9922) {
+    if (byID.ignorable) {
         const userDetails = client.getUserDetails();
         if (
             userDetails !== undefined &&
@@ -205,15 +194,15 @@ ServerProt.MESSAGE_FRIENDCHANNEL.handler = function (packet, size) {
             return;
         }
     }
-    c[e] = n;
-    e = (e + 1) % b;
+    recentMessageIds[nextMessageIndex] = n;
+    nextMessageIndex = (nextMessageIndex + 1) % MESSAGE_HISTORY_SIZE;
     const o = FontRenderer.member3585(client.wordPack.decode(packet));
-    if (byID.member9920 !== -1) {
+    if (byID.id !== -1) {
         client.chatHistory.addChat(
             ChatType.FRIENDSCHAT,
             0,
-            StringTools.member3695(byID.member9920).concat(y),
-            StringTools.member3695(byID.member9920).concat(r),
+            StringTools.member3695(byID.id).concat(y),
+            StringTools.member3695(byID.id).concat(r),
             y,
             o,
             byID,
@@ -223,7 +212,7 @@ ServerProt.MESSAGE_FRIENDCHANNEL.handler = function (packet, size) {
         client.chatHistory.addChat(ChatType.FRIENDSCHAT, 0, y, r, y, o, byID, u);
     }
 };
-ServerProt.MESSAGE_CLANCHANNEL.handler = function (packet, size) {
+ServerProt.MESSAGE_CLANCHANNEL.handler = (packet, size) => {
     if (!client.wordPack.ready()) {
         return true;
     }
@@ -237,12 +226,12 @@ ServerProt.MESSAGE_CLANCHANNEL.handler = function (packet, size) {
     if (y === undefined) {
         return;
     }
-    for (let n = 0; n < c.length; n++) {
-        if (c[n] === o) {
+    for (let n = 0; n < recentMessageIds.length; n++) {
+        if (recentMessageIds[n] === o) {
             return;
         }
     }
-    if (byID.member9922) {
+    if (byID.ignorable) {
         const userDetails = client.getUserDetails();
         if (
             userDetails !== undefined &&
@@ -254,16 +243,16 @@ ServerProt.MESSAGE_CLANCHANNEL.handler = function (packet, size) {
             return;
         }
     }
-    c[e] = o;
-    e = (e + 1) % b;
+    recentMessageIds[nextMessageIndex] = o;
+    nextMessageIndex = (nextMessageIndex + 1) % MESSAGE_HISTORY_SIZE;
     const q = FontRenderer.member3585(client.wordPack.decode(packet));
     const k = j ? ChatType.CLANCHAT : ChatType.CLANGUESTCHAT;
-    if (byID.member9920 !== -1) {
+    if (byID.id !== -1) {
         client.chatHistory.addChat(
             k,
             0,
-            StringTools.member3695(byID.member9920).concat(x),
-            StringTools.member3695(byID.member9920).concat(x),
+            StringTools.member3695(byID.id).concat(x),
+            StringTools.member3695(byID.id).concat(x),
             x,
             q,
             byID,
@@ -273,7 +262,7 @@ ServerProt.MESSAGE_CLANCHANNEL.handler = function (packet, size) {
         client.chatHistory.addChat(k, 0, x, x, x, q, byID, y.getClanName());
     }
 };
-ServerProt.MESSAGE_CLANCHANNEL_SYSTEM.handler = function (packet, size) {
+ServerProt.MESSAGE_CLANCHANNEL_SYSTEM.handler = (packet, size) => {
     if (!client.wordPack.ready()) {
         return true;
     }
@@ -285,18 +274,18 @@ ServerProt.MESSAGE_CLANCHANNEL_SYSTEM.handler = function (packet, size) {
     if (u === undefined) {
         return;
     }
-    for (let o = 0; o < c.length; o++) {
-        if (c[o] === n) {
+    for (let o = 0; o < recentMessageIds.length; o++) {
+        if (recentMessageIds[o] === n) {
             return;
         }
     }
-    c[e] = n;
-    e = (e + 1) % b;
+    recentMessageIds[nextMessageIndex] = n;
+    nextMessageIndex = (nextMessageIndex + 1) % MESSAGE_HISTORY_SIZE;
     const q = client.wordPack.decode(packet);
     const k = j ? ChatType.CLANMESSAGE : ChatType.CLANGUESTMESSAGE;
     client.chatHistory.addChat(k, 0, '', '', '', q, undefined, u.getClanName());
 };
-ServerProt.MESSAGE_PLAYER_GROUP.handler = function (packet, size) {
+ServerProt.MESSAGE_PLAYER_GROUP.handler = (packet, size) => {
     if (!client.wordPack.ready()) {
         return true;
     }
@@ -310,12 +299,12 @@ ServerProt.MESSAGE_PLAYER_GROUP.handler = function (packet, size) {
     if (u === undefined) {
         return;
     }
-    for (let n = 0; n < c.length; n++) {
-        if (c[n] === o) {
+    for (let n = 0; n < recentMessageIds.length; n++) {
+        if (recentMessageIds[n] === o) {
             return;
         }
     }
-    if (byID.member9922) {
+    if (byID.ignorable) {
         const userDetails = client.getUserDetails();
         if (
             userDetails !== undefined &&
@@ -327,16 +316,16 @@ ServerProt.MESSAGE_PLAYER_GROUP.handler = function (packet, size) {
             return;
         }
     }
-    c[e] = o;
-    e = (e + 1) % b;
+    recentMessageIds[nextMessageIndex] = o;
+    nextMessageIndex = (nextMessageIndex + 1) % MESSAGE_HISTORY_SIZE;
     const q = FontRenderer.member3585(client.wordPack.decode(packet));
     const k = j ? ChatType.GROUPCHAT : ChatType.GROUPGUESTCHAT;
-    if (byID.member9920 !== -1) {
+    if (byID.id !== -1) {
         client.chatHistory.addChat(
             k,
             0,
-            StringTools.member3695(byID.member9920).concat(y),
-            StringTools.member3695(byID.member9920).concat(y),
+            StringTools.member3695(byID.id).concat(y),
+            StringTools.member3695(byID.id).concat(y),
             y,
             q,
             byID,
@@ -346,17 +335,17 @@ ServerProt.MESSAGE_PLAYER_GROUP.handler = function (packet, size) {
         client.chatHistory.addChat(k, 0, y, y, y, q, byID, u.getDisplayName());
     }
 };
-ServerProt.MESSAGE_QUICKCHAT_PRIVATE_ECHO.handler = function (packet, size) {
+ServerProt.MESSAGE_QUICKCHAT_PRIVATE_ECHO.handler = (packet, size) => {
     const k = packet.gjstr();
     const n = packet.g2();
     const configType = client.configProvider.getConfigType(Js5ConfigGroup.CHATPHRASETYPE.groupId, n);
     if (configType === null) {
         return true;
     }
-    const q = configType.member3608(packet);
+    const q = configType.getText(packet);
     client.chatHistory.addChat(ChatType.PRIVATEQUICKCHATOUT, 0, k, k, k, q, undefined, undefined, n);
 };
-ServerProt.MESSAGE_QUICKCHAT_PRIVATE.handler = function (packet, size) {
+ServerProt.MESSAGE_QUICKCHAT_PRIVATE.handler = (packet, size) => {
     const k = packet.g1() === 1;
     const y = packet.gjstr();
     let t = y;
@@ -368,27 +357,27 @@ ServerProt.MESSAGE_QUICKCHAT_PRIVATE.handler = function (packet, size) {
     const byID = ChatCrownType.getByID(packet.g1());
     const j = packet.g2();
     const q = u * Math.pow(2, 24) + x;
-    for (let o = 0; o < c.length; o++) {
-        if (c[o] === q) {
+    for (let o = 0; o < recentMessageIds.length; o++) {
+        if (recentMessageIds[o] === q) {
             return;
         }
     }
-    if (byID.member9922 && client.relationshipManager.member7125(t)) {
+    if (byID.ignorable && client.relationshipManager.member7125(t)) {
         return;
     }
     const configType = client.configProvider.getConfigType(Js5ConfigGroup.CHATPHRASETYPE.groupId, j);
     if (configType === null) {
         return true;
     }
-    c[e] = q;
-    e = (e + 1) % b;
-    const r = configType.member3608(packet);
-    if (byID.member9920 !== -1) {
+    recentMessageIds[nextMessageIndex] = q;
+    nextMessageIndex = (nextMessageIndex + 1) % MESSAGE_HISTORY_SIZE;
+    const r = configType.getText(packet);
+    if (byID.id !== -1) {
         client.chatHistory.addChat(
             ChatType.PRIVATEQUICKCHAT,
             0,
-            StringTools.member3695(byID.member9920).concat(y),
-            StringTools.member3695(byID.member9920).concat(t),
+            StringTools.member3695(byID.id).concat(y),
+            StringTools.member3695(byID.id).concat(t),
             y,
             r,
             byID,
@@ -399,7 +388,7 @@ ServerProt.MESSAGE_QUICKCHAT_PRIVATE.handler = function (packet, size) {
         client.chatHistory.addChat(ChatType.PRIVATEQUICKCHAT, 0, y, t, y, r, byID, undefined, j);
     }
 };
-ServerProt.MESSAGE_QUICKCHAT_FRIENDCHAT.handler = function (packet, size) {
+ServerProt.MESSAGE_QUICKCHAT_FRIENDCHAT.handler = (packet, size) => {
     const k = packet.g1() === 1;
     const z = packet.gjstr();
     let t = z;
@@ -412,27 +401,27 @@ ServerProt.MESSAGE_QUICKCHAT_FRIENDCHAT.handler = function (packet, size) {
     const byID = ChatCrownType.getByID(packet.g1());
     const j = packet.g2();
     const q = u * Math.pow(2, 24) + x;
-    for (let o = 0; o < c.length; o++) {
-        if (c[o] === q) {
+    for (let o = 0; o < recentMessageIds.length; o++) {
+        if (recentMessageIds[o] === q) {
             return;
         }
     }
-    if (byID.member9922 && client.relationshipManager.member7125(t)) {
+    if (byID.ignorable && client.relationshipManager.member7125(t)) {
         return;
     }
     const configType = client.configProvider.getConfigType(Js5ConfigGroup.CHATPHRASETYPE.groupId, j);
     if (configType === null) {
         return true;
     }
-    c[e] = q;
-    e = (e + 1) % b;
-    const r = configType.member3608(packet);
-    if (byID.member9920 !== -1) {
+    recentMessageIds[nextMessageIndex] = q;
+    nextMessageIndex = (nextMessageIndex + 1) % MESSAGE_HISTORY_SIZE;
+    const r = configType.getText(packet);
+    if (byID.id !== -1) {
         client.chatHistory.addChat(
             ChatType.FRIENDSQUICKCHAT,
             0,
-            StringTools.member3695(byID.member9920).concat(z),
-            StringTools.member3695(byID.member9920).concat(t),
+            StringTools.member3695(byID.id).concat(z),
+            StringTools.member3695(byID.id).concat(t),
             z,
             r,
             byID,
@@ -443,7 +432,7 @@ ServerProt.MESSAGE_QUICKCHAT_FRIENDCHAT.handler = function (packet, size) {
         client.chatHistory.addChat(ChatType.FRIENDSQUICKCHAT, 0, z, t, z, r, byID, y, j);
     }
 };
-ServerProt.MESSAGE_QUICKCHAT_CLANCHANNEL.handler = function (packet, size) {
+ServerProt.MESSAGE_QUICKCHAT_CLANCHANNEL.handler = (packet, size) => {
     const o = packet.g1() === 1;
     const z = packet.gjstr();
     const u = packet.g2();
@@ -455,29 +444,29 @@ ServerProt.MESSAGE_QUICKCHAT_CLANCHANNEL.handler = function (packet, size) {
         return;
     }
     const r = u * Math.pow(2, 24) + y;
-    for (let q = 0; q < c.length; q++) {
-        if (c[q] === r) {
+    for (let q = 0; q < recentMessageIds.length; q++) {
+        if (recentMessageIds[q] === r) {
             return;
         }
     }
-    if (byID.member9922 && client.relationshipManager.member7125(z)) {
+    if (byID.ignorable && client.relationshipManager.member7125(z)) {
         return;
     }
     const configType = client.configProvider.getConfigType(Js5ConfigGroup.CHATPHRASETYPE.groupId, j);
     if (configType === null) {
         return true;
     }
-    c[e] = r;
-    e = (e + 1) % b;
-    const s = configType.member3608(packet);
+    recentMessageIds[nextMessageIndex] = r;
+    nextMessageIndex = (nextMessageIndex + 1) % MESSAGE_HISTORY_SIZE;
+    const s = configType.getText(packet);
     const m = o ? ChatType.CLANQUICKCHAT : ChatType.CLANGUESTQUICKCHAT;
     const clanName = A.getClanName();
-    if (byID.member9920 !== -1) {
+    if (byID.id !== -1) {
         client.chatHistory.addChat(
             m,
             0,
-            StringTools.member3695(byID.member9920).concat(z),
-            StringTools.member3695(byID.member9920).concat(z),
+            StringTools.member3695(byID.id).concat(z),
+            StringTools.member3695(byID.id).concat(z),
             z,
             s,
             byID,
@@ -488,7 +477,7 @@ ServerProt.MESSAGE_QUICKCHAT_CLANCHANNEL.handler = function (packet, size) {
         client.chatHistory.addChat(m, 0, z, z, z, s, byID, clanName, j);
     }
 };
-ServerProt.MESSAGE_QUICKCHAT_PLAYER_GROUP.handler = function (packet, size) {
+ServerProt.MESSAGE_QUICKCHAT_PLAYER_GROUP.handler = (packet, size) => {
     const z = packet.gjstr();
     const u = packet.g2();
     const x = packet.g3();
@@ -500,28 +489,28 @@ ServerProt.MESSAGE_QUICKCHAT_PLAYER_GROUP.handler = function (packet, size) {
         return;
     }
     const r = u * Math.pow(2, 24) + x;
-    for (let q = 0; q < c.length; q++) {
-        if (c[q] === r) {
+    for (let q = 0; q < recentMessageIds.length; q++) {
+        if (recentMessageIds[q] === r) {
             return;
         }
     }
-    if (byID.member9922 && client.relationshipManager.member7125(z)) {
+    if (byID.ignorable && client.relationshipManager.member7125(z)) {
         return;
     }
     const configType = client.configProvider.getConfigType(Js5ConfigGroup.CHATPHRASETYPE.groupId, j);
     if (configType === null) {
         return true;
     }
-    c[e] = r;
-    e = (e + 1) % b;
-    const s = configType.member3608(packet);
+    recentMessageIds[nextMessageIndex] = r;
+    nextMessageIndex = (nextMessageIndex + 1) % MESSAGE_HISTORY_SIZE;
+    const s = configType.getText(packet);
     const n = k ? ChatType.GROUPQUICKCHAT : ChatType.GROUPGUESTQUICKCHAT;
-    if (byID.member9920 !== -1) {
+    if (byID.id !== -1) {
         client.chatHistory.addChat(
             n,
             0,
-            StringTools.member3695(byID.member9920).concat(z),
-            StringTools.member3695(byID.member9920).concat(z),
+            StringTools.member3695(byID.id).concat(z),
+            StringTools.member3695(byID.id).concat(z),
             z,
             s,
             byID,

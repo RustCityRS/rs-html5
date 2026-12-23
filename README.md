@@ -13,7 +13,7 @@ bun install --frozen-lockfile
 bun run build
 ```
 
-All build output goes into `dist/` at the project root. Bun and Terser produce `dist/client.js` with the third-party notices. The build also copies the preview page, debug page and splash image. Each worker starts from a Blob URL and runs in its own global scope.
+All build output goes into `dist/` at the project root. Bun and Terser bundle the client, four workers, static images and third-party notices into `dist/client.js`. The client displays the embedded splash GIF in the launcher's `#loadingImage` element. The build also copies the preview and debug pages. Each worker starts from a Blob URL and runs in its own global scope.
 
 Use `bun run build --development` for readable code with inline source maps. `bun run develop` serves [the preview](http://127.0.0.1:4000/client.html) from `dist/` and rebuilds on reload. The preview does not supply game data or a JS5 server.
 
@@ -30,6 +30,8 @@ Use `bun run build --development` for readable code with inline source maps. `bu
 - Kept area music playing silently while muted so raising the volume restores it.
 - Resumed suspended Chrome audio on input and when returning to the tab.
 - Fixed music stalls after late packets, jingles and quick area changes.
+- Reduced clicks between music packets and added short fades when changing volume or stopping sounds.
+- Restored nearby water, fire and other ambient sounds at normal speed and on the correct floor.
 - Released old scene and water reflection buffers when resizing or leaving a world.
 - Fixed texture speckles on cows and other models by rounding texture atlas slot IDs.
 - Fixed error 1675 when blending two or three colour maps during area transitions.
@@ -40,10 +42,13 @@ Use `bun run build --development` for readable code with inline source maps. `bu
 - Corrected water reflections, still water and underwater terrain decoding.
 - Fixed terrain height offsets, point lights and shadow buffer cleanup.
 - Fixed stale bounding boxes and projectile data when reusing objects.
+- Fixed health bar priority and expiry when multiple hits arrive together.
+- Fixed delayed hitmarks and script hooks on interface updates.
 - Fixed interface keyboard shortcuts and cache-backed mouse cursors.
 - Corrected quest, animation, skill, varbit and quick-chat decoding.
 - Spread shader compilation across frames and delayed the loading indicator to avoid flicker.
 - Sent `clientready` after the login screen renders.
+- Fixed the lobby clock offset so remaining membership time no longer becomes `NaN`.
 - Rejected corrupt JS5 downloads and retried failed requests.
 - Fixed the `NaN` preload percentage and tracked completed cache requests through the last archive.
 - Verified signed JS5 master indexes on HTTP and WebSocket before using their archive records.
@@ -60,12 +65,6 @@ bun run test:scaler
 bun run test:audio
 bun run smoke http://127.0.0.1:18858/html5/ --preferences --screenshot build/login.png
 ```
-
-`check` runs the TypeScript checker, runs the offline tests and builds the minified output. The tests cover opcode registration, packet bytes, configuration decoding, JS5 transfers and client fixes. Use `bun run format` to format the source, tests and tools.
-
-`test:atlas` checks texture slots and distant checkerboard filtering with Chrome's default WebGL backend and SwiftShader. `test:scaler` checks WebGPU presentation, resizing and fallback. `test:audio` checks audio recovery after suspension and same-tab reloads. These Chrome tests run without a game server.
-
-`smoke` requires Chrome and a local server that serves the HTML5 client and revision 858 cache. Replace the example URL with your local launcher's URL. The test checks the single client script, all four embedded workers and the rendered login form without entering credentials. Use `--bundle dist/client.js` to check a local build before deployment. The optional `--preferences` flag selects a different graphics preset in a temporary browser profile, reloads the page and verifies all five values and the selected button.
 
 ## Credits
 

@@ -1,127 +1,129 @@
 // 858 bootstrap.cz (module 322)
-export const vec2 = {} as {
-    create: typeof i;
-    set: typeof j;
-    add: typeof n;
-    subtract: typeof e;
-    multiply: typeof m;
-    negate: typeof o;
-    scale: typeof d;
-    normalize: typeof h;
-    length: typeof a;
-    distance: typeof c;
-    str: typeof k;
-    dot: typeof b;
-};
-const i = function (q?: any) {
-    const r = new Float32Array(2);
-    if (q) {
-        r[0] = q[0];
-        r[1] = q[1];
-    } else {
-        r[0] = r[1] = 0;
+import type { NumericArray } from './NumericArray';
+
+export const vec2 = {
+    create(source?: ArrayLike<number>) {
+        const dest = new Float32Array(2);
+        if (source) {
+            dest[0] = source[0];
+            dest[1] = source[1];
+        } else {
+            dest[0] = dest[1] = 0;
+        }
+        return dest;
+    },
+    set<T extends NumericArray>(source: ArrayLike<number>, dest: T): T {
+        dest[0] = source[0];
+        dest[1] = source[1];
+        return dest;
+    },
+    add,
+    subtract,
+    multiply,
+    negate,
+    scale,
+    normalize,
+    length(vec: ArrayLike<number>): number {
+        const x = vec[0],
+            y = vec[1];
+        return Math.sqrt(x * x + y * y);
+    },
+    distance(a: ArrayLike<number>, b: ArrayLike<number>): number {
+        const dx = b[0] - a[0],
+            dy = b[1] - a[1];
+        return Math.sqrt(dx * dx + dy * dy);
+    },
+    str(vec: ArrayLike<number>): string {
+        return '[' + vec[0] + ', ' + vec[1] + ']';
+    },
+    dot(a: ArrayLike<number>, b: ArrayLike<number>): number {
+        return a[0] * b[0] + a[1] * b[1];
     }
-    return r;
 };
-vec2.create = i;
-const j = function (q, r) {
-    r[0] = q[0];
-    r[1] = q[1];
-    return r;
-};
-vec2.set = j;
-const n = function (q, r, s?: any) {
-    if (!s || q === s) {
-        q[0] += r[0];
-        q[1] += r[1];
-        return q;
+
+function add<T extends NumericArray>(a: T, b: ArrayLike<number>, dest?: undefined): T;
+function add<T extends NumericArray>(a: ArrayLike<number>, b: ArrayLike<number>, dest: T): T;
+function add(a: NumericArray, b: ArrayLike<number>, dest?: NumericArray): NumericArray {
+    if (!dest || a === dest) {
+        a[0] += b[0];
+        a[1] += b[1];
+        return a;
     }
-    s[0] = q[0] + r[0];
-    s[1] = q[1] + r[1];
-    return s;
-};
-vec2.add = n;
-const e = function (q, r, s?: any) {
-    if (!s || q === s) {
-        q[0] -= r[0];
-        q[1] -= r[1];
-        return q;
+    dest[0] = a[0] + b[0];
+    dest[1] = a[1] + b[1];
+    return dest;
+}
+
+function subtract<T extends NumericArray>(a: T, b: ArrayLike<number>, dest?: undefined): T;
+function subtract<T extends NumericArray>(a: ArrayLike<number>, b: ArrayLike<number>, dest: T): T;
+function subtract(a: NumericArray, b: ArrayLike<number>, dest?: NumericArray): NumericArray {
+    if (!dest || a === dest) {
+        a[0] -= b[0];
+        a[1] -= b[1];
+        return a;
     }
-    s[0] = q[0] - r[0];
-    s[1] = q[1] - r[1];
-    return s;
-};
-vec2.subtract = e;
-const m = function (q, r, s) {
-    if (!s || q === s) {
-        q[0] *= r[0];
-        q[1] *= r[1];
-        return q;
+    dest[0] = a[0] - b[0];
+    dest[1] = a[1] - b[1];
+    return dest;
+}
+
+function multiply<T extends NumericArray>(a: T, b: ArrayLike<number>, dest?: undefined): T;
+function multiply<T extends NumericArray>(a: ArrayLike<number>, b: ArrayLike<number>, dest: T): T;
+function multiply(a: NumericArray, b: ArrayLike<number>, dest?: NumericArray): NumericArray {
+    if (!dest || a === dest) {
+        a[0] *= b[0];
+        a[1] *= b[1];
+        return a;
     }
-    s[0] = q[0] * r[0];
-    s[1] = q[1] * r[1];
-    return s;
-};
-vec2.multiply = m;
-const o = function (q, r) {
-    if (!r) {
-        r = q;
+    dest[0] = a[0] * b[0];
+    dest[1] = a[1] * b[1];
+    return dest;
+}
+
+function negate<T extends NumericArray>(vec: T, dest?: undefined): T;
+function negate<T extends NumericArray>(vec: ArrayLike<number>, dest: T): T;
+function negate(vec: NumericArray, dest?: NumericArray): NumericArray {
+    if (!dest) {
+        dest = vec;
     }
-    r[0] = -q[0];
-    r[1] = -q[1];
-    return r;
-};
-vec2.negate = o;
-const d = function (q, r, s) {
-    if (!s || q === s) {
-        q[0] *= r;
-        q[1] *= r;
-        return q;
+    dest[0] = -vec[0];
+    dest[1] = -vec[1];
+    return dest;
+}
+
+function scale<T extends NumericArray>(vec: T, scalar: number, dest?: undefined): T;
+function scale<T extends NumericArray>(vec: ArrayLike<number>, scalar: number, dest: T): T;
+function scale(vec: NumericArray, scalar: number, dest?: NumericArray): NumericArray {
+    if (!dest || vec === dest) {
+        vec[0] *= scalar;
+        vec[1] *= scalar;
+        return vec;
     }
-    s[0] = q[0] * r;
-    s[1] = q[1] * r;
-    return s;
-};
-vec2.scale = d;
-const h = function (r, u) {
-    if (!u) {
-        u = r;
+    dest[0] = vec[0] * scalar;
+    dest[1] = vec[1] * scalar;
+    return dest;
+}
+
+function normalize<T extends NumericArray>(vec: T, dest?: undefined): T;
+function normalize<T extends NumericArray>(vec: ArrayLike<number>, dest: T): T;
+function normalize(vec: NumericArray, dest?: NumericArray): NumericArray {
+    if (!dest) {
+        dest = vec;
     }
-    var q = r[0],
-        t = r[1],
-        s = Math.sqrt(q * q + t * t);
-    if (!s) {
-        u[0] = 0;
-        u[1] = 0;
-        return u;
-    } else if (s === 1) {
-        u[0] = q;
-        u[1] = t;
-        return u;
+    const x = vec[0],
+        y = vec[1],
+        length = Math.sqrt(x * x + y * y);
+    if (!length) {
+        dest[0] = 0;
+        dest[1] = 0;
+        return dest;
+    } else if (length === 1) {
+        dest[0] = x;
+        dest[1] = y;
+        return dest;
     }
-    s = 1 / s;
-    u[0] = q * s;
-    u[1] = t * s;
-    return u;
-};
-vec2.normalize = h;
-const a = function (r) {
-    const q = r[0],
-        s = r[1];
-    return Math.sqrt(q * q + s * s);
-};
-vec2.length = a;
-const c = function (r, s) {
-    const q = s[0] - r[0],
-        t = s[1] - r[1];
-    return Math.sqrt(q * q + t * t);
-};
-vec2.distance = c;
-const k = function (q) {
-    return '[' + q[0] + ', ' + q[1] + ']';
-};
-vec2.str = k;
-const b = function (q, r) {
-    return q[0] * r[0] + q[1] * r[1];
-};
-vec2.dot = b;
+    const invLength = 1 / length;
+    dest[0] = x * invLength;
+    dest[1] = y * invLength;
+    return dest;
+}

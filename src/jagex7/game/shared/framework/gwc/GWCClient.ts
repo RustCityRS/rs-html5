@@ -1,65 +1,69 @@
 // 858 bootstrap.bxb (module 710)
+import type { Packet } from '../../../../bytepacking/Packet';
 import { GWCWorld } from './GWCWorld';
+
 export class GWCClient {
-    declare static init: typeof n;
-    declare static getWorld: typeof h;
-    declare static reset: typeof t;
-    declare static decode: typeof j;
+    static init() {}
+
+    static getWorld(v: number) {
+        if (!loaded || v < minWorldID || v > maxWorldID) {
+            return undefined;
+        } else {
+            return worlds[v - minWorldID];
+        }
+    }
+
+    static reset() {
+        worlds = null;
+        u = null;
+        loaded = false;
+    }
+
+    static decode(packet: Packet) {
+        const v = packet.g1();
+        if (v !== i) {
+            return false;
+        }
+        const x = packet.g1() === s;
+        if (x) {
+            k(packet);
+        }
+        a(packet);
+        return true;
+    }
+
     static getMinWorldID() {
         return minWorldID;
     }
+
     static getMaxWorldID() {
         return maxWorldID;
     }
+
     static getCount() {
         return count;
     }
+
     static getWorldListLength() {
         return length;
     }
 }
 const i = 2;
-const b = 0;
+
 const s = 1;
 const e = -1;
 let loaded = false;
-let worlds = null;
-var minWorldID, maxWorldID, count;
+let worlds: GWCWorld[] | null = null;
+let minWorldID: number, maxWorldID: number, count: number;
 let u = null;
-var length = -1;
-const n = function () {};
-GWCClient.init = n;
-const h = function (v) {
-    if (!loaded || v < minWorldID || v > maxWorldID) {
-        return undefined;
-    } else {
-        return worlds[v - minWorldID];
-    }
-};
-GWCClient.getWorld = h;
-const t = function () {
-    worlds = null;
-    u = null;
-    loaded = false;
-};
-GWCClient.reset = t;
-const j = function (packet) {
-    const v = packet.g1();
-    if (v !== i) {
-        return false;
-    }
-    const x = packet.g1() === s;
-    if (x) {
-        k(packet);
-    }
-    a(packet);
-    return true;
-};
-GWCClient.decode = j;
-var k = function (packet) {
+let length = -1;
+
+function k(packet: Packet) {
+    let v: number;
+
     const B = packet.gSmart1or2();
     u = new Array(B);
-    for (var v = 0; v < B; v++) {
+    for (v = 0; v < B; v++) {
         u[v] = {
             countryCode: packet.gSmart1or2(),
             name: packet.gjstr(true)
@@ -82,8 +86,8 @@ var k = function (packet) {
     }
     length = packet.g4();
     loaded = true;
-};
-var a = function (packet) {
+}
+function a(packet: Packet) {
     for (let v = 0; v < count; v++) {
         const y = packet.gSmart1or2();
         let x = packet.g2();
@@ -94,4 +98,4 @@ var a = function (packet) {
             worlds[y].setPopulation(x);
         }
     }
-};
+}

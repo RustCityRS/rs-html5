@@ -1,76 +1,83 @@
 // 858 bootstrap.bwl (module 258)
+import type { CompositeMap, SquareLoaderOptions } from '../entities/MapSquare';
+import type { Js5ResourceProvider } from '../../../../js5/Js5ResourceProvider';
+import type { ConfigProvider } from '../../../../client/config/ConfigProvider';
 import { MapEnvironmentSettings } from '../../map/MapEnvironmentSettings';
 import { MapConstants } from '../../../../constants/MapConstants';
 import { Js5Archive } from '../../config/Js5Archive';
 import { MapFileType } from '../../map/MapFileType';
 import { Js5FetchPriority } from '../../../../constants/Js5FetchPriority';
-const a = MapEnvironmentSettings({
-    member3222: true
+
+const a = new MapEnvironmentSettings({
+    useDefaults: true
 });
-export function EnvironmentLoader(m) {
-    const e = {} as { member3223: (q?: any, o?: any) => any; member3224: () => boolean; load: typeof k; destroy: typeof n };
-    let g, d;
-    let j = undefined;
-    let c = null;
-    e.member3223 = function (q, o) {
-        if (!i()) {
+
+export class EnvironmentLoader {
+    private readonly squareX: number;
+    private readonly squareZ: number;
+    private readonly composite: CompositeMap | undefined;
+
+    private environments: MapEnvironmentSettings | MapEnvironmentSettings[][] | null = null;
+
+    constructor(options: SquareLoaderOptions) {
+        this.squareX = options.squareX;
+        this.squareZ = options.squareZ;
+        this.composite = options.member1644;
+    }
+
+    member3223(q: number, o: number) {
+        if (!this.member3224()) {
             return null;
         }
-        if (j === undefined) {
-            return c;
+        if (!Array.isArray(this.environments)) {
+            return this.environments;
         } else {
-            return c[q][o];
+            return this.environments[q][o];
         }
-    };
-    if (m.squareX !== undefined && m.squareZ !== undefined) {
-        g = m.squareX;
-        d = m.squareZ;
-        j = m.member1644;
-    } else {
-        throw new Error('1342 ');
     }
-    e.member3224 = function () {
-        return c !== null;
-    };
-    var i = e.member3224;
-    const k = function (y, v) {
-        if (j === undefined) {
-            c = h(y, g, d);
+
+    member3224() {
+        return this.environments !== null;
+    }
+
+    load(y: typeof Js5ResourceProvider, _configs: typeof ConfigProvider) {
+        if (this.composite === undefined) {
+            this.environments = this.loadSquare(y, this.squareX, this.squareZ);
         } else {
             let u = true;
-            const x = new Array(j.squareList.length);
-            for (let s = 0; s < j.squareList.length; s++) {
-                const t = h(y, j.squareList[s].squareX, j.squareList[s].squareZ);
+            const squareEnvironments = new Array<MapEnvironmentSettings>(this.composite.squareList.length);
+            for (let s = 0; s < this.composite.squareList.length; s++) {
+                const t = this.loadSquare(y, this.composite.squareList[s].squareX, this.composite.squareList[s].squareZ);
                 if (t === null) {
                     u = false;
                 } else {
-                    x[s] = t;
+                    squareEnvironments[s] = t;
                 }
             }
             if (!u) {
                 return false;
             }
-            c = new Array(MapConstants.ZONES_PER_SQUARE);
+            this.environments = new Array(MapConstants.ZONES_PER_SQUARE);
             for (let r = 0; r < MapConstants.ZONES_PER_SQUARE; r++) {
-                c[r] = new Array(MapConstants.ZONES_PER_SQUARE);
+                this.environments[r] = new Array(MapConstants.ZONES_PER_SQUARE);
                 for (let q = 0; q < MapConstants.ZONES_PER_SQUARE; q++) {
-                    const o = j.clientCompositeZones[0][r][q];
+                    const o = this.composite.clientCompositeZones[0][r][q];
                     if (o === undefined) {
-                        c[r][q] = a;
+                        this.environments[r][q] = a;
                     } else {
-                        c[r][q] = x[o.squareIndex];
+                        this.environments[r][q] = squareEnvironments[o.squareIndex];
                     }
                 }
             }
         }
-        return c !== null;
-    };
-    e.load = k;
-    const n = function () {
-        c = null;
-    };
-    e.destroy = n;
-    var h = function (resourceProvider, t, r) {
+        return this.environments !== null;
+    }
+
+    destroy() {
+        this.environments = null;
+    }
+
+    private loadSquare(resourceProvider: typeof Js5ResourceProvider, t: number, r: number): MapEnvironmentSettings | null {
         const o = t | (r << 7);
         const q = resourceProvider.fileReady(Js5Archive.JS5_MAPS, o, MapFileType.ENVIRONMENT);
         if (q === undefined) {
@@ -78,11 +85,9 @@ export function EnvironmentLoader(m) {
         } else if (q === false) {
             return null;
         } else {
-            return MapEnvironmentSettings({
-                data: resourceProvider.getFile(Js5Archive.JS5_MAPS, o, MapFileType.ENVIRONMENT, Js5FetchPriority.member841)
+            return new MapEnvironmentSettings({
+                data: resourceProvider.getFile(Js5Archive.JS5_MAPS, o, MapFileType.ENVIRONMENT, Js5FetchPriority.COPY)
             });
         }
-    };
-    m = undefined;
-    return e;
+    }
 }

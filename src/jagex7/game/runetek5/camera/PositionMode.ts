@@ -1,8 +1,8 @@
 // 858 bootstrap.bxc (module 578)
 export const PositionMode = {
-    member8854: 0,
-    member7539: 1,
-    member8855: 2,
-    member8857: 3,
-    member8859: 4
+    POINT: 0,
+    ENTITY: 1,
+    SPLINE_ACCELERATED: 2,
+    SPLINE_TIMED: 3,
+    SPLINE_PARAMETRIC: 4
 };

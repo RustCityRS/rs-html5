@@ -2,71 +2,89 @@
 import type { ModeGame } from '../../constants/ModeGame';
 import type { ModeWhere } from '../../constants/ModeWhere';
 
-type Game = Extract<(typeof ModeGame)[keyof typeof ModeGame], { id: number }>;
-type Environment = Extract<(typeof ModeWhere)[keyof typeof ModeWhere], { id: number }>;
-
 /** Startup settings shared by the shell, asset workers and world connections. */
-export function SystemInitParams() {
-    // The original accessor names say MB, but callers and filesystem APIs use bytes.
-    let diskCacheBytes = 600 * 1024 * 1024;
-    let gameLogSpecs: string | undefined;
-    let modeWhere: Environment | undefined;
-    let modeGame: Game | undefined;
-    let secure = false;
-    let storageName: string | undefined;
-    let quitURL: string | undefined;
-    let inputEnabled = true;
 
-    return {
-        getMaxDiskCacheSizeMB() {
-            return diskCacheBytes;
-        },
-        setMaxDiskCacheSizeMB(bytes: number) {
-            if (!(bytes >= 0)) throw new Error('983 ');
-            diskCacheBytes = bytes;
-        },
-        getGameLogSpecs() {
-            return gameLogSpecs;
-        },
-        setGameLogSpecs(url: string) {
-            if (url == null) throw new Error('985 ');
-            gameLogSpecs = url;
-        },
-        getModeWhere() {
-            return modeWhere;
-        },
-        setModeWhere(mode: Environment) {
-            modeWhere = mode;
-        },
-        getModeGame() {
-            return modeGame;
-        },
-        setModeGame(mode: Game) {
-            modeGame = mode;
-        },
-        isSecure() {
-            return secure;
-        },
-        setSecure(enabled: boolean) {
-            secure = enabled;
-        },
-        getStorageName() {
-            return storageName;
-        },
-        setStorageName(name: string) {
-            storageName = name;
-        },
-        getQuitURL() {
-            return quitURL;
-        },
-        setQuitURL(url: string) {
-            quitURL = url;
-        },
-        member3461() {
-            return inputEnabled;
-        },
-        member3462(enabled: boolean) {
-            inputEnabled = enabled;
+export class SystemInitParams {
+    private diskCacheBytes: number;
+    private gameLogSpecs: string | undefined;
+    private modeWhere: ModeWhere | undefined;
+    private modeGame: ModeGame | undefined;
+    private secure: boolean = false;
+    private storageName: string | undefined;
+    private quitURL: string | undefined;
+    private inputEnabled: boolean = true;
+
+    constructor() {
+        this.diskCacheBytes = 600 * 1024 * 1024;
+    }
+
+    getMaxDiskCacheSizeMB() {
+        return this.diskCacheBytes;
+    }
+
+    setMaxDiskCacheSizeMB(bytes: number) {
+        if (!(bytes >= 0)) {
+            throw new Error('983 ');
         }
-    };
+        this.diskCacheBytes = bytes;
+    }
+
+    getGameLogSpecs() {
+        return this.gameLogSpecs;
+    }
+
+    setGameLogSpecs(url: string) {
+        if (url == null) {
+            throw new Error('985 ');
+        }
+        this.gameLogSpecs = url;
+    }
+
+    getModeWhere() {
+        return this.modeWhere;
+    }
+
+    setModeWhere(mode: ModeWhere) {
+        this.modeWhere = mode;
+    }
+
+    getModeGame() {
+        return this.modeGame;
+    }
+
+    setModeGame(mode: ModeGame) {
+        this.modeGame = mode;
+    }
+
+    isSecure() {
+        return this.secure;
+    }
+
+    setSecure(enabled: boolean) {
+        this.secure = enabled;
+    }
+
+    getStorageName() {
+        return this.storageName;
+    }
+
+    setStorageName(name: string) {
+        this.storageName = name;
+    }
+
+    getQuitURL() {
+        return this.quitURL;
+    }
+
+    setQuitURL(url: string) {
+        this.quitURL = url;
+    }
+
+    member3461() {
+        return this.inputEnabled;
+    }
+
+    member3462(enabled: boolean) {
+        this.inputEnabled = enabled;
+    }
 }

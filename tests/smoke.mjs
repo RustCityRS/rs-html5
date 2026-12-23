@@ -1,6 +1,6 @@
 // Boot the browser client against a local Shrine cache. Never submit a login.
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
@@ -25,13 +25,19 @@ try {
     let reloading = false;
     page.on('pageerror', (error) => errors.push(error.stack ?? error.message));
     page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
+        if (message.type() === 'error') {
+            errors.push(message.text());
+        }
     });
     page.on('requestfailed', (request) => {
         const target = new URL(request.url());
         // Navigating away cancels in-flight JS5 media downloads from the old page.
-        if (reloading && target.pathname === '/ms' && request.failure()?.errorText === 'net::ERR_ABORTED') return;
-        if (target.origin === url.origin) errors.push(`${request.failure()?.errorText} ${target.pathname}`);
+        if (reloading && target.pathname === '/ms' && request.failure()?.errorText === 'net::ERR_ABORTED') {
+            return;
+        }
+        if (target.origin === url.origin) {
+            errors.push(`${request.failure()?.errorText} ${target.pathname}`);
+        }
     });
     page.on('response', (response) => {
         const path = new URL(response.url()).pathname;
@@ -61,9 +67,16 @@ try {
     // Keep the launcher and JS5 traffic on the local server even for a pre-deployment build.
     await page.route('**/*', (route) => {
         const request = new URL(route.request().url());
-        if (request.origin !== url.origin) return route.abort();
+        if (request.pathname.endsWith('/splash6.gif')) {
+            errors.push('Unexpected separate splash image request');
+        }
+        if (request.origin !== url.origin) {
+            return route.abort();
+        }
         // Shrine injects its own device script before the HTML5 module.
-        if (request.pathname.endsWith('.js') && request.pathname !== '/device.js') scripts.add(request.pathname);
+        if (request.pathname.endsWith('.js') && request.pathname !== '/device.js') {
+            scripts.add(request.pathname);
+        }
         if (values.bundle && request.pathname === '/html5/client.js') {
             return route.fulfill({ path: values.bundle, contentType: 'text/javascript' });
         }
@@ -80,6 +93,19 @@ try {
         assert.deepEqual(names.sort(), ['AssetWorker', 'AssetWorker2', 'CapabilitiesWorker', 'Js5Worker']);
     }
     await page.goto(url.href);
+    const splash = page.locator('#loadingImage img');
+    await splash.waitFor({ state: 'attached' });
+    const expected = await readFile(new URL('../static/img/game/splash6.gif', import.meta.url), 'base64');
+    const matches = await splash.evaluate(async (image, bytes) => {
+        await image.decode();
+        return (
+            image.src === 'data:image/gif;base64,' + bytes &&
+            image.naturalWidth === 296 &&
+            image.naturalHeight === 176 &&
+            getComputedStyle(image.parentElement).backgroundColor === 'rgb(0, 0, 0)'
+        );
+    }, expected);
+    assert.ok(matches, 'Expected the original loading GIF embedded in client.js');
     await waitForLogin(page);
     await checkBundle();
     console.log('Reached the login screen after shader warmup with WebGL and all four workers.');
@@ -116,7 +142,9 @@ async function waitForLogin(page) {
         }
     );
     // GameShell catches exceptions and replaces the canvas with an error report.
-    if (!(await page.locator('#client').count())) throw new Error(await page.locator('body').innerText());
+    if (!(await page.locator('#client').count())) {
+        throw new Error(await page.locator('body').innerText());
+    }
     await page.waitForFunction(() => {
         const canvas = document.getElementById('client');
         const gl = canvas?.getContext('webgl');
@@ -140,7 +168,9 @@ async function waitForCanvas(page, screen, selectedX) {
     do {
         await page.waitForTimeout(750);
         frame = await page.screenshot();
-        if (frame.byteLength < 50000) continue;
+        if (frame.byteLength < 50000) {
+            continue;
+        }
         rendered = await page.evaluate(
             async ({ png, screen, selectedX }) => {
                 const bytes = Uint8Array.from(atob(png), (byte) => byte.charCodeAt(0));
@@ -152,7 +182,9 @@ async function waitForCanvas(page, screen, selectedX) {
                     const { data } = context.getImageData(x, y, width, height);
                     let count = 0;
                     for (let i = 0; i < data.length; i += 4) {
-                        if (test(data[i], data[i + 1], data[i + 2])) count++;
+                        if (test(data[i], data[i + 1], data[i + 2])) {
+                            count++;
+                        }
                     }
                     return count / (width * height);
                 }

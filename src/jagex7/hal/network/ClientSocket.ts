@@ -29,133 +29,135 @@ const OPEN = 2;
 const CLOSED = 3;
 type SocketStatus = typeof CONNECTING | typeof OPEN | typeof CLOSED;
 
-export interface ClientSocket {
-    readonly CONNECTING: typeof CONNECTING;
-    readonly OPEN: typeof OPEN;
-    readonly CLOSED: typeof CLOSED;
-    getStatus(): SocketStatus;
-    available(): number;
-    read(destination: Packet, length: number): number;
-    write(data: ArrayBuffer): void;
-    writeBytes(data: ArrayBuffer, length: number): void;
-    flush(): void;
-    close(): void;
-    detach(): void;
-    getStats(): SocketStats;
-}
+export class ClientSocket {
+    readonly CONNECTING = CONNECTING;
+    readonly OPEN = OPEN;
+    readonly CLOSED = CLOSED;
 
-export function ClientSocket({ url, protocol, outBufferSize, bufferWrites = true }: ClientSocketOptions): ClientSocket {
-    let status: SocketStatus = CONNECTING;
-    let input: SocketReadBuffer | undefined = SocketReadBuffer();
-    let output: SocketWriteBuffer | undefined = SocketWriteBuffer({ size: outBufferSize });
-    let writesFromServer = 0;
-    let readsFromClient = 0;
-    let writesFromClient = 0;
-    let totalBytesRead = 0;
-    let totalBytesWritten = 0;
-    let sendTime = 0;
+    private status: SocketStatus = CONNECTING;
+    private input: SocketReadBuffer | undefined = new SocketReadBuffer();
+    private output: SocketWriteBuffer | undefined;
+    private socket: WebSocket | undefined;
 
-    let socket: WebSocket | undefined = new WebSocket(url, protocol);
-    socket.binaryType = 'arraybuffer';
-    socket.onopen = () => {
-        status = OPEN;
-        input!.reset();
-        output!.reset();
-    };
-    socket.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
-        if (!input) return;
-        input.append(data);
-        writesFromServer++;
-        totalBytesRead += data.byteLength;
-    };
-    socket.onerror = close;
-    socket.onclose = close;
+    private readonly bufferWrites: boolean;
 
-    function close(): void {
+    private writesFromServer = 0;
+    private readsFromClient = 0;
+    private writesFromClient = 0;
+    private totalBytesRead = 0;
+    private totalBytesWritten = 0;
+    private sendTime = 0;
+
+    constructor({ url, protocol, outBufferSize, bufferWrites = true }: ClientSocketOptions) {
+        this.bufferWrites = bufferWrites;
+        this.output = new SocketWriteBuffer({ size: outBufferSize });
+        const socket = (this.socket = new WebSocket(url, protocol));
+        socket.binaryType = 'arraybuffer';
+        socket.onopen = () => {
+            this.status = OPEN;
+            this.input!.reset();
+            this.output!.reset();
+        };
+        socket.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
+            if (!this.input) {
+                return;
+            }
+            this.input.append(data);
+            this.writesFromServer++;
+            this.totalBytesRead += data.byteLength;
+        };
+        socket.onerror = socket.onclose = () => this.close();
+    }
+
+    getStatus(): SocketStatus {
+        return this.status;
+    }
+
+    close(): void {
         // Unread bytes remain available after the server closes the stream.
-        if (input && input.available() === 0) {
-            input.reset();
-            input = undefined;
+        if (this.input && this.input.available() === 0) {
+            this.input.reset();
+            this.input = undefined;
         }
-        output?.reset();
-        output = undefined;
-        socket?.close();
-        detach();
+        this.output?.reset();
+        this.output = undefined;
+        this.socket?.close();
+        this.detach();
     }
 
-    function detach(): void {
-        socket = undefined;
-        status = CLOSED;
+    detach(): void {
+        this.socket = undefined;
+        this.status = CLOSED;
     }
 
-    function available(): number {
-        return input ? input.available() : -1;
+    available(): number {
+        return this.input ? this.input.available() : -1;
     }
 
-    function read(destination: Packet, length: number): number {
-        if (!input) return -1;
-        readsFromClient++;
-        const count = Math.min(input.available(), length);
-        input.getData(destination, count);
-        if (status === CLOSED && input.available() === 0) {
-            input.reset();
-            input = undefined;
+    read(destination: Packet, length: number): number {
+        if (!this.input) {
+            return -1;
+        }
+        this.readsFromClient++;
+        const count = Math.min(this.input.available(), length);
+        this.input.getData(destination, count);
+        if (this.status === CLOSED && this.input.available() === 0) {
+            this.input.reset();
+            this.input = undefined;
         }
         return count;
     }
 
-    function write(data: ArrayBuffer): void {
-        if (status === CLOSED) return;
-        if (bufferWrites) output!.append(data, data.byteLength);
-        else socket!.send(data);
+    write(data: ArrayBuffer): void {
+        if (this.status === CLOSED) {
+            return;
+        }
+        if (this.bufferWrites) {
+            this.output!.append(data, data.byteLength);
+        } else {
+            this.socket!.send(data);
+        }
     }
 
-    function writeBytes(data: ArrayBuffer, length: number): void {
-        if (status === CLOSED) return;
-        if (!bufferWrites) throw new Error('1779 ');
-        output!.append(data, length);
+    writeBytes(data: ArrayBuffer, length: number): void {
+        if (this.status === CLOSED) {
+            return;
+        }
+        if (!this.bufferWrites) {
+            throw new Error('1779 ');
+        }
+        this.output!.append(data, length);
     }
 
-    function flush(): void {
-        if (status === CLOSED) return;
-        const length = output!.available();
-        if (length === 0) return;
+    flush(): void {
+        if (this.status === CLOSED) {
+            return;
+        }
+        const length = this.output!.available();
+        if (length === 0) {
+            return;
+        }
 
         const frame = new Packet(length);
-        output!.getData(frame, length);
+        this.output!.getData(frame, length);
         const start = Date.now();
-        socket!.send(frame.getData());
-        sendTime += Date.now() - start;
-        writesFromClient++;
-        totalBytesWritten += length;
+        this.socket!.send(frame.getData());
+        this.sendTime += Date.now() - start;
+        this.writesFromClient++;
+        this.totalBytesWritten += length;
     }
 
-    function getStats(): SocketStats {
+    getStats(): SocketStats {
         return {
-            available: available(),
-            writesFromServer,
-            readsFromClient,
-            writesFromClient,
-            sendTime,
-            averageSendTime: sendTime / writesFromClient,
-            bufferedAmount: socket === undefined ? 0 : socket.bufferedAmount,
-            totalBytesRead,
-            totalBytesWritten
+            available: this.available(),
+            writesFromServer: this.writesFromServer,
+            readsFromClient: this.readsFromClient,
+            writesFromClient: this.writesFromClient,
+            sendTime: this.sendTime,
+            averageSendTime: this.sendTime / this.writesFromClient,
+            bufferedAmount: this.socket === undefined ? 0 : this.socket.bufferedAmount,
+            totalBytesRead: this.totalBytesRead,
+            totalBytesWritten: this.totalBytesWritten
         };
     }
-
-    return {
-        CONNECTING,
-        OPEN,
-        CLOSED,
-        getStatus: () => status,
-        available,
-        read,
-        write,
-        writeBytes,
-        close,
-        detach,
-        flush,
-        getStats
-    };
 }

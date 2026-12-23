@@ -1,23 +1,28 @@
 // 858 bootstrap.beb (module 495)
 import { DrawableList } from './DrawableList';
+
 const DrawableGroup = {
     OPAQUE: 0,
     ALPHA_FIRST: 1,
     ALPHA_LAST: 2,
     ENUM_SIZE: 3
 };
+
 export class DrawableQueue {
-    declare static DrawableGroup: typeof DrawableGroup;
+    static readonly DrawableGroup = DrawableGroup;
+
     member8193: boolean = false;
-    declare member8194: any;
-    declare drawArrays: any;
-    declare opaqueDrawList: DrawableList;
-    declare alphaFirstDrawList: DrawableList;
-    declare alphaLastDrawList: DrawableList;
-    declare opaqueSortCalls: number;
-    declare alphaFirstSortCalls: number;
-    declare alphaLastSortCalls: number;
-    constructor(maxOpaque, maxAlphaFirst, maxAlphaLast) {
+
+    readonly member8194: { state: boolean[]; drawCount: number };
+    readonly drawArrays: DrawableList[];
+    readonly opaqueDrawList: DrawableList;
+    readonly alphaFirstDrawList: DrawableList;
+    readonly alphaLastDrawList: DrawableList;
+    readonly opaqueSortCalls: number;
+    readonly alphaFirstSortCalls: number;
+    readonly alphaLastSortCalls: number;
+
+    constructor(maxOpaque: number, maxAlphaFirst: number, maxAlphaLast: number) {
         this.member8194 = {
             state: Array(20),
             drawCount: 0
@@ -33,7 +38,8 @@ export class DrawableQueue {
         this.alphaLastSortCalls = 0;
         return this;
     }
-    member8201(enabled) {
+
+    member8201(enabled?: boolean) {
         if (enabled === undefined) {
             this.member8193 = false;
         } else {
@@ -42,27 +48,34 @@ export class DrawableQueue {
         this.member8194.state[0] = true;
         this.member8194.drawCount = 1;
     }
-    member8202(d) {
+
+    member8202(d: boolean) {
         this.member8193 = d;
     }
+
     isDrawGathering() {
         return this.member8193 && this.member8194.state[this.member8194.drawCount - 1];
     }
-    setDrawGathering(d) {
+
+    setDrawGathering(d: boolean) {
         this.member8194.state[this.member8194.drawCount] = d && this.member8194.state[this.member8194.drawCount - 1];
         this.member8194.drawCount++;
     }
+
     decreaseDrawCount() {
         --this.member8194.drawCount;
     }
+
     clearAllGroups() {
         for (let group = 0; group < DrawableGroup.ENUM_SIZE; ++group) {
             this.drawArrays[group].reset();
         }
     }
-    getDrawArrays(group) {
+
+    getDrawArrays(group: number) {
         return this.drawArrays[group];
     }
+
     member8205() {
         let d = '';
         d += 'opaque: ' + this.drawArrays[DrawableGroup.OPAQUE].drawCount + ' ';
@@ -74,4 +87,3 @@ export class DrawableQueue {
         return d;
     }
 }
-DrawableQueue.DrawableGroup = DrawableGroup;

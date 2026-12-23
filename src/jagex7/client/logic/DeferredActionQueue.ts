@@ -1,20 +1,22 @@
 // 858 bootstrap.xr (module 742)
-export const DeferredActionQueue = {} as { member10104: typeof b; service: typeof a };
-const e = new Array();
-const b = function (g) {
-    c(g);
-};
-DeferredActionQueue.member10104 = b;
-var c = function (g) {
-    e.push(g);
-    if (e.length > 10) {
-        e.shift();
+interface DeferredAction {
+    run(): void;
+}
+
+const pending: DeferredAction[] = [];
+
+export class DeferredActionQueue {
+    static enqueue(action: DeferredAction): void {
+        pending.push(action);
+        if (pending.length > 10) {
+            pending.shift();
+        }
     }
-};
-const a = function () {
-    while (e.length > 0) {
-        const g = e.shift();
-        g.member10105();
+
+    static service(): void {
+        while (pending.length > 0) {
+            const action = pending.shift();
+            action.run();
+        }
     }
-};
-DeferredActionQueue.service = a;
+}

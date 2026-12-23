@@ -1,42 +1,64 @@
 // 858 bootstrap.bfa (module 527)
+import type { SerializedModel as SerializedMesh } from '../../../../../graphics/runetek5/model/Model';
+import type { SerializedModel as SerializedRenderModel } from '../../../../../graphics/runetek7/model/ModelRT7';
+import type { Js5ResourceProvider } from '../../../../../js5/Js5ResourceProvider';
+
+import type { NPCType } from '../../../config/npctype/NPCType';
+import type { NPCTypeCustomisation } from '../../../config/npctype/NPCTypeCustomisation';
 import { AssetJob } from '../../AssetJob';
 import { AssetJobType } from '../../AssetJobType';
 import { AssetWorkerMessage } from '../../AssetWorkerMessage';
 import { Js5Archive } from '../../../config/Js5Archive';
 import { Js5FetchPriority } from '../../../../../constants/Js5FetchPriority';
+
+export interface BuildNPCRequest {
+    member2597: ArrayBuffer[];
+    member8479?: number[];
+    member8480?: number[][];
+    member8481?: number[][];
+    recol_s: number[] | null;
+    recol_d: number[] | null;
+    member2601: number[] | null;
+    member2602: number[] | null;
+    resize: Float32Array | null;
+    member2165: number;
+}
+export interface BuiltNPC {
+    member680: SerializedRenderModel;
+    member2603?: SerializedMesh;
+}
+
 export class BuildNPCMain extends AssetJob {
-    declare member7496: any;
-    declare member8477: any;
-    declare member2597: any[];
-    declare member8478: any;
-    constructor(d, c, b) {
-        if (d === undefined || c === undefined) {
-            throw new Error('1168 ');
-        }
-        super(AssetJobType.BUILD_NPC, AssetWorkerMessage.BUILD_NPC_MODEL, d);
-        this.member7496 = c;
-        this.member8477 = b;
-        this.member2597 = null;
-        this.member8478 = null;
+    readonly npcType: NPCType;
+    readonly customisation?: NPCTypeCustomisation;
+
+    modelData: ArrayBuffer[] | null = null;
+    builtNPC: BuiltNPC | null = null;
+
+    constructor(priority: number, npcType: NPCType, customisation?: NPCTypeCustomisation) {
+        super(AssetJobType.BUILD_NPC, AssetWorkerMessage.BUILD_NPC_MODEL, priority);
+        this.npcType = npcType;
+        this.customisation = customisation;
     }
-    runFirst(resourceProvider, n) {
-        let c = this.member7496.getModels$1();
-        let h;
-        let g;
-        let e;
-        if (this.member8477 !== undefined) {
-            if (this.member8477.getModels$0() !== undefined) {
-                c = this.member8477.getModels$0();
+
+    runFirst(resourceProvider: typeof Js5ResourceProvider, _configs?: object) {
+        let c = this.npcType.getModels();
+        let h: number[] | undefined;
+        let g: number[][] | undefined;
+        let e: number[][] | undefined;
+        if (this.customisation !== undefined) {
+            if (this.customisation.getModels() !== undefined) {
+                c = this.customisation.getModels();
             }
-            h = this.member8477.member7487();
-            g = this.member8477.member7488();
-            e = this.member8477.member7489();
+            h = this.customisation.getModelScales();
+            g = this.customisation.getModelRotations();
+            e = this.customisation.getModelTranslations();
         }
         if (c.length < 1) {
             return undefined;
         }
         let m = true;
-        for (var k = 0; k < c.length; k++) {
+        for (let k = 0; k < c.length; k++) {
             if (c[k] !== -1) {
                 const o = resourceProvider.fileReady(Js5Archive.JS5_MODELS, c[k], 0);
                 if (o === undefined) {
@@ -50,45 +72,47 @@ export class BuildNPCMain extends AssetJob {
         if (!m) {
             return null;
         }
-        this.member2597 = new Array();
-        for (var k = 0; k < c.length; k++) {
+        this.modelData = new Array();
+        for (let k = 0; k < c.length; k++) {
             if (c[k] !== -1) {
-                const file = resourceProvider.getFile(Js5Archive.JS5_MODELS, c[k], 0, Js5FetchPriority.member2810);
-                this.member2597.push(file.getData());
+                const file = resourceProvider.getFile(Js5Archive.JS5_MODELS, c[k], 0, Js5FetchPriority.COPY_FOR_WORKER);
+                this.modelData.push(file.getData());
             }
         }
-        let recolD, retexD;
-        if (this.member8477 !== undefined) {
-            recolD = this.member8477.getRecolD();
-            retexD = this.member8477.getRetexD();
+        let recolD: number[] | undefined | null, retexD: number[] | undefined | null;
+        if (this.customisation !== undefined) {
+            recolD = this.customisation.getRecolD();
+            retexD = this.customisation.getRetexD();
         }
         if (recolD === undefined) {
-            recolD = this.member7496.getRecolD();
+            recolD = this.npcType.getRecolD();
         }
         if (retexD === undefined) {
-            retexD = this.member7496.getRetexD();
+            retexD = this.npcType.getRetexD();
         }
-        const d = {
-            member2597: this.member2597,
+        const d: BuildNPCRequest = {
+            member2597: this.modelData,
             member8479: h,
             member8480: g,
             member8481: e,
-            recol_s: this.member7496.getRecolS(),
+            recol_s: this.npcType.getRecolS(),
             recol_d: recolD,
-            member2601: this.member7496.getRetexS(),
+            member2601: this.npcType.getRetexS(),
             member2602: retexD,
-            resize: this.member7496.getResize(),
-            member2165: this.member7496.getAmbient()
+            resize: this.npcType.getResize(),
+            member2165: this.npcType.getAmbient()
         };
         return {
             member2865: d,
-            member2866: this.member2597
+            member2866: this.modelData
         };
     }
-    member2867(b) {
-        this.member8478 = b;
+
+    member2867(b: BuiltNPC) {
+        this.builtNPC = b;
     }
+
     member2868() {
-        return this.member8478;
+        return this.builtNPC;
     }
 }

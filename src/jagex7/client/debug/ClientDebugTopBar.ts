@@ -1,23 +1,25 @@
 // 858 bootstrap.sy (module 752)
+import type { Client } from '../../../Client';
 import { LocalStoragePath } from '../../hal/paths/LocalStoragePath';
 import { DebugMonitor } from '../../core/debug/DebugMonitor';
 import { ClientParameters } from '../ClientParameters';
 import { SoundSystem } from '../../game/runetek5/audio/SoundSystem';
 import { TimeFormatter } from '../../game/runetek5/time/TimeFormatter';
 import { ClientScriptOpCode } from '../../game/runetek5/script/ClientScriptOpCode';
+
 export class ClientDebugTopBar {
     static isOpen() {
         return j;
     }
-    static init(E) {
-        z = E;
+
+    static init(gameClient: typeof Client) {
         a = LocalStoragePath.resolve('debugwindow');
         DebugMonitor.member3439({
             url:
                 window.debugMonitorUsingHTML === true ? 'clientjsdebug.html' : ClientParameters.HTML5_CODEBASE.value + '/html5gamedebug.ws',
             member3440: 'height=800,location=no,menubar=no,status=no,toolbar=no,width=600'
         });
-        DebugMonitor.member3444(function () {
+        DebugMonitor.member3444(() => {
             if (DebugMonitor.isOpen()) {
                 j = true;
                 n();
@@ -25,20 +27,25 @@ export class ClientDebugTopBar {
         });
         DebugMonitor.member3443(a);
     }
+
     static member9991() {
         j = true;
         DebugMonitor.open();
     }
+
     static member9990() {
         j = false;
         DebugMonitor.close();
     }
+
     static mainLogic() {
         if (!j) {
             return;
         }
     }
+
     static mainDraw() {}
+
     static shutdown() {
         if (a !== undefined) {
             DebugMonitor.member3442(a);
@@ -47,16 +54,17 @@ export class ClientDebugTopBar {
             DebugMonitor.close();
         }
     }
-    static member10249(I, H, G, F) {
+
+    static member10249(I: string, H: number, G: string, F: Error | string) {
         if (!j) {
             return;
         }
         B.push({
-            member2772: TimeFormatter.member9346(Date.now()),
-            member10250: I,
+            time: TimeFormatter.formatTime(Date.now()),
+            trigger: I,
             opcode: H,
-            member10251: G,
-            member10252: F
+            error: G,
+            jsError: F
         });
         if (B.length > 10) {
             B.shift();
@@ -67,58 +75,62 @@ export class ClientDebugTopBar {
                 "<tr style='background-color:#555555;color:#FF8000;font-size:medium;'><td>Time</td><td>Trigger</td><td>Op code</td><td>Error</td><td>JS Error</td></tr>";
             for (let E = B.length - 1; E >= 0; E--) {
                 J += '<tr>';
-                J += "<td style='padding-bottom:25px;'>" + B[E].member2772 + '</td>';
-                J += "<td style='padding-bottom:25px;'>" + B[E].member10250 + '</td>';
+                J += "<td style='padding-bottom:25px;'>" + B[E].time + '</td>';
+                J += "<td style='padding-bottom:25px;'>" + B[E].trigger + '</td>';
                 J += "<td style='padding-bottom:25px;'>" + B[E].opcode + '</td>';
-                J += "<td style='padding-bottom:25px;'>" + B[E].member10251 + '</td>';
-                J += "<td style='padding-bottom:25px;'>" + B[E].member10252 + '</td>';
+                J += "<td style='padding-bottom:25px;'>" + B[E].error + '</td>';
+                J += "<td style='padding-bottom:25px;'>" + B[E].jsError + '</td>';
                 J += '</tr>';
             }
             elementById.innerHTML = J;
         }
     }
+
     static member9651() {
         return u;
     }
-    static member9652(F, E) {
+
+    static member9652(F: number, E: string) {
         if (!j) {
             return;
         }
         if (m[F] === undefined) {
             m[F] = {
-                member10250: E,
-                member10253: F,
-                member10254: 0,
-                member10255: 0,
-                member10256: 0,
-                member0: 0
+                trigger: E,
+                scriptId: F,
+                started: 0,
+                failed: 0,
+                completed: 0,
+                totalMs: 0
             };
         }
-        m[F].member10254++;
+        m[F].started++;
     }
-    static member9656(E) {
+
+    static member9656(E: number) {
         if (!j) {
             return;
         }
         if (m[E] === undefined) {
             return;
         }
-        m[E].member10255++;
+        m[E].failed++;
     }
-    static member9654(I, H) {
+
+    static member9654(I: number, H: number) {
         if (!j) {
             return;
         }
         if (m[I] === undefined) {
             return;
         }
-        m[I].member10256++;
-        m[I].member0 += H;
+        m[I].completed++;
+        m[I].totalMs += H;
         b.push({
-            member2772: TimeFormatter.member9346(Date.now()),
-            member10250: m[I].member10250,
-            member10253: I,
-            member10257: H
+            time: TimeFormatter.formatTime(Date.now()),
+            trigger: m[I].trigger,
+            scriptId: I,
+            elapsedMs: H
         });
         if (b.length > 50) {
             b.shift();
@@ -129,30 +141,33 @@ export class ClientDebugTopBar {
                 "<tr style='background-color:#555555;color:#FF8000;font-size:medium;'><td>Time</td><td>Trigger</td><td>Execution Time</td></tr>";
             for (let E = b.length - 1; E >= 0; E--) {
                 G += '<tr>';
-                G += "<td style='padding-bottom:5px;'>" + b[E].member2772 + '</td>';
-                G += "<td style='padding-bottom:5px;'>" + b[E].member10250 + '(' + b[E].member10253 + ')</td>';
-                G += "<td style='padding-bottom:5px;'>" + b[E].member10257 + 'ms</td>';
+                G += "<td style='padding-bottom:5px;'>" + b[E].time + '</td>';
+                G += "<td style='padding-bottom:5px;'>" + b[E].trigger + '(' + b[E].scriptId + ')</td>';
+                G += "<td style='padding-bottom:5px;'>" + b[E].elapsedMs + 'ms</td>';
                 G += '</tr>';
             }
             elementById.innerHTML = G;
         }
     }
-    static member9655(E) {
+
+    static member9655(E: number) {
         if (!j) {
             return;
         }
         if (k[E] === undefined) {
             k[E] = {
-                member6589: ClientScriptOpCode.namesById[E],
-                member10258: 0
+                name: ClientScriptOpCode.namesById[E],
+                count: 0
             };
         }
-        k[E].member10258++;
+        k[E].count++;
     }
+
     static member10259() {
         return h;
     }
-    static member10260(G) {
+
+    static member10260(G: string[]) {
         if (!j || !h) {
             return;
         }
@@ -164,122 +179,156 @@ export class ClientDebugTopBar {
         elementById.innerHTML = H;
     }
 }
-let z;
-var a;
-var j = false;
-const A = {
+
+let a: string;
+let j = false;
+interface DebugTab {
+    panelId: string;
+    linkId: string;
+}
+
+interface ScriptProfile {
+    trigger: string;
+    scriptId: number;
+    started: number;
+    failed: number;
+    completed: number;
+    totalMs: number;
+}
+
+interface OpcodeProfile {
+    name: string;
+    count: number;
+}
+
+interface ScriptError {
+    time: string;
+    trigger: string;
+    opcode: number;
+    error: string;
+    jsError: Error | string;
+}
+
+interface RecentScript {
+    time: string;
+    trigger: string;
+    scriptId: number;
+    elapsedMs: number;
+}
+
+const A: Record<string, DebugTab> = {
     member10240: {
-        member10241: 'tab_profiling',
-        member10242: 'topBarProfilingLink'
+        panelId: 'tab_profiling',
+        linkId: 'topBarProfilingLink'
     },
     member10243: {
-        member10241: 'tab_cs_errors',
-        member10242: 'topbarCSErrorsLink'
+        panelId: 'tab_cs_errors',
+        linkId: 'topbarCSErrorsLink'
     },
     member10244: {
-        member10241: 'tab_cs_profiling',
-        member10242: 'topbarCSProfilingLink'
+        panelId: 'tab_cs_profiling',
+        linkId: 'topbarCSProfilingLink'
     },
     member10245: {
-        member10241: 'tab_cs_debug',
-        member10242: 'topbarCSDebugLink'
+        panelId: 'tab_cs_debug',
+        linkId: 'topbarCSDebugLink'
     },
     member10246: {
-        member10241: 'tab_audio_debug',
-        member10242: 'topbarAudioDebugLink'
+        panelId: 'tab_audio_debug',
+        linkId: 'topbarAudioDebugLink'
     },
     member10247: {
-        member10241: 'tab_misc_debug',
-        member10242: 'topbarMiscDebugLink'
+        panelId: 'tab_misc_debug',
+        linkId: 'topbarMiscDebugLink'
     }
 };
-let v = A.member10240;
-var n = function () {
-    for (let E in A) {
+
+function n() {
+    for (const E in A) {
         e(A[E]);
     }
     DebugMonitor.document.getElementById('tab_cs_profiling_status').onclick = onclick;
-    DebugMonitor.document.getElementById('tab_cs_profiling_recentbutton').onclick = function () {
+    DebugMonitor.document.getElementById('tab_cs_profiling_recentbutton').onclick = () => {
         o('tab_cs_profiling_recentdiv');
     };
-    DebugMonitor.document.getElementById('tab_cs_profiling_mostrunbutton').onclick = function () {
+    DebugMonitor.document.getElementById('tab_cs_profiling_mostrunbutton').onclick = () => {
         c();
         o('tab_cs_profiling_mostrundiv');
     };
-    DebugMonitor.document.getElementById('tab_cs_profiling_mostcostlybutton').onclick = function () {
+    DebugMonitor.document.getElementById('tab_cs_profiling_mostcostlybutton').onclick = () => {
         s();
         o('tab_cs_profiling_mostcostlydiv');
     };
-    DebugMonitor.document.getElementById('tab_cs_profiling_mostopsbutton').onclick = function () {
+    DebugMonitor.document.getElementById('tab_cs_profiling_mostopsbutton').onclick = () => {
         g();
         o('tab_cs_profiling_mostopsdiv');
     };
-    DebugMonitor.document.getElementById('tab_audio_debug_status').onclick = function () {
+    DebugMonitor.document.getElementById('tab_audio_debug_status').onclick = () => {
         SoundSystem.member3999();
     };
-    DebugMonitor.document.getElementById('tab_audio_debug_locations_button').onclick = function () {
+    DebugMonitor.document.getElementById('tab_audio_debug_locations_button').onclick = () => {
         SoundSystem.member4002();
     };
-    DebugMonitor.document.getElementById('tab_audio_debug_instances_freeze').onclick = function () {
+    DebugMonitor.document.getElementById('tab_audio_debug_instances_freeze').onclick = () => {
         SoundSystem.member4007();
     };
     DebugMonitor.document.getElementById('tab_misc_debug_status').onclick = y;
-};
-var e = function (E) {
-    DebugMonitor.document.getElementById(E.member10242).onclick = function () {
+}
+function e(E: DebugTab) {
+    DebugMonitor.document.getElementById(E.linkId).onclick = () => {
         q(E);
     };
-};
-var q = function (E) {
+}
+function q(E: DebugTab) {
     t();
-    DebugMonitor.document.getElementById(E.member10241).style.display = 'block';
-    v = E;
-};
-var t = function () {
-    for (let F in A) {
+    DebugMonitor.document.getElementById(E.panelId).style.display = 'block';
+}
+function t() {
+    for (const F in A) {
         const E = A[F];
-        DebugMonitor.document.getElementById(E.member10241).style.display = 'none';
+        DebugMonitor.document.getElementById(E.panelId).style.display = 'none';
     }
-};
-var B = new Array(0);
-var u = false;
-var m = undefined;
-var k = undefined;
-var b = new Array(0);
-var onclick = function () {
+}
+const B: ScriptError[] = [];
+let u = false;
+let m: (ScriptProfile | undefined)[] | undefined;
+let k: (OpcodeProfile | undefined)[] | undefined;
+const b: RecentScript[] = [];
+
+function onclick() {
     if (u) {
         d();
     } else {
         C();
     }
-};
-var C = function () {
+}
+function C() {
     m = new Array(5000);
     k = new Array(ClientScriptOpCode.maxOpcode + 1);
     u = true;
     DebugMonitor.document.getElementById('tab_cs_profiling_status').textContent = 'ENABLED';
     DebugMonitor.document.getElementById('tab_cs_profiling_status').style.color = 'green';
-};
-var d = function () {
+}
+function d() {
     m = undefined;
     k = undefined;
     u = false;
     DebugMonitor.document.getElementById('tab_cs_profiling_status').textContent = 'DISABLED';
     DebugMonitor.document.getElementById('tab_cs_profiling_status').style.color = 'red';
-};
-var o = function (E) {
+}
+function o(E: string) {
     DebugMonitor.document.getElementById('tab_cs_profiling_recentdiv').style.display = 'none';
     DebugMonitor.document.getElementById('tab_cs_profiling_mostrundiv').style.display = 'none';
     DebugMonitor.document.getElementById('tab_cs_profiling_mostcostlydiv').style.display = 'none';
     DebugMonitor.document.getElementById('tab_cs_profiling_mostopsdiv').style.display = 'none';
     DebugMonitor.document.getElementById(E).style.display = 'block';
-};
-var c = function () {
+}
+function c() {
     if (!u) {
         return;
     }
     const G = m.slice(0);
-    G.sort(function (J, I) {
+    G.sort((J, I) => {
         if (J === undefined && I === undefined) {
             return 0;
         } else if (J === undefined) {
@@ -287,7 +336,7 @@ var c = function () {
         } else if (I === undefined) {
             return -1;
         }
-        return I.member10256 - J.member10256;
+        return I.completed - J.completed;
     });
     const elementById = DebugMonitor.document.getElementById('tab_cs_profiling_mostruntable');
     if (elementById !== null) {
@@ -298,23 +347,23 @@ var c = function () {
                 break;
             }
             H += '<tr>';
-            H += "<td style='padding-bottom:5px;'>" + G[E].member10250 + '(' + G[E].member10253 + ')</td>';
-            H += "<td style='padding-bottom:5px;'>" + G[E].member10254 + '</td>';
-            H += "<td style='padding-bottom:5px;'>" + G[E].member10255 + '</td>';
-            H += "<td style='padding-bottom:5px;font-weight:bold;'>" + G[E].member10256 + '</td>';
-            H += "<td style='padding-bottom:5px;'>" + G[E].member0 + 'ms</td>';
-            H += "<td style='padding-bottom:5px;'>" + Math.round(G[E].member0 / G[E].member10256) + 'ms</td>';
+            H += "<td style='padding-bottom:5px;'>" + G[E].trigger + '(' + G[E].scriptId + ')</td>';
+            H += "<td style='padding-bottom:5px;'>" + G[E].started + '</td>';
+            H += "<td style='padding-bottom:5px;'>" + G[E].failed + '</td>';
+            H += "<td style='padding-bottom:5px;font-weight:bold;'>" + G[E].completed + '</td>';
+            H += "<td style='padding-bottom:5px;'>" + G[E].totalMs + 'ms</td>';
+            H += "<td style='padding-bottom:5px;'>" + Math.round(G[E].totalMs / G[E].completed) + 'ms</td>';
             H += '</tr>';
         }
         elementById.innerHTML = H;
     }
-};
-var s = function () {
+}
+function s() {
     if (!u) {
         return;
     }
     const F = m.slice(0);
-    F.sort(function (J, I) {
+    F.sort((J, I) => {
         if (J === undefined && I === undefined) {
             return 0;
         } else if (J === undefined) {
@@ -322,7 +371,7 @@ var s = function () {
         } else if (I === undefined) {
             return -1;
         }
-        return I.member0 - J.member0;
+        return I.totalMs - J.totalMs;
     });
     const elementById = DebugMonitor.document.getElementById('tab_cs_profiling_mostcostlytable');
     if (elementById !== null) {
@@ -333,23 +382,23 @@ var s = function () {
                 break;
             }
             G += '<tr>';
-            G += "<td style='padding-bottom:5px;'>" + F[E].member10250 + '(' + F[E].member10253 + ')</td>';
-            G += "<td style='padding-bottom:5px;'>" + F[E].member10254 + '</td>';
-            G += "<td style='padding-bottom:5px;'>" + F[E].member10255 + '</td>';
-            G += "<td style='padding-bottom:5px;'>" + F[E].member10256 + '</td>';
-            G += "<td style='padding-bottom:5px;font-weight:bold;'>" + F[E].member0 + 'ms</td>';
-            G += "<td style='padding-bottom:5px;'>" + Math.round(F[E].member0 / F[E].member10256) + 'ms</td>';
+            G += "<td style='padding-bottom:5px;'>" + F[E].trigger + '(' + F[E].scriptId + ')</td>';
+            G += "<td style='padding-bottom:5px;'>" + F[E].started + '</td>';
+            G += "<td style='padding-bottom:5px;'>" + F[E].failed + '</td>';
+            G += "<td style='padding-bottom:5px;'>" + F[E].completed + '</td>';
+            G += "<td style='padding-bottom:5px;font-weight:bold;'>" + F[E].totalMs + 'ms</td>';
+            G += "<td style='padding-bottom:5px;'>" + Math.round(F[E].totalMs / F[E].completed) + 'ms</td>';
             G += '</tr>';
         }
         elementById.innerHTML = G;
     }
-};
-var g = function () {
+}
+function g() {
     if (!u) {
         return;
     }
     const F = k.slice(0);
-    F.sort(function (J, I) {
+    F.sort((J, I) => {
         if (J === undefined && I === undefined) {
             return 0;
         } else if (J === undefined) {
@@ -357,7 +406,7 @@ var g = function () {
         } else if (I === undefined) {
             return -1;
         }
-        return I.member10258 - J.member10258;
+        return I.count - J.count;
     });
     const elementById = DebugMonitor.document.getElementById('tab_cs_profiling_mostopstable');
     let G = "<tr style='background-color:#555555;color:#FF8000;font-size:medium;'><td>Op Name</td><td>Run count</td></tr>";
@@ -366,27 +415,28 @@ var g = function () {
             break;
         }
         G += '<tr>';
-        G += "<td style='padding-bottom:5px;'>" + F[E].member6589 + '</td>';
-        G += "<td style='padding-bottom:5px;'>" + F[E].member10258 + '</td>';
+        G += "<td style='padding-bottom:5px;'>" + F[E].name + '</td>';
+        G += "<td style='padding-bottom:5px;'>" + F[E].count + '</td>';
         G += '</tr>';
     }
     elementById.innerHTML = G;
-};
-var h = false;
-var y = function () {
+}
+let h = false;
+
+function y() {
     if (h) {
         D();
     } else {
         x();
     }
-};
-var x = function () {
+}
+function x() {
     h = true;
     DebugMonitor.document.getElementById('tab_misc_debug_status').textContent = 'ENABLED';
     DebugMonitor.document.getElementById('tab_misc_debug_status').style.color = 'green';
-};
-var D = function () {
+}
+function D() {
     h = false;
     DebugMonitor.document.getElementById('tab_misc_debug_status').textContent = 'DISABLED';
     DebugMonitor.document.getElementById('tab_misc_debug_status').style.color = 'red';
-};
+}

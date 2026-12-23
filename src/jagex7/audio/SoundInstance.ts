@@ -1,324 +1,358 @@
 // 858 bootstrap.bte (module 296)
+import type { WebAudioRenderer } from '../hal/audio/WebAudioRenderer';
+import type { VoiceInstance, SpatialSound, SpatialUpdate } from '../hal/audio/VoiceInstance';
+import type { SoundResource } from './SoundManager';
 import { SoundInstanceState } from './SoundInstanceState';
 import { SoundResourceState } from './SoundResourceState';
-export function SoundInstance(F) {
-    const B = {} as {
-        member3300: () => any;
-        member3636: () => number;
-        member3289: (J?: any) => void;
-        member3637: (J?: any) => void;
-        member3638: () => any;
-        member3639: (K?: any, J?: any) => void;
-        member3640: () => any;
-        member3322: (K?: any, J?: any) => void;
-        member3641: (J?: any) => void;
-        member3642: () => any;
-        setPosition: (J?: any) => void;
-        getPosition: () => any;
-        setVelocity: (J?: any) => void;
-        member3334: (K?: any, J?: any) => void;
-        member3643: (J?: any) => void;
-        member3644: (J?: any) => void;
-        member3645: () => any;
-        member3646: (J?: any) => void;
-        member3647: () => any;
-        getPriority: () => number;
-        member3303: (J?: any) => void;
-        start: () => void;
-        member3299: typeof D;
-        member3648: (K?: any) => void;
-        member3649: () => void;
-        member3650: () => void;
-        updateData: () => void;
-        member3307: (J?: any, L?: any, K?: any, M?: any) => void;
-        member3287: () => boolean;
-        member3652: (J?: any, K?: any) => void;
-        member3653: () => boolean;
-        member3654: () => void;
-        member3655: () => void;
-    };
-    let n = [];
-    let z;
-    B.member3300 = function () {
-        return z;
-    };
-    let t = SoundInstanceState.member3276;
-    B.member3636 = function () {
-        return t;
-    };
-    let q;
-    B.member3289 = function (J) {
-        q = J;
-    };
-    let y;
-    let e;
-    B.member3637 = function (J) {
-        e = J;
-    };
-    B.member3638 = function () {
-        return e;
-    };
-    let g;
-    let u;
-    B.member3639 = function (K, J) {
-        g = K;
-        u = J;
-    };
-    B.member3640 = function () {
-        return g;
-    };
-    let s;
-    let k;
-    B.member3322 = function (K, J) {
-        s = K;
-        k = J;
-    };
-    let c;
-    B.member3641 = function (J) {
-        c = J;
-    };
-    B.member3642 = function () {
-        return c;
-    };
-    let C;
-    B.setPosition = function (J) {
-        C = J;
-    };
-    B.getPosition = function () {
-        return C;
-    };
-    let G;
-    B.setVelocity = function (J) {
-        G = J;
-    };
-    let o;
-    let v;
-    B.member3334 = function (K, J) {
-        o = K;
-        v = J;
-    };
-    let E;
-    let I;
-    let r;
-    let m;
-    B.member3643 = function (J) {
-        m = J;
-    };
-    let b;
-    B.member3644 = function (J) {
-        b = J;
-    };
-    B.member3645 = function () {
-        return b;
-    };
-    let A;
-    B.member3646 = function (J) {
-        A = J;
-    };
-    B.member3647 = function () {
-        return A;
-    };
-    let j = false;
-    let i = 3000;
-    let h = 0;
-    let d = 1;
-    B.getPriority = function () {
-        let M = -1;
-        for (let J = 0; J < n.length; J++) {
-            const L = n[J];
-            const priority = L.getPriority();
-            if (priority > M) {
-                M = priority;
+
+export interface SoundProperties {
+    type: number;
+    maxDistance?: number;
+    member3985?: number;
+    member4021?: SoundInstance;
+    member4022?: object;
+    is3D?: boolean;
+}
+
+export class SoundInstance {
+    groupId?: number;
+
+    private readonly renderer: WebAudioRenderer;
+
+    private voices: VoiceInstance[] = [];
+    private resource: SoundResource | undefined;
+    private state: number;
+    private volume: number;
+    private startRequested: boolean | undefined;
+    private spatial: boolean | undefined;
+    private looping: boolean | undefined;
+    private repeatCount: number;
+    private spatialUpdate: SpatialUpdate | undefined;
+    private spatialParameters: SpatialSound | undefined;
+    private properties: SoundProperties | undefined;
+    private position: Float32Array | undefined;
+    private velocity: Float32Array | undefined;
+    private referenceDistance: number;
+    private maxDistance: number;
+    private startDelay: number;
+    private waitingForGroup: boolean | undefined;
+    private pauseTicks: number;
+    private playbackRate: number;
+    private owner: object | undefined;
+    private bussId: number | undefined;
+    private highPassEnabled: boolean | number = false;
+    private farFrequency: number = 3000;
+    private nearFrequency: number = 0;
+    private resonance: number = 1;
+
+    constructor(renderer: WebAudioRenderer) {
+        this.renderer = renderer;
+        this.state = SoundInstanceState.UNINITIALIZED;
+    }
+
+    getResource() {
+        return this.resource;
+    }
+
+    getState() {
+        return this.state;
+    }
+
+    setVolume(volume: number) {
+        this.volume = volume;
+    }
+
+    setSpatial(spatial: boolean) {
+        this.spatial = spatial;
+    }
+
+    isSpatial() {
+        return this.spatial;
+    }
+
+    setLoop(looping: boolean, repeatCount: number) {
+        this.looping = looping;
+        this.repeatCount = repeatCount;
+    }
+
+    isLooping() {
+        return this.looping;
+    }
+
+    setSpatialUpdate(spatialUpdate: SpatialUpdate, spatialParameters: SpatialSound) {
+        this.spatialUpdate = spatialUpdate;
+        this.spatialParameters = spatialParameters;
+    }
+
+    setProperties(properties: SoundProperties) {
+        this.properties = properties;
+    }
+
+    getProperties() {
+        return this.properties;
+    }
+
+    setPosition(position: Float32Array) {
+        this.position = position;
+    }
+
+    getPosition() {
+        return this.position;
+    }
+
+    setVelocity(velocity: Float32Array) {
+        this.velocity = velocity;
+    }
+
+    setDistanceRange(referenceDistance: number, maxDistance: number) {
+        this.referenceDistance = referenceDistance;
+        this.maxDistance = maxDistance;
+    }
+
+    setPlaybackRate(playbackRate: number) {
+        this.playbackRate = playbackRate;
+    }
+
+    setOwner(owner: object) {
+        this.owner = owner;
+    }
+
+    getOwner() {
+        return this.owner;
+    }
+
+    setBussId(bussId: number) {
+        this.bussId = bussId;
+    }
+
+    getBussId() {
+        return this.bussId;
+    }
+
+    getPriority() {
+        let highestPriority = -1;
+        for (let index = 0; index < this.voices.length; index++) {
+            const voice = this.voices[index];
+            const priority = voice.getPriority();
+            if (priority > highestPriority) {
+                highestPriority = priority;
             }
         }
-        return M;
-    };
-    B.member3303 = function (J) {
-        z = J;
-        q = 1;
-        y = false;
-        e = false;
-        g = false;
-        u = -1;
-        o = 10;
-        v = 100;
-        m = 1;
-        s = undefined;
-        k = undefined;
-        c = undefined;
-        C = undefined;
-        G = undefined;
-        b = undefined;
-        t = SoundInstanceState.member3633;
-    };
-    const H = function () {
-        n = [];
-        z = undefined;
-        t = SoundInstanceState.member3276;
-        q = 1;
-        y = false;
-        e = undefined;
-        g = false;
-        u = 0;
-        s = undefined;
-        k = undefined;
-        c = undefined;
-        C = undefined;
-        G = undefined;
-        o = 0;
-        v = 0;
-        E = 0;
-        I = false;
-        m = 1;
-        b = undefined;
-        j = false;
-        i = 3000;
-        h = 0;
-        d = 1;
-    };
-    B.start = function () {
-        y = true;
-        if (t >= SoundInstanceState.member3633 && t < SoundInstanceState.member3279) {
-            t = SoundInstanceState.member3279;
+        return highestPriority;
+    }
+
+    resetForPlayback(resource: SoundResource) {
+        this.resource = resource;
+        this.volume = 1;
+        this.startRequested = false;
+        this.spatial = false;
+        this.looping = false;
+        this.repeatCount = -1;
+        this.referenceDistance = 10;
+        this.maxDistance = 100;
+        this.playbackRate = 1;
+        this.spatialUpdate = undefined;
+        this.spatialParameters = undefined;
+        this.properties = undefined;
+        this.position = undefined;
+        this.velocity = undefined;
+        this.owner = undefined;
+        this.state = SoundInstanceState.INITIALIZED;
+    }
+
+    start() {
+        this.startRequested = true;
+        if (this.state >= SoundInstanceState.INITIALIZED && this.state < SoundInstanceState.LOADING) {
+            this.state = SoundInstanceState.LOADING;
         }
-    };
-    const D = function (K?: any) {
-        if (K === undefined || K <= 0) {
-            for (var J = 0; J < n.length; J++) {
-                var L = n[J];
-                L.member3299();
-            }
-            t = SoundInstanceState.member3282;
-            y = false;
-        } else {
-            t = SoundInstanceState.member3634;
-            for (var J = 0; J < n.length; J++) {
-                var L = n[J];
-                L.member3289(0, K);
+    }
+
+    pauseForTicks(pauseTicks: number) {
+        this.pauseTicks = pauseTicks;
+        if (pauseTicks > 0) {
+            for (let index = 0; index < this.voices.length; index++) {
+                const voice = this.voices[index];
+                voice.pause();
             }
         }
-    };
-    B.member3299 = D;
-    B.member3648 = function (K) {
-        r = K;
-        if (K > 0) {
-            for (let J = 0; J < n.length; J++) {
-                const L = n[J];
-                L.member3294();
-            }
+    }
+
+    preload() {
+        if (this.state >= SoundInstanceState.INITIALIZED && this.state < SoundInstanceState.LOADING) {
+            this.state = SoundInstanceState.LOADING;
         }
-    };
-    B.member3649 = function () {
-        if (t >= SoundInstanceState.member3633 && t < SoundInstanceState.member3279) {
-            t = SoundInstanceState.member3279;
+    }
+
+    release() {
+        if (this.state !== SoundInstanceState.STOPPED && this.state !== SoundInstanceState.FINISHED) {
+            this.stop();
         }
-    };
-    B.member3650 = function () {
-        if (t !== SoundInstanceState.member3282 && t !== SoundInstanceState.member3283) {
-            D();
-        }
-        H();
-        t = SoundInstanceState.member3635;
-    };
-    B.updateData = function () {
-        x();
-    };
-    B.member3307 = function (J, L, K, M) {
-        j = J;
-        i = L;
-        h = K;
-        d = M;
-    };
-    var x = function () {
-        for (var M = 0; M < n.length; M++) {
-            var N = n[M];
-            if (N.member3305() !== B) {
-                n.splice(M, 1);
-                --M;
-                if (n.length <= 0) {
-                    t = SoundInstanceState.member3283;
-                }
-            }
-        }
-        if (t === SoundInstanceState.member3634) {
-            if (B.member3287() === false) {
-                D();
-            }
-        }
-        if (t === SoundInstanceState.member3279) {
-            const L = z.member3636();
-            if (L === SoundResourceState.member3632) {
-                t = SoundInstanceState.member3280;
-            }
-        }
-        if (t === SoundInstanceState.member3280 && y) {
-            var N = F.member3347(z.member2776(), B);
-            if (N !== undefined) {
-                const K = F.member3346().member3275(A);
-                const J = z.member3651();
-                const O = N.member3288(J ? undefined : z.getData(), J ? z.getData : undefined, K, 1, e, g, u, m);
-                if (O === true) {
-                    t = SoundInstanceState.member3281;
-                    N.member3322(s, k);
-                    N.setPosition(C);
-                    N.setVelocity(G);
-                    N.member3334(o, v);
-                    N.member3289(q);
-                    N.start();
-                    n.push(N);
-                    y = false;
-                } else {
-                    N.destruct();
-                }
-            }
-        }
-        for (var M = 0; M < n.length; M++) {
-            var N = n[M];
-            N.member3307(j, i, h, d);
-            if (N.member1999() || N.member3304()) {
-                t = SoundInstanceState.member3283;
-                y = false;
-                N.destruct();
-                n.splice(M, 1);
-                --M;
-            }
-        }
-    };
-    B.member3287 = function () {
-        for (let J = 0; J < n.length; J++) {
-            const K = n[J];
-            if (K.member3287()) {
+        this.reset();
+        this.state = SoundInstanceState.RELEASED;
+    }
+
+    updateData() {
+        this.updateVoices();
+    }
+
+    setHighPassFilter(highPassEnabled: boolean | number, farFrequency: number, nearFrequency: number, resonance: number) {
+        this.highPassEnabled = highPassEnabled;
+        this.farFrequency = farFrequency;
+        this.nearFrequency = nearFrequency;
+        this.resonance = resonance;
+    }
+
+    isAudible() {
+        for (let index = 0; index < this.voices.length; index++) {
+            const voice = this.voices[index];
+            if (voice.isAudible()) {
                 return true;
             }
         }
         return false;
-    };
-    B.member3652 = function (J, K) {
-        I = K;
-        E = J;
-    };
-    B.member3653 = function () {
-        I = false;
-        return E !== 0;
-    };
-    B.member3654 = function () {
-        if (E > -1 && !I) {
-            E--;
+    }
+
+    setStartDelay(startDelay: number, waitingForGroup: boolean) {
+        this.waitingForGroup = waitingForGroup;
+        this.startDelay = startDelay;
+    }
+
+    releaseGroupDelay() {
+        this.waitingForGroup = false;
+        return this.startDelay !== 0;
+    }
+
+    tickStartDelay() {
+        if (this.startDelay > -1 && !this.waitingForGroup) {
+            this.startDelay--;
         }
-        if (E === 0) {
+        if (this.startDelay === 0) {
             this.start();
         }
-    };
-    B.member3655 = function () {
-        if (r > -1) {
-            r--;
+    }
+
+    tickPause() {
+        if (this.pauseTicks > -1) {
+            this.pauseTicks--;
         }
-        if (r === 0) {
-            for (let J = 0; J < n.length; J++) {
-                const K = n[J];
-                K.member3296();
+        if (this.pauseTicks === 0) {
+            for (let J = 0; J < this.voices.length; J++) {
+                const K = this.voices[J];
+                K.resume();
             }
         }
-    };
-    return B;
+    }
+
+    private reset() {
+        this.voices = [];
+        this.resource = undefined;
+        this.state = SoundInstanceState.UNINITIALIZED;
+        this.volume = 1;
+        this.startRequested = false;
+        this.spatial = undefined;
+        this.looping = false;
+        this.repeatCount = 0;
+        this.spatialUpdate = undefined;
+        this.spatialParameters = undefined;
+        this.properties = undefined;
+        this.position = undefined;
+        this.velocity = undefined;
+        this.referenceDistance = 0;
+        this.maxDistance = 0;
+        this.startDelay = 0;
+        this.waitingForGroup = false;
+        this.playbackRate = 1;
+        this.owner = undefined;
+        this.highPassEnabled = false;
+        this.farFrequency = 3000;
+        this.nearFrequency = 0;
+        this.resonance = 1;
+    }
+
+    stop(fadeDuration?: number) {
+        let voice: VoiceInstance;
+
+        if (fadeDuration === undefined || fadeDuration <= 0) {
+            for (let index = 0; index < this.voices.length; index++) {
+                voice = this.voices[index];
+                voice.stop();
+            }
+            this.state = SoundInstanceState.STOPPED;
+            this.startRequested = false;
+        } else {
+            this.state = SoundInstanceState.FADING_OUT;
+            for (let index = 0; index < this.voices.length; index++) {
+                voice = this.voices[index];
+                voice.setVolume(0, fadeDuration);
+            }
+        }
+    }
+
+    private updateVoices() {
+        let voice: VoiceInstance | undefined;
+
+        for (let index = 0; index < this.voices.length; index++) {
+            voice = this.voices[index];
+            if (voice.getOwner() !== this) {
+                this.voices.splice(index, 1);
+                --index;
+                if (this.voices.length <= 0) {
+                    this.state = SoundInstanceState.FINISHED;
+                }
+            }
+        }
+        if (this.state === SoundInstanceState.FADING_OUT) {
+            if (this.isAudible() === false) {
+                this.stop();
+            }
+        }
+        if (this.state === SoundInstanceState.LOADING) {
+            const resourceState = this.resource.getState();
+            if (resourceState === SoundResourceState.READY) {
+                this.state = SoundInstanceState.READY;
+            }
+        }
+        if (this.state === SoundInstanceState.READY && this.startRequested) {
+            voice = this.renderer.acquireVoice(this.resource.getChannel(), this);
+            if (voice !== undefined) {
+                const buss = this.renderer.getMixer().getBuss(this.bussId);
+                const streaming = this.resource.isStreaming();
+                const prepared = voice.prepare(
+                    streaming ? undefined : this.resource.getData(),
+                    streaming ? this.resource.getData.bind(this.resource) : undefined,
+                    buss,
+                    1,
+                    this.spatial,
+                    this.looping,
+                    this.repeatCount,
+                    this.playbackRate
+                );
+                if (prepared === true) {
+                    this.state = SoundInstanceState.PLAYING;
+                    voice.setSpatialUpdate(this.spatialUpdate, this.spatialParameters);
+                    voice.setPosition(this.position);
+                    voice.setVelocity(this.velocity);
+                    voice.setDistanceRange(this.referenceDistance, this.maxDistance);
+                    voice.setHighPassFilter(this.highPassEnabled, this.farFrequency, this.nearFrequency, this.resonance);
+                    voice.setVolume(this.volume);
+                    voice.start();
+                    this.voices.push(voice);
+                    this.startRequested = false;
+                } else {
+                    voice.destruct();
+                }
+            }
+        }
+        for (let index = 0; index < this.voices.length; index++) {
+            voice = this.voices[index];
+            voice.setHighPassFilter(this.highPassEnabled, this.farFrequency, this.nearFrequency, this.resonance);
+            if (voice.isFinished() || voice.isStopped()) {
+                this.state = SoundInstanceState.FINISHED;
+                this.startRequested = false;
+                voice.destruct();
+                this.voices.splice(index, 1);
+                --index;
+            }
+        }
+    }
 }

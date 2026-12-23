@@ -1,120 +1,133 @@
 // 858 f.eeb, bootstrap.no (module 190)
+import type { RT7Core } from '../RT7Core';
+import type { Packet } from '../../../bytepacking/Packet';
 import { mat4 } from '../../../glMatrix/mat4';
 import { Joint } from './Joint';
-import { ModelRaw } from '../model/ModelRaw';
+import { ModelRaw, type ModelPart } from '../model/ModelRaw';
 import { ModelRT7 } from '../model/ModelRT7';
 import { CreateCube } from '../../graphicutils/createprimitive/CreateCube';
 import { CreateQuad } from '../../graphicutils/createprimitive/CreateQuad';
-const b = 1;
-export function Skeleton(q) {
-    const h = {} as { member1984: (r?: any) => any; member1982: () => number; member1983: () => void; member2133: (x?: any) => any };
-    let g;
-    const k = {} as Record<string, any>;
-    h.member1984 = function (r) {
-        return k[r];
-    };
-    let d = 0;
-    let e = 0;
-    h.member1982 = function () {
-        return e;
-    };
-    var n = function (packet, t) {
-        const u = mat4.identity();
-        packet.gFloatArray(u, 0, 3);
-        u[3] = 0;
-        packet.gFloatArray(u, 4, 3);
-        u[7] = 0;
-        packet.gFloatArray(u, 8, 3);
-        u[11] = 0;
-        u[12] = packet.g2s();
-        u[13] = packet.g2s();
-        u[14] = packet.g2s();
-        u[15] = 1;
-        const v = Joint({
-            member2011: e++,
-            member2012: u,
-            parent: t
-        });
-        if (t === undefined) {
-            g[d++] = v;
-        } else {
-            t.addChild(v);
-        }
-        k[v.member1722()] = v;
-        const s = packet.g1();
-        for (let r = 0; r < s; r++) {
-            n(packet, v);
-        }
-    };
-    if (q.data !== undefined) {
-        const i = q.data;
+
+type DebugModel = ModelRaw & { getDefinition?(): ModelPart };
+type Primitive = CreateCube | CreateQuad;
+const VERSION = 1;
+
+export class Skeleton {
+    private readonly roots: Joint[];
+    private readonly joints: Record<number, Joint> = {};
+
+    private rootCount = 0;
+    private jointCount = 0;
+
+    constructor(options: { data: Packet }) {
+        const i = options.data;
         const m = i.g1();
-        if (m !== b) {
+        if (m !== VERSION) {
             throw new Error('1321 ' + m);
         }
         const o = i.g1();
-        g = new Array(o);
+        this.roots = new Array(o);
         for (let j = 0; j < o; j++) {
-            n(i, undefined);
+            this.decodeJoint(i, undefined);
         }
-    } else {
-        throw new Error('1322 ');
     }
-    h.member1983 = function () {
-        for (let r in k) {
-            k[r].member2009(undefined);
+
+    member1984(r: number) {
+        return this.joints[r];
+    }
+
+    member1982() {
+        return this.jointCount;
+    }
+
+    member1983() {
+        for (const r in this.joints) {
+            this.joints[r].member2009(undefined);
         }
-    };
-    h.member2133 = function (x) {
-        const u = new Array(0);
-        for (let t = 0; t < g.length; t++) {
-            c(g[t], u);
+    }
+
+    member2133(x: typeof RT7Core) {
+        const u: Primitive[] = [];
+        for (let t = 0; t < this.roots.length; t++) {
+            this.addGeometry(this.roots[t], u);
         }
-        const v = new Array(u.length);
+        const v = new Array<ModelPart>(u.length);
         for (let s = 0; s < u.length; s++) {
-            v[s] = u[s].member2008().getDefinition();
+            const model: DebugModel = u[s].getModel();
+            if (typeof model.getDefinition !== 'function') {
+                throw new TypeError('Model has no getDefinition method');
+            }
+            v[s] = model.getDefinition();
         }
-        const r = ModelRaw({
+        const r = new ModelRaw({
             member1876: v
         });
         return new ModelRT7(undefined, r, x);
-    };
-    var c = function (D, x) {
-        const z = D.getParent();
-        const s = D.member1986();
-        const A = [s[12], s[13], s[14]];
-        let v = 4278190335;
-        if (z === undefined) {
-            v = 65535;
-        }
-        const r = CreateCube({
-            position: A,
-            size: [20, 20, 20],
-            rgba: v,
-            member2007: D.member1722()
+    }
+
+    private decodeJoint(packet: Packet, parent: Joint | undefined) {
+        const transform = mat4.identity();
+        packet.gFloatArray(transform, 0, 3);
+        transform[3] = 0;
+        packet.gFloatArray(transform, 4, 3);
+        transform[7] = 0;
+        packet.gFloatArray(transform, 8, 3);
+        transform[11] = 0;
+        transform[12] = packet.g2s();
+        transform[13] = packet.g2s();
+        transform[14] = packet.g2s();
+        transform[15] = 1;
+        const joint = new Joint({
+            member2011: this.jointCount++,
+            member2012: transform,
+            parent: parent
         });
-        x.push(r);
-        if (z !== undefined) {
-            const u = z.member1986();
-            const y = [u[12], u[13], u[14]];
-            const C = CreateQuad({
-                vertexA: [A[0], A[1] - 5, A[2]],
-                vertexB: [A[0], A[1] + 5, A[2]],
-                vertexC: [y[0], y[1] + 5, y[2]],
-                vertexD: [y[0], y[1] - 5, y[2]],
-                member2131: [D.member1722(), D.member1722(), z.member1722(), z.member1722()],
+        if (parent === undefined) {
+            this.roots[this.rootCount++] = joint;
+        } else {
+            parent.addChild(joint);
+        }
+        this.joints[joint.member1722()] = joint;
+        const childCount = packet.g1();
+        for (let index = 0; index < childCount; index++) {
+            this.decodeJoint(packet, joint);
+        }
+    }
+
+    private addGeometry(joint: Joint, primitives: Primitive[]) {
+        const parent = joint.getParent();
+        const transform = joint.member1986();
+        const position = [transform[12], transform[13], transform[14]];
+        let colour = 4278190335;
+        if (parent === undefined) {
+            colour = 65535;
+        }
+        const cube = new CreateCube({
+            position: position,
+            size: [20, 20, 20],
+            rgba: colour,
+            member2007: joint.member1722()
+        });
+        primitives.push(cube);
+        if (parent !== undefined) {
+            const parentTransform = parent.member1986();
+            const parentPosition = [parentTransform[12], parentTransform[13], parentTransform[14]];
+            const quad = new CreateQuad({
+                vertexA: [position[0], position[1] - 5, position[2]],
+                vertexB: [position[0], position[1] + 5, position[2]],
+                vertexC: [parentPosition[0], parentPosition[1] + 5, parentPosition[2]],
+                vertexD: [parentPosition[0], parentPosition[1] - 5, parentPosition[2]],
+                member2131: [joint.member1722(), joint.member1722(), parent.member1722(), parent.member1722()],
                 rgba: 16711935,
                 member2132: true
             });
-            x.push(C);
+            primitives.push(quad);
         }
-        const children = D.getChildren();
+        const children = joint.getChildren();
         if (children !== undefined) {
-            for (let t = 0; t < children.length; t++) {
-                c(children[t], x);
+            for (let index = 0; index < children.length; index++) {
+                this.addGeometry(children[index], primitives);
             }
         }
-    };
-    q = undefined;
-    return h;
+    }
 }

@@ -1,84 +1,100 @@
 // 858 d.ckn, f.drz, g.fjp, h.hcv, bootstrap.buk (module 0)
+interface Timer {
+    running: boolean;
+    started: number;
+}
+interface Profile extends Timer {
+    name: string;
+    elapsed: number;
+    count: number;
+    histogram: Record<number, number>;
+    timers: Record<string, Timer>;
+}
+
 export class Profiler {
-    static startTimer(k, m) {
+    static startTimer(k: string, m?: string | number) {
         if (e && console.time) {
             console.time(d(k, m));
         }
-        const n = g(k, m);
-        if (n.member2) {
+        const n = getTimer(k, m);
+        if (n.running) {
             throw new Error('1402 ' + k + '1402 ');
         }
-        n.member2 = true;
-        n.member3 = a();
+        n.running = true;
+        n.started = a();
     }
-    static endTimer(k, n) {
+
+    static endTimer(k: string, n?: string | number) {
         if (e && console.timeEnd) {
             console.timeEnd(d(k, n));
         }
-        const o = i[k];
+        const o = profiles[k];
         if (o === undefined) {
             throw new Error('1403 ' + k + '1403 ');
         }
-        let q = o;
+        let q: Timer = o;
         if (n !== undefined) {
-            q = o[n];
+            q = o.timers[n];
         }
         if (q === undefined) {
             throw new Error('1404 ' + k + '1404 ' + n + '1404 ');
         }
-        if (!q.member2) {
+        if (!q.running) {
             throw new Error('1405 ' + k + (n !== undefined ? '1405 ' + n : '1405 ') + '1405 ');
         }
-        q.member2 = false;
-        const r = a() - q.member3;
-        o.member0 += r;
-        o.member1++;
+        q.running = false;
+        const r = a() - q.started;
+        o.elapsed += r;
+        o.count++;
         if (c) {
             const m = 10 * Math.floor(r / 10);
-            if (o.member4[m] === undefined) {
-                o.member4[m] = 1;
+            if (o.histogram[m] === undefined) {
+                o.histogram[m] = 1;
             } else {
-                o.member4[m]++;
+                o.histogram[m]++;
             }
         }
         if (n !== undefined) {
-            delete o[n];
+            delete o.timers[n];
         }
     }
-    static member7(k, m) {
-        const n = i[k];
+
+    static member7(k: string, m?: string | number) {
+        const n = profiles[k];
         if (n === undefined) {
             return false;
         }
-        let o = n;
+        let o: Timer = n;
         if (m !== undefined) {
-            o = n[m];
+            o = n.timers[m];
         }
         if (o === undefined) {
             return false;
         }
-        return o.member2;
+        return o.running;
     }
-    static member8(k, o) {
-        const n = g(k);
-        n.member1++;
-        n.member0 += o;
+
+    static member8(k: string, o: number) {
+        const n = getProfile(k);
+        n.count++;
+        n.elapsed += o;
         if (c) {
             const m = 10 * Math.floor(o / 10);
-            if (n.member4[m] === undefined) {
-                n.member4[m] = 1;
+            if (n.histogram[m] === undefined) {
+                n.histogram[m] = 1;
             } else {
-                n.member4[m]++;
+                n.histogram[m]++;
             }
         }
     }
+
     static member9() {}
 }
-const j = false;
-var i = {} as Record<string, any>;
+const profiles: Record<string, Profile> = {};
 let h = false;
-var c = false;
-var a = function () {
+const c = false;
+
+function a() {
     let k = self;
     if (k === undefined) {
         k = window;
@@ -92,33 +108,19 @@ var a = function () {
         h = true;
     }
     return Date.now();
-};
-var e = false;
-var d = function (k, m) {
+}
+const e = false;
+
+function d(k: string, m?: string | number) {
     return k + (m !== undefined ? '(' + m + ')' : '');
-};
-var g = function (k, m?: any) {
-    let n = i[k];
-    if (n === undefined) {
-        n = i[k] = {
-            name: k,
-            member0: 0,
-            member1: 0,
-            member2: false,
-            member3: 0,
-            member4: {}
-        };
+}
+function getProfile(name: string): Profile {
+    return (profiles[name] ??= { name, elapsed: 0, count: 0, running: false, started: 0, histogram: {}, timers: {} });
+}
+function getTimer(name: string, id?: string | number): Timer {
+    const profile = getProfile(name);
+    if (id === undefined) {
+        return profile;
     }
-    let o = n;
-    if (m !== undefined) {
-        if (n[m] !== undefined) {
-            o = n[m];
-        } else {
-            o = n[m] = {
-                member2: false,
-                member3: 0
-            };
-        }
-    }
-    return o;
-};
+    return (profile.timers[id] ??= { running: false, started: 0 });
+}

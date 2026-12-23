@@ -32,7 +32,9 @@ export function clientPropertyMangling(clientDir: string): ManglePropertiesOptio
 
     const isClientSource = (filePath: string): boolean => {
         const abs = resolve(filePath);
-        if (abs.endsWith('.d.ts') || !abs.endsWith('.ts')) return false;
+        if (abs.endsWith('.d.ts') || !abs.endsWith('.ts')) {
+            return false;
+        }
         const rel = relative(srcRoot, abs);
         return !rel.startsWith('..') && !rel.startsWith('/') && !rel.startsWith('\\');
     };
@@ -77,7 +79,9 @@ export function clientPropertyMangling(clientDir: string): ManglePropertiesOptio
     // client method so we never mangle external, DOM, WebGPU, or interface properties.
     for (const access of accesses) {
         const name = access.name.text;
-        if (!members.has(name) || reserved.has(name)) continue;
+        if (!members.has(name) || reserved.has(name)) {
+            continue;
+        }
         const declarations = checker.getSymbolAtLocation(access.name)?.getDeclarations();
         if (!declarations?.length || !declarations.every((d) => isClassMember(d) && isClientSource(d.getSourceFile().fileName))) {
             reserved.add(name);

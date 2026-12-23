@@ -1,53 +1,46 @@
 // 858 bootstrap.sk (module 236)
-export function VarContainerSparse(j?: any) {
-    const d = {} as {
-        member2916: () => any;
-        getVarValue: (n?: any) => any;
-        setVarValue: (n?: any, o?: any) => void;
-        member2920: typeof m;
-        member2921: (o?: any, n?: any) => void;
-        getVarBitValue: typeof getVarBitValue;
-        setVarBitValue: typeof b;
-        clear: () => void;
-    };
-    let i = {} as Record<string, any>;
-    d.member2916 = function () {
-        return i;
-    };
-    d.getVarValue = function (n) {
-        const o = i[n.getID()];
+import type { VarBitType } from './bit/VarBitType';
+import type { EntityVariableValue } from '../../../../client/scene/entities/PathingEntity';
+import type { VarType } from './VarType';
+
+export class VarContainerSparse<T extends EntityVariableValue = EntityVariableValue> {
+    private values: Record<number, T | number> = {};
+
+    member2916() {
+        return this.values;
+    }
+
+    getVarValue(n: VarType) {
+        const o = this.values[n.getID()];
         if (o === undefined) {
             return n.getDefaultValue();
         } else {
             return o;
         }
-    };
-    const getVarValue = d.getVarValue;
-    d.setVarValue = function (n, o) {
-        i[n.getID()] = o;
-    };
-    const e = d.setVarValue;
-    const m = function (n) {
-        return i[n];
-    };
-    d.member2920 = m;
-    d.member2921 = function (o, n) {
-        i[o] = n;
-    };
-    const k = d.member2921;
-    const getVarBitValue = function (n) {
-        return n.member2922(i[n.getBaseVar().getID()]);
-    };
-    d.getVarBitValue = getVarBitValue;
-    const b = function (q, o) {
+    }
+
+    setVarValue(n: VarType, o: T | number) {
+        this.values[n.getID()] = o;
+    }
+
+    member2920(n: string) {
+        return this.values[Number(n)];
+    }
+
+    member2921(o: number, n: T | number) {
+        this.values[o] = n;
+    }
+
+    getVarBitValue(n: VarBitType) {
+        return n.getVarbitValue(Number(this.values[n.getBaseVar().getID()]));
+    }
+
+    setVarBitValue(q: VarBitType, o: number) {
         const baseVar = q.getBaseVar();
-        e(baseVar, q.member2925(getVarValue(baseVar), o));
-    };
-    d.setVarBitValue = b;
-    d.clear = function () {
-        i = {};
-    };
-    const g = d.clear;
-    j = undefined;
-    return d;
+        this.setVarValue(baseVar, q.setVarbitValue(Number(this.getVarValue(baseVar)), o));
+    }
+
+    clear() {
+        this.values = {};
+    }
 }

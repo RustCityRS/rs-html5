@@ -1,21 +1,24 @@
 // 858 bootstrap.bfb (module 489)
+import type { PacketCipher } from '../../../bytepacking/Packet';
 import { OutgoingMessage } from './OutgoingMessage';
-export const TcpConnectionMessage = {} as { createClientMessage: typeof createClientMessage };
-const a = new Array(300);
-let d = 0;
-const createClientMessage = function (h, i, g) {
-    let e;
-    if (d === 0) {
-        e = OutgoingMessage();
-        e.recycle = function () {
-            if (d < a.length) {
-                a[d++] = e;
-            }
-        };
-    } else {
-        e = a[--d];
+
+export class TcpConnectionMessage {
+    static createClientMessage(opcode: number, size: number, cipher?: PacketCipher): OutgoingMessage {
+        let message: OutgoingMessage;
+        if (poolSize === 0) {
+            message = new OutgoingMessage();
+            message.recycle = () => {
+                if (poolSize < pool.length) {
+                    pool[poolSize++] = message;
+                }
+            };
+        } else {
+            message = pool[--poolSize];
+        }
+        message.setup(opcode, size, cipher);
+        return message;
     }
-    e.setup(h, i, g);
-    return e;
-};
-TcpConnectionMessage.createClientMessage = createClientMessage;
+}
+
+const pool = new Array<OutgoingMessage>(300);
+let poolSize = 0;

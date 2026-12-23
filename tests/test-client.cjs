@@ -262,7 +262,7 @@ test('script triggers waiting for data are retried once per tick in their origin
     const calls = [];
     let pending = true;
     ScriptRunner.init({
-        interfaceManager: { member7628: () => ({}) },
+        interfaceManager: { getInterfaceList: () => ({}) },
         clientScriptHelpers: {
             service() {},
             getByTrigger(trigger, id) {
@@ -400,7 +400,7 @@ test('input bindings match buffered presses with exact modifiers and all current
     onkeydown({ keyCode: 17 });
     onkeydown({ keyCode: 65 });
     onkeypress({ charCode: 65 });
-    const keys = [null, Keyboard.member3110()];
+    const keys = [null, Keyboard.peekKeyPress()];
     assert.equal(press.eventOccurred(undefined, keys, 1), false);
     assert.equal(press.eventOccurred(undefined, keys, 2), true);
     assert.equal(decode(1, 65, 3).eventOccurred(undefined, keys, 2), false);
@@ -426,13 +426,13 @@ test('group updates replace join XP, membership and sparse variable values', () 
         return member;
     }
     const member = decode(0, 10, 3, 97);
-    assert.equal(member.member2989().member2920('3'), 97);
-    member.member2995(decode(1, 80, 4, 23));
-    assert.equal(member.member2981(0).member2974(), 80);
-    assert.equal(member.member2981(0).member2978(), 8);
-    assert.equal(member.member2982(), true);
-    assert.equal(member.member2989().member2920('3'), undefined);
-    assert.equal(member.member2989().member2920('4'), 23);
+    assert.equal(member.getKnownVariables().getVariable('3'), 97);
+    member.updateFrom(decode(1, 80, 4, 23));
+    assert.equal(member.getStat(0).member2974(), 80);
+    assert.equal(member.getStat(0).getLevel(), 8);
+    assert.equal(member.isMember(), true);
+    assert.equal(member.getKnownVariables().getVariable('3'), undefined);
+    assert.equal(member.getKnownVariables().getVariable('4'), 23);
 });
 
 test('delayed model changes keep separate recolour and retexture slots on the same component', async () => {
@@ -447,22 +447,22 @@ test('delayed model changes keep separate recolour and retexture slots on the sa
             return model;
         }
     };
-    changes.init({ interfaceManager: { member7628: () => interfaces } });
-    changes.member7505(true, id, 1, 101, 102);
-    changes.member7505(true, id, 3, 201, 202);
-    changes.member7505(true, id, 1, 301, 302);
-    changes.member7506(true, id, 1, 401, 402);
+    changes.init({ interfaceManager: { getInterfaceList: () => interfaces } });
+    changes.setComponentRecolour(true, id, 1, 101, 102);
+    changes.setComponentRecolour(true, id, 3, 201, 202);
+    changes.setComponentRecolour(true, id, 1, 301, 302);
+    changes.setComponentRetexture(true, id, 1, 401, 402);
     changes.mainLogic();
-    assert.deepEqual([model.member7362[1], model.member7363[1]], [301, 302]);
-    assert.deepEqual([model.member7362[3], model.member7363[3]], [201, 202]);
-    assert.deepEqual([model.member7364[1], model.member7365[1]], [401, 402]);
+    assert.deepEqual([model.recolourSource[1], model.recolourDestination[1]], [301, 302]);
+    assert.deepEqual([model.recolourSource[3], model.recolourDestination[3]], [201, 202]);
+    assert.deepEqual([model.retextureSource[1], model.retextureDestination[1]], [401, 402]);
 });
 
 test('cc_triggerop consumes an operation number and targets the active component', () => {
     const calls = [];
     const component = { getInterfaceID: () => 123, getStaticID: () => 4 };
-    const state = { activeComponent: { member6988: () => component }, intStack: [7], intStackPointer: 1 };
-    client.ScriptRunner.init({ interfaceManager: { member7628: () => ({}), member7521: (...args) => calls.push(args) } });
+    const state = { activeComponent: { getComponent: () => component }, intStack: [7], intStackPointer: 1 };
+    client.ScriptRunner.init({ interfaceManager: { getInterfaceList: () => ({}), member7521: (...args) => calls.push(args) } });
     client.ClientScriptOpCode._cc_triggerop.execute(state);
     assert.equal(state.intStackPointer, 0);
     assert.deepEqual(calls, [[component, 123, 4, 7, '']]);
@@ -1348,7 +1348,7 @@ test('CS2 transmit hooks preserve argument and trigger order and support clearin
     let hooks;
     const requested = t.mock.method(client.ClientScriptHelpers, 'requestScript', () => {});
     const state = new client.ClientScriptState({}, { getIntLocalCount: () => 0, getLongLocalCount: () => 0, getStringLocalCount: () => 0 });
-    state.activeComponent.member6990({
+    state.activeComponent.setComponent({
         getHooks: () => hooks,
         setHooks: (value) => {
             hooks = value;

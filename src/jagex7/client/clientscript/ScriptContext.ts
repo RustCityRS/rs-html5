@@ -6,5 +6,5 @@ export let interfaces: InterfaceList;
 
 export function initScriptContext(gameClient: typeof Client): void {
     client = gameClient;
-    interfaces = gameClient.interfaceManager.member7628();
+    interfaces = gameClient.interfaceManager.getInterfaceList();
 }

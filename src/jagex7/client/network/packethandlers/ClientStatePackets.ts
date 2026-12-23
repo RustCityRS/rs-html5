@@ -212,7 +212,7 @@ ServerProt.LOYALTY_UPDATE.handler = (packet, size) => {
     const m = packet.g4s_alt2();
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
-        if (userDetails.member8086() !== m) {
+        if (userDetails.getLobbyLoyaltyBalance() !== m) {
             userDetails.setLobbyLoyaltyBalance(m);
             client.scriptRunner.runTrigger(ClientTriggerType.LOYALTY_UPDATED, -1, -1);
         }

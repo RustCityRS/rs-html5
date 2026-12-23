@@ -103,9 +103,9 @@ export class ScriptRunner {
     }
 
     static runInterfaceOnLoad(T: number) {
-        const U = interfaces.getInterface(T, false, client.interfaceManager.member7323);
+        const U = interfaces.getInterface(T, false, client.interfaceManager.requestInterfaceScript);
         if (U !== null) {
-            ScriptRunner.runOnLoadHooks(U.member7327());
+            ScriptRunner.runOnLoadHooks(U.getStaticComponents());
         } else {
             pendingInterfaces.items.push(T);
         }
@@ -388,9 +388,9 @@ function J(U: ClientScript, V: number, state: ClientScriptState) {
     }
     if (state.activeEntity !== undefined) {
         if (state.activeEntity.getEntityType() === EntityType.NPC) {
-            state.primaryVarDomains[VarDomainType.NPC.serialID] = state.activeEntity.member7675();
+            state.primaryVarDomains[VarDomainType.NPC.serialID] = state.activeEntity.getVarDomain();
         } else if (state.activeEntity.getEntityType() === EntityType.PLAYER) {
-            state.secondaryVarDomains[VarDomainType.PLAYER.serialID] = state.activeEntity.member7675();
+            state.secondaryVarDomains[VarDomainType.PLAYER.serialID] = state.activeEntity.getVarDomain();
         }
     }
     if (client.debugTopBar.member9651()) {

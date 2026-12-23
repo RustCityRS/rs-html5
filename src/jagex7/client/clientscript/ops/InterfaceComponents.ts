@@ -27,7 +27,7 @@ const MODEL_OVERRIDE_SLOTS = 5;
 
 let aX = new Float32Array(3);
 
-function x(bJ: Component, bH: InterfaceDefinition, state: ClientScriptState) {
+function componentSetParamInt(bJ: Component, bH: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 2;
     const bI = state.intStack[state.intStackPointer];
     const bF = state.intStack[state.intStackPointer + 1];
@@ -43,15 +43,15 @@ function x(bJ: Component, bH: InterfaceDefinition, state: ClientScriptState) {
     }
 }
 ClientScriptOpCode._if_setparam_int.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, x);
+    return InterfaceCore.withStaticComponent(state, componentSetParamInt);
 };
 ClientScriptOpCode._cc_setparam_int.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, x);
+    return InterfaceCore.withActiveComponent(state, componentSetParamInt);
 };
 ClientScriptOpCode._cc_setparam.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, x);
+    return InterfaceCore.withActiveComponent(state, componentSetParamInt);
 };
-function aN(bJ: Component, bH: InterfaceDefinition, state: ClientScriptState) {
+function componentSetParamString(bJ: Component, bH: InterfaceDefinition, state: ClientScriptState) {
     const bI = state.intStack[--state.intStackPointer];
     const bF = state.popString();
     const configType = client.configProvider.getConfigType(Js5ConfigGroup.PARAMTYPE.groupId, bI);
@@ -67,12 +67,12 @@ function aN(bJ: Component, bH: InterfaceDefinition, state: ClientScriptState) {
     }
 }
 ClientScriptOpCode._if_setparam_string.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aN);
+    return InterfaceCore.withStaticComponent(state, componentSetParamString);
 };
 ClientScriptOpCode._cc_setparam_string.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aN);
+    return InterfaceCore.withActiveComponent(state, componentSetParamString);
 };
-function K(bJ: IfModel, bI: InterfaceDefinition, state: ClientScriptState) {
+function componentSetRecol(bJ: IfModel, bI: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 3;
     const bF = state.intStack[state.intStackPointer];
     const bH = state.intStack[state.intStackPointer + 1];
@@ -80,18 +80,18 @@ function K(bJ: IfModel, bI: InterfaceDefinition, state: ClientScriptState) {
     if (bF < 0 || bF >= MODEL_OVERRIDE_SLOTS) {
         return;
     }
-    bJ.member7400(bF, bH, bE);
+    bJ.setRecolour(bF, bH, bE);
     if (bJ.getStaticID() === -1 && !bI.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7505(false, bJ.getParentLayer$0(), bF);
+        client.delayedStateChange.setComponentRecolour(false, bJ.getParentLayer$0(), bF);
     }
 }
 ClientScriptOpCode._if_setrecol.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, K);
+    return InterfaceCore.withStaticComponent(state, componentSetRecol);
 };
 ClientScriptOpCode._cc_setrecol.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, K);
+    return InterfaceCore.withActiveComponent(state, componentSetRecol);
 };
-function L(bJ: IfModel, bH: InterfaceDefinition, state: ClientScriptState) {
+function componentSetRetex(bJ: IfModel, bH: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 3;
     const bF = state.intStack[state.intStackPointer];
     const bI = state.intStack[state.intStackPointer + 1];
@@ -99,32 +99,32 @@ function L(bJ: IfModel, bH: InterfaceDefinition, state: ClientScriptState) {
     if (bF < 0 || bF >= MODEL_OVERRIDE_SLOTS) {
         return;
     }
-    bJ.member7401(bF, bI, bE);
+    bJ.setRetexture(bF, bI, bE);
     if (bJ.getStaticID() === -1 && !bH.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7506(false, bJ.getParentLayer$0(), bF);
+        client.delayedStateChange.setComponentRetexture(false, bJ.getParentLayer$0(), bF);
     }
 }
 ClientScriptOpCode._if_setretex.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, L);
+    return InterfaceCore.withStaticComponent(state, componentSetRetex);
 };
 ClientScriptOpCode._cc_setretex.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, L);
+    return InterfaceCore.withActiveComponent(state, componentSetRetex);
 };
-function o(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetFontMono(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
     bG.setFontMono(state.intStack[--state.intStackPointer] === 1);
     if (bG.getStaticID() === -1 && !bF.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7508(false, bG.getParentLayer$0());
+        client.delayedStateChange.setComponentFontMono(false, bG.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setfontmono.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, o);
+    return InterfaceCore.withStaticComponent(state, componentSetFontMono);
 };
 ClientScriptOpCode._cc_setfontmono.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, o);
+    return InterfaceCore.withActiveComponent(state, componentSetFontMono);
 };
 ClientScriptOpCode._cc_param.execute = (state) => {
     const bF = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
-    const bI = bF.member6988();
+    const bI = bF.getComponent();
     const bG = state.intStack[--state.intStackPointer];
     const configType = client.configProvider.getConfigType(Js5ConfigGroup.PARAMTYPE.groupId, bG);
     if (configType === null) {
@@ -137,7 +137,7 @@ ClientScriptOpCode._cc_param.execute = (state) => {
         state.intStack[state.intStackPointer++] = bI.getParam(bG, configType.getDefaultInt()) as number;
     }
 };
-function be(bI: Component, bH: InterfaceDefinition, state: ClientScriptState) {
+function componentSetPosition(bI: Component, bH: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 4;
     bI.setDataX(state.intStack[state.intStackPointer]);
     bI.setDataY(state.intStack[state.intStackPointer + 1]);
@@ -164,10 +164,10 @@ function be(bI: Component, bH: InterfaceDefinition, state: ClientScriptState) {
     }
 }
 ClientScriptOpCode._if_setposition.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, be);
+    return InterfaceCore.withStaticComponent(state, componentSetPosition);
 };
 ClientScriptOpCode._cc_setposition.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, be);
+    return InterfaceCore.withActiveComponent(state, componentSetPosition);
 };
 function ag(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     state.intStack[state.intStackPointer++] = bG.getCurrentX();
@@ -187,13 +187,13 @@ ClientScriptOpCode._if_gety.execute = (state) => {
 ClientScriptOpCode._cc_gety.execute = (state) => {
     return InterfaceCore.withActiveComponent(state, ae);
 };
-function aA(bI: IfModel, bH: InterfaceDefinition, state: ClientScriptState) {
+function componentSetSize(bI: IfModel, bH: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 4;
     bI.setDataWidth(state.intStack[state.intStackPointer]);
     bI.setDataHeight(state.intStack[state.intStackPointer + 1]);
     if (bI.isModel()) {
-        bI.member7394(0);
-        bI.member7396(0);
+        bI.setModelWidth(0);
+        bI.setModelHeight(0);
     }
     let bF = state.intStack[state.intStackPointer + 2];
     if (bF < 0) {
@@ -215,10 +215,10 @@ function aA(bI: IfModel, bH: InterfaceDefinition, state: ClientScriptState) {
     }
 }
 ClientScriptOpCode._if_setsize.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aA);
+    return InterfaceCore.withStaticComponent(state, componentSetSize);
 };
 ClientScriptOpCode._cc_setsize.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aA);
+    return InterfaceCore.withActiveComponent(state, componentSetSize);
 };
 function e(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     state.intStack[state.intStackPointer++] = bG.getCurrentWidth();
@@ -242,7 +242,7 @@ function a7(bH: Component, bG: InterfaceDefinition, state: ClientScriptState) {
     const bE = state.intStack[--state.intStackPointer] === 1;
     bH.setHidden(bE);
     if (bH.getStaticID() === -1 && !bG.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7512(false, bH.getParentLayer$0());
+        client.delayedStateChange.setComponentHidden(false, bH.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_sethide.execute = (state) => {
@@ -260,27 +260,27 @@ ClientScriptOpCode._if_gethide.execute = (state) => {
 ClientScriptOpCode._cc_gethide.execute = (state) => {
     return InterfaceCore.withActiveComponent(state, bD);
 };
-function aI(bH: Component, bG: InterfaceDefinition, state: ClientScriptState) {
+function componentSetColour(bH: Component, bG: InterfaceDefinition, state: ClientScriptState) {
     const bE = state.intStack[--state.intStackPointer];
-    bH.member4532(bE);
+    bH.setColour(bE);
     if (bH.getStaticID() === -1 && !bG.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7513(false, bH.getParentLayer$0());
+        client.delayedStateChange.setComponentColour(false, bH.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setcolour.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aI);
+    return InterfaceCore.withStaticComponent(state, componentSetColour);
 };
 ClientScriptOpCode._cc_setcolour.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aI);
+    return InterfaceCore.withActiveComponent(state, componentSetColour);
 };
-function Z(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetTrans(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     bG.setAlpha(255 - state.intStack[--state.intStackPointer]);
 }
 ClientScriptOpCode._if_settrans.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, Z);
+    return InterfaceCore.withStaticComponent(state, componentSetTrans);
 };
 ClientScriptOpCode._cc_settrans.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, Z);
+    return InterfaceCore.withActiveComponent(state, componentSetTrans);
 };
 function a6(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     state.intStack[state.intStackPointer++] = 255 - bG.getAlpha();
@@ -291,7 +291,7 @@ ClientScriptOpCode._if_gettrans.execute = (state) => {
 ClientScriptOpCode._cc_gettrans.execute = (state) => {
     return InterfaceCore.withActiveComponent(state, a6);
 };
-function S(bH: Component, bG: InterfaceDefinition, state: ClientScriptState) {
+function componentSetOp(bH: Component, bG: InterfaceDefinition, state: ClientScriptState) {
     const bE = state.intStack[--state.intStackPointer] - 1;
     if (bE < 0 || bE > 9) {
         state.objectStackPointer--;
@@ -300,10 +300,10 @@ function S(bH: Component, bG: InterfaceDefinition, state: ClientScriptState) {
     bH.setOp(bE, state.popString());
 }
 ClientScriptOpCode._if_setop.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, S);
+    return InterfaceCore.withStaticComponent(state, componentSetOp);
 };
 ClientScriptOpCode._cc_setop.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, S);
+    return InterfaceCore.withActiveComponent(state, componentSetOp);
 };
 ClientScriptOpCode._if_getop.execute = (state) => {
     const bH = InterfaceCore.popStaticComponent(state);
@@ -320,7 +320,7 @@ ClientScriptOpCode._if_getop.execute = (state) => {
 ClientScriptOpCode._cc_getop.execute = (state) => {
     const bG = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
     const bH = state.intStack[--state.intStackPointer] - 1;
-    let bE = bG.member6988().getOp(bH);
+    let bE = bG.getComponent().getOp(bH);
     if (bE === null) {
         bE = '';
     }
@@ -335,7 +335,7 @@ ClientScriptOpCode._if_setopbase.execute = (state) => {
 ClientScriptOpCode._cc_setopbase.execute = (state) => {
     return InterfaceCore.withActiveComponent(state, a0);
 };
-function y(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentGetOpBase(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     if (bG.getOpBase() === null) {
         state.objectStack[state.objectStackPointer++] = '';
     } else {
@@ -343,10 +343,10 @@ function y(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     }
 }
 ClientScriptOpCode._if_getopbase.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, y);
+    return InterfaceCore.withStaticComponent(state, componentGetOpBase);
 };
 ClientScriptOpCode._cc_getopbase.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, y);
+    return InterfaceCore.withActiveComponent(state, componentGetOpBase);
 };
 function cc_if_setopxchar(bK: Component, bG: number, bH: number, bI: ClientScriptState) {
     let serverKeyProperties = bK.getServerKeyProperties();
@@ -445,7 +445,7 @@ ClientScriptOpCode._if_setopkey.execute = (state) => {
 };
 ClientScriptOpCode._cc_setopkey.execute = (state) => {
     const bI = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
-    const bJ = bI.member6988();
+    const bJ = bI.getComponent();
     state.intStackPointer -= 10;
     let bH = undefined;
     let bF = undefined;
@@ -552,25 +552,25 @@ ClientScriptOpCode._cc_setoptkeyignoreheld.execute = (state) => {
 ClientScriptOpCode._if_setoptkeyignoreheld.execute = (state) => {
     return InterfaceCore.withStaticComponent(state, cc_if_setoptkeyignoreheld);
 };
-function t(bG: Component, bF: InterfaceDefinition, bE: ClientScriptState) {
+function componentClearOps(bG: Component, bF: InterfaceDefinition, bE: ClientScriptState) {
     bG.clearOps();
 }
 ClientScriptOpCode._if_clearops.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, t);
+    return InterfaceCore.withStaticComponent(state, componentClearOps);
 };
 ClientScriptOpCode._cc_clearops.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, t);
+    return InterfaceCore.withActiveComponent(state, componentClearOps);
 };
-function Y(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetNoClickThrough(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     bG.setNoClickThrough(state.intStack[--state.intStackPointer] === 1);
 }
 ClientScriptOpCode._if_setnoclickthrough.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, Y);
+    return InterfaceCore.withStaticComponent(state, componentSetNoClickThrough);
 };
 ClientScriptOpCode._cc_setnoclickthrough.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, Y);
+    return InterfaceCore.withActiveComponent(state, componentSetNoClickThrough);
 };
-function aG(bI: Component, bG: InterfaceDefinition, state: ClientScriptState) {
+function componentSetOpCursor(bI: Component, bG: InterfaceDefinition, state: ClientScriptState) {
     const bH = state.intStack[--state.intStackPointer];
     const bE = state.intStack[--state.intStackPointer];
     if (bE >= 1 && bE <= 10) {
@@ -578,35 +578,35 @@ function aG(bI: Component, bG: InterfaceDefinition, state: ClientScriptState) {
     }
 }
 ClientScriptOpCode._if_setopcursor.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aG);
+    return InterfaceCore.withStaticComponent(state, componentSetOpCursor);
 };
 ClientScriptOpCode._cc_setopcursor.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aG);
+    return InterfaceCore.withActiveComponent(state, componentSetOpCursor);
 };
-function h(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetPauseText(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     bG.setPauseText(state.popString());
 }
 ClientScriptOpCode._if_setpausetext.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, h);
+    return InterfaceCore.withStaticComponent(state, componentSetPauseText);
 };
 ClientScriptOpCode._cc_setpausetext.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, h);
+    return InterfaceCore.withActiveComponent(state, componentSetPauseText);
 };
 function ao(bL: IfModel | Sprite, bK: InterfaceDefinition, bG: boolean, bJ: number, state: ClientScriptState) {
     state.intStackPointer -= 2;
     const bH = state.intStack[state.intStackPointer];
     const bE = state.intStack[state.intStackPointer + 1];
     if (bL.getStaticID() === -1 && !bK.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7514(false, bL.getParentLayer$0());
-        client.delayedStateChange.member7515(false, bL.getParentLayer$0());
-        client.delayedStateChange.member7516(false, bL.getParentLayer$0());
+        client.delayedStateChange.setComponentObject(false, bL.getParentLayer$0());
+        client.delayedStateChange.setComponentModelAngles(false, bL.getParentLayer$0());
+        client.delayedStateChange.setComponentModelOffsets(false, bL.getParentLayer$0());
     }
     if (bH === -1) {
         if (bL.isModel()) {
-            bL.member7380(ComponentModelType.MODEL);
-            bL.member7383(-1);
+            bL.setModelType(ComponentModelType.MODEL);
+            bL.setModelId(-1);
         }
-        bL.member6926(-1);
+        bL.setObjId(-1);
         return;
     }
     const configType = client.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, bH);
@@ -614,78 +614,78 @@ function ao(bL: IfModel | Sprite, bK: InterfaceDefinition, bG: boolean, bJ: numb
         state.intStackPointer += 2;
         return true;
     }
-    bL.member6926(bH);
-    bL.member6928(bE);
+    bL.setObjId(bH);
+    bL.setObjCount(bE);
     if (bL.isModel()) {
-        bL.member6932(bG);
-        bL.member7387(configType.angle2d);
-        bL.member7416(configType.offset2d);
-        bL.member7390(configType.zoom2d);
-        if (bL.member7393() > 0) {
-            bL.member7390((bL.member7389() * 32) / bL.member7393());
+        bL.setWearColours(bG);
+        bL.setModelAngles(configType.angle2d);
+        bL.setModelOffsets(configType.offset2d);
+        bL.setModelZoom(configType.zoom2d);
+        if (bL.getModelWidth() > 0) {
+            bL.setModelZoom((bL.getModelZoom() * 32) / bL.getModelWidth());
         } else if (bL.getDataWidth() > 0) {
-            bL.member7390((bL.member7389() * 32) / bL.getDataWidth());
+            bL.setModelZoom((bL.getModelZoom() * 32) / bL.getDataWidth());
         }
     } else if (bL.isSprite()) {
-        bL.member6932(bG);
-        bL.member6929(bJ);
+        bL.setWearColours(bG);
+        bL.setObjCountMode(bJ);
     }
 }
-function b(bG: IfModel | Sprite, bF: InterfaceDefinition, bE: ClientScriptState) {
-    return ao(bG, bF, false, ObjCountMode.member6884, bE);
+function componentSetObject(bG: IfModel | Sprite, bF: InterfaceDefinition, bE: ClientScriptState) {
+    return ao(bG, bF, false, ObjCountMode.STACKABLE, bE);
 }
 ClientScriptOpCode._if_setobject.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, b);
+    return InterfaceCore.withStaticComponent(state, componentSetObject);
 };
 ClientScriptOpCode._cc_setobject.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, b);
+    return InterfaceCore.withActiveComponent(state, componentSetObject);
 };
-function aL(bG: IfModel | Sprite, bF: InterfaceDefinition, bE: ClientScriptState) {
-    return ao(bG, bF, false, ObjCountMode.member6882, bE);
+function componentSetObjectNoNum(bG: IfModel | Sprite, bF: InterfaceDefinition, bE: ClientScriptState) {
+    return ao(bG, bF, false, ObjCountMode.NEVER, bE);
 }
 ClientScriptOpCode._if_setobject_nonum.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aL);
+    return InterfaceCore.withStaticComponent(state, componentSetObjectNoNum);
 };
 ClientScriptOpCode._cc_setobject_nonum.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aL);
+    return InterfaceCore.withActiveComponent(state, componentSetObjectNoNum);
 };
-function u(bG: IfModel | Sprite, bF: InterfaceDefinition, bE: ClientScriptState) {
-    return ao(bG, bF, false, ObjCountMode.member6883, bE);
+function componentSetObjectAlwaysNum(bG: IfModel | Sprite, bF: InterfaceDefinition, bE: ClientScriptState) {
+    return ao(bG, bF, false, ObjCountMode.ALWAYS, bE);
 }
 ClientScriptOpCode._if_setobject_alwaysnum.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, u);
+    return InterfaceCore.withStaticComponent(state, componentSetObjectAlwaysNum);
 };
 ClientScriptOpCode._cc_setobject_alwaysnum.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, u);
+    return InterfaceCore.withActiveComponent(state, componentSetObjectAlwaysNum);
 };
-function aw(bG: IfModel | Sprite, bF: InterfaceDefinition, bE: ClientScriptState) {
-    return ao(bG, bF, true, ObjCountMode.member6884, bE);
+function componentSetObjectWearCol(bG: IfModel | Sprite, bF: InterfaceDefinition, bE: ClientScriptState) {
+    return ao(bG, bF, true, ObjCountMode.STACKABLE, bE);
 }
 ClientScriptOpCode._if_setobject_wearcol.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aw);
+    return InterfaceCore.withStaticComponent(state, componentSetObjectWearCol);
 };
 ClientScriptOpCode._cc_setobject_wearcol.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aw);
+    return InterfaceCore.withActiveComponent(state, componentSetObjectWearCol);
 };
-function O(bG: IfModel | Sprite, bF: InterfaceDefinition, bE: ClientScriptState) {
-    return ao(bG, bF, true, ObjCountMode.member6882, bE);
+function componentSetObjectWearColNoNum(bG: IfModel | Sprite, bF: InterfaceDefinition, bE: ClientScriptState) {
+    return ao(bG, bF, true, ObjCountMode.NEVER, bE);
 }
 ClientScriptOpCode._if_setobject_wearcol_nonum.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, O);
+    return InterfaceCore.withStaticComponent(state, componentSetObjectWearColNoNum);
 };
 ClientScriptOpCode._cc_setobject_wearcol_nonum.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, O);
+    return InterfaceCore.withActiveComponent(state, componentSetObjectWearColNoNum);
 };
-function i(bG: IfModel | Sprite, bF: InterfaceDefinition, bE: ClientScriptState) {
-    return ao(bG, bF, true, ObjCountMode.member6883, bE);
+function componentSetObjectWearColAlwaysNum(bG: IfModel | Sprite, bF: InterfaceDefinition, bE: ClientScriptState) {
+    return ao(bG, bF, true, ObjCountMode.ALWAYS, bE);
 }
 ClientScriptOpCode._if_setobject_wearcol_alwaysnum.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, i);
+    return InterfaceCore.withStaticComponent(state, componentSetObjectWearColAlwaysNum);
 };
 ClientScriptOpCode._cc_setobject_wearcol_alwaysnum.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, i);
+    return InterfaceCore.withActiveComponent(state, componentSetObjectWearColAlwaysNum);
 };
-function I(bJ: Component, bI: InterfaceDefinition, state: ClientScriptState) {
+function componentSetDraggable(bJ: Component, bI: InterfaceDefinition, state: ClientScriptState) {
     let bE: Component | undefined | null;
 
     state.intStackPointer -= 2;
@@ -694,7 +694,7 @@ function I(bJ: Component, bI: InterfaceDefinition, state: ClientScriptState) {
     if (bH === -1 && bF === -1) {
         bJ.setDraggable(null);
     } else if (bF !== -1) {
-        bE = interfaces.member7517(bH, bF);
+        bE = interfaces.resolveComponent(bH, bF);
         if (bE === null) {
             state.intStackPointer += 2;
             return true;
@@ -712,12 +712,12 @@ function I(bJ: Component, bI: InterfaceDefinition, state: ClientScriptState) {
     }
 }
 ClientScriptOpCode._if_setdraggable.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, I);
+    return InterfaceCore.withStaticComponent(state, componentSetDraggable);
 };
 ClientScriptOpCode._cc_setdraggable.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, I);
+    return InterfaceCore.withActiveComponent(state, componentSetDraggable);
 };
-function bx(bH: Component, bG: InterfaceDefinition, state: ClientScriptState) {
+function componentSetDragRenderBehaviour(bH: Component, bG: InterfaceDefinition, state: ClientScriptState) {
     const bE = state.intStack[--state.intStackPointer];
     if (
         bE !== DragRenderBehaviour.member6541 &&
@@ -730,59 +730,59 @@ function bx(bH: Component, bG: InterfaceDefinition, state: ClientScriptState) {
     bH.setDragRenderBehaviour(bE);
 }
 ClientScriptOpCode._if_setdragrenderbehaviour.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, bx);
+    return InterfaceCore.withStaticComponent(state, componentSetDragRenderBehaviour);
 };
 ClientScriptOpCode._cc_setdragrenderbehaviour.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, bx);
+    return InterfaceCore.withActiveComponent(state, componentSetDragRenderBehaviour);
 };
-function R(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetDragDeadZone(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     bG.setDragDeadZone(state.intStack[--state.intStackPointer]);
 }
 ClientScriptOpCode._if_setdragdeadzone.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, R);
+    return InterfaceCore.withStaticComponent(state, componentSetDragDeadZone);
 };
 ClientScriptOpCode._cc_setdragdeadzone.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, R);
+    return InterfaceCore.withActiveComponent(state, componentSetDragDeadZone);
 };
-function ax(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetDragDeadTime(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     bG.setDragDeadTime(state.intStack[--state.intStackPointer]);
 }
 ClientScriptOpCode._if_setdragdeadtime.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, ax);
+    return InterfaceCore.withStaticComponent(state, componentSetDragDeadTime);
 };
 ClientScriptOpCode._cc_setdragdeadtime.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, ax);
+    return InterfaceCore.withActiveComponent(state, componentSetDragDeadTime);
 };
-function z(bI: Component, bG: InterfaceDefinition, state: ClientScriptState) {
+function componentDragPickup(bI: Component, bG: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 2;
     const bE = state.intStack[state.intStackPointer];
     const bH = state.intStack[state.intStackPointer + 1];
-    client.interfaceManager.member7518(bI, bE, bH, bG);
+    client.interfaceManager.startComponentDrag(bI, bE, bH, bG);
 }
 ClientScriptOpCode._if_dragpickup.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, z);
+    return InterfaceCore.withStaticComponent(state, componentDragPickup);
 };
 ClientScriptOpCode._cc_dragpickup.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, z);
+    return InterfaceCore.withActiveComponent(state, componentDragPickup);
 };
-function aZ(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetTargetCursors(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     bG.setTargetLeaveCursor(state.intStack[--state.intStackPointer]);
     bG.setTargetEnterCursor(state.intStack[--state.intStackPointer]);
 }
 ClientScriptOpCode._if_settargetcursors.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aZ);
+    return InterfaceCore.withStaticComponent(state, componentSetTargetCursors);
 };
 ClientScriptOpCode._cc_settargetcursors.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aZ);
+    return InterfaceCore.withActiveComponent(state, componentSetTargetCursors);
 };
-function k(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetTargetOpCursor(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     bG.setTargetOpCursor(state.intStack[--state.intStackPointer]);
 }
 ClientScriptOpCode._if_settargetopcursor.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, k);
+    return InterfaceCore.withStaticComponent(state, componentSetTargetOpCursor);
 };
 ClientScriptOpCode._cc_settargetopcursor.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, k);
+    return InterfaceCore.withActiveComponent(state, componentSetTargetOpCursor);
 };
 ClientScriptOpCode._if_gettargetmask.execute = (state) => {
     const bF = InterfaceCore.popStaticComponent(state);
@@ -794,18 +794,18 @@ ClientScriptOpCode._if_gettargetmask.execute = (state) => {
 };
 ClientScriptOpCode._cc_gettargetmask.execute = (state) => {
     const bF = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
-    state.intStack[state.intStackPointer++] = client.interfaceManager.getServerActiveProperties(bF.member6988()).getTargetMask();
+    state.intStack[state.intStackPointer++] = client.interfaceManager.getServerActiveProperties(bF.getComponent()).getTargetMask();
 };
-function ap(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetTargetVerb(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     bG.setTargetVerb(state.popString());
 }
 ClientScriptOpCode._if_settargetverb.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, ap);
+    return InterfaceCore.withStaticComponent(state, componentSetTargetVerb);
 };
 ClientScriptOpCode._cc_settargetverb.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, ap);
+    return InterfaceCore.withActiveComponent(state, componentSetTargetVerb);
 };
-function av(bG: Layer, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetScrollSize(bG: Layer, bF: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 2;
     bG.setScrollWidth(state.intStack[state.intStackPointer]);
     bG.setScrollHeight(state.intStack[state.intStackPointer + 1]);
@@ -814,10 +814,10 @@ function av(bG: Layer, bF: InterfaceDefinition, state: ClientScriptState) {
     }
 }
 ClientScriptOpCode._if_setscrollsize.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, av);
+    return InterfaceCore.withStaticComponent(state, componentSetScrollSize);
 };
 ClientScriptOpCode._cc_setscrollsize.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, av);
+    return InterfaceCore.withActiveComponent(state, componentSetScrollSize);
 };
 function a3(bG: Layer, bF: InterfaceDefinition, state: ClientScriptState) {
     state.intStack[state.intStackPointer++] = bG.getScrollWidth();
@@ -839,19 +839,19 @@ ClientScriptOpCode._cc_getscrollheight.execute = (state) => {
 };
 function a9(bG: Layer, bF: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 2;
-    bG.member7452(state.intStack[state.intStackPointer]);
+    bG.setScrollX(state.intStack[state.intStackPointer]);
     if (bG.getScrollX() > bG.getScrollWidth() - bG.getCurrentWidth()) {
-        bG.member7452(bG.getScrollWidth() - bG.getCurrentWidth());
+        bG.setScrollX(bG.getScrollWidth() - bG.getCurrentWidth());
     }
     if (bG.getScrollX() < 0) {
-        bG.member7452(0);
+        bG.setScrollX(0);
     }
-    bG.member7453(state.intStack[state.intStackPointer + 1]);
+    bG.setScrollY(state.intStack[state.intStackPointer + 1]);
     if (bG.getScrollY() > bG.getScrollHeight() - bG.getCurrentHeight()) {
-        bG.member7453(bG.getScrollHeight() - bG.getCurrentHeight());
+        bG.setScrollY(bG.getScrollHeight() - bG.getCurrentHeight());
     }
     if (bG.getScrollY() < 0) {
-        bG.member7453(0);
+        bG.setScrollY(0);
     }
     if (bG.getStaticID() === -1 && !bF.getDisableClientPredictionsRollback()) {
         client.delayedStateChange.setComponentScrollPos(false, bG.getParentLayer$0());
@@ -897,7 +897,7 @@ function executeDebugButton(state: ClientScriptState, button: number) {
     state.intStackPointer -= 2;
     const componentId = state.intStack[state.intStackPointer];
     const slotId = state.intStack[state.intStackPointer + 1];
-    const component = interfaces.member6988(componentId, slotId);
+    const component = interfaces.getComponent(componentId, slotId);
     if (component === null) {
         state.intStackPointer += 2;
         return true;
@@ -921,7 +921,7 @@ ClientScriptOpCode._if_debug_getcomcount.execute = (state) => {
         state.intStackPointer++;
         return true;
     }
-    state.intStack[state.intStackPointer++] = bE.member7327().length;
+    state.intStack[state.intStackPointer++] = bE.getStaticComponents().length;
 };
 ClientScriptOpCode._if_debug_getcomname.execute = (state) => {
     state.intStackPointer -= 2;
@@ -932,7 +932,7 @@ ClientScriptOpCode._if_debug_getcomname.execute = (state) => {
         state.intStackPointer += 2;
         return true;
     }
-    const bI = bE.member7327()[bG].member283();
+    const bI = bE.getStaticComponents()[bG].getDebugName();
     if (bI === undefined) {
         state.objectStack[state.objectStackPointer++] = '';
     } else {
@@ -948,7 +948,7 @@ ClientScriptOpCode._if_debug_getservertriggers.execute = (state) => {
         state.intStackPointer += 2;
         return true;
     }
-    state.intStack[state.intStackPointer++] = bE.member7327()[bG].getServerTriggers();
+    state.intStack[state.intStackPointer++] = bE.getStaticComponents()[bG].getServerTriggers();
 };
 function openInterfaceIds(): number[] {
     const ids: number[] = [];
@@ -979,7 +979,7 @@ ClientScriptOpCode._if_debug_getname.execute = (state) => {
         state.intStackPointer++;
         return true;
     }
-    const bH = bE.getStaticComponent(0).member283();
+    const bH = bE.getStaticComponent(0).getDebugName();
     if (bH === undefined) {
         state.objectStack[state.objectStackPointer++] = '';
     } else {
@@ -991,7 +991,7 @@ ClientScriptOpCode._if_debug_target.execute = (state) => {
     const bH = state.intStack[state.intStackPointer];
     const bG = state.intStack[state.intStackPointer + 1];
     const bE = state.intStack[state.intStackPointer + 2];
-    const bI = interfaces.member6988((bH * Math.pow(2, 16)) | bG, bE);
+    const bI = interfaces.getComponent((bH * Math.pow(2, 16)) | bG, bE);
     if (bI === null) {
         state.intStackPointer += 3;
         return true;
@@ -999,18 +999,18 @@ ClientScriptOpCode._if_debug_target.execute = (state) => {
     client.interfaceManager.member7523();
     client.interfaceManager.member7524(bI, bI.getOpBase() + '<col=ffffff>');
 };
-function s(bH: Component, bG: InterfaceDefinition, state: ClientScriptState) {
+function componentSetGraphic(bH: Component, bG: InterfaceDefinition, state: ClientScriptState) {
     const bF = state.intStack[--state.intStackPointer];
     bH.setGraphicId(bF);
     if (bH.getStaticID() === -1 && !bG.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7525(false, bH.getParentLayer$0());
+        client.delayedStateChange.setComponentGraphic(false, bH.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setgraphic.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, s);
+    return InterfaceCore.withStaticComponent(state, componentSetGraphic);
 };
 ClientScriptOpCode._cc_setgraphic.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, s);
+    return InterfaceCore.withActiveComponent(state, componentSetGraphic);
 };
 function a1(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
     state.intStack[state.intStackPointer++] = bG.getGraphic$0();
@@ -1021,69 +1021,69 @@ ClientScriptOpCode._if_getgraphic.execute = (state) => {
 ClientScriptOpCode._cc_getgraphic.execute = (state) => {
     return InterfaceCore.withActiveComponent(state, a1);
 };
-function aM(bH: Sprite, bG: InterfaceDefinition, state: ClientScriptState) {
+function componentSetGraphicShadow(bH: Sprite, bG: InterfaceDefinition, state: ClientScriptState) {
     const bF = state.intStack[--state.intStackPointer];
-    bH.member6918(bF);
+    bH.setGraphicShadow(bF);
 }
 ClientScriptOpCode._if_setgraphicshadow.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aM);
+    return InterfaceCore.withStaticComponent(state, componentSetGraphicShadow);
 };
 ClientScriptOpCode._cc_setgraphicshadow.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aM);
+    return InterfaceCore.withActiveComponent(state, componentSetGraphicShadow);
 };
-function bm(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member6912(state.intStack[--state.intStackPointer]);
+function componentSet2dAngle(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setAngle2d(state.intStack[--state.intStackPointer]);
 }
 ClientScriptOpCode._if_set2dangle.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, bm);
+    return InterfaceCore.withStaticComponent(state, componentSet2dAngle);
 };
 ClientScriptOpCode._cc_set2dangle.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, bm);
+    return InterfaceCore.withActiveComponent(state, componentSet2dAngle);
 };
-function az(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
-    state.intStack[state.intStackPointer++] = bG.member6911();
+function componentGet2dAngle(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
+    state.intStack[state.intStackPointer++] = bG.getAngle2d();
 }
 ClientScriptOpCode._if_get2dangle.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, az);
+    return InterfaceCore.withStaticComponent(state, componentGet2dAngle);
 };
 ClientScriptOpCode._cc_get2dangle.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, az);
+    return InterfaceCore.withActiveComponent(state, componentGet2dAngle);
 };
-function j(bH: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetModel(bH: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
     const bG = state.intStack[--state.intStackPointer];
-    bH.member7380(ComponentModelType.MODEL);
-    bH.member7383(bG);
+    bH.setModelType(ComponentModelType.MODEL);
+    bH.setModelId(bG);
     if (bH.getStaticID() === -1 && !bF.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7526(false, bH.getParentLayer$0());
+        client.delayedStateChange.setComponentModel(false, bH.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setmodel.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, j);
+    return InterfaceCore.withStaticComponent(state, componentSetModel);
 };
 ClientScriptOpCode._cc_setmodel.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, j);
+    return InterfaceCore.withActiveComponent(state, componentSetModel);
 };
-function ak(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
-    state.intStack[state.intStackPointer++] = bG.member1886() === 1 ? bG.member7384() : -1;
+function componentGetModel(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
+    state.intStack[state.intStackPointer++] = bG.getModelType() === 1 ? bG.getModelId() : -1;
 }
 ClientScriptOpCode._if_getmodel.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, ak);
+    return InterfaceCore.withStaticComponent(state, componentGetModel);
 };
 ClientScriptOpCode._cc_getmodel.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, ak);
+    return InterfaceCore.withActiveComponent(state, componentGetModel);
 };
-function U(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
-    state.intStack[state.intStackPointer++] = bG.member7469();
+function componentGetFontGraphic(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
+    state.intStack[state.intStackPointer++] = bG.getFontId();
 }
 ClientScriptOpCode._if_getfontgraphic.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, U);
+    return InterfaceCore.withStaticComponent(state, componentGetFontGraphic);
 };
 ClientScriptOpCode._cc_getfontgraphic.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, U);
+    return InterfaceCore.withActiveComponent(state, componentGetFontGraphic);
 };
-function G(bI: Sprite, bH: InterfaceDefinition, state: ClientScriptState) {
-    const bG = bI.member6953();
-    const bE = bI.member6954();
+function componentGetGraphicDimensions(bI: Sprite, bH: InterfaceDefinition, state: ClientScriptState) {
+    const bG = bI.getGraphicWidth();
+    const bE = bI.getGraphicHeight();
     if (bG === null || bE === null) {
         return true;
     }
@@ -1091,22 +1091,22 @@ function G(bI: Sprite, bH: InterfaceDefinition, state: ClientScriptState) {
     state.intStack[state.intStackPointer++] = bE;
 }
 ClientScriptOpCode._cc_getgraphicdimensions.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, G);
+    return InterfaceCore.withActiveComponent(state, componentGetGraphicDimensions);
 };
 ClientScriptOpCode._if_getgraphicdimensions.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, G);
+    return InterfaceCore.withStaticComponent(state, componentGetGraphicDimensions);
 };
-function F(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member6920(state.intStack[--state.intStackPointer] === 1);
+function componentSetVFlip(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setVerticalFlip(state.intStack[--state.intStackPointer] === 1);
 }
 ClientScriptOpCode._if_setvflip.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, F);
+    return InterfaceCore.withStaticComponent(state, componentSetVFlip);
 };
 ClientScriptOpCode._cc_setvflip.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, F);
+    return InterfaceCore.withActiveComponent(state, componentSetVFlip);
 };
 function a4(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member6922(state.intStack[--state.intStackPointer] === 1);
+    bG.setHorizontalFlip(state.intStack[--state.intStackPointer] === 1);
 }
 ClientScriptOpCode._if_sethflip.execute = (state) => {
     return InterfaceCore.withStaticComponent(state, a4);
@@ -1114,69 +1114,69 @@ ClientScriptOpCode._if_sethflip.execute = (state) => {
 ClientScriptOpCode._cc_sethflip.execute = (state) => {
     return InterfaceCore.withActiveComponent(state, a4);
 };
-function aS(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member6914(state.intStack[--state.intStackPointer] === 1);
+function componentSetTiling(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setTiling(state.intStack[--state.intStackPointer] === 1);
 }
 ClientScriptOpCode._if_settiling.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aS);
+    return InterfaceCore.withStaticComponent(state, componentSetTiling);
 };
 ClientScriptOpCode._cc_settiling.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aS);
+    return InterfaceCore.withActiveComponent(state, componentSetTiling);
 };
-function E(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member7483(state.intStack[--state.intStackPointer] === 1);
+function componentSetTextAntiMacro(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setAntiMacro(state.intStack[--state.intStackPointer] === 1);
     if (bG.getStaticID() === -1 && !bF.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7527(false, bG.getParentLayer$0());
+        client.delayedStateChange.setComponentTextAntiMacro(false, bG.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_settextantimacro.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, E);
+    return InterfaceCore.withStaticComponent(state, componentSetTextAntiMacro);
 };
 ClientScriptOpCode._cc_settextantimacro.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, E);
+    return InterfaceCore.withActiveComponent(state, componentSetTextAntiMacro);
 };
-function aQ(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member6915(state.intStack[--state.intStackPointer]);
+function componentSetOutline(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setOutline(state.intStack[--state.intStackPointer]);
 }
 ClientScriptOpCode._if_setoutline.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aQ);
+    return InterfaceCore.withStaticComponent(state, componentSetOutline);
 };
 ClientScriptOpCode._cc_setoutline.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aQ);
+    return InterfaceCore.withActiveComponent(state, componentSetOutline);
 };
-function ad(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member6923(state.intStack[--state.intStackPointer] === 1);
+function componentSetAlpha(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setAlphaEnabled(state.intStack[--state.intStackPointer] === 1);
 }
 ClientScriptOpCode._if_setalpha.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, ad);
+    return InterfaceCore.withStaticComponent(state, componentSetAlpha);
 };
 ClientScriptOpCode._cc_setalpha.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, ad);
+    return InterfaceCore.withActiveComponent(state, componentSetAlpha);
 };
-function W(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member6925(state.intStack[--state.intStackPointer] === 1);
+function componentSetClickMask(bG: Sprite, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setClickMask(state.intStack[--state.intStackPointer] === 1);
     if (bG.getStaticID() === -1 && !bF.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7528(false, bG.getParentLayer$0());
+        client.delayedStateChange.setComponentClickMask(false, bG.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setclickmask.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, W);
+    return InterfaceCore.withStaticComponent(state, componentSetClickMask);
 };
 ClientScriptOpCode._cc_setclickmask.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, W);
+    return InterfaceCore.withActiveComponent(state, componentSetClickMask);
 };
-function bA(bH: Component, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetText(bH: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     const bG = state.popString();
     bH.setText(bG);
     if (bH.getStaticID() === -1 && !bF.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7529(false, bH.getParentLayer$0());
+        client.delayedStateChange.setComponentText(false, bH.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_settext.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, bA);
+    return InterfaceCore.withStaticComponent(state, componentSetText);
 };
 ClientScriptOpCode._cc_settext.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, bA);
+    return InterfaceCore.withActiveComponent(state, componentSetText);
 };
 function n(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     state.objectStack[state.objectStackPointer++] = bG.getText();
@@ -1187,52 +1187,52 @@ ClientScriptOpCode._if_gettext.execute = (state) => {
 ClientScriptOpCode._cc_gettext.execute = (state) => {
     return InterfaceCore.withActiveComponent(state, n);
 };
-function aU(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member7470(state.intStack[--state.intStackPointer]);
+function componentSetTextFont(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setFontId(state.intStack[--state.intStackPointer]);
     if (bG.getStaticID() === -1 && !bF.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7530(false, bG.getParentLayer$0());
+        client.delayedStateChange.setComponentFont(false, bG.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_settextfont.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aU);
+    return InterfaceCore.withStaticComponent(state, componentSetTextFont);
 };
 ClientScriptOpCode._cc_settextfont.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aU);
+    return InterfaceCore.withActiveComponent(state, componentSetTextFont);
 };
-function au(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
-    state.intStack[state.intStackPointer++] = bG.member7469();
+function componentGetFontMetrics(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
+    state.intStack[state.intStackPointer++] = bG.getFontId();
 }
 ClientScriptOpCode._if_getfontmetrics.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, au);
+    return InterfaceCore.withStaticComponent(state, componentGetFontMetrics);
 };
 ClientScriptOpCode._cc_getfontmetrics.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, au);
+    return InterfaceCore.withActiveComponent(state, componentGetFontMetrics);
 };
-function aK(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetTextAlign(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 3;
-    bG.member7476(state.intStack[state.intStackPointer]);
-    bG.member7478(state.intStack[state.intStackPointer + 1]);
-    bG.member7474(state.intStack[state.intStackPointer + 2]);
+    bG.setHorizontalAlignment(state.intStack[state.intStackPointer]);
+    bG.setVerticalAlignment(state.intStack[state.intStackPointer + 1]);
+    bG.setLineHeight(state.intStack[state.intStackPointer + 2]);
 }
 ClientScriptOpCode._if_settextalign.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aK);
+    return InterfaceCore.withStaticComponent(state, componentSetTextAlign);
 };
 ClientScriptOpCode._cc_settextalign.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aK);
+    return InterfaceCore.withActiveComponent(state, componentSetTextAlign);
 };
-function v(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member7480(state.intStack[--state.intStackPointer] === 1);
+function componentSetTextShadow(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setTextShadow(state.intStack[--state.intStackPointer] === 1);
 }
 ClientScriptOpCode._if_settextshadow.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, v);
+    return InterfaceCore.withStaticComponent(state, componentSetTextShadow);
 };
 ClientScriptOpCode._cc_settextshadow.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, v);
+    return InterfaceCore.withActiveComponent(state, componentSetTextShadow);
 };
-function X(bL: Text, bJ: InterfaceDefinition, state: ClientScriptState) {
+function componentGetCharIndexAtPos(bL: Text, bJ: InterfaceDefinition, state: ClientScriptState) {
     const bK = state.intStack[--state.intStackPointer];
     const bE = state.intStack[--state.intStackPointer];
-    const bG = bL.member7469();
+    const bG = bL.getFontId();
     const bF = client.fontProvider.member3610(bG);
     if (bF === null) {
         state.intStackPointer += 2;
@@ -1241,7 +1241,7 @@ function X(bL: Text, bJ: InterfaceDefinition, state: ClientScriptState) {
     const bI = FontRenderer.member3600(
         bL.getText(),
         bL.getCurrentWidth(),
-        bL.member7473(),
+        bL.getLineHeight(),
         bF,
         bE,
         bK,
@@ -1250,14 +1250,14 @@ function X(bL: Text, bJ: InterfaceDefinition, state: ClientScriptState) {
     state.intStack[state.intStackPointer++] = bI;
 }
 ClientScriptOpCode._if_getcharindexatpos.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, X);
+    return InterfaceCore.withStaticComponent(state, componentGetCharIndexAtPos);
 };
 ClientScriptOpCode._cc_getcharindexatpos.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, X);
+    return InterfaceCore.withActiveComponent(state, componentGetCharIndexAtPos);
 };
-function bB(bK: Text, bI: InterfaceDefinition, state: ClientScriptState) {
+function componentGetCharPosAtIndex(bK: Text, bI: InterfaceDefinition, state: ClientScriptState) {
     const bJ = state.intStack[--state.intStackPointer];
-    const bF = bK.member7469();
+    const bF = bK.getFontId();
     const bE = client.fontProvider.member3610(bF);
     if (bE === null) {
         state.intStackPointer++;
@@ -1266,7 +1266,7 @@ function bB(bK: Text, bI: InterfaceDefinition, state: ClientScriptState) {
     const bH = FontRenderer.member3599(
         bK.getText(),
         bK.getCurrentWidth(),
-        bK.member7473(),
+        bK.getLineHeight(),
         bE,
         bJ,
         HardCodedSprites.member6013(HardCodedSprites.member5998.modicon)
@@ -1275,49 +1275,49 @@ function bB(bK: Text, bI: InterfaceDefinition, state: ClientScriptState) {
     state.intStack[state.intStackPointer++] = bH[1];
 }
 ClientScriptOpCode._if_getcharposatindex.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, bB);
+    return InterfaceCore.withStaticComponent(state, componentGetCharPosAtIndex);
 };
 ClientScriptOpCode._cc_getcharposatindex.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, bB);
+    return InterfaceCore.withActiveComponent(state, componentGetCharPosAtIndex);
 };
-function ai(bG: Rectangle, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetFill(bG: Rectangle, bF: InterfaceDefinition, state: ClientScriptState) {
     bG.member7351(state.intStack[--state.intStackPointer] === 1);
 }
 ClientScriptOpCode._if_setfill.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, ai);
+    return InterfaceCore.withStaticComponent(state, componentSetFill);
 };
 ClientScriptOpCode._cc_setfill.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, ai);
+    return InterfaceCore.withActiveComponent(state, componentSetFill);
 };
-function at(bH: Line, bG: InterfaceDefinition, state: ClientScriptState) {
+function componentSetLineDirection(bH: Line, bG: InterfaceDefinition, state: ClientScriptState) {
     const bE = state.intStack[--state.intStackPointer];
-    bH.member7443(bE === 1);
+    bH.setReverseDirection(bE === 1);
 }
 ClientScriptOpCode._if_setlinedirection.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, at);
+    return InterfaceCore.withStaticComponent(state, componentSetLineDirection);
 };
 ClientScriptOpCode._cc_setlinedirection.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, at);
+    return InterfaceCore.withActiveComponent(state, componentSetLineDirection);
 };
-function aJ(bG: Line, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member7441(state.intStack[--state.intStackPointer]);
+function componentSetLineWid(bG: Line, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setLineWidth(state.intStack[--state.intStackPointer]);
 }
 ClientScriptOpCode._if_setlinewid.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aJ);
+    return InterfaceCore.withStaticComponent(state, componentSetLineWid);
 };
 ClientScriptOpCode._cc_setlinewid.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aJ);
+    return InterfaceCore.withActiveComponent(state, componentSetLineWid);
 };
-function N(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member7482(state.intStack[--state.intStackPointer]);
+function componentSetMaxLines(bG: Text, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setMaxLines(state.intStack[--state.intStackPointer]);
 }
 ClientScriptOpCode._if_setmaxlines.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, N);
+    return InterfaceCore.withStaticComponent(state, componentSetMaxLines);
 };
 ClientScriptOpCode._cc_setmaxlines.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, N);
+    return InterfaceCore.withActiveComponent(state, componentSetMaxLines);
 };
-function bh(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetAspect(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 2;
     bG.setAspectWidth(state.intStack[state.intStackPointer]);
     bG.setAspectHeight(state.intStack[state.intStackPointer + 1]);
@@ -1327,25 +1327,25 @@ function bh(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     }
 }
 ClientScriptOpCode._if_setaspect.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, bh);
+    return InterfaceCore.withStaticComponent(state, componentSetAspect);
 };
 ClientScriptOpCode._cc_setaspect.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, bh);
+    return InterfaceCore.withActiveComponent(state, componentSetAspect);
 };
-function am(bH: IfModel, bG: InterfaceDefinition, state: ClientScriptState) {
+function componentSetModelOrigin(bH: IfModel, bG: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 2;
-    const bF = bH.member7391();
+    const bF = bH.getModelOrigin();
     bF[0] = state.intStack[state.intStackPointer];
     bF[1] = state.intStack[state.intStackPointer + 1];
 }
 ClientScriptOpCode._if_setmodelorigin.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, am);
+    return InterfaceCore.withStaticComponent(state, componentSetModelOrigin);
 };
 ClientScriptOpCode._cc_setmodelorigin.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, am);
+    return InterfaceCore.withActiveComponent(state, componentSetModelOrigin);
 };
 function a2(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member7398(state.intStack[--state.intStackPointer] === 1);
+    bG.setOrthographic(state.intStack[--state.intStackPointer] === 1);
 }
 ClientScriptOpCode._if_setmodelorthog.execute = (state) => {
     return InterfaceCore.withStaticComponent(state, a2);
@@ -1353,117 +1353,117 @@ ClientScriptOpCode._if_setmodelorthog.execute = (state) => {
 ClientScriptOpCode._cc_setmodelorthog.execute = (state) => {
     return InterfaceCore.withActiveComponent(state, a2);
 };
-function A(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetModelTint(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 4;
-    bG.member7403(state.intStack[state.intStackPointer]);
-    bG.member7405(state.intStack[state.intStackPointer + 1]);
-    bG.member7407(state.intStack[state.intStackPointer + 2]);
-    bG.member7409(state.intStack[state.intStackPointer + 3]);
+    bG.setTintHue(state.intStack[state.intStackPointer]);
+    bG.setTintSaturation(state.intStack[state.intStackPointer + 1]);
+    bG.setTintLuminance(state.intStack[state.intStackPointer + 2]);
+    bG.setTintWeight(state.intStack[state.intStackPointer + 3]);
 }
 ClientScriptOpCode._if_setmodeltint.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, A);
+    return InterfaceCore.withStaticComponent(state, componentSetModelTint);
 };
 ClientScriptOpCode._cc_setmodeltint.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, A);
+    return InterfaceCore.withActiveComponent(state, componentSetModelTint);
 };
-function a(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member7390(state.intStack[--state.intStackPointer]);
+function componentSetModelZoom(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setModelZoom(state.intStack[--state.intStackPointer]);
     if (bG.getStaticID() === -1 && !bF.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7515(false, bG.getParentLayer$0());
+        client.delayedStateChange.setComponentModelAngles(false, bG.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setmodelzoom.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, a);
+    return InterfaceCore.withStaticComponent(state, componentSetModelZoom);
 };
 ClientScriptOpCode._cc_setmodelzoom.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, a);
+    return InterfaceCore.withActiveComponent(state, componentSetModelZoom);
 };
-function T(bH: IfModel, bG: InterfaceDefinition, state: ClientScriptState) {
+function componentSetModelAnim(bH: IfModel, bG: InterfaceDefinition, state: ClientScriptState) {
     const bF = state.intStack[--state.intStackPointer];
-    bH.member7413(bF);
+    bH.setModelSequence(bF);
     if (bH.getStaticID() === -1 && !bG.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7531(false, bH.getParentLayer$0());
+        client.delayedStateChange.setComponentModelAnimation(false, bH.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setmodelanim.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, T);
+    return InterfaceCore.withStaticComponent(state, componentSetModelAnim);
 };
 ClientScriptOpCode._cc_setmodelanim.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, T);
+    return InterfaceCore.withActiveComponent(state, componentSetModelAnim);
 };
-function an(bH: IfModel, bG: InterfaceDefinition, bF: ClientScriptState) {
-    bH.member7380(ComponentModelType.PLAYER_BODY);
+function componentSetPlayerModelSelf(bH: IfModel, bG: InterfaceDefinition, bF: ClientScriptState) {
+    bH.setModelType(ComponentModelType.PLAYER_BODY);
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
-        bH.member7383(userDetails.getSlotID());
+        bH.setModelId(userDetails.getSlotID());
     } else {
-        bH.member7383(0);
+        bH.setModelId(0);
     }
-    bH.member7385(0);
+    bH.setModelExtraId(0);
     if (bH.getStaticID() === -1 && !bG.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7526(false, bH.getParentLayer$0());
+        client.delayedStateChange.setComponentModel(false, bH.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setplayermodel_self.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, an);
+    return InterfaceCore.withStaticComponent(state, componentSetPlayerModelSelf);
 };
 ClientScriptOpCode._cc_setplayermodel_self.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, an);
+    return InterfaceCore.withActiveComponent(state, componentSetPlayerModelSelf);
 };
 ClientScriptOpCode._self_player_uid.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.getUserDetails().getSlotID();
 };
-function M(bH: IfModel, bG: InterfaceDefinition, bF: ClientScriptState) {
-    bH.member7380(ComponentModelType.PLAYER_HEAD);
+function componentSetPlayerHeadSelf(bH: IfModel, bG: InterfaceDefinition, bF: ClientScriptState) {
+    bH.setModelType(ComponentModelType.PLAYER_HEAD);
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
-        bH.member7383(userDetails.getSlotID());
+        bH.setModelId(userDetails.getSlotID());
     } else {
-        bH.member7383(0);
+        bH.setModelId(0);
     }
-    bH.member7385(0);
+    bH.setModelExtraId(0);
     if (bH.getStaticID() === -1 && !bG.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7526(false, bH.getParentLayer$0());
+        client.delayedStateChange.setComponentModel(false, bH.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setplayerhead_self.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, M);
+    return InterfaceCore.withStaticComponent(state, componentSetPlayerHeadSelf);
 };
 ClientScriptOpCode._cc_setplayerhead_self.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, M);
+    return InterfaceCore.withActiveComponent(state, componentSetPlayerHeadSelf);
 };
-function ar(bI: IfModel, bG: InterfaceDefinition, state: ClientScriptState) {
+function componentSetModelAngle(bI: IfModel, bG: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 6;
-    const bH = bI.member7415();
+    const bH = bI.getModelOffsets();
     bH[0] = state.intStack[state.intStackPointer];
     bH[1] = state.intStack[state.intStackPointer + 1];
-    const bF = bI.member7388();
+    const bF = bI.getModelAngles();
     bF[0] = state.intStack[state.intStackPointer + 2];
     bF[1] = state.intStack[state.intStackPointer + 3];
     bF[2] = state.intStack[state.intStackPointer + 4];
-    bI.member7390(state.intStack[state.intStackPointer + 5]);
+    bI.setModelZoom(state.intStack[state.intStackPointer + 5]);
     if (bI.getStaticID() === -1 && !bG.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7515(false, bI.getParentLayer$0());
-        client.delayedStateChange.member7516(false, bI.getParentLayer$0());
+        client.delayedStateChange.setComponentModelAngles(false, bI.getParentLayer$0());
+        client.delayedStateChange.setComponentModelOffsets(false, bI.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setmodelangle.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, ar);
+    return InterfaceCore.withStaticComponent(state, componentSetModelAngle);
 };
 ClientScriptOpCode._cc_setmodelangle.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, ar);
+    return InterfaceCore.withActiveComponent(state, componentSetModelAngle);
 };
-function C(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
-    state.intStack[state.intStackPointer++] = bG.member7389();
+function componentGetModelZoom(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
+    state.intStack[state.intStackPointer++] = bG.getModelZoom();
 }
 ClientScriptOpCode._if_getmodelzoom.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, C);
+    return InterfaceCore.withStaticComponent(state, componentGetModelZoom);
 };
 ClientScriptOpCode._cc_getmodelzoom.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, C);
+    return InterfaceCore.withActiveComponent(state, componentGetModelZoom);
 };
 function aq(bH: IfModel, state: ClientScriptState, bF: number) {
-    const bG = bH.member7388();
+    const bG = bH.getModelAngles();
     state.intStack[state.intStackPointer++] = bG[bF];
 }
 function g(bG: IfModel, bF: InterfaceDefinition, bE: ClientScriptState) {
@@ -1494,7 +1494,7 @@ ClientScriptOpCode._cc_getmodelangle_z.execute = (state) => {
     return InterfaceCore.withActiveComponent(state, c);
 };
 function H(bH: IfModel, state: ClientScriptState, bF: number) {
-    const bG = bH.member7415();
+    const bG = bH.getModelOffsets();
     state.intStack[state.intStackPointer++] = bG[bF];
 }
 function ah(bG: IfModel, bF: InterfaceDefinition, bE: ClientScriptState) {
@@ -1515,24 +1515,24 @@ ClientScriptOpCode._if_getmodelyof.execute = (state) => {
 ClientScriptOpCode._cc_getmodelyof.execute = (state) => {
     return InterfaceCore.withActiveComponent(state, ab);
 };
-function aV(bK: IfModel, bJ: InterfaceDefinition, state: ClientScriptState) {
+function componentNpcSetCustomBodyModel(bK: IfModel, bJ: InterfaceDefinition, state: ClientScriptState) {
     const bI = state.intStack[--state.intStackPointer];
     const bF = state.intStack[--state.intStackPointer] - 1;
-    if (bK.member1886() !== ComponentModelType.member7160) {
+    if (bK.getModelType() !== ComponentModelType.member7160) {
         throw new Error('1118 ');
     }
-    const configType = client.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, bK.member7384());
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, bK.getModelId());
     if (configType === null) {
         state.intStackPointer += 2;
         return true;
     }
-    let bE = bK.member7411();
+    let bE = bK.getNpcCustomisation();
     if (bE === undefined) {
         bE = new NPCTypeCustomisation({
             npcType: configType,
             body: true
         });
-        bK.member7412(bE);
+        bK.setNpcCustomisation(bE);
     }
     bE.setKey((NPCTypeCustomisation.nextBodyKey() * Math.pow(2, 32)) | 4294967295);
     if (bF < 0 || bF >= configType.getModels().length) {
@@ -1541,29 +1541,29 @@ function aV(bK: IfModel, bJ: InterfaceDefinition, state: ClientScriptState) {
     bE.getModels()[bF] = bI;
 }
 ClientScriptOpCode._if_npc_setcustombodymodel.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aV);
+    return InterfaceCore.withStaticComponent(state, componentNpcSetCustomBodyModel);
 };
 ClientScriptOpCode._cc_npc_setcustombodymodel.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aV);
+    return InterfaceCore.withActiveComponent(state, componentNpcSetCustomBodyModel);
 };
-function B(bK: IfModel, bJ: InterfaceDefinition, state: ClientScriptState) {
+function componentNpcSetCustomHeadModel(bK: IfModel, bJ: InterfaceDefinition, state: ClientScriptState) {
     const bI = state.intStack[--state.intStackPointer];
     const bF = state.intStack[--state.intStackPointer] - 1;
-    if (bK.member1886() !== ComponentModelType.NPC_HEAD) {
+    if (bK.getModelType() !== ComponentModelType.NPC_HEAD) {
         throw new Error('1120 ');
     }
-    const configType = client.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, bK.member7384());
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, bK.getModelId());
     if (configType === null) {
         state.intStackPointer += 2;
         return true;
     }
-    let bE = bK.member7411();
+    let bE = bK.getNpcCustomisation();
     if (bE === undefined) {
         bE = new NPCTypeCustomisation({
             npcType: configType,
             body: false
         });
-        bK.member7412(bE);
+        bK.setNpcCustomisation(bE);
     }
     bE.setKey((NPCTypeCustomisation.nextHeadKey() * Math.pow(2, 32)) | 4294967295);
     if (bF < 0 || bF >= configType.getHeadModels().length) {
@@ -1572,31 +1572,31 @@ function B(bK: IfModel, bJ: InterfaceDefinition, state: ClientScriptState) {
     bE.getModels()[bF] = bI;
 }
 ClientScriptOpCode._if_npc_setcustomheadmodel.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, B);
+    return InterfaceCore.withStaticComponent(state, componentNpcSetCustomHeadModel);
 };
 ClientScriptOpCode._cc_npc_setcustomheadmodel.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, B);
+    return InterfaceCore.withActiveComponent(state, componentNpcSetCustomHeadModel);
 };
-function aO(bM: IfModel, bJ: InterfaceDefinition, state: ClientScriptState) {
+function componentNpcSetCustomRecol(bM: IfModel, bJ: InterfaceDefinition, state: ClientScriptState) {
     const bP = state.intStack[--state.intStackPointer];
     const bK = state.intStack[--state.intStackPointer] - 1;
     let bN = bK;
-    const bF = bM.member1886();
+    const bF = bM.getModelType();
     if (bF !== ComponentModelType.member7160 && bF !== ComponentModelType.NPC_HEAD) {
         throw new Error('1122 ');
     }
-    const configType = client.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, bM.member7384());
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, bM.getModelId());
     if (configType === null) {
         state.intStackPointer += 2;
         return true;
     }
-    let bH = bM.member7411();
+    let bH = bM.getNpcCustomisation();
     if (bH === undefined) {
         bH = new NPCTypeCustomisation({
             npcType: configType,
             body: bF === ComponentModelType.member7160
         });
-        bM.member7412(bH);
+        bM.setNpcCustomisation(bH);
     }
     let bG: number;
     if (bF === ComponentModelType.member7160) {
@@ -1620,31 +1620,31 @@ function aO(bM: IfModel, bJ: InterfaceDefinition, state: ClientScriptState) {
     bH.getRecolD()[bN] = bP;
 }
 ClientScriptOpCode._if_npc_setcustomrecol.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aO);
+    return InterfaceCore.withStaticComponent(state, componentNpcSetCustomRecol);
 };
 ClientScriptOpCode._cc_npc_setcustomrecol.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aO);
+    return InterfaceCore.withActiveComponent(state, componentNpcSetCustomRecol);
 };
-function aR(bN: IfModel, bJ: InterfaceDefinition, state: ClientScriptState) {
+function componentNpcSetCustomRetex(bN: IfModel, bJ: InterfaceDefinition, state: ClientScriptState) {
     const bK = state.intStack[--state.intStackPointer];
     const bL = state.intStack[--state.intStackPointer] - 1;
     let bP = bL;
-    const bF = bN.member1886();
+    const bF = bN.getModelType();
     if (bF !== ComponentModelType.member7160 && bF !== ComponentModelType.NPC_HEAD) {
         throw new Error('1125 ');
     }
-    const configType = client.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, bN.member7384());
+    const configType = client.configProvider.getConfigType(Js5ConfigGroup.NPCTYPE.groupId, bN.getModelId());
     if (configType === null) {
         state.intStackPointer += 2;
         return true;
     }
-    let bI = bN.member7411();
+    let bI = bN.getNpcCustomisation();
     if (bI === undefined) {
         bI = new NPCTypeCustomisation({
             npcType: configType,
             body: bF === ComponentModelType.member7160
         });
-        bN.member7412(bI);
+        bN.setNpcCustomisation(bI);
     }
     let bH: number;
     if (bF === ComponentModelType.member7160) {
@@ -1668,62 +1668,62 @@ function aR(bN: IfModel, bJ: InterfaceDefinition, state: ClientScriptState) {
     bI.getRetexD()[bP] = bK;
 }
 ClientScriptOpCode._if_npc_setcustomretex.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aR);
+    return InterfaceCore.withStaticComponent(state, componentNpcSetCustomRetex);
 };
 ClientScriptOpCode._cc_npc_setcustomretex.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aR);
+    return InterfaceCore.withActiveComponent(state, componentNpcSetCustomRetex);
 };
-function V(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member7380(ComponentModelType.NPC_HEAD);
-    bG.member7412(undefined);
-    bG.member7383(state.intStack[--state.intStackPointer]);
+function componentSetNpcHead(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setModelType(ComponentModelType.NPC_HEAD);
+    bG.setNpcCustomisation(undefined);
+    bG.setModelId(state.intStack[--state.intStackPointer]);
     if (bG.getStaticID() === -1 && !bF.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7526(false, bG.getParentLayer$0());
+        client.delayedStateChange.setComponentModel(false, bG.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setnpchead.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, V);
+    return InterfaceCore.withStaticComponent(state, componentSetNpcHead);
 };
 ClientScriptOpCode._cc_setnpchead.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, V);
+    return InterfaceCore.withActiveComponent(state, componentSetNpcHead);
 };
-function q(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member7380(ComponentModelType.member7160);
-    bG.member7412(undefined);
-    bG.member7383(state.intStack[--state.intStackPointer]);
+function componentSetNpcModel(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setModelType(ComponentModelType.member7160);
+    bG.setNpcCustomisation(undefined);
+    bG.setModelId(state.intStack[--state.intStackPointer]);
     if (bG.getStaticID() === -1 && !bF.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7526(false, bG.getParentLayer$0());
+        client.delayedStateChange.setComponentModel(false, bG.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setnpcmodel.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, q);
+    return InterfaceCore.withStaticComponent(state, componentSetNpcModel);
 };
 ClientScriptOpCode._cc_setnpcmodel.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, q);
+    return InterfaceCore.withActiveComponent(state, componentSetNpcModel);
 };
-function ay(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
-    bG.member7380(ComponentModelType.PLAYER_BODY);
-    bG.member7383(state.intStack[--state.intStackPointer]);
+function componentSetPlayerModel(bG: IfModel, bF: InterfaceDefinition, state: ClientScriptState) {
+    bG.setModelType(ComponentModelType.PLAYER_BODY);
+    bG.setModelId(state.intStack[--state.intStackPointer]);
     if (bG.getStaticID() === -1 && !bF.getDisableClientPredictionsRollback()) {
-        client.delayedStateChange.member7526(false, bG.getParentLayer$0());
+        client.delayedStateChange.setComponentModel(false, bG.getParentLayer$0());
     }
 }
 ClientScriptOpCode._if_setplayermodel.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, ay);
+    return InterfaceCore.withStaticComponent(state, componentSetPlayerModel);
 };
 ClientScriptOpCode._cc_setplayermodel.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, ay);
+    return InterfaceCore.withActiveComponent(state, componentSetPlayerModel);
 };
-function aP(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetMouseOverCursor(bG: Component, bF: InterfaceDefinition, state: ClientScriptState) {
     bG.setMouseOverCursor(state.intStack[--state.intStackPointer]);
 }
 ClientScriptOpCode._if_setmouseovercursor.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aP);
+    return InterfaceCore.withStaticComponent(state, componentSetMouseOverCursor);
 };
 ClientScriptOpCode._cc_setmouseovercursor.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aP);
+    return InterfaceCore.withActiveComponent(state, componentSetMouseOverCursor);
 };
-function aT(bG: ClientModel, bF: InterfaceDefinition, state: ClientScriptState) {
+function componentSetModelLighting(bG: ClientModel, bF: InterfaceDefinition, state: ClientScriptState) {
     state.intStackPointer -= 10;
     aX[0] = state.intStack[state.intStackPointer + 6];
     aX[1] = -state.intStack[state.intStackPointer + 7];
@@ -1744,19 +1744,19 @@ function aT(bG: ClientModel, bF: InterfaceDefinition, state: ClientScriptState) 
     );
 }
 ClientScriptOpCode._if_setmodellighting.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aT);
+    return InterfaceCore.withStaticComponent(state, componentSetModelLighting);
 };
 ClientScriptOpCode._cc_setmodellighting.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aT);
+    return InterfaceCore.withActiveComponent(state, componentSetModelLighting);
 };
-function aE(bG: ClientModel, bF: InterfaceDefinition, bE: ClientScriptState) {
+function componentResetModelLighting(bG: ClientModel, bF: InterfaceDefinition, bE: ClientScriptState) {
     bG.resetModelLighting();
 }
 ClientScriptOpCode._if_resetmodellighting.execute = (state) => {
-    return InterfaceCore.withStaticComponent(state, aE);
+    return InterfaceCore.withStaticComponent(state, componentResetModelLighting);
 };
 ClientScriptOpCode._cc_resetmodellighting.execute = (state) => {
-    return InterfaceCore.withActiveComponent(state, aE);
+    return InterfaceCore.withActiveComponent(state, componentResetModelLighting);
 };
 ClientScriptOpCode._if_get_gamescreen.execute = (state) => {
     const bF = client.interfaceManager.member7537();
@@ -1773,14 +1773,14 @@ function triggerComponentOp(op: number, component: Component): void {
 }
 ClientScriptOpCode._cc_triggerop.execute = (state) => {
     const active = state.dotCommand ? state.dotActiveComponent : state.activeComponent;
-    triggerComponentOp(state.intStack[--state.intStackPointer], active.member6988());
+    triggerComponentOp(state.intStack[--state.intStackPointer], active.getComponent());
 };
 ClientScriptOpCode._if_triggerop.execute = (state) => {
     state.intStackPointer -= 3;
     const bE = state.intStack[state.intStackPointer];
     const bF = state.intStack[state.intStackPointer + 1];
     const bI = state.intStack[state.intStackPointer + 2];
-    const bH = interfaces.member6988(bE, bF);
+    const bH = interfaces.getComponent(bE, bF);
     if (bH === null) {
         state.intStackPointer += 3;
         return true;

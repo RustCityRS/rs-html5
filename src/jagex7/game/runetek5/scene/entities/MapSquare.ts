@@ -109,7 +109,7 @@ export class MapSquare extends Entity {
         return this.member4516;
     }
 
-    member4717() {
+    getEnvironmentLoader() {
         return this.environmentLoader;
     }
 
@@ -151,12 +151,12 @@ export class MapSquare extends Entity {
                 member1644: this.member1644
             });
         }
-        if (!this.environmentLoader.member3224()) {
+        if (!this.environmentLoader.hasEnvironments()) {
             if (!this.environmentLoader.load(P, G)) {
                 r = false;
             }
         }
-        if (this.environmentLoader.member3224() && this.member4706 !== null) {
+        if (this.environmentLoader.hasEnvironments() && this.member4706 !== null) {
             this.member4721();
         }
         if (this.waterLoader === null) {
@@ -229,10 +229,10 @@ export class MapSquare extends Entity {
                     member1644: this.member1644
                 });
             }
-            if (!this.staticPointLightLoader.member3224()) {
+            if (!this.staticPointLightLoader.hasLights()) {
                 if (this.staticPointLightLoader.load(P, G, world.getHeightMap())) {
                     const i = this.getNode();
-                    const b = this.staticPointLightLoader.member4636();
+                    const b = this.staticPointLightLoader.getLights();
                     this.lightSources = new Array(b.length);
                     for (let u = 0; u < b.length; u++) {
                         node = new GraphNode();
@@ -241,7 +241,7 @@ export class MapSquare extends Entity {
                         node.setEntity(h);
                         node.translate(h.member4538());
                         h.member4539();
-                        world.registerLight(h.member4414(), h);
+                        world.registerLight(h.getLightId(), h);
                     }
                     this.member4725();
                 } else {
@@ -260,12 +260,12 @@ export class MapSquare extends Entity {
                         member1644: this.member1644
                     });
                 }
-                if (!this.member4703.member3224()) {
+                if (!this.member4703.hasLocations()) {
                     if (!this.member4703.load(P, G, world.getLinkMap())) {
                         r = false;
                     }
                 }
-                if (this.member4703.member3224()) {
+                if (this.member4703.hasLocations()) {
                     e = this.member1644 !== undefined ? MapSquareConstants.member4435 : MapSquareConstants.member4434;
                     d = MapConstants.TILES_PER_SQUARE / e;
                     if (LODLevel.isWorldMapLOD(lod)) {
@@ -460,7 +460,7 @@ export class MapSquare extends Entity {
             const world = this.getWorld();
             for (let b = 0; b < this.lightSources.length; b++) {
                 const e = this.lightSources[b];
-                world.unregisterLight(e.member4414());
+                world.unregisterLight(e.getLightId());
                 const node = e.getNode();
                 this.getNode().removeChild(node);
                 e.destroy();
@@ -486,7 +486,7 @@ export class MapSquare extends Entity {
             const world = this.getWorld();
             for (let b = 0; b < this.member4709.length; b++) {
                 const e = this.member4709[b];
-                world.unregisterLight(e.member4414());
+                world.unregisterLight(e.getLightId());
                 const node = e.getNode();
                 this.getNode().removeChild(node);
                 e.destroy();

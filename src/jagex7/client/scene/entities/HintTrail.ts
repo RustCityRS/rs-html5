@@ -29,7 +29,7 @@ export class HintTrail extends Entity {
 
     readonly member10278: number[];
 
-    member2375: ModelRT7 | null = null;
+    renderModel: ModelRT7 | null = null;
     member10279: number = 0;
     member8460: boolean = false;
 
@@ -50,7 +50,7 @@ export class HintTrail extends Entity {
     }
 
     build(): void {
-        if (this.member2375 !== null) {
+        if (this.renderModel !== null) {
             return null;
         }
         const file = this.client.js5ResourceProvider.getFile(Js5Archive.JS5_MODELS, this.model$1, 0, Js5FetchPriority.COPY);
@@ -61,14 +61,14 @@ export class HintTrail extends Entity {
         if (model.getModelVersion() < 13) {
             model.scaleByPowerOfTwo(MapConstants.TILE_BITS_SCALE);
         }
-        this.member2375 = new ModelRT7(model, undefined, this.client.rt7Core);
-        this.member2375.incRefCount();
+        this.renderModel = new ModelRT7(model, undefined, this.client.rt7Core);
+        this.renderModel.incRefCount();
     }
 
     destroy() {
-        if (this.member2375 !== null) {
-            this.member2375.decRefCount();
-            this.member2375 = null;
+        if (this.renderModel !== null) {
+            this.renderModel.decRefCount();
+            this.renderModel = null;
         }
         this.node.removeFromParent();
     }
@@ -90,12 +90,12 @@ export class HintTrail extends Entity {
         } else if (!this.member4075()) {
             return;
         }
-        if (this.member2375 === null) {
+        if (this.renderModel === null) {
             this.member4078(false);
             return;
         }
         const effectState = EffectManager.getEffectState();
-        if (effectState.member522(EffectId.SUNLIGHT_SHADOWS)) {
+        if (effectState.isActive(EffectId.SUNLIGHT_SHADOWS)) {
             this.member4078(false);
             return;
         }
@@ -112,7 +112,7 @@ export class HintTrail extends Entity {
             i[13] = this.member10278[e];
             i[14] = this.member10277[e];
             const d = mat4.create(i);
-            this.member2375.gatherDrawCommands(k, h, j, d, a, undefined, false, g, undefined);
+            this.renderModel.gatherDrawCommands(k, h, j, d, a, undefined, false, g, undefined);
         }
     }
 
@@ -121,7 +121,7 @@ export class HintTrail extends Entity {
             h[12] = this.member10276[d];
             h[13] = this.member10278[d];
             h[14] = this.member10277[d];
-            this.member2375.member1630(g, i, h, a, undefined, false, e, undefined);
+            this.renderModel.member1630(g, i, h, a, undefined, false, e, undefined);
         }
     }
 
@@ -133,7 +133,7 @@ export class HintTrail extends Entity {
         this.member10276 = new Array();
         this.member10277 = new Array();
         if (this.model$1 !== i) {
-            this.member2375 = null;
+            this.renderModel = null;
         }
         this.model$1 = i;
         this.member7638 = g;

@@ -33,7 +33,7 @@ export class LocationLoader {
         return this.locations;
     }
 
-    member3224() {
+    hasLocations() {
         return this.locations !== null;
     }
 

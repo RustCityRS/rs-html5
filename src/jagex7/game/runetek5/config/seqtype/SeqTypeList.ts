@@ -68,7 +68,7 @@ export class SeqTypeList {
     member2912(v: number) {
         const t = this.member2914(v >>> 16);
         if (t !== null) {
-            const u = t.member2889();
+            const u = t.getFrames();
             return u[v & 65535];
         } else {
             return null;

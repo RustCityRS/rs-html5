@@ -11,7 +11,7 @@ async function fixture() {
     const { api: settings } = await loadClient('src', 'jagex7/js5/Js5ArchiveSettings.ts', { worker: true });
     const archives = new sets.Js5ArchiveSet();
     const archive = archives.add(new settings.Js5ArchiveSettings(1, 1));
-    archive.member786(3);
+    archive.setGroupCount(3);
     const metadata = { getCRC: () => 1234, getVersion: () => 1 };
     let now = 100000;
     context.Date = { now: () => now };
@@ -20,7 +20,7 @@ async function fixture() {
     const files = new Map();
     const storage = {
         ready: () => true,
-        member3238: () => 'memory',
+        getStatus: () => 'memory',
         member3558() {},
         reset(success) {
             files.clear();

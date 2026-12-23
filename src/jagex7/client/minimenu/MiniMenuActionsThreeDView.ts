@@ -93,11 +93,11 @@ const i = new Float32Array(3);
 MiniMenuAction.WALK.execute = (q) => {
     const player = client.getUserDetails().getPlayer();
     if (player !== undefined) {
-        if (client.getUserDetails().member7909() > 0 && Keyboard.isLeftControlDown() && Keyboard.member3104()) {
-            client.console.member9103(player.getLevel(), q.member9412(), q.member9413());
+        if (client.getUserDetails().getStaffModLevel() > 0 && Keyboard.isLeftControlDown() && Keyboard.isShiftDown()) {
+            client.console.member9103(player.getLevel(), q.getParam1(), q.getParam2());
         } else {
-            const o = MiniMenuActionsThreeDView.createMoveMessage(q.member9412(), q.member9413(), q.member9414());
-            if (q.member9414() === 1) {
+            const o = MiniMenuActionsThreeDView.createMoveMessage(q.getParam1(), q.getParam2(), q.getParam0());
+            if (q.getParam0() === 1) {
                 o.packet.p1(-1);
                 o.packet.p1(-1);
                 o.packet.p2(0);
@@ -140,21 +140,21 @@ function m(r: ClientProt, q: MiniMenuEntry) {
     const worldConnection = client.connectionManager.getWorldConnection();
     const o = worldConnection.createGameMessage(r);
     if (r === ClientProt.OPLOCT) {
-        o.packet.p4(q.member9414());
+        o.packet.p4(q.getParam0());
         o.packet.p2_alt2(client.interfaceManager.member9132());
         o.packet.p2_alt1(client.interfaceManager.member9131());
-        o.packet.p2_alt2(q.member9413());
+        o.packet.p2_alt2(q.getParam2());
         o.packet.p4(client.interfaceManager.member9130());
         o.packet.p1(Keyboard.isLeftControlDown() ? 1 : 0);
-        o.packet.p2_alt1(q.member9412());
+        o.packet.p2_alt1(q.getParam1());
     } else {
-        o.packet.p2_alt3(q.member9412());
-        o.packet.p2(q.member9413());
-        o.packet.p4_alt3(q.member9414());
+        o.packet.p2_alt3(q.getParam1());
+        o.packet.p2(q.getParam2());
+        o.packet.p4_alt3(q.getParam0());
         o.packet.p1_alt2(Keyboard.isLeftControlDown() ? 1 : 0);
     }
     client.connectionManager.getWorldConnection().sendClientMessage(o);
-    client.minimapOverlay.member9415(q.member9412() * MapConstants.FINE_PER_TILE, q.member9413() * MapConstants.FINE_PER_TILE, false);
+    client.minimapOverlay.member9415(q.getParam1() * MapConstants.FINE_PER_TILE, q.getParam2() * MapConstants.FINE_PER_TILE, false);
     client.delayedStateChange.member9416(false);
 }
 MiniMenuAction.OP_NPC1.execute = MiniMenuAction.OP_NPC1_LOWPRIORITY.execute = (o) => {
@@ -186,13 +186,13 @@ function e(r: ClientProt, q: MiniMenuEntry) {
         o.packet.p2(client.interfaceManager.member9131());
         o.packet.p1_alt3(Keyboard.isLeftControlDown() ? 1 : 0);
         o.packet.p2_alt3(client.interfaceManager.member9132());
-        o.packet.p2_alt2(q.member9414());
+        o.packet.p2_alt2(q.getParam0());
     } else {
-        o.packet.p2_alt3(q.member9414());
+        o.packet.p2_alt3(q.getParam0());
         o.packet.p1(Keyboard.isLeftControlDown() ? 1 : 0);
     }
     client.connectionManager.getWorldConnection().sendClientMessage(o);
-    client.minimapOverlay.member9415(q.member9412() * MapConstants.FINE_PER_TILE, q.member9413() * MapConstants.FINE_PER_TILE, false);
+    client.minimapOverlay.member9415(q.getParam1() * MapConstants.FINE_PER_TILE, q.getParam2() * MapConstants.FINE_PER_TILE, false);
     client.delayedStateChange.member9416(false);
 }
 MiniMenuAction.OP_OBJ1.execute = (o) => {
@@ -221,20 +221,20 @@ function k(r: ClientProt, q: MiniMenuEntry) {
     const o = worldConnection.createGameMessage(r);
     if (r === ClientProt.OPOBJT) {
         o.packet.p1_alt2(Keyboard.isLeftControlDown() ? 1 : 0);
-        o.packet.p2_alt1(q.member9412());
+        o.packet.p2_alt1(q.getParam1());
         o.packet.p2_alt3(client.interfaceManager.member9131());
         o.packet.p2_alt3(client.interfaceManager.member9132());
         o.packet.p4_alt2(client.interfaceManager.member9130());
-        o.packet.p2_alt2(q.member9413());
-        o.packet.p2_alt2(q.member9414());
+        o.packet.p2_alt2(q.getParam2());
+        o.packet.p2_alt2(q.getParam0());
     } else {
         o.packet.p1_alt1((client.miniMenu.isOpen() ? 2 : 0) | (Keyboard.isLeftControlDown() ? 1 : 0));
-        o.packet.p2_alt3(q.member9413());
-        o.packet.p2_alt1(q.member9414());
-        o.packet.p2_alt3(q.member9412());
+        o.packet.p2_alt3(q.getParam2());
+        o.packet.p2_alt1(q.getParam0());
+        o.packet.p2_alt3(q.getParam1());
     }
     client.connectionManager.getWorldConnection().sendClientMessage(o);
-    client.minimapOverlay.member9415(q.member9412() * MapConstants.FINE_PER_TILE, q.member9413() * MapConstants.FINE_PER_TILE, false);
+    client.minimapOverlay.member9415(q.getParam1() * MapConstants.FINE_PER_TILE, q.getParam2() * MapConstants.FINE_PER_TILE, false);
     client.delayedStateChange.member9416(false);
 }
 MiniMenuAction.OP_PLAYER1.execute = (o) => {
@@ -300,12 +300,12 @@ MiniMenuAction.OP_PLAYER10_LOWPRIORITY.execute = (o) => {
 function j(r: ClientProt, q: MiniMenuEntry) {
     const worldConnection = client.connectionManager.getWorldConnection();
     const o = worldConnection.createGameMessage(r);
-    o.packet.p2_alt2(q.member9414());
+    o.packet.p2_alt2(q.getParam0());
     o.packet.p1_alt2(Keyboard.isLeftControlDown() ? 1 : 0);
     client.connectionManager.getWorldConnection().sendClientMessage(o);
 }
 MiniMenuAction.TGT_PLAYER.execute = (o) => {
-    h(o.member9414());
+    h(o.getParam0());
 };
 MiniMenuAction.TGT_SELF.execute = (o) => {
     h(client.getUserDetails().getSlotID());
@@ -327,7 +327,7 @@ function h(o: number) {
     }
 }
 function a(r: PlayerEntity, o: { member9419: string }) {
-    const q = r.member7670();
+    const q = r.getUnfilteredName();
     return q !== undefined && o.member9419 !== undefined && q.toLowerCase() === o.member9419.toLowerCase();
 }
 MiniMenuAction.OP_MAPELEMENT1.execute = (o) => {
@@ -346,6 +346,6 @@ MiniMenuAction.OP_MAPELEMENT5.execute = (o) => {
     d(ClientTriggerType.OPWORLDMAPELEMENT5, o);
 };
 function d(q: ClientTriggerType, r: MiniMenuEntry) {
-    const o = r.member9412();
-    client.scriptRunner.runMouseTrigger(q, r.member9414(), o);
+    const o = r.getParam1();
+    client.scriptRunner.runMouseTrigger(q, r.getParam0(), o);
 }

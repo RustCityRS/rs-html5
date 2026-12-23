@@ -238,7 +238,7 @@ export class WaterPatchRenderer extends RenderResource {
         return this.patch;
     }
 
-    member2275() {
+    getGeometryReady() {
         return this.geometryReady;
     }
 
@@ -515,8 +515,8 @@ export class WaterPatchRenderer extends RenderResource {
         }
         const effects = EffectManager.getEffectState();
         effects.isEffectEnabled(EffectId.SUNLIGHT_SHADOWS);
-        const u = effects.member522(EffectId.SUNLIGHT_SHADOWS);
-        const v = effects.member522(EffectId.member96);
+        const u = effects.isActive(EffectId.SUNLIGHT_SHADOWS);
+        const v = effects.isActive(EffectId.member96);
         const B = effects.member1020();
         if (u) {
             return;

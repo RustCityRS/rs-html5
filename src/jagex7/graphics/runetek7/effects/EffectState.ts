@@ -290,8 +290,8 @@ export class EffectState {
         this.effects[C].endEffect(B);
     }
 
-    member522(B: EffectId) {
-        return this.effects[B].member522();
+    isActive(B: EffectId) {
+        return this.effects[B].isActive();
     }
 
     getEffect<T extends EffectId>(B: T) {

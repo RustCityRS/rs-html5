@@ -802,12 +802,12 @@ export class LocType {
         }
         if (!job.member4213()) {
             pending.remove(jobKey);
-            return job.member2868() === AssetJobResult.member4203 ? undefined : null;
+            return job.getResult() === AssetJobResult.member4203 ? undefined : null;
         }
         const model: LocModel = job.member4212();
         modelCache.put(model, 1, key);
         pending.remove(jobKey);
-        job.member2860();
+        job.destroyResources();
         return model;
     }
 

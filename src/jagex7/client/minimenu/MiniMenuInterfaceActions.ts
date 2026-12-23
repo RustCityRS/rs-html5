@@ -15,9 +15,9 @@ export class MiniMenuInterfaceActions {
 MiniMenuAction.CANCEL.execute = (d) => {};
 MiniMenuAction.TGT_BUTTON.execute = (g) => {
     const e = client.interfaceManager;
-    const d = g.member9412();
-    const h = g.member9413();
-    const i = e.member7628().member6988(h, d);
+    const d = g.getParam1();
+    const h = g.getParam2();
+    const i = e.getInterfaceList().getComponent(h, d);
     if (i === null) {
         return;
     }
@@ -27,20 +27,20 @@ MiniMenuAction.TGT_BUTTON.execute = (g) => {
 MiniMenuAction.PAUSE_BUTTON.execute = (g) => {
     const e = client.interfaceManager;
     if (e.member7346() === null) {
-        const d = g.member9412();
-        const h = g.member9413();
-        const i = e.member7628().member6988(h, d);
+        const d = g.getParam1();
+        const h = g.getParam2();
+        const i = e.getInterfaceList().getComponent(h, d);
         e.member7347(i);
         e.resumePauseButton();
     }
 };
 MiniMenuAction.IF_BUTTONX1.execute = MiniMenuAction.IF_BUTTONX2.execute = (i) => {
-    const d = i.member9414();
-    const h = i.member9422();
-    const g = i.member9412();
-    const j = i.member9413();
+    const d = i.getParam0();
+    const h = i.getOpBase();
+    const g = i.getParam1();
+    const j = i.getParam2();
     const e = client.interfaceManager;
-    const k = e.member7628().member6988(j, g);
+    const k = e.getInterfaceList().getComponent(j, g);
     e.member7521(k, j, g, d, h);
 };
 MiniMenuAction.IF_BUTTONT.execute = (o) => {
@@ -48,15 +48,15 @@ MiniMenuAction.IF_BUTTONT.execute = (o) => {
     if (!n.member8734()) {
         return;
     }
-    const g = o.member9412();
-    const h = o.member9413();
-    const j = n.member7628().member6988(h, g);
+    const g = o.getParam1();
+    const h = o.getParam2();
+    const j = n.getInterfaceList().getComponent(h, g);
     if (j === null) {
         return;
     }
     const hooks = j.getHooks();
     if (hooks !== undefined && hooks.getOnOpt() !== null) {
-        const e = n.member7628().member6988(n.member9130(), n.member9131());
+        const e = n.getInterfaceList().getComponent(n.member9130(), n.member9131());
         if (e !== null) {
             const hookRequest = new HookRequest(hooks.getOnOpt(), j.getTriggerId(), j, e);
             client.scriptRunner.member9159(hookRequest);

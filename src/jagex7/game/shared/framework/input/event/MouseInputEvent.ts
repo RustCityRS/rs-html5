@@ -23,7 +23,7 @@ export class MouseInputEvent {
             return false;
         }
         for (const keyCode of this.keyCodes) {
-            if (!Keyboard.member3103(keyCode)) {
+            if (!Keyboard.isKeyDown(keyCode)) {
                 return false;
             }
         }

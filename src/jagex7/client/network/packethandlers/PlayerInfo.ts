@@ -31,11 +31,11 @@ ServerProt.SET_PLAYER_OP.handler = (packet, size) => {
 };
 ServerProt.UPDATE_RUNENERGY.handler = (packet, size) => {
     client.gameStateManager.member8672().member9735(packet.g1());
-    client.transmissionManager.member9035();
+    client.transmissionManager.setMiscTransmitted();
 };
 ServerProt.UPDATE_RUNWEIGHT.handler = (packet, size) => {
     client.gameStateManager.member8672().member9736(packet.g2s());
-    client.transmissionManager.member9035();
+    client.transmissionManager.setMiscTransmitted();
 };
 ServerProt.UPDATE_UID192.handler = (packet, size) => {
     const d = CRC32.crc32(packet, 0, 24);
@@ -56,7 +56,7 @@ ServerProt.SET_TARGET.handler = (packet, size) => {
 ServerProt.REDUCE_ATTACK_PRIORITY.handler = (packet, size) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
-        userDetails.member8105(AttackOption.byId[packet.g1()]);
+        userDetails.setAttackOption(AttackOption.byId[packet.g1()]);
     }
 };
 ServerProt.PLAYER_SNAPSHOT.handler = (packet, size) => {

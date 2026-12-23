@@ -52,7 +52,7 @@ export class BuildWaterWorker {
         });
     }
 
-    member1648(atlases: TextureAtlasesInfo, index: number): void {
+    receiveTextureAtlases(atlases: TextureAtlasesInfo, index: number): void {
         this.pending[index].textureAtlasesInfo = atlases;
         this.pending[index].requested = false;
     }
@@ -62,7 +62,7 @@ export class BuildWaterWorker {
         for (const [index, job] of this.pending.entries()) {
             if (job.textureAtlasesInfo === null) {
                 if (!job.requested) {
-                    resources.member1654(job.materialIds, workerId, index);
+                    resources.requestMaterials(job.materialIds, workerId, index);
                     job.requested = true;
                 }
                 ready = false;
@@ -84,7 +84,7 @@ export class BuildWaterWorker {
             results.push({ patchData });
             buffers.push(patchData.arrayBufferData, patchData.indexBufferData);
         }
-        return { member1658: results, member1659: buffers };
+        return { result: results, resultTransfers: buffers };
     }
 
     // The height map has a one-sample border around the square.

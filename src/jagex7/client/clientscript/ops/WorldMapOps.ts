@@ -36,7 +36,7 @@ ClientScriptOpCode._worldmap_3dview_disable.execute = (state) => {
     for (let d = 0; d < worlds.length; d++) {
         worlds[d].setWorldMap3DView(false);
     }
-    client.mapOverlayManager.member9261();
+    client.mapOverlayManager.clearMapOverlays();
 };
 ClientScriptOpCode._worldmap_3dview_active.execute = (state) => {
     const activeWorld = client.sceneManager.getActiveWorld();
@@ -86,22 +86,22 @@ ClientScriptOpCode._worldmap_3dview_settextfont.execute = (state) => {
     state.intStackPointer -= 2;
     const e = state.intStack[state.intStackPointer];
     const d = state.intStack[state.intStackPointer + 1];
-    if (e === MapOverlayManager.member9239) {
+    if (e === MapOverlayManager.TEXT_SIZE_SMALL) {
         client.mapOverlayManager.setTextFontIDSmall(d);
-    } else if (e === MapOverlayManager.member9240) {
+    } else if (e === MapOverlayManager.TEXT_SIZE_MEDIUM) {
         client.mapOverlayManager.setTextFontIDMedium(d);
-    } else if (e === MapOverlayManager.member9241) {
+    } else if (e === MapOverlayManager.TEXT_SIZE_LARGE) {
         client.mapOverlayManager.setTextFontIDLarge(d);
     }
 };
 ClientScriptOpCode._worldmap_3dview_gettextfont.execute = (state) => {
     const e = state.intStack[--state.intStackPointer];
     let d = undefined;
-    if (e === MapOverlayManager.member9239) {
+    if (e === MapOverlayManager.TEXT_SIZE_SMALL) {
         d = client.mapOverlayManager.getTextFontIDSmall();
-    } else if (e === MapOverlayManager.member9240) {
+    } else if (e === MapOverlayManager.TEXT_SIZE_MEDIUM) {
         d = client.mapOverlayManager.getTextFontIDMedium();
-    } else if (e === MapOverlayManager.member9241) {
+    } else if (e === MapOverlayManager.TEXT_SIZE_LARGE) {
         d = client.mapOverlayManager.getTextFontIDLarge();
     }
     if (d === undefined) {
@@ -126,7 +126,7 @@ ClientScriptOpCode._worldmap_3dview_getcoordfine.execute = (state) => {
     const h = state.intStack[state.intStackPointer];
     const d = state.intStack[state.intStackPointer + 1];
     const i = state.intStack[state.intStackPointer + 2];
-    let j = client.mapOverlayManager.member9300(h, d, i);
+    let j = client.mapOverlayManager.screenToWorld(h, d, i);
     if (j === undefined) {
         j = null;
     }
@@ -136,7 +136,7 @@ ClientScriptOpCode._worldmap_3dview_getscreenposition.execute = (state) => {
     state.intStackPointer -= 2;
     const d = state.intStack[state.intStackPointer] * MapConstants.FINE_PER_TILE;
     const h = state.intStack[state.intStackPointer + 1] * MapConstants.FINE_PER_TILE;
-    const g = MapOverlayManager.member9299(d, 0, h);
+    const g = MapOverlayManager.worldToScreen(d, 0, h);
     state.intStack[state.intStackPointer++] = Math.floor(g.x);
     state.intStack[state.intStackPointer++] = Math.floor(g.y);
 };
@@ -417,23 +417,23 @@ ClientScriptOpCode._worldmap_jumptosourcecoord_instant.execute = (state) => {
     throw new Error('1369 ');
 };
 ClientScriptOpCode._worldmap_listelement_next.execute = (state) => {
-    const e = client.mapOverlayManager.member9306();
+    const e = client.mapOverlayManager.nextMapElement();
     if (e === undefined) {
         state.intStack[state.intStackPointer++] = -1;
         state.intStack[state.intStackPointer++] = -1;
     } else {
-        state.intStack[state.intStackPointer++] = e.member9295;
-        state.intStack[state.intStackPointer++] = e.member9296;
+        state.intStack[state.intStackPointer++] = e.elementId;
+        state.intStack[state.intStackPointer++] = e.packedCoord;
     }
 };
 ClientScriptOpCode._worldmap_listelement_start.execute = (state) => {
-    const e = client.mapOverlayManager.member9305();
+    const e = client.mapOverlayManager.firstMapElement();
     if (e === undefined) {
         state.intStack[state.intStackPointer++] = -1;
         state.intStack[state.intStackPointer++] = -1;
     } else {
-        state.intStack[state.intStackPointer++] = e.member9295;
-        state.intStack[state.intStackPointer++] = e.member9296;
+        state.intStack[state.intStackPointer++] = e.elementId;
+        state.intStack[state.intStackPointer++] = e.packedCoord;
     }
 };
 ClientScriptOpCode._worldmap_setmap.execute = (state) => {

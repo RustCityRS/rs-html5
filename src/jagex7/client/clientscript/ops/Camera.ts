@@ -239,7 +239,7 @@ function spline_addpoint(state: ClientScriptState): void {
     const height = state.intStack[state.intStackPointer + 3];
     const control = state.intStack[state.intStackPointer + 4];
     const controlHeight = state.intStack[state.intStackPointer + 5];
-    const angle = AngleConversion.member4655(state.intStack[state.intStackPointer + 6]);
+    const angle = AngleConversion.normaliseAngle(state.intStack[state.intStackPointer + 6]);
     primary[0] = ((point >> 14) & (16383 + 0.5)) * MapConstants.FINE_PER_TILE;
     primary[1] = height << MapConstants.TILE_BITS_SCALE;
     primary[2] = (point & (16383 + 0.5)) * MapConstants.FINE_PER_TILE;
@@ -459,8 +459,8 @@ function cam2_setfieldofview(state: ClientScriptState): void {
     state.intStackPointer -= 2;
     let horizontal = 2 * state.intStack[state.intStackPointer],
         vertical = 2 * state.intStack[state.intStackPointer + 1];
-    horizontal = AngleConversion.member4655(horizontal);
-    vertical = AngleConversion.member4655(vertical);
+    horizontal = AngleConversion.normaliseAngle(horizontal);
+    vertical = AngleConversion.normaliseAngle(vertical);
     if (horizontal < 0) {
         horizontal += 2 * Math.PI;
     }
@@ -843,7 +843,7 @@ function cam2_addeffect_shake(state: ClientScriptState): void {
     let amplitude = state.intStack[state.intStackPointer + 1];
     const frequency = state.intStack[state.intStackPointer + 2] / 1000;
     if (mode === ShakeMode.ROTATE_X || mode === ShakeMode.ROTATE_Y || mode === ShakeMode.ROTATE_Z) {
-        amplitude = AngleConversion.member4655(amplitude);
+        amplitude = AngleConversion.normaliseAngle(amplitude);
         if (amplitude < 0) {
             amplitude += 2 * Math.PI;
         }
@@ -862,7 +862,7 @@ function cam2_addeffect_shake(state: ClientScriptState): void {
 function cam2_addeffect_ztilt(state: ClientScriptState): void {
     state.intStackPointer--;
     const camera = client.mainLogicManager.getScriptedCamera();
-    const angle = AngleConversion.member4655(state.intStack[state.intStackPointer]);
+    const angle = AngleConversion.normaliseAngle(state.intStack[state.intStackPointer]);
     const id = camera.nextEffectId();
     const effect = new ZTilt({
         id: id,
@@ -876,7 +876,7 @@ function cam2_updateeffect_ztilt(state: ClientScriptState): void {
     state.intStackPointer -= 2;
     const camera = client.mainLogicManager.getScriptedCamera();
     const id = state.intStack[state.intStackPointer];
-    const angle = AngleConversion.member4655(state.intStack[state.intStackPointer + 1]);
+    const angle = AngleConversion.normaliseAngle(state.intStack[state.intStackPointer + 1]);
     const effect = camera.getEffect(id);
     if (effect === undefined) {
         throw new Error('1776 ');

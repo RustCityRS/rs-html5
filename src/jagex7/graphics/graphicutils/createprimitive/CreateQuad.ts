@@ -50,15 +50,15 @@ export class CreateQuad {
         }
     }
 
-    member1881() {
+    getVertices() {
         return this.vertices;
     }
 
-    member1882() {
+    getBoneIds() {
         return this.boneIds;
     }
 
-    member1883() {
+    getFaces() {
         return this.faces;
     }
 
@@ -66,7 +66,7 @@ export class CreateQuad {
         return this.rgba;
     }
 
-    member1884(): undefined {
+    getVertexColours(): undefined {
         return undefined;
     }
 

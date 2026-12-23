@@ -82,7 +82,7 @@ export class ViewCamera extends CameraBase {
         return this.distanceForLOD;
     }
 
-    member3629(value: number) {
+    setDistanceForLOD(value: number) {
         this.distanceForLOD = value;
     }
 }

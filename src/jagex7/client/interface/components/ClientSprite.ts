@@ -79,7 +79,7 @@ export class ClientSprite extends Sprite {
                 D(this.member7016(client));
             }
         } else {
-            o = this.member6951(client.rt7Core, client.js5ResourceProvider);
+            o = this.loadGraphic(client.rt7Core, client.js5ResourceProvider);
         }
         if ((o !== undefined && o !== null) || (A !== undefined && A !== null)) {
             let alpha = this.getAlpha();
@@ -115,7 +115,7 @@ export class ClientSprite extends Sprite {
                 s = v.member1295.right;
                 r = v.member1295.top;
                 n = v.member1295.bottom;
-                texture = x.member1277();
+                texture = x.getTexture2D();
             } else if (A !== undefined && A !== null) {
                 u = A.member1295.left;
                 s = A.member1295.right;
@@ -127,7 +127,7 @@ export class ClientSprite extends Sprite {
                 h = A.member496;
                 texture = A.texture;
             }
-            if (this.member6921()) {
+            if (this.isHorizontallyFlipped()) {
                 z = q;
                 q = j;
                 j = z;
@@ -135,7 +135,7 @@ export class ClientSprite extends Sprite {
                 u = s;
                 s = z;
             }
-            if (this.member6919()) {
+            if (this.isVerticallyFlipped()) {
                 z = m;
                 m = h;
                 h = z;
@@ -147,21 +147,21 @@ export class ClientSprite extends Sprite {
             const H = d + this.getCurrentWidth() - s;
             const F = c + this.getCurrentHeight() - n;
             const E = c + r;
-            let y = this.member6911();
+            let y = this.getAngle2d();
             if (y !== 0) {
-                client.rt7Core.member3611.member1630();
+                client.rt7Core.guiManager.member1630();
                 client.rt7Core.enableScissorTest();
                 y = -(y & 65535) * (Math.PI / 32768);
-                client.rt7Core.member3611.member3775(g, E, H, F, I, q, m, j, h, texture, false, y);
-                client.rt7Core.member3611.member1630();
+                client.rt7Core.guiManager.member3775(g, E, H, F, I, q, m, j, h, texture, false, y);
+                client.rt7Core.guiManager.member1630();
                 client.rt7Core.disableScissorTest();
-            } else if (this.member6913()) {
+            } else if (this.isTiled()) {
                 client.rt7Core.pushClipping();
                 client.rt7Core.setSubClipping(g, E, this.currentWidth, this.currentHeight);
-                client.rt7Core.member3611.member3612(g, E, H, F, I, q, m, j, h, texture, false);
+                client.rt7Core.guiManager.member3612(g, E, H, F, I, q, m, j, h, texture, false);
                 client.rt7Core.popClipping();
             } else {
-                client.rt7Core.member3611.member3598(g, E, H, F, I, q, m, j, h, texture, false);
+                client.rt7Core.guiManager.member3598(g, E, H, F, I, q, m, j, h, texture, false);
             }
         }
     }

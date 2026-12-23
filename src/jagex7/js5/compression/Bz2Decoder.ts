@@ -3,23 +3,23 @@ import { Bz2State } from './Bz2State';
 
 export class Bz2Decoder {
     static decompress(I: ArrayBuffer, F: number, H: ArrayBuffer, E: number, G: number) {
-        a.member2636 = new Uint8Array(H);
-        a.member2637 = G;
-        a.member2641 = new Uint8Array(I);
-        a.member2642 = 0;
-        a.member2638 = E;
-        a.member2643 = F;
-        a.member2650 = 0;
-        a.member2649 = 0;
-        a.member2639 = 0;
-        a.member2640 = 0;
-        a.member2644 = 0;
-        a.member2645 = 0;
-        a.member2652 = 0;
-        b(a);
-        F -= a.member2643;
-        a.member2636 = null;
-        a.member2641 = null;
+        a.input = new Uint8Array(H);
+        a.nextIn = G;
+        a.output = new Uint8Array(I);
+        a.nextOut = 0;
+        a.availableIn = E;
+        a.availableOut = F;
+        a.liveBits = 0;
+        a.bitBuffer = 0;
+        a.totalInLo32 = 0;
+        a.totalInHi32 = 0;
+        a.totalOutLo32 = 0;
+        a.totalOutHi32 = 0;
+        a.blockNumber = 0;
+        decodeBlocks(a);
+        F -= a.availableOut;
+        a.input = null;
+        a.output = null;
         return F;
     }
 }
@@ -35,7 +35,7 @@ const o = 50;
 
 const a = new Bz2State();
 
-function b(H: Bz2State) {
+function decodeBlocks(H: Bz2State) {
     let af: number;
     let X: number;
     let Y: number;
@@ -70,65 +70,65 @@ function b(H: Bz2State) {
     let Q = null;
     let I = null;
     let W = null;
-    H.member2651 = 1;
-    if (H.member2660 === null) {
-        H.member2660 = new Uint32Array(new ArrayBuffer(H.member2651 * 100000 * 4));
+    H.blockSize100k = 1;
+    if (H.transformTable === null) {
+        H.transformTable = new Uint32Array(new ArrayBuffer(H.blockSize100k * 100000 * 4));
     }
     let L = true;
     while (L) {
-        ab = B(H);
+        ab = readByte(H);
         if (ab == 23) {
             return;
         }
-        ab = B(H);
-        ab = B(H);
-        ab = B(H);
-        ab = B(H);
-        ab = B(H);
-        H.member2652++;
-        ab = B(H);
-        ab = B(H);
-        ab = B(H);
-        ab = B(H);
-        ab = t(H);
-        H.member2648 = ab !== 0;
-        H.member2653 = 0;
-        ab = B(H);
-        H.member2653 = (H.member2653 << 8) | (ab & 255);
-        ab = B(H);
-        H.member2653 = (H.member2653 << 8) | (ab & 255);
-        ab = B(H);
-        H.member2653 = (H.member2653 << 8) | (ab & 255);
+        ab = readByte(H);
+        ab = readByte(H);
+        ab = readByte(H);
+        ab = readByte(H);
+        ab = readByte(H);
+        H.blockNumber++;
+        ab = readByte(H);
+        ab = readByte(H);
+        ab = readByte(H);
+        ab = readByte(H);
+        ab = readBit(H);
+        H.blockRandomised = ab !== 0;
+        H.originalPointer = 0;
+        ab = readByte(H);
+        H.originalPointer = (H.originalPointer << 8) | (ab & 255);
+        ab = readByte(H);
+        H.originalPointer = (H.originalPointer << 8) | (ab & 255);
+        ab = readByte(H);
+        H.originalPointer = (H.originalPointer << 8) | (ab & 255);
         for (an = 0; an < 16; an++) {
-            H.member2663[an] = t(H);
+            H.inUse16[an] = readBit(H);
         }
         for (an = 0; an < 256; an++) {
-            H.member2662[an] = 0;
+            H.inUse[an] = 0;
         }
         for (an = 0; an < 16; an++) {
-            if (H.member2663[an]) {
+            if (H.inUse16[an]) {
                 for (ai = 0; ai < 16; ai++) {
-                    ab = t(H);
+                    ab = readBit(H);
                     if (ab == 1) {
-                        H.member2662[an * 16 + ai] = 1;
+                        H.inUse[an * 16 + ai] = 1;
                     }
                 }
             }
         }
-        i(H);
-        M = H.member2661 + 2;
-        ao = k(3, H);
-        ad = k(15, H);
+        makeMaps(H);
+        M = H.inUseCount + 2;
+        ao = readBits(3, H);
+        ad = readBits(15, H);
         for (an = 0; an < ad; an++) {
             ai = 0;
             while (true) {
-                ab = t(H);
+                ab = readBit(H);
                 if (ab == 0) {
                     break;
                 }
                 ai++;
             }
-            H.member2668[an] = ai & 255;
+            H.selectorMtf[an] = ai & 255;
         }
         const J = new Uint8Array(new ArrayBuffer(v));
 
@@ -136,81 +136,81 @@ function b(H: Bz2State) {
             J[X] = X;
         }
         for (an = 0; an < ad; an++) {
-            X = H.member2668[an];
+            X = H.selectorMtf[an];
             af = J[X];
             while (X > 0) {
                 J[X] = J[X - 1];
                 X--;
             }
             J[0] = af;
-            H.member2667[an] = af;
+            H.selectors[an] = af;
         }
         for (ac = 0; ac < ao; ac++) {
-            Z = k(5, H);
+            Z = readBits(5, H);
             for (an = 0; an < M; an++) {
                 while (true) {
-                    ab = t(H);
+                    ab = readBit(H);
                     if (ab == 0) {
                         break;
                     }
-                    ab = t(H);
+                    ab = readBit(H);
                     if (ab == 0) {
                         Z++;
                     } else {
                         Z--;
                     }
                 }
-                H.member2669[ac][an] = Z;
+                H.codeLengths[ac][an] = Z;
             }
         }
         for (ac = 0; ac < ao; ac++) {
             aa = 32;
             F = 0;
             for (an = 0; an < M; an++) {
-                if (H.member2669[ac][an] > F) {
-                    F = H.member2669[ac][an];
+                if (H.codeLengths[ac][an] > F) {
+                    F = H.codeLengths[ac][an];
                 }
-                if (H.member2669[ac][an] < aa) {
-                    aa = H.member2669[ac][an];
+                if (H.codeLengths[ac][an] < aa) {
+                    aa = H.codeLengths[ac][an];
                 }
             }
-            e(H.member2670[ac], H.base[ac], H.member2671[ac], H.member2669[ac], aa, F, M);
-            H.member2672[ac] = aa;
+            buildDecodeTables(H.limits[ac], H.base[ac], H.permutations[ac], H.codeLengths[ac], aa, F, M);
+            H.minLengths[ac] = aa;
         }
-        U = H.member2661 + 1;
+        U = H.inUseCount + 1;
         K = -1;
         aj = 0;
         for (an = 0; an <= 255; an++) {
-            H.member2656[an] = 0;
+            H.byteCounts[an] = 0;
         }
 
         am = h - 1;
         for (Y = 256 / x - 1; Y >= 0; Y--) {
             for (P = x - 1; P >= 0; P--) {
-                H.member2665[am] = (Y * x + P) & 255;
+                H.mtfSymbols[am] = (Y * x + P) & 255;
                 am--;
             }
-            H.member2666[Y] = am + 1;
+            H.mtfBase[Y] = am + 1;
         }
         ap = 0;
         if (aj == 0) {
             K++;
             aj = o;
-            V = H.member2667[K];
-            ae = H.member2672[V];
-            Q = H.member2670[V];
-            W = H.member2671[V];
+            V = H.selectors[K];
+            ae = H.minLengths[V];
+            Q = H.limits[V];
+            W = H.permutations[V];
             I = H.base[V];
         }
         aj--;
         E = ae;
-        R = k(E, H);
+        R = readBits(E, H);
         while (true) {
             if (R <= Q[E]) {
                 break;
             }
             E++;
-            G = t(H);
+            G = readBit(H);
             R = (R << 1) | G;
         }
         ak = W[R - I[E]];
@@ -231,30 +231,30 @@ function b(H: Bz2State) {
                     if (aj == 0) {
                         K++;
                         aj = o;
-                        V = H.member2667[K];
-                        ae = H.member2672[V];
-                        Q = H.member2670[V];
-                        W = H.member2671[V];
+                        V = H.selectors[K];
+                        ae = H.minLengths[V];
+                        Q = H.limits[V];
+                        W = H.permutations[V];
                         I = H.base[V];
                     }
                     aj--;
                     E = ae;
-                    R = k(E, H);
+                    R = readBits(E, H);
                     while (true) {
                         if (R <= Q[E]) {
                             break;
                         }
                         E++;
-                        G = t(H);
+                        G = readBit(H);
                         R = (R << 1) | G;
                     }
                     ak = W[R - I[E]];
                 } while (ak == g || ak == d);
                 ag++;
-                ab = H.member2664[H.member2665[H.member2666[0]] & 255];
-                H.member2656[ab & 255] += ag;
+                ab = H.seqToUnseq[H.mtfSymbols[H.mtfBase[0]] & 255];
+                H.byteCounts[ab & 255] += ag;
                 while (ag > 0) {
-                    H.member2660[ap] = ab & 255;
+                    H.transformTable[ap] = ab & 255;
                     ap++;
                     ag--;
                 }
@@ -262,99 +262,99 @@ function b(H: Bz2State) {
             } else {
                 al = ak - 1;
                 if (al < x) {
-                    N = H.member2666[0];
-                    ab = H.member2665[N + al];
+                    N = H.mtfBase[0];
+                    ab = H.mtfSymbols[N + al];
                     while (al > 3) {
                         const T = N + al;
-                        H.member2665[T] = H.member2665[T - 1];
-                        H.member2665[T - 1] = H.member2665[T - 2];
-                        H.member2665[T - 2] = H.member2665[T - 3];
-                        H.member2665[T - 3] = H.member2665[T - 4];
+                        H.mtfSymbols[T] = H.mtfSymbols[T - 1];
+                        H.mtfSymbols[T - 1] = H.mtfSymbols[T - 2];
+                        H.mtfSymbols[T - 2] = H.mtfSymbols[T - 3];
+                        H.mtfSymbols[T - 3] = H.mtfSymbols[T - 4];
                         al -= 4;
                     }
                     while (al > 0) {
-                        H.member2665[N + al] = H.member2665[N + al - 1];
+                        H.mtfSymbols[N + al] = H.mtfSymbols[N + al - 1];
                         al--;
                     }
-                    H.member2665[N] = ab;
+                    H.mtfSymbols[N] = ab;
                 } else {
                     S = Math.floor(al / x);
                     O = al % x;
-                    N = H.member2666[S] + O;
-                    ab = H.member2665[N];
-                    while (N > H.member2666[S]) {
-                        H.member2665[N] = H.member2665[N - 1];
+                    N = H.mtfBase[S] + O;
+                    ab = H.mtfSymbols[N];
+                    while (N > H.mtfBase[S]) {
+                        H.mtfSymbols[N] = H.mtfSymbols[N - 1];
                         N--;
                     }
-                    H.member2666[S]++;
+                    H.mtfBase[S]++;
                     while (S > 0) {
-                        H.member2666[S]--;
-                        H.member2665[H.member2666[S]] = H.member2665[H.member2666[S - 1] + x - 1];
+                        H.mtfBase[S]--;
+                        H.mtfSymbols[H.mtfBase[S]] = H.mtfSymbols[H.mtfBase[S - 1] + x - 1];
                         S--;
                     }
-                    H.member2666[0]--;
-                    H.member2665[H.member2666[0]] = ab;
-                    if (H.member2666[0] == 0) {
+                    H.mtfBase[0]--;
+                    H.mtfSymbols[H.mtfBase[0]] = ab;
+                    if (H.mtfBase[0] == 0) {
                         am = h - 1;
                         for (Y = 256 / x - 1; Y >= 0; Y--) {
                             for (P = x - 1; P >= 0; P--) {
-                                H.member2665[am] = H.member2665[H.member2666[Y] + P];
+                                H.mtfSymbols[am] = H.mtfSymbols[H.mtfBase[Y] + P];
                                 am--;
                             }
-                            H.member2666[Y] = am + 1;
+                            H.mtfBase[Y] = am + 1;
                         }
                     }
                 }
-                H.member2656[H.member2664[ab & 255] & 255]++;
-                H.member2660[ap] = H.member2664[ab & 255] & 255;
+                H.byteCounts[H.seqToUnseq[ab & 255] & 255]++;
+                H.transformTable[ap] = H.seqToUnseq[ab & 255] & 255;
                 ap++;
                 if (aj == 0) {
                     K++;
                     aj = o;
-                    V = H.member2667[K];
-                    ae = H.member2672[V];
-                    Q = H.member2670[V];
-                    W = H.member2671[V];
+                    V = H.selectors[K];
+                    ae = H.minLengths[V];
+                    Q = H.limits[V];
+                    W = H.permutations[V];
                     I = H.base[V];
                 }
                 aj--;
                 E = ae;
-                R = k(E, H);
+                R = readBits(E, H);
                 while (true) {
                     if (R <= Q[E]) {
                         break;
                     }
                     E++;
-                    G = t(H);
+                    G = readBit(H);
                     R = (R << 1) | G;
                 }
                 ak = W[R - I[E]];
                 continue;
             }
         }
-        H.member2647 = 0;
-        H.member2646 = 0;
-        H.member2658[0] = 0;
+        H.stateOutLen = 0;
+        H.stateOutCh = 0;
+        H.cumulativeCounts[0] = 0;
         for (an = 1; an <= 256; an++) {
-            H.member2658[an] = H.member2656[an - 1];
+            H.cumulativeCounts[an] = H.byteCounts[an - 1];
         }
         for (an = 1; an <= 256; an++) {
-            H.member2658[an] += H.member2658[an - 1];
+            H.cumulativeCounts[an] += H.cumulativeCounts[an - 1];
         }
         for (an = 0; an < ap; an++) {
-            ab = H.member2660[an] & 255;
-            H.member2660[H.member2658[ab & 255]] |= an << 8;
-            H.member2658[ab & 255]++;
+            ab = H.transformTable[an] & 255;
+            H.transformTable[H.cumulativeCounts[ab & 255]] |= an << 8;
+            H.cumulativeCounts[ab & 255]++;
         }
-        H.member2654 = H.member2660[H.member2653] >> 8;
-        H.member2657 = 0;
-        H.member2654 = H.member2660[H.member2654];
-        H.member2655 = H.member2654 & 255;
-        H.member2654 >>= 8;
-        H.member2657++;
-        H.member2673 = ap;
-        u(H);
-        if (H.member2657 == H.member2673 + 1 && H.member2647 == 0) {
+        H.transformPosition = H.transformTable[H.originalPointer] >> 8;
+        H.usedBlockBytes = 0;
+        H.transformPosition = H.transformTable[H.transformPosition];
+        H.currentByte = H.transformPosition & 255;
+        H.transformPosition >>= 8;
+        H.usedBlockBytes++;
+        H.blockLength = ap;
+        writeBlock(H);
+        if (H.usedBlockBytes == H.blockLength + 1 && H.stateOutLen == 0) {
             L = true;
         } else {
             L = false;
@@ -362,19 +362,19 @@ function b(H: Bz2State) {
     }
     return;
 }
-function u(O: Bz2State) {
+function writeBlock(O: Bz2State) {
     let L: number;
-    let J = O.member2646;
-    let E = O.member2647;
-    let G = O.member2657;
-    let I = O.member2655;
-    const H = O.member2660;
-    let M = O.member2654;
-    const Q = O.member2641;
-    let N = O.member2642;
-    let F = O.member2643;
+    let J = O.stateOutCh;
+    let E = O.stateOutLen;
+    let G = O.usedBlockBytes;
+    let I = O.currentByte;
+    const H = O.transformTable;
+    let M = O.transformPosition;
+    const Q = O.output;
+    let N = O.nextOut;
+    let F = O.availableOut;
     const P = F;
-    const R = O.member2673 + 1;
+    const R = O.blockLength + 1;
     let K: number | null;
     member2675: while (true) {
         if (E > 0) {
@@ -465,57 +465,57 @@ function u(O: Bz2State) {
         M >>= 8;
         G++;
     }
-    K = O.member2644;
-    O.member2644 += P - F;
-    if (O.member2644 < K) {
-        O.member2645++;
+    K = O.totalOutLo32;
+    O.totalOutLo32 += P - F;
+    if (O.totalOutLo32 < K) {
+        O.totalOutHi32++;
     }
-    O.member2646 = J;
-    O.member2647 = E;
-    O.member2657 = G;
-    O.member2655 = I;
-    O.member2660 = H;
-    O.member2654 = M;
-    O.member2641 = Q;
-    O.member2642 = N;
-    O.member2643 = F;
+    O.stateOutCh = J;
+    O.stateOutLen = E;
+    O.usedBlockBytes = G;
+    O.currentByte = I;
+    O.transformTable = H;
+    O.transformPosition = M;
+    O.output = Q;
+    O.nextOut = N;
+    O.availableOut = F;
 }
-function B(E: Bz2State) {
-    return k(8, E);
+function readByte(E: Bz2State) {
+    return readBits(8, E);
 }
-function t(E: Bz2State) {
-    return k(1, E);
+function readBit(E: Bz2State) {
+    return readBits(1, E);
 }
-function k(G: number, E: Bz2State) {
+function readBits(G: number, E: Bz2State) {
     let F: number;
 
     while (true) {
-        if (E.member2650 >= G) {
-            F = (E.member2649 >> (E.member2650 - G)) & ((1 << G) - 1);
-            E.member2650 -= G;
+        if (E.liveBits >= G) {
+            F = (E.bitBuffer >> (E.liveBits - G)) & ((1 << G) - 1);
+            E.liveBits -= G;
             return F;
         }
-        E.member2649 = (E.member2649 << 8) | (E.member2636[E.member2637] & 255);
-        E.member2650 += 8;
-        E.member2637++;
-        E.member2638--;
-        E.member2639++;
-        if (E.member2639 == 0) {
-            E.member2640++;
+        E.bitBuffer = (E.bitBuffer << 8) | (E.input[E.nextIn] & 255);
+        E.liveBits += 8;
+        E.nextIn++;
+        E.availableIn--;
+        E.totalInLo32++;
+        if (E.totalInLo32 == 0) {
+            E.totalInHi32++;
         }
     }
 }
-function i(F: Bz2State) {
+function makeMaps(F: Bz2State) {
     let E: number;
-    F.member2661 = 0;
+    F.inUseCount = 0;
     for (E = 0; E < 256; E++) {
-        if (F.member2662[E]) {
-            F.member2664[F.member2661] = E & 255;
-            F.member2661++;
+        if (F.inUse[E]) {
+            F.seqToUnseq[F.inUseCount] = E & 255;
+            F.inUseCount++;
         }
     }
 }
-function e(L: Uint32Array, O: Uint32Array, J: Uint32Array, G: Uint8Array, I: number, K: number, E: number) {
+function buildDecodeTables(L: Uint32Array, O: Uint32Array, J: Uint32Array, G: Uint8Array, I: number, K: number, E: number) {
     let H: number, N: number, M: number, F: number;
     H = 0;
     for (N = I; N <= K; N++) {

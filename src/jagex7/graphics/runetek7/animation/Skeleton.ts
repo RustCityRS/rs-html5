@@ -36,7 +36,7 @@ export class Skeleton {
         return this.joints[r];
     }
 
-    member1982() {
+    getJointCount() {
         return this.jointCount;
     }
 

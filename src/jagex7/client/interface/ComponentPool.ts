@@ -43,8 +43,8 @@ export class ComponentPool {
         return y;
     }
 
-    static member7459(r: Component) {
-        i.member2698(r);
+    static releaseComponent(r: Component) {
+        i.enqueue(r);
     }
 
     static member9065() {
@@ -78,14 +78,14 @@ export class ComponentPool {
 
     static service() {
         while (true) {
-            const t = i.member2699();
+            const t = i.dequeue();
             if (t === undefined) {
                 break;
             }
             if (o === undefined) {
                 throw new Error('939 ');
             }
-            const s = t.member2776();
+            const s = t.getType();
             if (o[s] === undefined) {
                 throw new Error('940 ' + s);
             }
@@ -93,7 +93,7 @@ export class ComponentPool {
             if (r.member9067[r.member9071] !== undefined) {
                 continue;
             }
-            t.member6909();
+            t.resetForReuse();
             r.member9067[r.member9071++] = t;
             r.member9071 = r.member9071 % r.member9067.length;
         }

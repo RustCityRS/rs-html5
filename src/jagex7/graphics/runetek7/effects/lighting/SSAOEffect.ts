@@ -82,14 +82,14 @@ export class SSAOEffect extends Effect {
     }
 
     isDebugEnabled() {
-        return this.c.isEnabled(EffectType.member97);
+        return this.c.isEnabled(EffectType.SSAO);
     }
 
     setDebugEnabled(B: boolean) {
         if (B) {
-            this.c.enable(EffectType.member97);
+            this.c.enable(EffectType.SSAO);
         } else {
-            this.c.disable(EffectType.member97);
+            this.c.disable(EffectType.SSAO);
         }
     }
 

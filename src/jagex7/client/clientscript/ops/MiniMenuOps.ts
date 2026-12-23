@@ -15,10 +15,10 @@ function c(j: MiniMenuEntry | undefined, state: ClientScriptState) {
     const m = '';
     if (!client.miniMenu.isOpen() && j !== undefined) {
         k = j.member2776();
-        h = j.member9421();
-        g = j.member9422();
+        h = j.getOpText();
+        g = j.getOpBase();
         if (g === null) {
-            g = j.member9423();
+            g = j.getSuffix();
         }
     }
     state.intStack[state.intStackPointer++] = k;
@@ -44,7 +44,7 @@ ClientScriptOpCode._get_minimenu_target.execute = (state) => {
 ClientScriptOpCode._npc_find_active_minimenu_entry.execute = (state) => {
     const i = client.miniMenu.member9424();
     if (!client.miniMenu.isOpen() && i !== undefined && i.member2776() === MiniMenuActionType.NPC) {
-        const h = i.member9414();
+        const h = i.getParam0();
         const npc = client.npcList.getNPC(h);
         if (npc !== undefined) {
             state.activeEntity = npc;
@@ -56,7 +56,7 @@ ClientScriptOpCode._npc_find_active_minimenu_entry.execute = (state) => {
 ClientScriptOpCode._player_find_active_minimenu_entry.execute = (state) => {
     const i = client.miniMenu.member9424();
     if (!client.miniMenu.isOpen() && i !== undefined && i.member2776() === MiniMenuActionType.PLAYER) {
-        const g = i.member9414();
+        const g = i.getParam0();
         const player = client.playerList.getPlayer(g);
         if (player !== undefined) {
             state.activeEntity = player;
@@ -71,24 +71,24 @@ ClientScriptOpCode._formatminimenu.execute = (state) => {
     client.miniMenu.member9427();
     client.miniMenu.member9428();
     const g = client.miniMenu.member9429();
-    g.member9430(state.intStack[state.intStackPointer]);
-    g.member9431(state.intStack[state.intStackPointer + 1]);
-    g.member9432(state.intStack[state.intStackPointer + 2]);
-    g.member9433(state.intStack[state.intStackPointer + 3]);
+    g.setBackgroundColour(state.intStack[state.intStackPointer]);
+    g.setBackgroundTransparency(state.intStack[state.intStackPointer + 1]);
+    g.setHoverColour(state.intStack[state.intStackPointer + 2]);
+    g.setHoverTransparency(state.intStack[state.intStackPointer + 3]);
     const topEdgeId = state.intStack[state.intStackPointer + 4];
     const topCornerId = state.intStack[state.intStackPointer + 5];
     const bottomEdgeId = state.intStack[state.intStackPointer + 6];
     const sideId = state.intStack[state.intStackPointer + 7];
     const bottomCornerId = state.intStack[state.intStackPointer + 8];
     const fontId = state.intStack[state.intStackPointer + 11];
-    g.member9434(topEdgeId);
-    g.member9435(topCornerId);
-    g.member9436(bottomEdgeId);
-    g.member9437(sideId);
-    g.member9438(bottomCornerId);
-    g.member9439(state.intStack[state.intStackPointer + 9]);
-    g.member9440(state.intStack[state.intStackPointer + 10]);
-    g.member9441(fontId);
+    g.setTopEdgeId(topEdgeId);
+    g.setTopCornerId(topCornerId);
+    g.setBottomEdgeId(bottomEdgeId);
+    g.setSideId(sideId);
+    g.setBottomCornerId(bottomCornerId);
+    g.setTextColour(state.intStack[state.intStackPointer + 9]);
+    g.setHoverTextColour(state.intStack[state.intStackPointer + 10]);
+    g.setGroupId(fontId);
     client.js5ResourceProvider.groupReady(Js5Archive.JS5_SPRITES, topEdgeId);
     client.js5ResourceProvider.groupReady(Js5Archive.JS5_SPRITES, topCornerId);
     client.js5ResourceProvider.groupReady(Js5Archive.JS5_SPRITES, bottomEdgeId);

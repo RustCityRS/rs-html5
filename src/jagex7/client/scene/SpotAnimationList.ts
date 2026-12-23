@@ -67,9 +67,9 @@ export class SpotAnimationList {
         let k = true;
         const n = m.entity.member7704(m.slotID);
         if (n !== undefined && m.member6315 !== -1) {
-            if (n.member8345() === m.member6315) {
+            if (n.getSpotId() === m.member6315) {
                 const configType = client.configProvider.getConfigType(Js5ConfigGroup.SPOTTYPE.groupId, m.member6315);
-                if (configType !== null && configType.member8347()) {
+                if (configType !== null && configType.getLoop()) {
                     if (n.member2903() === AnimationConstants.member371 || n.member2903() === AnimationConstants.member373) {
                         k = false;
                     }
@@ -98,7 +98,7 @@ export class SpotAnimationList {
         }
     }
 
-    static member7920(
+    static applySpotAnimation(
         u: number,
         t: number,
         o: number,
@@ -111,7 +111,7 @@ export class SpotAnimationList {
     ) {
         SpotAnimationList.member6337({
             member6315: u,
-            member4234: o,
+            delay: o,
             member6322: 0,
             member6323: 0,
             member6331: t,
@@ -127,7 +127,7 @@ export class SpotAnimationList {
     static member9935(n: number, k: number) {
         let m = j.getFirst();
         while (m !== undefined) {
-            if (m.member8346()) {
+            if (m.getStandalone()) {
                 m.getNode().getTranslation(g);
                 if (g[0] === n && g[2] === k) {
                     return m;

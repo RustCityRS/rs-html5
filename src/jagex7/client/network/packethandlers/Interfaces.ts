@@ -48,7 +48,7 @@ ServerProt.IF_OPENSUB.handler = (packet, size) => {
     if (!client.interfaceManager.member9121()) {
         return true;
     }
-    if (client.interfaceManager.member7628().getInterface(itf, false, undefined) === null) {
+    if (client.interfaceManager.getInterfaceList().getInterface(itf, false, undefined) === null) {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
@@ -72,7 +72,7 @@ ServerProt.IF_OPENSUB_ACTIVE_PLAYER.handler = (packet, size) => {
     if (!client.interfaceManager.member9121()) {
         return true;
     }
-    if (client.interfaceManager.member7628().getInterface(itf, false, undefined) === null) {
+    if (client.interfaceManager.getInterfaceList().getInterface(itf, false, undefined) === null) {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
@@ -99,7 +99,7 @@ ServerProt.IF_OPENSUB_ACTIVE_NPC.handler = (packet, size) => {
     if (!client.interfaceManager.member9121()) {
         return true;
     }
-    if (client.interfaceManager.member7628().getInterface(itf, false, undefined) === null) {
+    if (client.interfaceManager.getInterfaceList().getInterface(itf, false, undefined) === null) {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
@@ -130,7 +130,7 @@ ServerProt.IF_OPENSUB_ACTIVE_LOC.handler = (packet, size) => {
     if (!client.interfaceManager.member9121()) {
         return true;
     }
-    if (client.interfaceManager.member7628().getInterface(o, false, undefined) === null) {
+    if (client.interfaceManager.getInterfaceList().getInterface(o, false, undefined) === null) {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
@@ -167,7 +167,7 @@ ServerProt.IF_OPENSUB_ACTIVE_OBJ.handler = (packet, size) => {
     if (!client.interfaceManager.member9121()) {
         return true;
     }
-    if (client.interfaceManager.member7628().getInterface(k, false, undefined) === null) {
+    if (client.interfaceManager.getInterfaceList().getInterface(k, false, undefined) === null) {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
@@ -217,7 +217,7 @@ ServerProt.IF_SETEVENTS.handler = (packet, size) => {
     if (h === 65535) {
         h = -1;
     }
-    const staticComponent = client.interfaceManager.member7628().getStaticComponent(i);
+    const staticComponent = client.interfaceManager.getInterfaceList().getStaticComponent(i);
     if (staticComponent === null) {
         return true;
     }
@@ -235,7 +235,7 @@ ServerProt.IF_SETTARGETPARAM.handler = (packet, size) => {
     if (d === 65535) {
         d = -1;
     }
-    const staticComponent = client.interfaceManager.member7628().getStaticComponent(h);
+    const staticComponent = client.interfaceManager.getInterfaceList().getStaticComponent(h);
     if (staticComponent === null) {
         return true;
     }
@@ -246,24 +246,24 @@ ServerProt.IF_SETTEXT.handler = (packet, size) => {
     const g = packet.gjstr();
     const e = packet.g4_alt2();
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member7529(true, e, g);
+    client.delayedStateChange.setComponentText(true, e, g);
 };
 ServerProt.IF_SETHIDE.handler = (packet, size) => {
     const g = packet.g4_alt1();
     const d = packet.g1_alt2() === 1;
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member7512(true, g, d);
+    client.delayedStateChange.setComponentHidden(true, g, d);
 };
 ServerProt.IF_SETGRAPHIC.handler = (packet, size) => {
     const g = packet.g4();
     const d = packet.g4s_alt3();
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member7525(true, g, d);
+    client.delayedStateChange.setComponentGraphic(true, g, d);
 };
 ServerProt.IF_SET_HTTP_IMAGE.handler = (packet, size) => {
     const d = packet.g4s_alt2();
     const g = packet.g4_alt3();
-    const staticComponent = client.interfaceManager.member7628().getStaticComponent(g);
+    const staticComponent = client.interfaceManager.getInterfaceList().getStaticComponent(g);
     if (staticComponent === null) {
         return true;
     }
@@ -277,48 +277,48 @@ ServerProt.IF_SETPLAYERMODEL_OTHER.handler = (packet, size) => {
     const h = packet.g4_alt2();
     const e = packet.g4_alt3();
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member7526(true, h, ComponentModelType.PLAYER_BODY, d, e);
+    client.delayedStateChange.setComponentModel(true, h, ComponentModelType.PLAYER_BODY, d, e);
 };
 ServerProt.IF_SETPLAYERMODEL_SELF.handler = (packet, size) => {
     const e = packet.g4();
-    client.delayedStateChange.member7526(true, e, ComponentModelType.PLAYER_BODY, client.getUserDetails().getSlotID(), 0);
+    client.delayedStateChange.setComponentModel(true, e, ComponentModelType.PLAYER_BODY, client.getUserDetails().getSlotID(), 0);
     client.delayedStateChange.incrementVerifyID();
 };
 ServerProt.IF_SETPLAYERMODEL_SNAPSHOT.handler = (packet, size) => {
     let d = packet.g1_alt2();
     d = -d - 2;
     const g = packet.g4();
-    client.delayedStateChange.member7526(true, g, ComponentModelType.PLAYER_BODY, d, 0);
+    client.delayedStateChange.setComponentModel(true, g, ComponentModelType.PLAYER_BODY, d, 0);
     client.delayedStateChange.incrementVerifyID();
 };
 ServerProt.IF_SETMODEL.handler = (packet, size) => {
     const h = packet.g4s();
     const e = packet.g4();
-    client.delayedStateChange.member7526(true, e, ComponentModelType.MODEL, h, -1);
+    client.delayedStateChange.setComponentModel(true, e, ComponentModelType.MODEL, h, -1);
     client.delayedStateChange.incrementVerifyID();
 };
 ServerProt.IF_SETANIM.handler = (packet, size) => {
     const g = packet.g4();
     const d = packet.g4s_alt1();
-    client.delayedStateChange.member7531(true, g, d);
+    client.delayedStateChange.setComponentModelAnimation(true, g, d);
     client.delayedStateChange.incrementVerifyID();
 };
 ServerProt.IF_SETNPCHEAD.handler = (packet, size) => {
     const g = packet.g4s_alt3();
     const e = packet.g4_alt2();
-    client.delayedStateChange.member7526(true, e, ComponentModelType.NPC_HEAD, g, -1);
+    client.delayedStateChange.setComponentModel(true, e, ComponentModelType.NPC_HEAD, g, -1);
     client.delayedStateChange.incrementVerifyID();
 };
 ServerProt.IF_SETPLAYERHEAD.handler = (packet, size) => {
     const e = packet.g4_alt1();
-    client.delayedStateChange.member7526(true, e, ComponentModelType.PLAYER_HEAD, client.getUserDetails().getSlotID(), 0);
+    client.delayedStateChange.setComponentModel(true, e, ComponentModelType.PLAYER_HEAD, client.getUserDetails().getSlotID(), 0);
     client.delayedStateChange.incrementVerifyID();
 };
 ServerProt.IF_SETPLAYERHEAD_OTHER.handler = (packet, size) => {
     const e = packet.g4s_alt3();
     const d = packet.g2_alt2();
     const h = packet.g4();
-    client.delayedStateChange.member7526(true, h, ComponentModelType.PLAYER_HEAD, d, e);
+    client.delayedStateChange.setComponentModel(true, h, ComponentModelType.PLAYER_HEAD, d, e);
     client.delayedStateChange.incrementVerifyID();
 };
 ServerProt.IF_SETPLAYERHEAD_IGNOREWORN.handler = (packet, size) => {
@@ -326,7 +326,7 @@ ServerProt.IF_SETPLAYERHEAD_IGNOREWORN.handler = (packet, size) => {
     const g = packet.g2_alt2();
     const j = packet.g2();
     const e = packet.g2_alt2();
-    client.delayedStateChange.member7526(true, h, ComponentModelType.PLAYER_HEAD_IGNORE_WORN, (j << 16) | g, e);
+    client.delayedStateChange.setComponentModel(true, h, ComponentModelType.PLAYER_HEAD_IGNORE_WORN, (j << 16) | g, e);
     client.delayedStateChange.incrementVerifyID();
 };
 ServerProt.IF_SETOBJECT.handler = (packet, size) => {
@@ -336,7 +336,7 @@ ServerProt.IF_SETOBJECT.handler = (packet, size) => {
     if (o === 65535) {
         o = -1;
     }
-    const staticComponent = client.interfaceManager.member7628().getStaticComponent(i);
+    const staticComponent = client.interfaceManager.getInterfaceList().getStaticComponent(i);
     if (staticComponent === null) {
         return true;
     }
@@ -347,13 +347,13 @@ ServerProt.IF_SETOBJECT.handler = (packet, size) => {
             return true;
         }
     }
-    client.delayedStateChange.member7514(true, i, o, d);
+    client.delayedStateChange.setComponentObject(true, i, o, d);
     if (staticComponent !== null && staticComponent.isModel()) {
         const m = configType.angle2d;
         const h = configType.offset2d;
         const zoom2d = configType.zoom2d;
-        client.delayedStateChange.member7515(true, i, m[0], m[1], zoom2d);
-        client.delayedStateChange.member7516(true, i, h[0], h[1], m[2]);
+        client.delayedStateChange.setComponentModelAngles(true, i, m[0], m[1], zoom2d);
+        client.delayedStateChange.setComponentModelOffsets(true, i, h[0], h[1], m[2]);
     }
     client.delayedStateChange.incrementVerifyID();
 };
@@ -361,7 +361,7 @@ ServerProt.IF_SETTEXTFONT.handler = (packet, size) => {
     const g = packet.g4_alt1();
     const d = packet.g4_alt2();
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member7530(true, g, d);
+    client.delayedStateChange.setComponentFont(true, g, d);
 };
 ServerProt.IF_SETCOLOUR.handler = (packet, size) => {
     const h = packet.g2_alt3();
@@ -371,7 +371,7 @@ ServerProt.IF_SETCOLOUR.handler = (packet, size) => {
         d = h & 31;
     const e = (g << 19) + (j << 11) + (d << 3);
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member7513(true, k, e);
+    client.delayedStateChange.setComponentColour(true, k, e);
 };
 ServerProt.IF_SETRECOL.handler = (packet, size) => {
     const i = packet.g4_alt2();
@@ -379,7 +379,7 @@ ServerProt.IF_SETRECOL.handler = (packet, size) => {
     const e = packet.g1_alt2();
     const d = packet.g2();
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member7505(true, i, e, h, d);
+    client.delayedStateChange.setComponentRecolour(true, i, e, h, d);
 };
 ServerProt.IF_SETRETEX.handler = (packet, size) => {
     const d = packet.g2_alt3();
@@ -387,19 +387,19 @@ ServerProt.IF_SETRETEX.handler = (packet, size) => {
     const i = packet.g2_alt3();
     const h = packet.g4_alt1();
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member7506(true, h, e, i, d);
+    client.delayedStateChange.setComponentRetexture(true, h, e, i, d);
 };
 ServerProt.IF_SETCLICKMASK.handler = (packet, size) => {
     const d = packet.g1() == 1;
     const g = packet.g4_alt1();
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member7528(true, g, d);
+    client.delayedStateChange.setComponentClickMask(true, g, d);
 };
 ServerProt.IF_SETTEXTANTIMACRO.handler = (packet, size) => {
     const g = packet.g4_alt3();
     const d = packet.g1_alt2() == 1;
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member7527(true, g, d);
+    client.delayedStateChange.setComponentTextAntiMacro(true, g, d);
 };
 ServerProt.TRIGGER_ONDIALOGABORT.handler = (packet, size) => {
     client.interfaceManager.member9160(0);
@@ -410,5 +410,5 @@ ServerProt.IF_SETANGLE.handler = (packet, size) => {
     const h = packet.g4_alt1();
     const d = packet.g2_alt3();
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member7515(true, h, g, i, d);
+    client.delayedStateChange.setComponentModelAngles(true, h, g, i, d);
 };

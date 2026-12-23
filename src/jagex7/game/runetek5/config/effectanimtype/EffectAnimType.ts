@@ -38,7 +38,7 @@ export class EffectAnimType {
         return this.seq;
     }
 
-    member8347() {
+    getLoop() {
         return this.loop;
     }
 

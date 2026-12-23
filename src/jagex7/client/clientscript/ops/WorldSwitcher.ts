@@ -57,7 +57,7 @@ ClientScriptOpCode._worldlist_sort.execute = (state) => {
 ClientScriptOpCode._worldlist_start.execute = (state) => {
     const g = client.worldSwitcher.firstWorld();
     if (g !== null) {
-        state.intStack[state.intStackPointer++] = g.member9546();
+        state.intStack[state.intStackPointer++] = g.getWorldid();
         state.intStack[state.intStackPointer++] = g.getFlags();
         state.objectStack[state.objectStackPointer++] = g.getActivity();
         state.intStack[state.intStackPointer++] = g.getLocationCode();
@@ -79,7 +79,7 @@ ClientScriptOpCode._worldlist_start.execute = (state) => {
 ClientScriptOpCode._worldlist_next.execute = (state) => {
     const g = client.worldSwitcher.nextWorld();
     if (g !== null) {
-        state.intStack[state.intStackPointer++] = g.member9546();
+        state.intStack[state.intStackPointer++] = g.getWorldid();
         state.intStack[state.intStackPointer++] = g.getFlags();
         state.objectStack[state.objectStackPointer++] = g.getActivity();
         state.intStack[state.intStackPointer++] = g.getLocationCode();

@@ -49,7 +49,7 @@ export class Cross {
             v.member494,
             v.member495,
             v.member496,
-            s.member1277(),
+            s.getTexture2D(),
             false
         );
     }

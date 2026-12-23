@@ -36,7 +36,7 @@ export class GameStateManager {
     }
 
     static changeMainState(N: number, M: number) {
-        const J = d.member10092();
+        const J = d.getStats();
         for (let H = 0; H < J.length; H++) {
             const L = new PlayerStat({
                 member2972: skillDefaults.skills[H],
@@ -321,7 +321,7 @@ function u() {
     let H = client.getVarValueProvider().service();
     while (H !== -1) {
         F(H);
-        client.transmissionManager.member9020(H);
+        client.transmissionManager.setVarTransmitted(H);
         H = client.getVarValueProvider().service();
     }
     client.delayedStateChange.mainLogic();
@@ -348,8 +348,8 @@ const c = new Float64Array(3);
 function v(H: number) {
     const I = client.getOptions();
     I.diskCacheSize.setValue(client.rt7Core, client.mainLogicManager.member5985(), H);
-    Js5Archive.member774(H);
-    client.js5ResourceProvider.member773();
+    Js5Archive.setDiskSize(H);
+    client.js5ResourceProvider.refreshDiskCacheIndexes();
     I.savePreferences();
     client.clientWatch.setDetailsTransmitted(false);
     client.js5Preloader.member4277();
@@ -360,39 +360,39 @@ function G() {
         H.member3625(h);
         quat4.conjugate(h);
         let J = 300;
-        if (Keyboard.member3104()) {
+        if (Keyboard.isShiftDown()) {
             J = 10000;
         }
-        if (Keyboard.member3103(33)) {
+        if (Keyboard.isKeyDown(33)) {
             c[0] = 0;
             c[1] = 0;
             c[2] = J;
             quat4.multiplyVec3(h, c);
             H.translate(c);
-        } else if (Keyboard.member3103(49)) {
+        } else if (Keyboard.isKeyDown(49)) {
             c[0] = 0;
             c[1] = 0;
             c[2] = -J;
             quat4.multiplyVec3(h, c);
             H.translate(c);
-        } else if (Keyboard.member3103(48)) {
+        } else if (Keyboard.isKeyDown(48)) {
             c[0] = -J;
             c[1] = 0;
             c[2] = 0;
             quat4.multiplyVec3(h, c);
             H.translate(c);
-        } else if (Keyboard.member3103(50)) {
+        } else if (Keyboard.isKeyDown(50)) {
             c[0] = J;
             c[1] = 0;
             c[2] = 0;
             quat4.multiplyVec3(h, c);
             H.translate(c);
-        } else if (Keyboard.member3103(32)) {
+        } else if (Keyboard.isKeyDown(32)) {
             c[0] = 0;
             c[1] = J;
             c[2] = 0;
             H.translate(c);
-        } else if (Keyboard.member3103(64)) {
+        } else if (Keyboard.isKeyDown(64)) {
             c[0] = 0;
             c[1] = -J;
             c[2] = 0;

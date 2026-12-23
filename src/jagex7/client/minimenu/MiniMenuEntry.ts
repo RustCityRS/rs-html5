@@ -62,59 +62,59 @@ export class MiniMenuEntry {
         this.icons = options.member9717;
     }
 
-    member9422() {
+    getOpBase() {
         return this.opBase;
     }
 
-    member9421() {
+    getOpText() {
         return this.opText;
     }
 
-    member9697() {
+    getAction() {
         return this.action;
     }
 
-    member9700(v: MenuAction) {
+    setAction(v: MenuAction) {
         this.action = v;
     }
 
-    member9148() {
+    getCursor() {
         return this.cursor;
     }
 
-    member9414() {
+    getParam0() {
         return this.param0;
     }
 
-    member9412() {
+    getParam1() {
         return this.param1;
     }
 
-    member9413() {
+    getParam2() {
         return this.param2;
     }
 
-    member9683() {
+    getEnabled() {
         return this.enabled;
     }
 
-    member9688() {
+    getOtherLevel() {
         return this.otherLevel;
     }
 
-    member9701() {
+    getGroupId() {
         return this.groupId;
     }
 
-    member9702() {
+    getForceSeparate() {
         return this.forceSeparate;
     }
 
-    member9423() {
+    getSuffix() {
         return this.suffix;
     }
 
-    member9703(v: string) {
+    setSuffix(v: string) {
         this.suffix = v;
     }
 
@@ -126,7 +126,7 @@ export class MiniMenuEntry {
         this.icons.push(v);
     }
 
-    member9684() {
+    getIcons() {
         return this.icons;
     }
 

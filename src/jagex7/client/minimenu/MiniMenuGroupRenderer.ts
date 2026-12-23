@@ -34,62 +34,62 @@ export class MiniMenuGroupRenderer extends MiniMenuRenderer {
 
     constructor(client: typeof Client) {
         super(client);
-        this.member9679(26);
+        this.setHeaderHeight(26);
     }
 
-    member9430(F: number) {
+    setBackgroundColour(F: number) {
         this.backgroundColour = F;
     }
 
-    member9431(F: number) {
+    setBackgroundTransparency(F: number) {
         this.backgroundTransparency = F;
     }
 
-    member9432(F: number) {
+    setHoverColour(F: number) {
         this.hoverColour = F;
     }
 
-    member9433(F: number) {
+    setHoverTransparency(F: number) {
         this.hoverTransparency = F;
     }
 
-    member9435(F: number) {
+    setTopCornerId(F: number) {
         this.topCornerId = F;
     }
 
-    member9434(F: number) {
+    setTopEdgeId(F: number) {
         this.topEdgeId = F;
     }
 
-    member9437(F: number) {
+    setSideId(F: number) {
         this.sideId = F;
     }
 
-    member9436(F: number) {
+    setBottomEdgeId(F: number) {
         this.bottomEdgeId = F;
     }
 
-    member9438(F: number) {
+    setBottomCornerId(F: number) {
         this.bottomCornerId = F;
     }
 
-    member9439(F: number) {
+    setTextColour(F: number) {
         this.textColour = F;
     }
 
-    member9440(F: number) {
+    setHoverTextColour(F: number) {
         this.hoverTextColour = F;
     }
 
     member9680() {
-        return this.titleHeight + this.member9672();
+        return this.titleHeight + this.getAscent();
     }
 
     member9681() {
         super.member9681();
-        this.member9673(this.member3569().member3570() + 1);
-        this.member9675(this.member3569().member3574());
-        this.member9677(20 + this.member9672());
+        this.setAscent(this.member3569().getAscent() + 1);
+        this.setDescent(this.member3569().getDescent());
+        this.setTextOffset(20 + this.getAscent());
         this.menu.member9698();
     }
 
@@ -127,26 +127,26 @@ export class MiniMenuGroupRenderer extends MiniMenuRenderer {
         if (!K) {
             if (Z.x > H && Z.x < H + F) {
                 J = this.menu.member9699(Z, M, G);
-                if (J != -1 && Q[J].member9683()) {
-                    T = G + this.member9680() + (M - 1 - J) * this.member9671();
-                    this.gui.member3767(H, T, F, this.member9671(), Y, L === 255);
+                if (J != -1 && Q[J].getEnabled()) {
+                    T = G + this.member9680() + (M - 1 - J) * this.getLineHeight();
+                    this.gui.member3767(H, T, F, this.getLineHeight(), Y, L === 255);
                 }
             }
         } else {
             if (Z.x > H && Z.x < H + F) {
                 J = this.menu.member9699(Z, ad, G);
-                T = G + this.member9680() + (ad - 1 - J) * this.member9671();
+                T = G + this.member9680() + (ad - 1 - J) * this.getLineHeight();
                 if (J !== -1) {
-                    this.gui.member3767(H, T, F, this.member9671(), Y, L === 255);
+                    this.gui.member3767(H, T, F, this.getLineHeight(), Y, L === 255);
                 }
             }
             if (aa !== undefined) {
                 this.drawTitle(V, U, N, O, R, aa.member9691());
                 if (Z.x > V && Z.x < V + N) {
                     J = this.menu.member9699(Z, aa.member9696(), U);
-                    T = U + this.member9680() + (aa.member9696() - 1 - J) * this.member9671();
+                    T = U + this.member9680() + (aa.member9696() - 1 - J) * this.getLineHeight();
                     if (J !== -1) {
-                        this.gui.member3767(V, T, N, this.member9671(), Y, L === 255);
+                        this.gui.member3767(V, T, N, this.getLineHeight(), Y, L === 255);
                     }
                 }
             }
@@ -154,13 +154,13 @@ export class MiniMenuGroupRenderer extends MiniMenuRenderer {
         this.drawBorder(H, G, F, S);
         if (!K) {
             for (let ac = 0; ac < M; ac++) {
-                T = G + this.member9680() + (M - 1 - ac) * this.member9671();
+                T = G + this.member9680() + (M - 1 - ac) * this.getLineHeight();
                 this.member9682(Z, H, G, F, S - 3, T, Q[ac], (this.textColour << 8) | 255, (this.hoverTextColour << 8) | 255);
             }
         } else {
             let ab = 0;
             for (let W = I.getFirst(); W !== null; W = I.getNext()) {
-                T = G + this.member9680() + ab++ * this.member9671();
+                T = G + this.member9680() + ab++ * this.getLineHeight();
                 if (W.member9696() === 1) {
                     this.member9682(
                         Z,
@@ -181,7 +181,7 @@ export class MiniMenuGroupRenderer extends MiniMenuRenderer {
                 this.drawBorder(V, U, N, O);
                 ab = 0;
                 for (let X = aa.member9694.getFirst(); X !== null; X = aa.member9694.getNext()) {
-                    T = U + this.member9680() + ab++ * this.member9671();
+                    T = U + this.member9680() + ab++ * this.getLineHeight();
                     this.member9682(Z, V, U, N, O - 3, T, X, (this.textColour << 8) | 255, (this.hoverTextColour << 8) | 255);
                 }
             }
@@ -227,7 +227,7 @@ export class MiniMenuGroupRenderer extends MiniMenuRenderer {
                     F.member494,
                     F.member495,
                     F.member496,
-                    G.member1277(),
+                    G.getTexture2D(),
                     false
                 );
             }
@@ -243,7 +243,7 @@ export class MiniMenuGroupRenderer extends MiniMenuRenderer {
                 F.member494,
                 F.member495,
                 F.member496,
-                G.member1277(),
+                G.getTexture2D(),
                 false
             );
             this.gui.member3594(
@@ -256,7 +256,7 @@ export class MiniMenuGroupRenderer extends MiniMenuRenderer {
                 F.member494,
                 F.member493,
                 F.member496,
-                G.member1277(),
+                G.getTexture2D(),
                 false
             );
         }
@@ -289,7 +289,7 @@ export class MiniMenuGroupRenderer extends MiniMenuRenderer {
                     G.member494,
                     G.member495,
                     G.member496,
-                    H.member1277(),
+                    H.getTexture2D(),
                     false
                 );
             }
@@ -307,7 +307,7 @@ export class MiniMenuGroupRenderer extends MiniMenuRenderer {
                     G.member494,
                     G.member495,
                     G.member496,
-                    H.member1277(),
+                    H.getTexture2D(),
                     false
                 );
                 this.gui.member3594(
@@ -320,7 +320,7 @@ export class MiniMenuGroupRenderer extends MiniMenuRenderer {
                     G.member494,
                     G.member493,
                     G.member496,
-                    H.member1277(),
+                    H.getTexture2D(),
                     false
                 );
             }
@@ -336,7 +336,7 @@ export class MiniMenuGroupRenderer extends MiniMenuRenderer {
                 G.member494,
                 G.member495,
                 G.member496,
-                H.member1277(),
+                H.getTexture2D(),
                 false
             );
             this.gui.member3594(
@@ -349,7 +349,7 @@ export class MiniMenuGroupRenderer extends MiniMenuRenderer {
                 G.member494,
                 G.member493,
                 G.member496,
-                H.member1277(),
+                H.getTexture2D(),
                 false
             );
         }

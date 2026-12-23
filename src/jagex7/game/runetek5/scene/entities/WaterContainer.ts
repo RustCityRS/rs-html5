@@ -45,7 +45,7 @@ export class WaterContainer extends Entity {
         );
     }
 
-    member4514() {
+    getPatches() {
         return this.patches;
     }
 
@@ -85,14 +85,14 @@ export class WaterContainer extends Entity {
                         return;
                     }
                     const status = this.buildJob.getStatus();
-                    if (!status.member2834) {
+                    if (!status.completed) {
                         return;
                     }
-                    if (!status.member2838) {
+                    if (!status.successful) {
                         this.buildJob = undefined;
                         return;
                     }
-                    const builtWater = this.buildJob.member2868();
+                    const builtWater = this.buildJob.getResult();
                     if (builtWater !== null) {
                         if (this.waterEntities !== null) {
                             this.destroy();
@@ -110,7 +110,7 @@ export class WaterContainer extends Entity {
                             const patch = waterPatchRenderer.getPatch();
                             graphNode.setPositionXYZ(patch.origin[0], 0, patch.origin[2]);
                         }
-                        this.buildJob.member2860();
+                        this.buildJob.destroyResources();
                         this.buildJob = undefined;
                         this.getNode().unionAABBWithChildren(true);
                     }

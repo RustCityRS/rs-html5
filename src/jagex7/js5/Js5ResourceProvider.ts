@@ -128,11 +128,11 @@ export class Js5ResourceProvider {
         return masterIndex;
     }
 
-    static member3238(): string {
+    static getStatus(): string {
         if (!diskCache) {
             return status;
         }
-        return [status, diskCache.member3238(), memoryCache.member3238(), packedCache.member3238()].join(', ');
+        return [status, diskCache.getStatus(), memoryCache.getStatus(), packedCache.getStatus()].join(', ');
     }
 
     static setEndpoints(socketUrl?: string, httpUrl?: string): void {
@@ -140,8 +140,8 @@ export class Js5ResourceProvider {
         send({ messageType: Message.SET_ENDPOINTS, member2754: socketUrl, member2721: httpUrl });
     }
 
-    static member773(): void {
-        diskCache?.member773();
+    static refreshDiskCacheIndexes(): void {
+        diskCache?.refreshDiskCacheIndexes();
     }
 
     static indexReady(archive?: Archive): boolean {
@@ -431,14 +431,14 @@ function readMasterIndex(data: ArrayBuffer | null, http: boolean): void {
 
 function validateHttpArchives(index: Js5MasterIndex): void {
     for (let archive = archives.getFirst(); archive !== undefined; archive = archives.getNext()) {
-        if (!archive.member783()) {
+        if (!archive.isHttpEnabled()) {
             continue;
         }
         const id = archive.getID();
         const http = index.getArchive(id);
         const current = masterIndex!.getArchive(id);
         if (http !== undefined && current !== undefined) {
-            archive.member789(current.checksum === http.checksum && current.version === http.version);
+            archive.setHttpReady(current.checksum === http.checksum && current.version === http.version);
         }
     }
 }
@@ -448,17 +448,17 @@ function updateArchives(index: Js5MasterIndex): void {
     for (let archive = archives.getFirst(); archive !== undefined; archive = archives.getNext()) {
         const entry = index.getArchive(archive.getID());
         if (entry !== undefined) {
-            archive.member786(entry.groupCount);
+            archive.setGroupCount(entry.groupCount);
             archive.setMinDiskSize(entry.diskSize);
         }
     }
-    archives.member773();
+    archives.notifyDiskSizeListeners();
     if (diskCache === undefined) {
         indices = new Array(count).fill(null);
         indexStates = new Array(count).fill('idle');
         memoryCache = new Js5MemoryCache({ cacheSize: MEMORY_CACHE_SIZE, member3226: CACHE_ENTRIES });
         packedCache = new Js5MemoryCache({ cacheSize: 0xffffffff, member3226: CACHE_ENTRIES });
-        const length = archives.member771() + 1;
+        const length = archives.getMaxId() + 1;
         diskRequests = Array.from({ length }, () => ({}));
         serverRequests = Array.from({ length }, () => ({}));
         diskCache = new Js5DiskCache({ member3962: openFileSystem(), member3963: language, member3964: archives });
@@ -474,7 +474,7 @@ function updateArchives(index: Js5MasterIndex): void {
                 indexStates[id] = 'idle';
             }
         }
-        Js5ResourceProvider.member773();
+        Js5ResourceProvider.refreshDiskCacheIndexes();
     }
     Js5ResourceProvider.resetHttpMasterIndex();
 }
@@ -493,7 +493,7 @@ function openFileSystem() {
 }
 
 function cacheFor(archive: Archive): Js5MemoryCache {
-    return archive.member784() === undefined ? memoryCache : packedCache;
+    return archive.getCacheSize() === undefined ? memoryCache : packedCache;
 }
 
 function requestArchiveIndex(archiveId: number): void {
@@ -585,7 +585,7 @@ function requestGroupFromServer(archive: Archive, groupId: number, fileId: numbe
     if (inFlight >= MAX_SERVER_REQUESTS) {
         return;
     }
-    if (archive.member783() && !archive.member790()) {
+    if (archive.isHttpEnabled() && !archive.isHttpReady()) {
         return;
     }
 
@@ -604,8 +604,8 @@ function requestGroupFromServer(archive: Archive, groupId: number, fileId: numbe
         groupId,
         member2758: index.getGroupFileCount(groupId),
         encodeType: archive.getEncodeType(),
-        member2760: archive.member783() === true,
-        member3975: archive.member783() === true ? fileId : undefined,
+        member2760: archive.isHttpEnabled() === true,
+        member3975: archive.isHttpEnabled() === true ? fileId : undefined,
         isUrgent: urgent,
         member3974: false,
         member2761: index.getCRC(groupId),

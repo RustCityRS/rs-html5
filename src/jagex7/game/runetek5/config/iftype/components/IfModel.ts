@@ -35,122 +35,122 @@ const d = 5;
 const a = 5;
 
 export class IfModel extends Component {
-    member2146: number;
-    member7354: number;
-    member7355: number;
-    member7356: Float32Array;
-    member7357: Float32Array;
-    member7358: number;
-    member7359: number;
-    member4461: number;
-    member7360: boolean;
+    modelType: number;
+    modelId: number;
+    modelExtraId: number;
+    modelAngles: Float32Array;
+    modelOrigin: Float32Array;
+    modelZoom: number;
+    modelWidth: number;
+    modelHeight: number;
+    orthographic: boolean;
     member7361: boolean;
-    member7362: number[] | null;
-    member7363: number[] | null;
-    member7364: number[] | null;
-    member7365: number[] | null;
-    member7366: number;
-    member7367: number;
-    member7368: number;
-    member7369: number;
+    recolourSource: number[] | null;
+    recolourDestination: number[] | null;
+    retextureSource: number[] | null;
+    retextureDestination: number[] | null;
+    tintHue: number;
+    tintSaturation: number;
+    tintLuminance: number;
+    tintWeight: number;
     member7370: boolean;
-    member7371: number;
-    member6896: number;
-    member6897: number;
-    member6899: boolean;
-    member3405: ParticleSystem | null;
-    member7372: NPCTypeCustomisation | undefined;
-    member7373: Float32Array;
-    member7374: boolean;
-    member2375: ModelRT7 | null;
+    modelSequenceId: number;
+    objId: number;
+    objCount: number;
+    wearColours: boolean;
+    particleSystem: ParticleSystem | null;
+    npcCustomisation: NPCTypeCustomisation | undefined;
+    modelOffsets: Float32Array;
+    modelDirty: boolean;
+    renderModel: ModelRT7 | null;
     member2603: Model | null;
-    member7375: AnimationWrapper | null;
-    member1728: AnimationBlender;
+    modelAnimation: AnimationWrapper | null;
+    animationBlender: AnimationBlender;
     member7376: ModelRT7 | null;
-    member7377: Model | null;
+    rawModel: Model | null;
     member7378: AnimationWrapper | null;
     member7379: number;
 
     constructor(...args: ComponentArgs) {
         super();
-        this.member6885();
+        this.resetDefaults();
         this.initComponent(...args);
     }
 
-    member6885() {
-        this.member2146 = ComponentModelType.MODEL;
-        this.member7354 = -1;
-        this.member7355 = -1;
-        this.member7356 = new Float32Array(3);
-        this.member7357 = new Float32Array(3);
-        this.member7358 = 100;
-        this.member7359 = 0;
-        this.member4461 = 0;
-        this.member7360 = false;
+    resetDefaults() {
+        this.modelType = ComponentModelType.MODEL;
+        this.modelId = -1;
+        this.modelExtraId = -1;
+        this.modelAngles = new Float32Array(3);
+        this.modelOrigin = new Float32Array(3);
+        this.modelZoom = 100;
+        this.modelWidth = 0;
+        this.modelHeight = 0;
+        this.orthographic = false;
         this.member7361 = false;
-        this.member7362 = null;
-        this.member7363 = null;
-        this.member7364 = null;
-        this.member7365 = null;
-        this.member7366 = 0;
-        this.member7367 = 0;
-        this.member7368 = 0;
-        this.member7369 = 0;
+        this.recolourSource = null;
+        this.recolourDestination = null;
+        this.retextureSource = null;
+        this.retextureDestination = null;
+        this.tintHue = 0;
+        this.tintSaturation = 0;
+        this.tintLuminance = 0;
+        this.tintWeight = 0;
         this.member7370 = false;
-        this.member7371 = -1;
-        this.member6896 = -1;
-        this.member6897 = 0;
-        this.member6899 = false;
-        this.member3405 = null;
-        this.member7372 = undefined;
-        this.member7373 = new Float32Array(2);
-        this.member7374 = true;
-        this.member2375 = null;
+        this.modelSequenceId = -1;
+        this.objId = -1;
+        this.objCount = 0;
+        this.wearColours = false;
+        this.particleSystem = null;
+        this.npcCustomisation = undefined;
+        this.modelOffsets = new Float32Array(2);
+        this.modelDirty = true;
+        this.renderModel = null;
         this.member2603 = null;
-        this.member7375 = null;
-        this.member3405 = null;
-        this.member1728 = new AnimationBlender();
+        this.modelAnimation = null;
+        this.particleSystem = null;
+        this.animationBlender = new AnimationBlender();
         this.member7376 = null;
-        this.member7377 = null;
+        this.rawModel = null;
         this.member7378 = null;
         this.member7379 = -1;
     }
 
-    member6909() {
-        this.member6885();
+    resetForReuse() {
+        this.resetDefaults();
         this.clearComponent();
     }
 
     decodeSpecific(packet: Packet, g: number, h: number, e: number) {
-        this.member2146 = ComponentModelType.MODEL;
-        this.member7354 = packet.gSmart2or4null();
+        this.modelType = ComponentModelType.MODEL;
+        this.modelId = packet.gSmart2or4null();
         const i = packet.g1();
         const k = (i & 1) === 1;
         this.member7370 = (i & 2) === 2;
-        this.member7360 = (i & 4) === 4;
+        this.orthographic = (i & 4) === 4;
         this.member7361 = (i & 8) === 8;
         if (k) {
-            this.member7357[0] = packet.g2s();
-            this.member7357[1] = packet.g2s();
-            this.member7356[0] = packet.g2();
-            this.member7356[1] = packet.g2();
-            this.member7356[2] = packet.g2();
-            this.member7358 = packet.g2();
+            this.modelOrigin[0] = packet.g2s();
+            this.modelOrigin[1] = packet.g2s();
+            this.modelAngles[0] = packet.g2();
+            this.modelAngles[1] = packet.g2();
+            this.modelAngles[2] = packet.g2();
+            this.modelZoom = packet.g2();
         } else if (this.member7370) {
-            this.member7357[0] = packet.g2s();
-            this.member7357[1] = packet.g2s();
-            this.member7357[2] = packet.g2s();
-            this.member7356[0] = packet.g2();
-            this.member7356[1] = packet.g2();
-            this.member7356[2] = packet.g2();
-            this.member7358 = packet.g2s();
+            this.modelOrigin[0] = packet.g2s();
+            this.modelOrigin[1] = packet.g2s();
+            this.modelOrigin[2] = packet.g2s();
+            this.modelAngles[0] = packet.g2();
+            this.modelAngles[1] = packet.g2();
+            this.modelAngles[2] = packet.g2();
+            this.modelZoom = packet.g2s();
         }
-        this.member7371 = packet.gSmart2or4null();
+        this.modelSequenceId = packet.gSmart2or4null();
         if (h !== 0) {
-            this.member7359 = packet.g2();
+            this.modelWidth = packet.g2();
         }
         if (e !== 0) {
-            this.member4461 = packet.g2();
+            this.modelHeight = packet.g2();
         }
         return {
             colour$1: 0,
@@ -158,215 +158,215 @@ export class IfModel extends Component {
         };
     }
 
-    member7380(e: number) {
-        if (this.member2146 !== e) {
-            this.member7381();
-            this.member7382(null);
-            this.member2146 = e;
+    setModelType(e: number) {
+        if (this.modelType !== e) {
+            this.invalidateModel();
+            this.setRenderModel(null);
+            this.modelType = e;
         }
     }
 
-    member1886() {
-        return this.member2146;
+    getModelType() {
+        return this.modelType;
     }
 
-    member7383(e: number) {
-        if (this.member7354 !== e) {
-            this.member7381();
-            this.member7382(null);
-            this.member7354 = e;
+    setModelId(e: number) {
+        if (this.modelId !== e) {
+            this.invalidateModel();
+            this.setRenderModel(null);
+            this.modelId = e;
         }
     }
 
-    member7384() {
-        return this.member7354;
+    getModelId() {
+        return this.modelId;
     }
 
-    member7385(e: number) {
-        if (this.member7355 !== e) {
-            this.member7381();
-            this.member7382(null);
-            this.member7355 = e;
+    setModelExtraId(e: number) {
+        if (this.modelExtraId !== e) {
+            this.invalidateModel();
+            this.setRenderModel(null);
+            this.modelExtraId = e;
         }
     }
 
-    member7386() {
-        return this.member7355;
+    getModelExtraId() {
+        return this.modelExtraId;
     }
 
-    member7387(e: Float32Array) {
-        this.member7356 = e;
+    setModelAngles(e: Float32Array) {
+        this.modelAngles = e;
     }
 
-    member7388() {
-        return this.member7356;
+    getModelAngles() {
+        return this.modelAngles;
     }
 
-    member7389() {
-        return this.member7358;
+    getModelZoom() {
+        return this.modelZoom;
     }
 
-    member7390(e: number) {
-        this.member7358 = e;
+    setModelZoom(e: number) {
+        this.modelZoom = e;
     }
 
-    member7391() {
-        return this.member7357;
+    getModelOrigin() {
+        return this.modelOrigin;
     }
 
-    member7392(e: Float32Array) {
-        this.member7357 = e;
+    setModelOrigin(e: Float32Array) {
+        this.modelOrigin = e;
     }
 
-    member7393() {
-        return this.member7359;
+    getModelWidth() {
+        return this.modelWidth;
     }
 
-    member7394(e: number) {
-        this.member7359 = e;
+    setModelWidth(e: number) {
+        this.modelWidth = e;
     }
 
-    member7395() {
-        return this.member4461;
+    getModelHeight() {
+        return this.modelHeight;
     }
 
-    member7396(e: number) {
-        this.member4461 = e;
+    setModelHeight(e: number) {
+        this.modelHeight = e;
     }
 
-    member7397() {
-        return this.member7360;
+    isOrthographic() {
+        return this.orthographic;
     }
 
-    member7398(e: boolean) {
-        this.member7360 = e;
+    setOrthographic(e: boolean) {
+        this.orthographic = e;
     }
 
     member7399() {
         return this.member7361;
     }
 
-    member7400(h: number, e: number, g: number) {
+    setRecolour(h: number, e: number, g: number) {
         if (h >= a) {
             return;
         }
-        if (this.member7362 === null) {
-            this.member7362 = new Array(a);
-            this.member7363 = new Array(a);
+        if (this.recolourSource === null) {
+            this.recolourSource = new Array(a);
+            this.recolourDestination = new Array(a);
         }
-        this.member7362[h] = e;
-        this.member7363[h] = g;
-        this.member7381();
+        this.recolourSource[h] = e;
+        this.recolourDestination[h] = g;
+        this.invalidateModel();
     }
 
-    member7401(g: number, e: number, h: number) {
+    setRetexture(g: number, e: number, h: number) {
         if (g >= d) {
             return;
         }
-        if (this.member7364 === null) {
-            this.member7364 = new Array(d);
-            this.member7365 = new Array(d);
+        if (this.retextureSource === null) {
+            this.retextureSource = new Array(d);
+            this.retextureDestination = new Array(d);
         }
-        this.member7364[g] = e;
-        this.member7365[g] = h;
-        this.member7381();
+        this.retextureSource[g] = e;
+        this.retextureDestination[g] = h;
+        this.invalidateModel();
     }
 
-    member7402() {
-        return this.member7366;
+    getTintHue() {
+        return this.tintHue;
     }
 
-    member7403(e: number) {
-        this.member7366 = e;
+    setTintHue(e: number) {
+        this.tintHue = e;
     }
 
-    member7404() {
-        return this.member7367;
+    getTintSaturation() {
+        return this.tintSaturation;
     }
 
-    member7405(e: number) {
-        this.member7367 = e;
+    setTintSaturation(e: number) {
+        this.tintSaturation = e;
     }
 
-    member7406() {
-        return this.member7368;
+    getTintLuminance() {
+        return this.tintLuminance;
     }
 
-    member7407(e: number) {
-        this.member7368 = e;
+    setTintLuminance(e: number) {
+        this.tintLuminance = e;
     }
 
-    member7408() {
-        return this.member7369;
+    getTintWeight() {
+        return this.tintWeight;
     }
 
-    member7409(e: number) {
-        this.member7369 = e;
+    setTintWeight(e: number) {
+        this.tintWeight = e;
     }
 
     member7410() {
         return this.member7370;
     }
 
-    member7411() {
-        return this.member7372;
+    getNpcCustomisation() {
+        return this.npcCustomisation;
     }
 
-    member7412(e?: NPCTypeCustomisation) {
-        if (this.member7372 !== e) {
-            this.member7381();
-            this.member7372 = e;
+    setNpcCustomisation(e?: NPCTypeCustomisation) {
+        if (this.npcCustomisation !== e) {
+            this.invalidateModel();
+            this.npcCustomisation = e;
         }
     }
 
     getObjId() {
-        return this.member6896;
+        return this.objId;
     }
 
-    member6926(e: number) {
-        if (this.member6896 !== e) {
-            this.member7381();
-            this.member7382(null);
-            this.member6896 = e;
+    setObjId(e: number) {
+        if (this.objId !== e) {
+            this.invalidateModel();
+            this.setRenderModel(null);
+            this.objId = e;
         }
     }
 
     getObjCount() {
-        return this.member6897;
+        return this.objCount;
     }
 
-    member6928(e: number) {
-        if (this.member6897 !== e) {
-            this.member7381();
-            this.member6897 = e;
+    setObjCount(e: number) {
+        if (this.objCount !== e) {
+            this.invalidateModel();
+            this.objCount = e;
         }
     }
 
-    member6931() {
-        return this.member6899;
+    usesWearColours() {
+        return this.wearColours;
     }
 
-    member6932(e: boolean) {
-        this.member6899 = e;
+    setWearColours(e: boolean) {
+        this.wearColours = e;
     }
 
-    member7413(e: number) {
-        if (this.member7371 !== e) {
-            this.member7371 = e;
-            this.member7381();
+    setModelSequence(e: number) {
+        if (this.modelSequenceId !== e) {
+            this.modelSequenceId = e;
+            this.invalidateModel();
         }
     }
 
-    member7414() {
-        return this.member7371;
+    getModelSequence() {
+        return this.modelSequenceId;
     }
 
-    member7415() {
-        return this.member7373;
+    getModelOffsets() {
+        return this.modelOffsets;
     }
 
-    member7416(e: Float32Array) {
-        this.member7373 = e;
+    setModelOffsets(e: Float32Array) {
+        this.modelOffsets = e;
     }
 
     loadModel(h: number) {
@@ -393,91 +393,91 @@ export class IfModel extends Component {
         this.member7376 = e;
     }
 
-    member7382(e: ModelRT7 | null | undefined) {
+    setRenderModel(e: ModelRT7 | null | undefined) {
         if (e !== null && e !== undefined) {
             e.incRefCount();
         }
-        if (this.member2375 !== null && this.member2375 !== undefined) {
-            this.member2375.decRefCount();
+        if (this.renderModel !== null && this.renderModel !== undefined) {
+            this.renderModel.decRefCount();
         }
-        this.member2375 = e;
+        this.renderModel = e;
     }
 
-    member7381() {
-        this.member7374 = true;
+    invalidateModel() {
+        this.modelDirty = true;
         this.member7419(null);
-        this.member7377 = null;
+        this.rawModel = null;
         this.member7378 = null;
     }
 
     member7420() {
         this.member7419(undefined);
-        this.member7377 = this.member7378 = null;
+        this.rawModel = this.member7378 = null;
     }
 
-    member7421(g: PlayerModel | undefined) {
-        if (!this.member7374) {
+    updatePlayerModel(g: PlayerModel | undefined) {
+        if (!this.modelDirty) {
             return true;
         }
-        const configType = this.getComponentList().getVarTypeProvider().getConfigType(Js5ConfigGroup.OBJTYPE.groupId, this.member6896);
+        const configType = this.getComponentList().getVarTypeProvider().getConfigType(Js5ConfigGroup.OBJTYPE.groupId, this.objId);
         if (configType === null) {
             return false;
         }
-        this.member7377 = configType.getCountModel(this.member6897, this.member6899 ? g : undefined);
-        if (this.member7377 === null) {
+        this.rawModel = configType.getCountModel(this.objCount, this.wearColours ? g : undefined);
+        if (this.rawModel === null) {
             return false;
         }
-        this.member7379 = configType.getCountObj(this.member6897).getID();
+        this.member7379 = configType.getCountObj(this.objCount).getID();
         return true;
     }
 
     member7424() {
-        if (this.member7354 === -1) {
+        if (this.modelId === -1) {
             this.member7420();
             return true;
         }
-        if (!this.member7374) {
+        if (!this.modelDirty) {
             return true;
         }
-        this.member7377 = this.loadModel(this.member7354);
-        if (this.member7377 === null) {
+        this.rawModel = this.loadModel(this.modelId);
+        if (this.rawModel === null) {
             return false;
         }
-        if (this.member7362 !== null) {
-            this.member7377.recolourAll(this.member7362, this.member7363);
+        if (this.recolourSource !== null) {
+            this.rawModel.recolourAll(this.recolourSource, this.recolourDestination);
         }
-        if (this.member7364 !== null) {
-            this.member7377.retextureAll(this.member7364, this.member7365);
+        if (this.retextureSource !== null) {
+            this.rawModel.retextureAll(this.retextureSource, this.retextureDestination);
         }
-        this.member7379 = this.member7354;
+        this.member7379 = this.modelId;
         return true;
     }
 
     member7425(h: typeof RT7Core, g: typeof AssetBuilder) {
-        this.member7379 = this.member7354;
-        const configType = this.getComponentList().getVarTypeProvider().getConfigType(Js5ConfigGroup.NPCTYPE.groupId, this.member7354);
+        this.member7379 = this.modelId;
+        const configType = this.getComponentList().getVarTypeProvider().getConfigType(Js5ConfigGroup.NPCTYPE.groupId, this.modelId);
         if (configType === null) {
             return false;
         }
-        if (this.member2146 === ComponentModelType.NPC_HEAD) {
-            this.member7419(configType.getHeadModelRT7(h, this.member7372));
+        if (this.modelType === ComponentModelType.NPC_HEAD) {
+            this.member7419(configType.getHeadModelRT7(h, this.npcCustomisation));
             if (this.member7376 === null) {
                 return false;
             }
-            if (this.member7374) {
-                this.member7377 = configType.getHeadModel(this.member7372);
+            if (this.modelDirty) {
+                this.rawModel = configType.getHeadModel(this.npcCustomisation);
             }
         } else {
-            this.member7419(configType.getBodyModelRT7(h, g, AssetPriority.member4291, this.member7372));
+            this.member7419(configType.getBodyModelRT7(h, g, AssetPriority.member4291, this.npcCustomisation));
             if (this.member7376 === null) {
                 return false;
             }
-            if (this.member7374) {
-                this.member7377 = configType.getBodyModel(h, g, AssetPriority.member4291, this.member7372);
+            if (this.modelDirty) {
+                this.rawModel = configType.getBodyModel(h, g, AssetPriority.member4291, this.npcCustomisation);
             }
         }
-        if (!this.member7374) {
-            this.member7382(this.member7376);
+        if (!this.modelDirty) {
+            this.setRenderModel(this.member7376);
             this.member7419(null);
         }
         return true;
@@ -494,23 +494,23 @@ export class IfModel extends Component {
         }
         const j = g.member2198();
         if (j !== this.member7379) {
-            this.member7374 = true;
+            this.modelDirty = true;
             this.member7379 = j;
         }
-        if (this.member2146 === ComponentModelType.PLAYER_HEAD) {
+        if (this.modelType === ComponentModelType.PLAYER_HEAD) {
             this.member7419(e.getHeadModelRT7(m));
             if (this.member7376 === null) {
                 return false;
             }
-            if (this.member7374) {
-                this.member7377 = e.getHeadModel();
-                if (this.member7377 === null) {
+            if (this.modelDirty) {
+                this.rawModel = e.getHeadModel();
+                if (this.rawModel === null) {
                     return false;
                 }
             }
-        } else if (this.member2146 === ComponentModelType.PLAYER_BODY) {
-            if (this.member7375 !== null) {
-                e.member7431(this.member7375);
+        } else if (this.modelType === ComponentModelType.PLAYER_BODY) {
+            if (this.modelAnimation !== null) {
+                e.member7431(this.modelAnimation);
             } else {
                 e.member7432();
             }
@@ -518,45 +518,45 @@ export class IfModel extends Component {
             if (this.member7376 === null) {
                 return false;
             }
-            if (this.member7374) {
-                this.member7377 = e.getBodyModel();
-                if (this.member7377 === null) {
+            if (this.modelDirty) {
+                this.rawModel = e.getBodyModel();
+                if (this.rawModel === null) {
                     return false;
                 }
             }
         } else {
-            this.member7379 |= this.member7355 << 16;
-            if (!this.member7374) {
+            this.member7379 |= this.modelExtraId << 16;
+            if (!this.modelDirty) {
                 return true;
             }
-            const n = this.member7354 >>> 16,
-                i = this.member7354 & 65535,
-                h = this.member7355;
+            const n = this.modelId >>> 16,
+                i = this.modelId & 65535,
+                h = this.modelExtraId;
             c[0].member7353 = n;
             c[1].member7353 = i;
             c[2].member7353 = h;
-            this.member7377 = e.getHeadModel(c);
-            if (this.member7377 === null) {
+            this.rawModel = e.getHeadModel(c);
+            if (this.rawModel === null) {
                 return false;
             }
         }
-        if (!this.member7374) {
-            this.member7382(this.member7376);
+        if (!this.modelDirty) {
+            this.setRenderModel(this.member7376);
             this.member7419(null);
         }
         return true;
     }
 
     member7433(g: PlayerModel) {
-        if (!this.member7374) {
+        if (!this.modelDirty) {
             return true;
         }
-        const configType = this.getComponentList().getVarTypeProvider().getConfigType(Js5ConfigGroup.OBJTYPE.groupId, this.member7354);
+        const configType = this.getComponentList().getVarTypeProvider().getConfigType(Js5ConfigGroup.OBJTYPE.groupId, this.modelId);
         if (configType === null) {
             return false;
         }
-        this.member7377 = configType.getCountModel(10, g);
-        if (this.member7377 === null) {
+        this.rawModel = configType.getCountModel(10, g);
+        if (this.rawModel === null) {
             return false;
         }
         this.member7379 = configType.getCountObj(10).getID();
@@ -564,37 +564,37 @@ export class IfModel extends Component {
     }
 
     member7434(e: typeof InventoryManager, g: PlayerModel) {
-        if (!this.member7374) {
+        if (!this.modelDirty) {
             return true;
         }
-        const inventory = e.getInventory(this.member7354, false);
+        const inventory = e.getInventory(this.modelId, false);
         if (inventory === null) {
             this.member7420();
             return true;
         }
-        this.member7377 = inventory.getBodyModel(this.member2146 === ComponentModelType.member7163, this.member6899 ? g : undefined);
-        if (this.member7377 === null) {
+        this.rawModel = inventory.getBodyModel(this.modelType === ComponentModelType.member7163, this.wearColours ? g : undefined);
+        if (this.rawModel === null) {
             return false;
         }
-        this.member7379 = this.member7354 | ((this.member2146 === ComponentModelType.member7163 ? 1 : 0) << 16);
+        this.member7379 = this.modelId | ((this.modelType === ComponentModelType.member7163 ? 1 : 0) << 16);
         return true;
     }
 
     getModelRT7(rt7Core: typeof RT7Core, k: typeof AssetBuilder, e: typeof InventoryManager, j: PlayerEntity | undefined, i: number) {
         const h = j === undefined ? undefined : j.member7019();
-        if (this.member6896 !== -1) {
-            if (!this.member7421(h)) {
-                return this.member2375;
+        if (this.objId !== -1) {
+            if (!this.updatePlayerModel(h)) {
+                return this.renderModel;
             }
         } else {
-            const modelKind = this.member2146;
+            const modelKind = this.modelType;
             if (modelKind === ComponentModelType.MODEL) {
                 if (!this.member7424()) {
-                    return this.member2375;
+                    return this.renderModel;
                 }
             } else if (modelKind === ComponentModelType.NPC_HEAD || modelKind === ComponentModelType.member7160) {
                 if (!this.member7425(rt7Core, k)) {
-                    return this.member2375;
+                    return this.renderModel;
                 }
             } else if (
                 modelKind === ComponentModelType.PLAYER_HEAD ||
@@ -602,33 +602,33 @@ export class IfModel extends Component {
                 modelKind === ComponentModelType.PLAYER_HEAD_IGNORE_WORN
             ) {
                 if (!this.member7430(rt7Core, j)) {
-                    return this.member2375;
+                    return this.renderModel;
                 }
             } else if (modelKind === ComponentModelType.OBJECT) {
                 if (!this.member7433(h)) {
-                    return this.member2375;
+                    return this.renderModel;
                 }
             } else if (modelKind === ComponentModelType.member7162 || modelKind === ComponentModelType.member7163) {
                 if (!this.member7434(e, h)) {
-                    return this.member2375;
+                    return this.renderModel;
                 }
             } else {
                 this.member7420();
                 return undefined;
             }
         }
-        if (this.member7374) {
+        if (this.modelDirty) {
             let g = false;
-            if (this.member7377 !== undefined && this.member7377 !== null) {
-                if (this.member7371 !== -1 && !this.member7436(k, this.member7379, i)) {
-                    return this.member2375;
+            if (this.rawModel !== undefined && this.rawModel !== null) {
+                if (this.modelSequenceId !== -1 && !this.member7436(k, this.member7379, i)) {
+                    return this.renderModel;
                 }
                 if (this.member7376 === null) {
-                    this.member7419(new ModelRT7(this.member7377, undefined, rt7Core));
+                    this.member7419(new ModelRT7(this.rawModel, undefined, rt7Core));
                 }
-                if (this.member7376.member2101() !== undefined) {
-                    if (this.member3405 === null) {
-                        this.member3405 = new ParticleSystem({
+                if (this.member7376.getParticleEmitter() !== undefined) {
+                    if (this.particleSystem === null) {
+                        this.particleSystem = new ParticleSystem({
                             rt7Core: rt7Core
                         });
                     }
@@ -638,68 +638,68 @@ export class IfModel extends Component {
             } else {
                 g = true;
             }
-            if (g && this.member3405 !== null) {
-                this.member3405.destroy();
-                this.member3405 = null;
+            if (g && this.particleSystem !== null) {
+                this.particleSystem.destroy();
+                this.particleSystem = null;
             }
-            this.member7374 = false;
-            this.member7382(this.member7376);
-            this.member2603 = this.member7377;
-            this.member7375 = this.member7378;
+            this.modelDirty = false;
+            this.setRenderModel(this.member7376);
+            this.member2603 = this.rawModel;
+            this.modelAnimation = this.member7378;
             this.member7419(null);
-            this.member7377 = null;
+            this.rawModel = null;
             this.member7378 = null;
         }
-        return this.member2375;
+        return this.renderModel;
     }
 
     member7436(h: typeof AssetBuilder, g: number, e: number) {
         if (this.member7378 === null) {
             this.member7378 = new AnimationWrapper({
-                id: this.member7371,
+                id: this.modelSequenceId,
                 configProvider: this.getComponentList().getVarTypeProvider()
             });
         }
-        if (this.member7377 === null || g === -1) {
+        if (this.rawModel === null || g === -1) {
             return false;
         } else {
-            return this.member7378.build(this.getComponentList().getVarTypeProvider(), h, AssetPriority.member104, g, this.member7377, e);
+            return this.member7378.build(this.getComponentList().getVarTypeProvider(), h, AssetPriority.member104, g, this.rawModel, e);
         }
     }
 
     member4335(e: number) {
-        if (this.member7375 === null || !this.member7375.isLoaded()) {
+        if (this.modelAnimation === null || !this.modelAnimation.isLoaded()) {
             return null;
         }
-        if (this.member7375.member1999()) {
-            this.member7375.member4277(e);
+        if (this.modelAnimation.member1999()) {
+            this.modelAnimation.member4277(e);
         }
-        this.member7375.update(e);
-        this.member7375.member1998(this.member1728, false);
-        return this.member1728;
+        this.modelAnimation.update(e);
+        this.modelAnimation.member1998(this.animationBlender, false);
+        return this.animationBlender;
     }
 
     member4336(g: Float32Array, e: ViewTransforms) {
-        if (this.member3405 === null || this.member2375 === null || this.member2375 === undefined) {
+        if (this.particleSystem === null || this.renderModel === null || this.renderModel === undefined) {
             return;
         }
-        if (this.member7375 !== null) {
-            this.member7375.member1998(this.member1728, false);
-            this.member2375.member2128(this.member3405, g, this.member1728);
+        if (this.modelAnimation !== null) {
+            this.modelAnimation.member1998(this.animationBlender, false);
+            this.renderModel.member2128(this.particleSystem, g, this.animationBlender);
         } else {
-            this.member2375.member2128(this.member3405, g, null);
+            this.renderModel.member2128(this.particleSystem, g, null);
         }
-        this.member3405.mainDraw(e);
+        this.particleSystem.mainDraw(e);
     }
 
     member7437(e: number) {
-        if (this.member7375 !== null) {
-            this.member7375.member4277(e);
+        if (this.modelAnimation !== null) {
+            this.modelAnimation.member4277(e);
         }
     }
 
     destroy() {
-        this.member7382(null);
+        this.setRenderModel(null);
         this.member7419(null);
     }
 }

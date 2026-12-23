@@ -15,7 +15,7 @@ import { ModelRT7 } from '../../../../../graphics/runetek7/model/ModelRT7';
 import { Model } from '../../../../../graphics/runetek5/model/Model';
 
 export interface BuiltModel {
-    member2375: ModelRT7;
+    renderModel: ModelRT7;
     member2603?: Model;
 }
 
@@ -38,7 +38,7 @@ export class BuildModelMain extends AssetJob2<BuiltModel> {
         customisation: LocTypeCustomisation | undefined,
         keepSourceModel: boolean
     ) {
-        super(WorkerJobType2.member2568, AssetWorkerMessage2.member2568, priority);
+        super(WorkerJobType2.BUILD_MODEL, AssetWorkerMessage2.BUILD_MODEL, priority);
         this.config = config;
         this.shape = shape;
         this.angle = angle;
@@ -178,7 +178,7 @@ export class BuildModelMain extends AssetJob2<BuiltModel> {
 
     member4215(packet: Packet | AssetTransferBuffer): BuiltModel {
         const d: BuiltModel = {
-            member2375: new ModelRT7(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, packet)
+            renderModel: new ModelRT7(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, packet)
         };
         const b = packet.g1() === 1;
         if (b) {

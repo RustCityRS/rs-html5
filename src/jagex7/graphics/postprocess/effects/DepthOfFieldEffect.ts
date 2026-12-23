@@ -132,14 +132,14 @@ export class DepthOfFieldEffect extends Effect {
     }
 
     isDebugEnabled() {
-        return this.shaderFeatures.isEnabled(EffectType.member98);
+        return this.shaderFeatures.isEnabled(EffectType.DEPTH_OF_FIELD);
     }
 
     setDebugEnabled(enabled: boolean) {
         if (enabled) {
-            this.shaderFeatures.enable(EffectType.member98);
+            this.shaderFeatures.enable(EffectType.DEPTH_OF_FIELD);
         } else {
-            this.shaderFeatures.disable(EffectType.member98);
+            this.shaderFeatures.disable(EffectType.DEPTH_OF_FIELD);
         }
     }
 

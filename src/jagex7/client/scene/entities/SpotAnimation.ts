@@ -39,7 +39,7 @@ export interface SpotAnimationRequest {
     member6332: boolean;
     level: number;
     member1788: number;
-    member4234: number;
+    delay: number;
     entity: PathingEntity | null;
     slotID?: number;
     member4259?: AnimationDependencies;
@@ -89,7 +89,7 @@ export class SpotAnimation extends Entity {
         this.z = options.member6323;
         this.terrainLevel = options.level;
         this.angle = options.member1788;
-        this.startCycle = options.member4234;
+        this.startCycle = options.delay;
         if (options.member6332) {
             this.playbackMode = AnimationConstants.member369;
         }
@@ -105,11 +105,11 @@ export class SpotAnimation extends Entity {
         this.setTransform();
     }
 
-    member8345() {
+    getSpotId() {
         return this.spotId;
     }
 
-    member8346() {
+    getStandalone() {
         return this.standalone;
     }
 
@@ -132,7 +132,7 @@ export class SpotAnimation extends Entity {
                 return false;
             }
             if (this.playbackMode === undefined) {
-                if (this.configType.member8347()) {
+                if (this.configType.getLoop()) {
                     this.playbackMode = AnimationConstants.member368;
                 } else {
                     this.playbackMode = AnimationConstants.member370;
@@ -146,7 +146,7 @@ export class SpotAnimation extends Entity {
             }
             this.model.incRefCount();
         }
-        if (this.particleSystem === null && this.model.member2101() !== undefined) {
+        if (this.particleSystem === null && this.model.getParticleEmitter() !== undefined) {
             this.particleSystem = new ParticleSystem({
                 rt7Core: this.client.rt7Core
             });
@@ -160,7 +160,7 @@ export class SpotAnimation extends Entity {
             this.animationWrapper = new AnimationWrapper({
                 id: seq,
                 configProvider: this.client.configProvider,
-                member4233: this.playbackMode,
+                mode: this.playbackMode,
                 member4272: this.startCycle,
                 member4274: this.member8348.bind(this),
                 member4259: this.dependencies
@@ -178,7 +178,7 @@ export class SpotAnimation extends Entity {
             this.built = true;
         }
         let E = F;
-        if (!this.configType.member8347()) {
+        if (!this.configType.getLoop()) {
             E = 0;
         }
         this.animationWrapper.update(H, E);
@@ -193,7 +193,7 @@ export class SpotAnimation extends Entity {
         if (this.particleSystem !== null) {
             const effectState = EffectManager.getEffectState();
             I.setDrawGathering(RenderPassType.member96, false);
-            if (!effectState.member522(EffectId.SUNLIGHT_SHADOWS)) {
+            if (!effectState.isActive(EffectId.SUNLIGHT_SHADOWS)) {
                 this.particleSystem.gatherDrawCommands(I, H);
             }
             I.decreaseDrawCount(RenderPassType.member96);
@@ -205,7 +205,7 @@ export class SpotAnimation extends Entity {
         this.model.member1630(F, H, G, this.normalMatrix, this.animationBlender, false, E, undefined);
         if (this.particleSystem !== null) {
             const effectState = EffectManager.getEffectState();
-            if (!effectState.member522(EffectId.SUNLIGHT_SHADOWS) && !effectState.member522(EffectId.member96)) {
+            if (!effectState.isActive(EffectId.SUNLIGHT_SHADOWS) && !effectState.isActive(EffectId.member96)) {
                 this.particleSystem.mainDraw(H);
             }
         }
@@ -213,7 +213,7 @@ export class SpotAnimation extends Entity {
 
     member3408(D: number, H: Float32Array, _view: Float32Array, _projection: Float32Array, _gameCycle: number): void {
         if (this.member4074(D)) {
-            if (!this.built || (this.animationWrapper !== null && this.animationWrapper.member4230() > 0)) {
+            if (!this.built || (this.animationWrapper !== null && this.animationWrapper.getDelay() > 0)) {
                 this.member4076(false);
                 return;
             }
@@ -231,7 +231,7 @@ export class SpotAnimation extends Entity {
             }
             this.member4076(true);
             const effectState = EffectManager.getEffectState();
-            const F = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
+            const F = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
             if (F && this.configType !== null && !this.configType.castsShadow()) {
                 this.member4078(false);
                 return;
@@ -281,21 +281,21 @@ export class SpotAnimation extends Entity {
         if (this.animationWrapper === null) {
             return null;
         }
-        return this.animationWrapper.member4262();
+        return this.animationWrapper.getSequenceType();
     }
 
     member2903() {
-        if (this.animationWrapper === null || this.animationWrapper.member4262() === null) {
+        if (this.animationWrapper === null || this.animationWrapper.getSequenceType() === null) {
             return AnimationConstants.member371;
         }
-        return this.animationWrapper.member4262().member2903();
+        return this.animationWrapper.getSequenceType().getRestartMode();
     }
 
     member4281() {
         if (this.configType === null || this.animationWrapper === null) {
             return false;
         }
-        if (this.configType.member8347()) {
+        if (this.configType.getLoop()) {
             return this.animationWrapper.member4281();
         }
         return false;
@@ -305,7 +305,7 @@ export class SpotAnimation extends Entity {
         if (this.configType === null || this.animationWrapper === null) {
             return true;
         }
-        if (this.configType.member8347()) {
+        if (this.configType.getLoop()) {
             return this.animationWrapper.member4280(D);
         }
         return true;

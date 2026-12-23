@@ -63,21 +63,21 @@ export class ClientModel extends IfModel {
                 player.member7019();
             }
         }
-        const u = this.member1886();
+        const u = this.getModelType();
         if (
             u === ComponentModelType.PLAYER_BODY ||
             u === ComponentModelType.PLAYER_HEAD ||
             u === ComponentModelType.PLAYER_HEAD_IGNORE_WORN
         ) {
-            if (this.member7384() === -1) {
+            if (this.getModelId() === -1) {
                 k = client.getUserDetails().getPlayer();
-            } else if (this.member7384() < -1) {
-                k = client.getPlayerPreview(this.member7384());
+            } else if (this.getModelId() < -1) {
+                k = client.getPlayerPreview(this.getModelId());
             } else {
-                k = client.playerList.getPlayer(this.member7384());
+                k = client.playerList.getPlayer(this.getModelId());
                 if (
                     userDetails === undefined ||
-                    (this.member7384() !== userDetails.getSlotID() && StringTools.hash32(k.member7670()) !== this.member7386())
+                    (this.getModelId() !== userDetails.getSlotID() && StringTools.hash32(k.getUnfilteredName()) !== this.getModelExtraId())
                 ) {
                     return;
                 }
@@ -97,39 +97,39 @@ export class ClientModel extends IfModel {
         }
         let K = 512,
             J = 512;
-        if (this.member7393() > 0) {
-            K = (this.getCurrentWidth() << 9) / this.member7393();
+        if (this.getModelWidth() > 0) {
+            K = (this.getCurrentWidth() << 9) / this.getModelWidth();
         }
-        if (this.member7395() > 0) {
-            J = (this.getCurrentHeight() << 9) / this.member7395();
+        if (this.getModelHeight() > 0) {
+            J = (this.getCurrentHeight() << 9) / this.getModelHeight();
         }
         const D = client.rt7Core.clipRectRight - client.rt7Core.cliprectLeft;
         const I = client.rt7Core.clipRectBottom - client.rt7Core.clipRectTop;
         let C = q + Math.floor(this.getCurrentWidth() / 2) - client.rt7Core.cliprectLeft;
         let B = m + Math.floor(this.getCurrentHeight() / 2) - client.rt7Core.clipRectTop;
-        const s = this.member7391();
+        const s = this.getModelOrigin();
         if (!this.member7410()) {
             C += (s[0] * K) >> 9;
             B += (s[1] * J) >> 9;
         }
-        let j = this.member7389();
+        let j = this.getModelZoom();
         if (!this.member7410()) {
             j <<= MapConstants.TILE_BITS_SCALE;
         }
-        client.rt7Core.member3611.member1630();
+        client.rt7Core.guiManager.member1630();
         client.rt7Core.disableDepth();
         L.member9092(D, I, b);
         if (this.member7399()) {
             client.rt7Core.disableDepthMask();
         }
-        const o = this.member7388();
+        const o = this.getModelAngles();
         if (this.member7410()) {
             mat4.translate(g, s, i);
-            mat4.rotateX(i, AngleConversion.member4655(o[0]));
-            mat4.rotateY(i, AngleConversion.member4655(o[1]));
-            mat4.rotateZ(i, AngleConversion.member4655(o[2]));
+            mat4.rotateX(i, AngleConversion.normaliseAngle(o[0]));
+            mat4.rotateY(i, AngleConversion.normaliseAngle(o[1]));
+            mat4.rotateZ(i, AngleConversion.normaliseAngle(o[2]));
         } else {
-            const E = this.member7415();
+            const E = this.getModelOffsets();
             const x = E[1] << MapConstants.TILE_BITS_SCALE;
             e[0] = E[0] << MapConstants.TILE_BITS_SCALE;
             e[1] = -(x + y);
@@ -144,9 +144,9 @@ export class ClientModel extends IfModel {
         A.transform(i);
         let v = A.getMinPoint()[2],
             z = A.getMaxPoint()[2];
-        z += this.member7389();
-        v -= this.member7389();
-        if (this.member7397()) {
+        z += this.getModelZoom();
+        v -= this.getModelZoom();
+        if (this.isOrthographic()) {
             mat4.member357(C, B, K, J, v, z, D, I, j, viewTransforms.projectionMatrix);
         } else {
             mat4.member356(C, B, K, J, v, z, D, I, viewTransforms.projectionMatrix);
@@ -166,7 +166,7 @@ export class ClientModel extends IfModel {
         this.member4336(i, viewTransforms);
         client.rt7Core.enableDepth();
         const n = L.member9093();
-        client.rt7Core.member3611.member3594(
+        client.rt7Core.guiManager.member3594(
             client.rt7Core.cliprectLeft,
             client.rt7Core.clipRectTop,
             n.width,
@@ -179,6 +179,6 @@ export class ClientModel extends IfModel {
             n.texture,
             false
         );
-        client.rt7Core.member3611.member1630();
+        client.rt7Core.guiManager.member1630();
     }
 }

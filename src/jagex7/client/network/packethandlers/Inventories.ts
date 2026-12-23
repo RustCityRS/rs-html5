@@ -20,7 +20,7 @@ ServerProt.UPDATE_INV_PARTIAL.handler = (packet, size) => {
                 h = packet.g4();
             }
         }
-        inventory.member8360(m, n - 1, h);
+        inventory.updateSlot(m, n - 1, h);
     }
     client.transmissionManager.setInvTransmitted(k);
 };
@@ -36,7 +36,7 @@ ServerProt.UPDATE_INV_FULL.handler = (packet, size) => {
         if (h === 255) {
             h = packet.g4_alt2();
         }
-        d.member8360(m, o - 1, h);
+        d.updateSlot(m, o - 1, h);
     }
     client.transmissionManager.setInvTransmitted(k);
 };

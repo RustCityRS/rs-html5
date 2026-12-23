@@ -76,7 +76,7 @@ export class RelationshipManager {
                         '',
                         '',
                         '',
-                        worldChanges[x].name.concat(LocalisedText.member6823[client.clientParameters.LANG.value.id])
+                        worldChanges[x].name.concat(LocalisedText._LOGGED_IN[client.clientParameters.LANG.value.id])
                     );
                 }
                 if (worldChanges[x].member7141 == 0) {
@@ -86,7 +86,7 @@ export class RelationshipManager {
                         '',
                         '',
                         '',
-                        worldChanges[x].name.concat(LocalisedText.member6824[client.clientParameters.LANG.value.id])
+                        worldChanges[x].name.concat(LocalisedText._LOGGED_OUT[client.clientParameters.LANG.value.id])
                     );
                 }
                 worldChanges.splice(x, 1);

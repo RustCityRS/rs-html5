@@ -105,8 +105,8 @@ export class BuildTerrainMain extends AssetJob {
         };
         const buffers = this.terrainData;
         return {
-            member2865: request,
-            member2866: buffers
+            request: request,
+            requestTransfers: buffers
         };
     }
 
@@ -122,11 +122,11 @@ export class BuildTerrainMain extends AssetJob {
         }
     }
 
-    member2867(builtTerrain: BuiltTerrainLevel[]) {
+    acceptResult(builtTerrain: BuiltTerrainLevel[]) {
         this.builtTerrain = builtTerrain;
     }
 
-    member2868() {
+    getResult() {
         return this.builtTerrain;
     }
 }

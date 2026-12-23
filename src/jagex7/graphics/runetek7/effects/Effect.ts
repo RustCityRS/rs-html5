@@ -31,7 +31,7 @@ export interface EffectInstance {
     isNeutral(): boolean;
     beginEffect(context?: EffectContext): void;
     endEffect(context?: EffectContext): void;
-    member522(): boolean;
+    isActive(): boolean;
     reset(): void;
     saveState(state: Partial<Record<EffectId, EffectSnapshot>>): void;
     loadState(state: Partial<Record<EffectId, EffectSnapshot>>): void;
@@ -111,7 +111,7 @@ export class Effect implements EffectInstance {
         }
     }
 
-    member522() {
+    isActive() {
         return this.active;
     }
 

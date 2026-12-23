@@ -12,26 +12,26 @@ export class Js5ArchiveSet {
 
     private cursor: number | undefined;
 
-    member771() {
+    getMaxId() {
         return this.maxId;
     }
 
-    member772(i: (size: number | undefined) => void) {
+    addDiskSizeListener(i: (size: number | undefined) => void) {
         this.listeners.push(i);
     }
 
-    member773() {
+    notifyDiskSizeListeners() {
         for (let i = 0; i < this.listeners.length; i++) {
             this.listeners[i](this.diskSize);
         }
     }
 
-    member774(i: number) {
+    setDiskSize(i: number) {
         this.diskSize = i;
-        this.member773();
+        this.notifyDiskSizeListeners();
     }
 
-    member775() {
+    getDiskSize() {
         return this.diskSize;
     }
 

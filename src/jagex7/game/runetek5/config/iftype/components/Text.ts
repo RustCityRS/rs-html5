@@ -4,60 +4,60 @@ import type { Packet } from '../../../../../bytepacking/Packet';
 import { Component, type ComponentArgs } from '../Component';
 
 export class Text extends Component {
-    member7460: number;
+    fontId: number;
     fontMono: boolean;
     member7462: string;
-    member7463: number;
-    member7464: number;
-    member7465: number;
-    member7466: boolean;
-    member7467: number;
+    lineHeight: number;
+    horizontalAlignment: number;
+    verticalAlignment: number;
+    textShadow: boolean;
+    maxLines: number;
     member7468: boolean;
-    member6896: number;
-    member6897: number;
-    member6899: boolean;
-    member7484: boolean | undefined;
+    objId: number;
+    objCount: number;
+    wearColours: boolean;
+    antiMacro: boolean | undefined;
 
     constructor(...args: ComponentArgs) {
         super();
-        this.member6885();
+        this.resetDefaults();
         this.initComponent(...args);
     }
 
-    member6885() {
-        this.member7460 = -1;
+    resetDefaults() {
+        this.fontId = -1;
         this.fontMono = true;
         this.member7462 = '';
-        this.member7463 = 0;
-        this.member7464 = 0;
-        this.member7465 = 0;
-        this.member7466 = false;
-        this.member7467 = 0;
+        this.lineHeight = 0;
+        this.horizontalAlignment = 0;
+        this.verticalAlignment = 0;
+        this.textShadow = false;
+        this.maxLines = 0;
         this.member7468 = false;
-        this.member6896 = -1;
-        this.member6897 = 0;
-        this.member6899 = false;
+        this.objId = -1;
+        this.objCount = 0;
+        this.wearColours = false;
     }
 
-    member6909() {
-        this.member6885();
+    resetForReuse() {
+        this.resetDefaults();
         this.clearComponent();
     }
 
     decodeSpecific(packet: Packet, c: number, e: number, b: number) {
-        this.member7460 = packet.gSmart2or4null();
+        this.fontId = packet.gSmart2or4null();
         if (c >= 2) {
             this.fontMono = packet.g1() === 1;
         }
         this.member7462 = packet.gjstr();
-        this.member7463 = packet.g1();
-        this.member7464 = packet.g1();
-        this.member7465 = packet.g1();
-        this.member7466 = packet.g1() === 1;
+        this.lineHeight = packet.g1();
+        this.horizontalAlignment = packet.g1();
+        this.verticalAlignment = packet.g1();
+        this.textShadow = packet.g1() === 1;
         const d = packet.g4();
         const h = 255 - packet.g1();
         if (c >= 0) {
-            this.member7467 = packet.g1();
+            this.maxLines = packet.g1();
         }
         return {
             colour$1: d,
@@ -65,12 +65,12 @@ export class Text extends Component {
         };
     }
 
-    member7469() {
-        return this.member7460;
+    getFontId() {
+        return this.fontId;
     }
 
-    member7470(b: number) {
-        this.member7460 = b;
+    setFontId(b: number) {
+        this.fontId = b;
     }
 
     isFontMono() {
@@ -89,71 +89,71 @@ export class Text extends Component {
         this.member7462 = b;
     }
 
-    member7473() {
-        return this.member7463;
+    getLineHeight() {
+        return this.lineHeight;
     }
 
-    member7474(b: number) {
-        this.member7463 = b;
+    setLineHeight(b: number) {
+        this.lineHeight = b;
     }
 
-    member7475() {
-        return this.member7464;
+    getHorizontalAlignment() {
+        return this.horizontalAlignment;
     }
 
-    member7476(b: number) {
-        this.member7464 = b;
+    setHorizontalAlignment(b: number) {
+        this.horizontalAlignment = b;
     }
 
-    member7477() {
-        return this.member7465;
+    getVerticalAlignment() {
+        return this.verticalAlignment;
     }
 
-    member7478(b: number) {
-        this.member7465 = b;
+    setVerticalAlignment(b: number) {
+        this.verticalAlignment = b;
     }
 
-    member7479() {
-        return this.member7466;
+    hasTextShadow() {
+        return this.textShadow;
     }
 
-    member7480(b: boolean) {
-        this.member7466 = b;
+    setTextShadow(b: boolean) {
+        this.textShadow = b;
     }
 
-    member7481() {
-        return this.member7467;
+    getMaxLines() {
+        return this.maxLines;
     }
 
-    member7482(b: number) {
-        this.member7467 = b;
+    setMaxLines(b: number) {
+        this.maxLines = b;
     }
 
-    member7483(b: boolean) {
-        this.member7484 = b;
+    setAntiMacro(b: boolean) {
+        this.antiMacro = b;
     }
 
-    member7485() {
-        return this.member7484;
+    isAntiMacroEnabled() {
+        return this.antiMacro;
     }
 
     getObjId() {
-        return this.member6896;
+        return this.objId;
     }
 
-    member6926(b: number) {
-        this.member6896 = b;
+    setObjId(b: number) {
+        this.objId = b;
     }
 
     getObjCount() {
-        return this.member6897;
+        return this.objCount;
     }
 
-    member6928(b: number) {
-        this.member6897 = b;
+    setObjCount(b: number) {
+        this.objCount = b;
     }
 
     member3610(b: typeof FontProvider) {
-        return b.member3610(this.member7460);
+        return b.member3610(this.fontId);
     }
 }

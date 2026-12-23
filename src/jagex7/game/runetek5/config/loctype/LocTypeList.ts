@@ -59,10 +59,10 @@ export class LocTypeList {
         this.modelCache = new LRUCache<LocModel>({
             cacheSize: 1000,
             cacheAddListener(model: LocModel) {
-                model.member2375.incRefCount();
+                model.renderModel.incRefCount();
             },
             cacheRemoveListener(model: LocModel) {
-                model.member2375.decRefCount();
+                model.renderModel.decRefCount();
             }
         });
         this.pendingModels = new LRUCache<BuildModelMain>({ cacheSize: 100 });

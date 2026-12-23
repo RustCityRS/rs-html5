@@ -5,7 +5,7 @@ import { BuildMode } from '../../game/runetek5/scene/BuildMode';
 import type { CoordFine } from '../../game/shared/movement/CoordFine';
 
 interface SceneRequest {
-    member8376(): CoordFine;
+    getServerLocationFine(): CoordFine;
     build(): void;
     destroy(): void;
 }
@@ -38,11 +38,11 @@ export class SceneRequestList<T extends SceneRequest = SceneRequest, Multiple ex
         }
     }
 
-    member4472() {
+    getMode() {
         return this.mode;
     }
 
-    member8374(value: BuildMode) {
+    setMode(value: BuildMode) {
         this.mode = value;
     }
 
@@ -55,7 +55,7 @@ export class SceneRequestList<T extends SceneRequest = SceneRequest, Multiple ex
     }
 
     member8377(request: T) {
-        if (!this.multiple && this.find(request.member8376(), false) !== null) {
+        if (!this.multiple && this.find(request.getServerLocationFine(), false) !== null) {
             throw new Error('1567 ');
         }
         this.requests.member2038(request);
@@ -71,7 +71,7 @@ export class SceneRequestList<T extends SceneRequest = SceneRequest, Multiple ex
 
     member8382(min: CoordFine, max: CoordFine) {
         for (let request = this.requests.getFirst(); request !== undefined; request = this.requests.getNext()) {
-            const coord = request.member8376();
+            const coord = request.getServerLocationFine();
             if (coord.level < min.level || coord.level > max.level) {
                 continue;
             }
@@ -91,7 +91,7 @@ export class SceneRequestList<T extends SceneRequest = SceneRequest, Multiple ex
 
     mainDraw() {
         for (let request = this.requests.getFirst(); request !== undefined; request = this.requests.getNext()) {
-            if (this.member8375(request.member8376())) {
+            if (this.member8375(request.getServerLocationFine())) {
                 request.build();
             }
         }
@@ -134,7 +134,7 @@ export class SceneRequestList<T extends SceneRequest = SceneRequest, Multiple ex
         this.minZ = origin.z * MapConstants.FINE_PER_TILE;
         this.maxZ = (origin.z + size) * MapConstants.FINE_PER_TILE;
         for (let request = this.requests.getFirst(); request !== undefined; request = this.requests.getNext()) {
-            if (!this.member8375(request.member8376())) {
+            if (!this.member8375(request.getServerLocationFine())) {
                 this.requests.remove();
                 request.destroy();
             }
@@ -146,7 +146,7 @@ export class SceneRequestList<T extends SceneRequest = SceneRequest, Multiple ex
     private find(coord: CoordFine, remove: boolean): T | T[] | null {
         const matches: T[] | null = this.multiple ? [] : null;
         for (let request = this.requests.getFirst(); request !== undefined; request = this.requests.getNext()) {
-            if (!coord.equals(request.member8376())) {
+            if (!coord.equals(request.getServerLocationFine())) {
                 continue;
             }
             if (remove) {

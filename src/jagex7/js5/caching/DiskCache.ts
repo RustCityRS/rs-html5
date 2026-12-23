@@ -33,13 +33,13 @@ export class DiskCache {
 
     static printStacks(): void {}
 
-    member3238(): string {
+    getStatus(): string {
         return this.status;
     }
 
     member3558(): void {
         this.storage.member3558();
-        this.status = 'FQ:' + this.active.size + ', ' + this.storage.member3238();
+        this.status = 'FQ:' + this.active.size + ', ' + this.storage.getStatus();
     }
 
     member3559(): number {

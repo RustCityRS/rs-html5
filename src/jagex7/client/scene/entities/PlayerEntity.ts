@@ -39,7 +39,7 @@ export class PlayerEntity extends PathingEntity {
     member7875: PlayerModel | null = null;
     member7876: boolean = false;
     member7877: boolean = false;
-    member7878: number;
+    playerGroupStatus: number;
     team: number = 0;
     member7880: number = -1;
     member7881: number = -1;
@@ -66,7 +66,7 @@ export class PlayerEntity extends PathingEntity {
 
     constructor(options: Omit<PathingEntityOptions, 'entityType'>) {
         super({ ...options, entityType: EntityType.PLAYER });
-        this.member7878 = PlayerGroupMembershipStatus.NO;
+        this.playerGroupStatus = PlayerGroupMembershipStatus.NO;
         this.headIconIDs = new Float32Array(this.member7893);
         for (let d = 0; d < this.headIconIDs.length; d++) {
             this.headIconIDs[d] = -1;
@@ -96,7 +96,7 @@ export class PlayerEntity extends PathingEntity {
     }
 
     isPlayerGroupMember() {
-        return this.member7878;
+        return this.playerGroupStatus;
     }
 
     getTeam() {
@@ -168,7 +168,7 @@ export class PlayerEntity extends PathingEntity {
         if (
             publicChatFilter === PublicChatMode.ON ||
             publicChatFilter === PublicChatMode.HIDE ||
-            (publicChatFilter === PublicChatMode.FRIENDS && relationships.member7115(this.member7670()))
+            (publicChatFilter === PublicChatMode.FRIENDS && relationships.member7115(this.getUnfilteredName()))
         ) {
             return false;
         }
@@ -191,26 +191,26 @@ export class PlayerEntity extends PathingEntity {
         const k = (e & 64) !== 0;
         const h = (e & 128) !== 0;
         if (k) {
-            this.member7672(packet.gjstr(true));
+            this.setNamePrefix(packet.gjstr(true));
         } else {
-            this.member7672(undefined);
+            this.setNamePrefix(undefined);
         }
         if (h) {
-            this.member7673(packet.gjstr(true));
+            this.setNameSuffix(packet.gjstr(true));
         } else {
-            this.member7673(undefined);
+            this.setNameSuffix(undefined);
         }
         this.member7892 = packet.g1s() === 1;
-        if (this.client.clientParameters.MODEWHERE.value === ModeWhere.LIVE && this.client.getUserDetails().member7909() >= 2) {
+        if (this.client.clientParameters.MODEWHERE.value === ModeWhere.LIVE && this.client.getUserDetails().getStaffModLevel() >= 2) {
             this.member7892 = false;
         }
         if (!this.member7910(packet, d)) {
             return false;
         }
-        this.member2984(packet.gjstr());
-        this.member7671(this.getDisplayName());
+        this.setDisplayName(packet.gjstr());
+        this.setUnfilteredName(this.getDisplayName());
         if (this === this.client.getUserDetails().getPlayer()) {
-            this.client.getUserDetails().member2984(this.getDisplayName());
+            this.client.getUserDetails().setDisplayName(this.getDisplayName());
         }
         this.member7911();
         this.member7888 = packet.g1();
@@ -334,7 +334,7 @@ export class PlayerEntity extends PathingEntity {
             }
             g[E] = x;
         }
-        this.member7701(packet.g2());
+        this.setBasTypeId(packet.g2());
         if (this.member7875 === null) {
             this.member7875 = new PlayerModel({
                 js5ResourceProvider: this.client.js5ResourceProvider,
@@ -362,7 +362,7 @@ export class PlayerEntity extends PathingEntity {
     }
 
     member7911() {
-        this.member7876 = this.client.relationshipManager.member7115(this.member7670());
+        this.member7876 = this.client.relationshipManager.member7115(this.getUnfilteredName());
     }
 
     getBodyModelRT7() {
@@ -423,10 +423,10 @@ export class PlayerEntity extends PathingEntity {
 
     member7918(packet: Packet) {
         let d = packet.g1();
-        if ((d & UpdateMask.member7828) !== 0) {
+        if ((d & UpdateMask.PLAYER_EXTENDED) !== 0) {
             d += packet.g1() << 8;
         }
-        if ((d & UpdateMask.member7836) !== 0) {
+        if ((d & UpdateMask.PLAYER_EXTENDED_2) !== 0) {
             d += packet.g1() << 16;
         }
         return d;
@@ -464,16 +464,16 @@ export class PlayerEntity extends PathingEntity {
         A = aq.member7919;
         let ae = true;
         const ad = aq.member4259;
-        if ((A & UpdateMask.member7832) !== 0) {
+        if ((A & UpdateMask.PLAYER_ANIMATION_BATCH) !== 0) {
             const sequences = packet.g1();
             for (let sequence = 0; sequence < sequences; sequence++) {
                 packet.gSmart2or4null();
                 packet.g1();
                 packet.g2_alt3();
             }
-            A ^= UpdateMask.member7832;
+            A ^= UpdateMask.PLAYER_ANIMATION_BATCH;
         }
-        if ((A & UpdateMask.member7844) !== 0) {
+        if ((A & UpdateMask.PLAYER_SPOTANIM_4) !== 0) {
             an = packet.g2_alt3();
             if (an === 65535) {
                 an = -1;
@@ -489,10 +489,10 @@ export class PlayerEntity extends PathingEntity {
                 M = -1;
             }
             F = ((ao >> 7) & 1) === 1;
-            this.client.spotAnimationList.member7920(an, h, af, ah, M, F, this, 4, ad);
-            A ^= UpdateMask.member7844;
+            this.client.spotAnimationList.applySpotAnimation(an, h, af, ah, M, F, this, 4, ad);
+            A ^= UpdateMask.PLAYER_SPOTANIM_4;
         }
-        if ((A & UpdateMask.member7827) !== 0) {
+        if ((A & UpdateMask.PLAYER_FORCE_MOVEMENT) !== 0) {
             const z = packet.g1s_alt2();
             const T = packet.g1s();
             const B = packet.g1s_alt2();
@@ -501,11 +501,11 @@ export class PlayerEntity extends PathingEntity {
             packet.g1s_alt2();
             const P = packet.g2_alt2();
             const N = packet.g2_alt3();
-            const W = AngleConversion.member4655(packet.g2_alt1());
-            this.member7689(z, T, B, R, P, N, W);
-            A ^= UpdateMask.member7827;
+            const W = AngleConversion.normaliseAngle(packet.g2_alt1());
+            this.setForcedMovement(z, T, B, R, P, N, W);
+            A ^= UpdateMask.PLAYER_FORCE_MOVEMENT;
         }
-        if ((A & UpdateMask.member7835) !== 0) {
+        if ((A & UpdateMask.PLAYER_SPOTANIM_2) !== 0) {
             an = packet.g2_alt1();
             if (an === 65535) {
                 an = -1;
@@ -521,24 +521,24 @@ export class PlayerEntity extends PathingEntity {
                 M = -1;
             }
             F = ((ao >> 7) & 1) === 1;
-            this.client.spotAnimationList.member7920(an, h, af, ah, M, F, this, 2, ad);
-            A ^= UpdateMask.member7835;
+            this.client.spotAnimationList.applySpotAnimation(an, h, af, ah, M, F, this, 2, ad);
+            A ^= UpdateMask.PLAYER_SPOTANIM_2;
         }
-        if ((A & UpdateMask.member7843) !== 0) {
+        if ((A & UpdateMask.PLAYER_TINT) !== 0) {
             packet.g1s_alt1();
             packet.g1s_alt3();
             packet.g1s_alt2();
             packet.g1();
             packet.g2_alt1();
             packet.g2_alt3();
-            A ^= UpdateMask.member7843;
+            A ^= UpdateMask.PLAYER_TINT;
         }
-        if ((A & UpdateMask.member7825) !== 0) {
-            const X = AngleConversion.member4655(packet.g2_alt1());
-            this.member7621(X);
-            A ^= UpdateMask.member7825;
+        if ((A & UpdateMask.PLAYER_FACE_ANGLE) !== 0) {
+            const X = AngleConversion.normaliseAngle(packet.g2_alt1());
+            this.setForcedAngle(X);
+            A ^= UpdateMask.PLAYER_FACE_ANGLE;
         }
-        if ((A & UpdateMask.member7833) !== 0) {
+        if ((A & UpdateMask.PLAYER_SPOTANIM_1) !== 0) {
             an = packet.g2();
             if (an === 65535) {
                 an = -1;
@@ -554,27 +554,27 @@ export class PlayerEntity extends PathingEntity {
                 M = -1;
             }
             F = ((ao >> 7) & 1) === 1;
-            this.client.spotAnimationList.member7920(an, h, af, ah, M, F, this, 1, ad);
-            A ^= UpdateMask.member7833;
+            this.client.spotAnimationList.applySpotAnimation(an, h, af, ah, M, F, this, 1, ad);
+            A ^= UpdateMask.PLAYER_SPOTANIM_1;
         }
-        if ((A & UpdateMask.member7842) !== 0) {
+        if ((A & UpdateMask.PLAYER_CHAT_WITH_FLAGS) !== 0) {
             Y = packet.gjstr();
             const L = packet.g1();
             if ((L & (1 << 0)) !== 0) {
-                this.client.chatHistory.addChat(ChatType.PUBLICCHAT, L, this.member7674(true), this.member7670(), this.getDisplayName(), Y);
+                this.client.chatHistory.addChat(ChatType.PUBLICCHAT, L, this.member7674(true), this.getUnfilteredName(), this.getDisplayName(), Y);
             }
             this.showChat(Y, 0, 0);
-            A ^= UpdateMask.member7842;
+            A ^= UpdateMask.PLAYER_CHAT_WITH_FLAGS;
         }
-        if ((A & UpdateMask.member7834) !== 0) {
+        if ((A & UpdateMask.PLAYER_HEAD_ICONS) !== 0) {
             const H = packet.g1_alt1();
             const ac = new Packet(H);
             packet.gArrayBuffer(ac.getData(), 0, H);
             this.setHeadIcons(ac);
-            this.client.playerList.member7921(slotID, ac);
-            A ^= UpdateMask.member7834;
+            this.client.playerList.cacheHeadIcons(slotID, ac);
+            A ^= UpdateMask.PLAYER_HEAD_ICONS;
         }
-        if ((A & UpdateMask.member7841) !== 0) {
+        if ((A & UpdateMask.PLAYER_VAR_RESET) !== 0) {
             j = true;
 
             if (aq.member7922 === undefined) {
@@ -611,15 +611,15 @@ export class PlayerEntity extends PathingEntity {
                 v[ab] = aa;
             }
             if (j) {
-                ak = this.member7675();
+                ak = this.getVarDomain();
                 ak.clear();
                 for (const key in v) {
-                    ak.member2921(Number(key), v[key]);
+                    ak.setVariable(Number(key), v[key]);
                 }
-                A ^= UpdateMask.member7841;
+                A ^= UpdateMask.PLAYER_VAR_RESET;
             }
         }
-        if ((A & UpdateMask.member7839) !== 0) {
+        if ((A & UpdateMask.PLAYER_SPOTANIM_3) !== 0) {
             an = packet.g2_alt2();
             if (an === 65535) {
                 an = -1;
@@ -635,10 +635,10 @@ export class PlayerEntity extends PathingEntity {
                 M = -1;
             }
             F = ((ao >> 7) & 1) === 1;
-            this.client.spotAnimationList.member7920(an, h, af, ah, M, F, this, 3, ad);
-            A ^= UpdateMask.member7839;
+            this.client.spotAnimationList.applySpotAnimation(an, h, af, ah, M, F, this, 3, ad);
+            A ^= UpdateMask.PLAYER_SPOTANIM_3;
         }
-        if ((A & UpdateMask.member7824) !== 0) {
+        if ((A & UpdateMask.PLAYER_HITMARKS) !== 0) {
             const k = packet.g1_alt2();
             if (k > 0) {
                 for (let am = 0; am < k; am++) {
@@ -682,13 +682,13 @@ export class PlayerEntity extends PathingEntity {
                     }
                 }
             }
-            A ^= UpdateMask.member7824;
+            A ^= UpdateMask.PLAYER_HITMARKS;
         }
-        if ((A & UpdateMask.member7829) !== 0) {
-            this.member7878 = packet.g1();
-            A ^= UpdateMask.member7829;
+        if ((A & UpdateMask.PLAYER_GROUP_STATUS) !== 0) {
+            this.playerGroupStatus = packet.g1();
+            A ^= UpdateMask.PLAYER_GROUP_STATUS;
         }
-        if ((A & UpdateMask.member7840) !== 0) {
+        if ((A & UpdateMask.PLAYER_VAR_UPDATE) !== 0) {
             j = true;
 
             if (aq.member7924 === undefined) {
@@ -725,14 +725,14 @@ export class PlayerEntity extends PathingEntity {
                 v[ab] = aa;
             }
             if (j) {
-                ak = this.member7675();
+                ak = this.getVarDomain();
                 for (const key in v) {
-                    ak.member2921(Number(key), v[key]);
+                    ak.setVariable(Number(key), v[key]);
                 }
-                A ^= UpdateMask.member7840;
+                A ^= UpdateMask.PLAYER_VAR_UPDATE;
             }
         }
-        if ((A & UpdateMask.member7826) !== 0) {
+        if ((A & UpdateMask.PLAYER_SPOTANIM_0) !== 0) {
             an = packet.g2_alt1();
             if (an === 65535) {
                 an = -1;
@@ -748,37 +748,37 @@ export class PlayerEntity extends PathingEntity {
                 M = -1;
             }
             F = ((ao >> 7) & 1) === 1;
-            this.client.spotAnimationList.member7920(an, h, af, ah, M, F, this, 0, ad);
-            A ^= UpdateMask.member7826;
+            this.client.spotAnimationList.applySpotAnimation(an, h, af, ah, M, F, this, 0, ad);
+            A ^= UpdateMask.PLAYER_SPOTANIM_0;
         }
         if ((A & UpdateMask.member7838) !== 0) {
             this.member7877 = packet.g1() == 1;
             A ^= UpdateMask.member7838;
         }
-        if ((A & UpdateMask.member7823) !== 0) {
+        if ((A & UpdateMask.PLAYER_FACE_ENTITY) !== 0) {
             const s = packet.g2_alt3();
             if (s === 65535) {
-                this.member7617(undefined);
+                this.facePlayer(undefined);
             } else if (s < 32768) {
-                this.member7618(s);
+                this.faceNpc(s);
             } else {
-                this.member7617(s - 32768);
+                this.facePlayer(s - 32768);
             }
-            A ^= UpdateMask.member7823;
+            A ^= UpdateMask.PLAYER_FACE_ENTITY;
         }
-        if ((A & UpdateMask.member7821) !== 0) {
-            if (aq.member7925 === undefined) {
+        if ((A & UpdateMask.PLAYER_APPEARANCE) !== 0) {
+            if (aq.appearanceBuffer === undefined) {
                 const aj = packet.g1_alt3();
-                aq.member7925 = new Packet(aj);
-                packet.gArrayBuffer(aq.member7925.getData(), 0, aj);
+                aq.appearanceBuffer = new Packet(aj);
+                packet.gArrayBuffer(aq.appearanceBuffer.getData(), 0, aj);
             }
-            if (!this.member7907(aq.member7925)) {
-                aq.member7925.setPos(0);
+            if (!this.member7907(aq.appearanceBuffer)) {
+                aq.appearanceBuffer.setPos(0);
                 ae = false;
             } else {
-                this.client.playerList.member7926(slotID, aq.member7925);
-                aq.member7925 = undefined;
-                A ^= UpdateMask.member7821;
+                this.client.playerList.applyAppearance(slotID, aq.appearanceBuffer);
+                aq.appearanceBuffer = undefined;
+                A ^= UpdateMask.PLAYER_APPEARANCE;
             }
         }
         if ((A & UpdateMask.member7837) !== 0) {
@@ -791,22 +791,22 @@ export class PlayerEntity extends PathingEntity {
             }
             A ^= UpdateMask.member7837;
         }
-        if ((A & UpdateMask.member7822) !== 0) {
+        if ((A & UpdateMask.PLAYER_ANIMATION) !== 0) {
             const ai = new Array<number>(MoveSpeed.COUNT);
             for (let am = 0; am < MoveSpeed.COUNT; am++) {
                 ai[am] = packet.gSmart2or4null();
             }
             const Q = packet.g1_alt1();
-            this.member7765(ai, Q, ad);
-            A ^= UpdateMask.member7822;
+            this.applyPlayerAnimations(ai, Q, ad);
+            A ^= UpdateMask.PLAYER_ANIMATION;
         }
-        if ((A & UpdateMask.member7831) !== 0) {
+        if ((A & UpdateMask.PLAYER_CHAT) !== 0) {
             Y = packet.gjstr();
             if (this === this.client.getUserDetails().getPlayer()) {
-                this.client.chatHistory.addChat(ChatType.PUBLICCHAT, 0, this.member7674(true), this.member7670(), this.getDisplayName(), Y);
+                this.client.chatHistory.addChat(ChatType.PUBLICCHAT, 0, this.member7674(true), this.getUnfilteredName(), this.getDisplayName(), Y);
             }
             this.showChat(Y, 0, 0);
-            A ^= UpdateMask.member7831;
+            A ^= UpdateMask.PLAYER_CHAT;
         }
         if (ae) {
             return undefined;
@@ -817,11 +817,11 @@ export class PlayerEntity extends PathingEntity {
     }
 
     member4093() {
-        const e = this.member7703();
+        const e = this.getBasType();
         if (e !== null) {
-            const g = this.member7691().member4325();
+            const g = this.getAnimatedModel().member4325();
             if (g !== null) {
-                const i = g.member4261();
+                const i = g.getSeq();
                 let h = this.member7882;
                 if (i === -1 || g.member4264()) {
                     h = this.member7880;
@@ -865,14 +865,14 @@ export class PlayerEntity extends PathingEntity {
             return 2147483647;
         }
         let d = 0;
-        if (!this.member7698()) {
+        if (!this.getHiddenByPriority()) {
             d++;
         }
         if (this.getHitmarksAndHeadbars().hasHeadbars()) {
             d += 2;
         }
         d += (5 - this.getSize()) << 2;
-        if (this.member7878 !== PlayerGroupMembershipStatus.NO || this.member7877) {
+        if (this.playerGroupStatus !== PlayerGroupMembershipStatus.NO || this.member7877) {
             d += 512;
         } else {
             const g = this.client.mainLogicManager.member7927();
@@ -893,9 +893,9 @@ export class PlayerEntity extends PathingEntity {
         if (
             this.client.playerList.member7929() > b &&
             this.client.getUserDetails().getSlotID() !== this.getSlotID() &&
-            this.member4355.member4318() === null
+            this.animatedModel.member4318() === null
         ) {
-            const d = this.member4355.member4314();
+            const d = this.animatedModel.member4314();
             if (d !== null && d.member4264()) {
                 return false;
             }

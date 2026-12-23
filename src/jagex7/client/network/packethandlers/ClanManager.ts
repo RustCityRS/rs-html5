@@ -111,7 +111,7 @@ let onReply: ((reply: ServerReply) => void) | null = null;
 let listenedClanChannel: ClanChannel | undefined;
 
 ServerProt.CLANSETTINGS_FULL.handler = (packet: Packet, length: number) => {
-    client.transmissionManager.member9039();
+    client.transmissionManager.setClanSettingsTransmitted();
     const affined = packet.g1() === 1;
     if (length === 1) {
         if (affined) {
@@ -128,7 +128,7 @@ ServerProt.CLANSETTINGS_FULL.handler = (packet: Packet, length: number) => {
     }
 };
 ServerProt.CLANSETTINGS_DELTA.handler = (packet: Packet, length: number) => {
-    client.transmissionManager.member9039();
+    client.transmissionManager.setClanSettingsTransmitted();
     const affined = packet.g1() === 1;
     const delta = new ClanSettingsDelta(packet);
     if (affined) {
@@ -138,7 +138,7 @@ ServerProt.CLANSETTINGS_DELTA.handler = (packet: Packet, length: number) => {
     }
 };
 ServerProt.CLANCHANNEL_FULL.handler = (packet: Packet, length: number) => {
-    client.transmissionManager.member9041();
+    client.transmissionManager.setClanChannelTransmitted();
     const affined = packet.g1() === 1;
     if (length === 1) {
         if (affined) {
@@ -158,7 +158,7 @@ ServerProt.CLANCHANNEL_FULL.handler = (packet: Packet, length: number) => {
     }
 };
 ServerProt.CLANCHANNEL_DELTA.handler = (packet: Packet, length: number) => {
-    client.transmissionManager.member9041();
+    client.transmissionManager.setClanChannelTransmitted();
     const affined = packet.g1() === 1;
     const delta = new ClanChannelDelta(packet);
     if (affined) {

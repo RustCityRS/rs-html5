@@ -22,7 +22,7 @@ import { DrawableSortFlags } from '../../../graphics/runetek7/renderer/DrawableS
 const b = mat3.create();
 
 export class HintArrowPointer extends Entity<GraphNode> {
-    member2375: ModelRT7 | null = null;
+    renderModel: ModelRT7 | null = null;
 
     readonly targetNode: GraphNode | undefined;
     readonly member8460: boolean = false;
@@ -67,20 +67,20 @@ export class HintArrowPointer extends Entity<GraphNode> {
 
     gatherDrawCommands(j: DrawableQueueManager, i: ViewTransforms, h: Float32Array, g: number, e: number) {
         mat4.member334(h, b);
-        this.member2375.gatherDrawCommands(j, g, i, h, b, undefined, false, e, undefined);
+        this.renderModel.gatherDrawCommands(j, g, i, h, b, undefined, false, e, undefined);
     }
 
     member3408(g: number, j: Float32Array, k: Float32Array, n: Float32Array, i: number) {
         if (this.member4074(g)) {
-            if (this.member2375 === null || this.member2375.member2106() === 0) {
+            if (this.renderModel === null || this.renderModel.member2106() === 0) {
                 this.member4076(false);
                 return;
             }
-            this.getWorld().getHeightMap().member8211(this.member4081(), this.member2375.getAABB(), j, true, true);
+            this.getWorld().getHeightMap().member8211(this.member4081(), this.renderModel.getAABB(), j, true, true);
             this.member4073();
             this.member4076(true);
             const effectState = EffectManager.getEffectState();
-            if (effectState.member522(EffectId.SUNLIGHT_SHADOWS)) {
+            if (effectState.isActive(EffectId.SUNLIGHT_SHADOWS)) {
                 this.member4078(false);
                 return;
             }
@@ -115,7 +115,7 @@ export class HintArrowPointer extends Entity<GraphNode> {
 
     mainDraw(i: ViewTransforms, h: Float32Array, g: number, e: number) {
         mat4.member334(h, b);
-        this.member2375.member1630(g, i, h, b, undefined, false, e, undefined);
+        this.renderModel.member1630(g, i, h, b, undefined, false, e, undefined);
     }
 
     member9792() {
@@ -131,7 +131,7 @@ export class HintArrowPointer extends Entity<GraphNode> {
     }
 
     build(): void {
-        if (this.member2375 !== null) {
+        if (this.renderModel !== null) {
             return;
         }
         const file = this.client.js5ResourceProvider.getFile(Js5Archive.JS5_MODELS, this.modelId, 0, Js5FetchPriority.COPY);
@@ -142,25 +142,25 @@ export class HintArrowPointer extends Entity<GraphNode> {
         if (model.getModelVersion() < 13) {
             model.scaleByPowerOfTwo(MapConstants.TILE_BITS_SCALE);
         }
-        this.member2375 = new ModelRT7(model, undefined, this.client.rt7Core);
-        this.member2375.incRefCount();
+        this.renderModel = new ModelRT7(model, undefined, this.client.rt7Core);
+        this.renderModel.incRefCount();
     }
 
     destroy() {
-        if (this.member2375 !== null) {
-            this.member2375.decRefCount();
-            this.member2375 = null;
+        if (this.renderModel !== null) {
+            this.renderModel.decRefCount();
+            this.renderModel = null;
         }
         this.getNode().removeFromParent();
     }
 
     member4073() {
         let e = 0;
-        if (this.member2375 !== null) {
-            if (this.member2375.member2121()) {
+        if (this.renderModel !== null) {
+            if (this.renderModel.member2121()) {
                 e |= DrawableSortFlags.FLAG_ALPHA_LAST;
             }
-            if (this.member2375.member2122()) {
+            if (this.renderModel.member2122()) {
                 e |= DrawableSortFlags.FLAG_OPAQUE;
             }
         }

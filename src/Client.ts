@@ -394,7 +394,7 @@ export class Client {
         }
         options = new ClientOptions();
         hostPlatformStats = new HostPlatformStats();
-        Js5Archive.member774(options.diskCacheSize.getValue());
+        Js5Archive.setDiskSize(options.diskCacheSize.getValue());
         const size = 4 + 4 + Packet.sizejstr(ClientParameters.JS5REMOTE_SESSION.value);
         if (isNaN(size)) {
             throw new Error('909 ' + ClientParameters.JS5REMOTE_SESSION.value);
@@ -476,7 +476,7 @@ export class Client {
             upscaler = new SharpUpscaler(canvas);
         }
         FontProvider.init(Js5ResourceProvider, !clientPage);
-        FontRenderer.init(Client.rt7Core.member3611);
+        FontRenderer.init(Client.rt7Core.guiManager);
         SceneManager.init(Js5ResourceProvider, RT7Core, ConfigProvider, AssetBuilder, Client.assetBuilder2, buildTimeEpoch, options);
         JavascriptFunction.invoke(JavascriptFunction.member9493, [
             Client.rt7Core.getCanvasWidth(),
@@ -519,8 +519,8 @@ export class Client {
         hostPlatformStats.init(Client);
         ScriptRunner.init(Client);
         SoundSystem.init(100, 3 * 1024 * 1024, options, Client.onSongPreloaded, Client.onSongEnd);
-        Js5Archive.member772(() => {
-            SoundSystem.member4016(Js5Archive.JS5_AUDIOSTREAMS.member775() > 0);
+        Js5Archive.addDiskSizeListener(() => {
+            SoundSystem.member4016(Js5Archive.JS5_AUDIOSTREAMS.getDiskSize() > 0);
         });
         uid = new UID(LocalStoragePath.resolve('player'));
         uid.initUID();

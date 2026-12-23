@@ -21,9 +21,9 @@ export class AnimatedModel {
     readonly configProvider: typeof ConfigProvider;
     readonly assetBuilder: typeof AssetBuilder;
     readonly member4299: LRUCache<AnimationWrapper>;
-    readonly member1728: AnimationBlender;
-    readonly member4239: boolean;
-    readonly member4233: number;
+    readonly animationBlender: AnimationBlender;
+    readonly wrapNext: boolean;
+    readonly mode: number;
     readonly member4274?: AnimationSound;
     readonly member4276?: AnimationSoundSource;
 
@@ -36,16 +36,16 @@ export class AnimatedModel {
     member4306: number;
     member4307?: AnimationDependencies;
     member4308: AnimationWrapper | null;
-    member3405: ParticleSystem | null;
+    particleSystem: ParticleSystem | null;
 
-    readonly member4236: boolean;
+    readonly randomStart: boolean;
 
     member4309: boolean;
     member4310: ModelRT7 | null;
     member4311: ModelRT7 | null;
     member4312: ModelRT7 | null;
     member4313: Model | null;
-    member4234: number;
+    delay: number;
 
     constructor(
         configProvider: typeof ConfigProvider,
@@ -61,11 +61,11 @@ export class AnimatedModel {
         this.member4299 = new LRUCache<AnimationWrapper>({
             cacheSize: 16
         });
-        this.member1728 = new AnimationBlender();
-        this.member4239 = wrapNext === undefined ? false : wrapNext;
-        this.member4233 = AnimationConstants.member368;
+        this.animationBlender = new AnimationBlender();
+        this.wrapNext = wrapNext === undefined ? false : wrapNext;
+        this.mode = AnimationConstants.member368;
         if (mode !== undefined) {
-            this.member4233 = mode;
+            this.mode = mode;
         }
         this.member4274 = handler;
         this.member4276 = source;
@@ -78,14 +78,14 @@ export class AnimatedModel {
         this.member4306 = 0;
         this.member4307 = undefined;
         this.member4308 = null;
-        this.member3405 = null;
-        this.member4236 = randomStart === undefined ? false : randomStart;
+        this.particleSystem = null;
+        this.randomStart = randomStart === undefined ? false : randomStart;
         this.member4309 = false;
         this.member4310 = null;
         this.member4311 = null;
         this.member4312 = null;
         this.member4313 = null;
-        this.member4234 = 0;
+        this.delay = 0;
     }
 
     member4314() {
@@ -123,8 +123,8 @@ export class AnimatedModel {
         return this.member4305;
     }
 
-    member4322() {
-        return this.member3405;
+    getParticleSystem() {
+        return this.particleSystem;
     }
 
     member4323() {
@@ -159,7 +159,7 @@ export class AnimatedModel {
         if (id === null) {
             this.member4324();
             setActionAnimation(this, null, null);
-            this.member1728.member583();
+            this.animationBlender.member583();
             return false;
         }
         if (id === -1) {
@@ -169,7 +169,7 @@ export class AnimatedModel {
             return true;
         }
         this.member4324();
-        if (this.member4304 !== null && this.member4304.member4261() === id) {
+        if (this.member4304 !== null && this.member4304.getSeq() === id) {
             return false;
         }
         this.member4305 = id;
@@ -191,7 +191,7 @@ export class AnimatedModel {
             this.member4302 = interruptible === true;
             return;
         }
-        if (this.member4300 !== null && this.member4300.member4261() === id) {
+        if (this.member4300 !== null && this.member4300.getSeq() === id) {
             return;
         }
         this.member4303 = null;
@@ -216,7 +216,7 @@ export class AnimatedModel {
         this.member4303 = null;
         this.member4301 = -1;
         if (this.member4304 !== null) {
-            this.member1728.member583();
+            this.animationBlender.member583();
         }
         setActionAnimation(this, null, null);
         this.member4324();
@@ -231,7 +231,7 @@ export class AnimatedModel {
     }
 
     member4332(animation: AnimationWrapper, modelId: number) {
-        this.member4299.put(animation, 1, this.member4330(animation.member4261(), modelId));
+        this.member4299.put(animation, 1, this.member4330(animation.getSeq(), modelId));
     }
 
     member4333(cycle: number, modelId: number, graphics: ModelRT7, model: Model) {
@@ -243,19 +243,19 @@ export class AnimatedModel {
                 this.member4303 = new AnimationWrapper({
                     id: this.member4301,
                     configProvider: this.configProvider,
-                    member4239: this.member4239,
+                    wrapNext: this.wrapNext,
                     member4274: this.member4274,
                     member4276: this.member4276,
-                    member4233: this.member4233,
+                    mode: this.mode,
                     member4224: g,
-                    member4236: this.member4236
+                    randomStart: this.randomStart
                 });
             }
             this.member4303.member4263(this.member4302);
         }
         if (this.member4303 !== null) {
             if (this.member4303.build(this.configProvider, this.assetBuilder, AssetPriority.member104, modelId, model, cycle)) {
-                if (this.member4309 && (this.member4300 === null || this.member4300.member4261() !== this.member4303.member4261())) {
+                if (this.member4309 && (this.member4300 === null || this.member4300.getSeq() !== this.member4303.getSeq())) {
                     this.member4309 = false;
                 }
                 setBaseAnimation(this, this.member4303, graphics);
@@ -273,10 +273,10 @@ export class AnimatedModel {
                 this.member4308 = new AnimationWrapper({
                     id: this.member4305,
                     configProvider: this.configProvider,
-                    member4239: this.member4239,
+                    wrapNext: this.wrapNext,
                     member4274: this.member4274,
                     member4276: this.member4276,
-                    member4233: this.member4233,
+                    mode: this.mode,
                     member4272: this.member4306,
                     member4224: b,
                     member4259: this.member4307
@@ -287,11 +287,11 @@ export class AnimatedModel {
         if (this.member4308 !== null) {
             if (this.member4308.build(this.configProvider, this.assetBuilder, AssetPriority.member104, modelId, model, cycle)) {
                 this.member4308.update(cycle, 0);
-                if (!this.member4308.member4252.member2000()) {
+                if (!this.member4308.playback.isDelayed()) {
                     setActionAnimation(this, this.member4308, graphics);
                     this.member4332(this.member4304, modelId);
                     this.member4324();
-                    this.member1728.member583();
+                    this.animationBlender.member583();
                 }
             }
         }
@@ -304,24 +304,24 @@ export class AnimatedModel {
             this.member4303 = null;
             this.member4323();
             if (!this.member4320() && this.member4304 !== null) {
-                this.member4305 = this.member4304.member4261();
+                this.member4305 = this.member4304.getSeq();
             }
             if (!this.member4316() && this.member4300 !== null) {
-                this.member4301 = this.member4300.member4261();
+                this.member4301 = this.member4300.getSeq();
                 this.member4302 = this.member4300.member4264();
             } else if (!this.member4316()) {
                 setBaseAnimation(this, this.member4300, graphics);
             }
         }
-        if (graphics !== null && graphics.member2101() !== undefined) {
-            if (this.member3405 === null) {
-                this.member3405 = new ParticleSystem({
+        if (graphics !== null && graphics.getParticleEmitter() !== undefined) {
+            if (this.particleSystem === null) {
+                this.particleSystem = new ParticleSystem({
                     rt7Core: rt7Core
                 });
             }
-        } else if (this.member3405 !== null) {
-            this.member3405.destroy();
-            this.member3405 = null;
+        } else if (this.particleSystem !== null) {
+            this.particleSystem.destroy();
+            this.particleSystem = null;
         }
         if (model !== null && graphics !== null && (this.member4320() || this.member4316())) {
             this.member4333(cycle, model.member2198(), graphics, model);
@@ -332,13 +332,13 @@ export class AnimatedModel {
 
     member4334(cycle: number, steps: number) {
         if (this.member4304 !== null && this.member4304.isLoaded()) {
-            if (this.member4234 > 0) {
-                this.member4304.member4231(this.member4234);
+            if (this.delay > 0) {
+                this.member4304.setDelay(this.delay);
             }
-            this.member4234 = 0;
+            this.delay = 0;
             this.member4304.update(cycle, steps);
             if (this.member4304.member1999()) {
-                this.member1728.member583();
+                this.animationBlender.member583();
                 setActionAnimation(this, null, null);
             }
         }
@@ -354,16 +354,16 @@ export class AnimatedModel {
     member4335() {
         let i = false;
         if (this.member4300 !== null && this.member4300.isLoaded() && (this.member4304 === null || !this.member4300.member4264())) {
-            this.member4300.member1998(this.member1728, false);
+            this.member4300.member1998(this.animationBlender, false);
             i = true;
         }
         if (this.member4304 !== null && this.member4304.isLoaded()) {
             const h = this.member4300 !== null && !this.member4300.member4264();
-            this.member4304.member1998(this.member1728, h);
+            this.member4304.member1998(this.animationBlender, h);
             i = true;
         }
         if (i) {
-            return this.member1728;
+            return this.animationBlender;
         } else {
             return null;
         }
@@ -375,20 +375,20 @@ export class AnimatedModel {
     }
 
     member4337(matrix: Float32Array) {
-        if (this.member3405 !== null && this.member4326() !== null && this.member4303 === null && this.member4308 === null) {
-            this.member4326().member2128(this.member3405, matrix, this.member4335());
+        if (this.particleSystem !== null && this.member4326() !== null && this.member4303 === null && this.member4308 === null) {
+            this.member4326().member2128(this.particleSystem, matrix, this.member4335());
         }
     }
 
     member4339(queue: DrawableQueueManager, view: ViewTransforms, flags?: number) {
-        if (this.member3405 !== null && this.member4326() !== null && this.member4303 === null && this.member4308 === null) {
-            this.member3405.gatherDrawCommands(queue, view, flags);
+        if (this.particleSystem !== null && this.member4326() !== null && this.member4303 === null && this.member4308 === null) {
+            this.particleSystem.gatherDrawCommands(queue, view, flags);
         }
     }
 
     member4338(view: ViewTransforms) {
-        if (this.member3405 !== null && this.member4326() !== null && this.member4303 === null && this.member4308 === null) {
-            this.member3405.mainDraw(view);
+        if (this.particleSystem !== null && this.member4326() !== null && this.member4303 === null && this.member4308 === null) {
+            this.particleSystem.mainDraw(view);
         }
     }
 
@@ -400,7 +400,7 @@ export class AnimatedModel {
         }
         if (this.member4304 !== null && this.member4304.member4281()) {
             setActionAnimation(this, null, null);
-            this.member1728.member583();
+            this.animationBlender.member583();
             if (this.member4308 === null) {
                 h = true;
             }
@@ -418,22 +418,22 @@ export class AnimatedModel {
         return false;
     }
 
-    member4341(delay: number) {
-        this.member4234 = delay;
+    setDelay(delay: number) {
+        this.delay = delay;
     }
 
     destroy() {
-        if (this.member3405 !== null) {
-            this.member3405.destroy();
-            this.member3405 = null;
+        if (this.particleSystem !== null) {
+            this.particleSystem.destroy();
+            this.particleSystem = null;
         }
         setActionAnimation(this, null, null);
         setBaseAnimation(this, null, null);
     }
 }
 function setBaseAnimation(target: AnimatedModel, animation: AnimationWrapper | null, model: ModelRT7 | null) {
-    if (target.member3405 !== null) {
-        target.member3405.member3424();
+    if (target.particleSystem !== null) {
+        target.particleSystem.member3424();
     }
     const previous = target.member4310;
     target.member4300 = animation;
@@ -446,8 +446,8 @@ function setBaseAnimation(target: AnimatedModel, animation: AnimationWrapper | n
     }
 }
 function setActionAnimation(target: AnimatedModel, animation: AnimationWrapper | null, model: ModelRT7 | null) {
-    if (target.member3405 !== null) {
-        target.member3405.member3424();
+    if (target.particleSystem !== null) {
+        target.particleSystem.member3424();
     }
     const previous = target.member4311;
     target.member4304 = animation;

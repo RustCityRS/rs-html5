@@ -88,7 +88,7 @@ export class AssetBuilder2 {
                 }
                 continue;
             }
-            if (status === AssetJobStatus2.member2836) {
+            if (status === AssetJobStatus2.RUNNING) {
                 continue;
             }
             if (status === AssetJobStatus2.FINISHED) {

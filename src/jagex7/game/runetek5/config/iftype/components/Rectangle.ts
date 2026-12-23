@@ -10,7 +10,7 @@ export class Rectangle extends Component {
         this.initComponent(...args);
     }
 
-    member6909() {
+    resetForReuse() {
         this.member7350 = false;
         this.clearComponent();
     }

@@ -39,8 +39,8 @@ export class BuildAnimationWorker {
         const buffers: ArrayBuffer[] = [];
         const serialized = animation.serialize(buffers);
         return {
-            member1658: serialized,
-            member1659: buffers
+            result: serialized,
+            resultTransfers: buffers
         };
     }
 }

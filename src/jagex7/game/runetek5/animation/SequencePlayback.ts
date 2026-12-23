@@ -2,14 +2,14 @@
 import { AnimationConstants } from '../../../graphics/runetek7/animation/AnimationConstants';
 
 interface PlaybackOptions {
-    member4232: number[];
-    member4233: number;
-    member4234: number;
-    member4235: number;
-    member4236: boolean;
-    member4237: number;
-    member4238: number;
-    member4239: boolean;
+    durations: number[];
+    mode: number;
+    delay: number;
+    startCycle: number;
+    randomStart: boolean;
+    loopLength: number;
+    maxLoops: number;
+    wrapNext: boolean;
 }
 
 export class SequencePlayback {
@@ -32,15 +32,15 @@ export class SequencePlayback {
     constructor(options: PlaybackOptions) {
         this.mode = AnimationConstants.member368;
 
-        this.durations = options.member4232;
-        this.mode = options.member4233;
-        this.delay = options.member4234;
-        this.lastCycle = options.member4235;
+        this.durations = options.durations;
+        this.mode = options.mode;
+        this.delay = options.delay;
+        this.lastCycle = options.startCycle;
         this.frameStart = this.lastCycle;
-        this.loopLength = options.member4237;
-        this.maxLoops = options.member4238;
-        this.wrapNext = options.member4239;
-        if (options.member4236) {
+        this.loopLength = options.loopLength;
+        this.maxLoops = options.maxLoops;
+        this.wrapNext = options.wrapNext;
+        if (options.randomStart) {
             this.frame = Math.floor(Math.random() * this.durations.length);
             this.frameStart -= Math.floor(Math.random() * this.durations[this.frame]);
         } else {
@@ -52,31 +52,31 @@ export class SequencePlayback {
         }
     }
 
-    member4229(): boolean {
+    getWrapNext(): boolean {
         return this.wrapNext;
     }
 
-    member1999(): boolean {
+    getFinished(): boolean {
         return this.finished;
     }
 
-    member4230(): number {
+    getDelay(): number {
         return this.delay;
     }
 
-    member4231(loopDuration: number): void {
+    setDelay(loopDuration: number): void {
         this.delay = loopDuration;
     }
 
-    member2000(): boolean {
+    isDelayed(): boolean {
         return this.delay !== 0;
     }
 
-    member2001(): number {
+    getFrame(): number {
         return this.frame;
     }
 
-    member2003(): number {
+    getNextFrame(): number {
         return this.nextFrame;
     }
 
@@ -89,11 +89,11 @@ export class SequencePlayback {
         this.delay = startDelay === undefined ? 0 : startDelay;
     }
 
-    member4240(): void {
+    resetLoopCount(): void {
         this.loops = 0;
     }
 
-    member4241(cycle: number): void {
+    advance(cycle: number): void {
         this.delay = cycle - this.frameStart;
     }
 
@@ -153,7 +153,7 @@ export class SequencePlayback {
         this.frameStart = this.lastCycle - elapsed;
     }
 
-    member2002(): number {
+    getFrameElapsed(): number {
         return this.lastCycle - this.frameStart;
     }
 

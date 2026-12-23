@@ -34,39 +34,39 @@ export class StockmarketListing {
         }
     }
 
-    member8279() {
+    getStatus() {
         return this.status;
     }
 
-    member8280(n: number) {
+    setStatus(n: number) {
         this.status = n;
     }
 
-    member8281() {
+    getType() {
         return this.type;
     }
 
-    member8282(n: number) {
+    setType(n: number) {
         this.type = n;
     }
 
-    member8283() {
+    getObjectId() {
         return this.objectId;
     }
 
-    member8284() {
+    getPrice() {
         return this.price;
     }
 
-    member8285() {
+    getCount() {
         return this.count;
     }
 
-    member8286() {
+    getCompletedCount() {
         return this.completedCount;
     }
 
-    member8287() {
+    getCompletedGold() {
         return this.completedGold;
     }
 }

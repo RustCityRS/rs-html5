@@ -96,10 +96,10 @@ describe('signed revision 858 JS5 master index', () => {
                 deliver(message.MASTER_INDEX, padded);
                 provider.service();
                 assert.equal(provider.archiveChecksum(0), -7135);
-                assert.equal(archive.member790(), false);
+                assert.equal(archive.isHttpReady(), false);
                 deliver(message.HTTP_MASTER_INDEX, padded);
                 provider.service();
-                assert.equal(archive.member790(), true);
+                assert.equal(archive.isHttpReady(), true);
                 provider.resetHttpMasterIndex();
                 provider.service();
             }
@@ -108,7 +108,7 @@ describe('signed revision 858 JS5 master index', () => {
             deliver(http ? message.HTTP_MASTER_INDEX : message.MASTER_INDEX, edited);
             assert.throws(() => provider.service(), /signature/i);
             assert.equal(provider.indexReady(), http);
-            assert.equal(archive.member790(), http);
+            assert.equal(archive.isHttpReady(), http);
         }
     });
 

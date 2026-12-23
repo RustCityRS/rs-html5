@@ -332,7 +332,7 @@ ServerProt.MAP_ANIM.handler = (packet, size) => {
     } else {
         client.spotAnimationList.add({
             member6315: A,
-            member4234: t,
+            delay: t,
             member6322: q,
             member6323: m,
             member6331: z,

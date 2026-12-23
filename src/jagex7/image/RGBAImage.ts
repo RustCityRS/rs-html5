@@ -363,18 +363,18 @@ function v() {
             return;
         }
         const E = I[Y].member1286();
-        const P = I[Y].member1277();
+        const P = I[Y].getTexture2D();
         const L = rt7Core.createTexture(P.getWidth(), P.getHeight(), false, false, false);
         L.incRefCount();
         rt7Core.bindOnscreenFramebuffer(L);
-        L.setColorRenderbufferTexture(I[Y].member1277());
+        L.setColorRenderbufferTexture(I[Y].getTexture2D());
         rt7Core.bindOnscreenFramebuffer(null);
         rt7Core.gl.bindFramebuffer(rt7Core.gl.FRAMEBUFFER, L.getFramebufferID());
         rt7Core.gl.framebufferTexture2D(
             rt7Core.gl.FRAMEBUFFER,
             rt7Core.gl.COLOR_ATTACHMENT0,
             rt7Core.gl.TEXTURE_2D,
-            I[Y].member1277().getTextureId(),
+            I[Y].getTexture2D().getTextureId(),
             0
         );
         rt7Core.setViewport(0, 0, P.getWidth(), P.getHeight());

@@ -142,7 +142,7 @@ export class ProjectileAnimation extends Entity {
             }
             this.model.incRefCount();
         }
-        if (this.particleSystem === null && this.model.member2101() !== undefined) {
+        if (this.particleSystem === null && this.model.getParticleEmitter() !== undefined) {
             this.particleSystem = new ParticleSystem({
                 rt7Core: this.client.rt7Core
             });
@@ -156,7 +156,7 @@ export class ProjectileAnimation extends Entity {
             this.animationWrapper = new AnimationWrapper({
                 id: seq,
                 configProvider: this.client.configProvider,
-                member4233: AnimationConstants.member369
+                mode: AnimationConstants.member369
             });
         }
         if (!this.animationWrapper.isLoaded()) {
@@ -176,7 +176,7 @@ export class ProjectileAnimation extends Entity {
         if (this.particleSystem !== null) {
             const effectState = EffectManager.getEffectState();
             ad.setDrawGathering(RenderPassType.member96, false);
-            if (!effectState.member522(EffectId.SUNLIGHT_SHADOWS)) {
+            if (!effectState.isActive(EffectId.SUNLIGHT_SHADOWS)) {
                 this.particleSystem.gatherDrawCommands(ad, ac);
             }
             ad.decreaseDrawCount(RenderPassType.member96);
@@ -188,7 +188,7 @@ export class ProjectileAnimation extends Entity {
         this.model.member1630(aa, ac, ab, this.normalMatrix, this.activeBlender, false, Z, undefined);
         if (this.particleSystem !== null) {
             const effectState = EffectManager.getEffectState();
-            if (!effectState.member522(EffectId.SUNLIGHT_SHADOWS) && !effectState.member522(EffectId.member96)) {
+            if (!effectState.isActive(EffectId.SUNLIGHT_SHADOWS) && !effectState.isActive(EffectId.member96)) {
                 this.particleSystem.mainDraw(ac);
             }
         }

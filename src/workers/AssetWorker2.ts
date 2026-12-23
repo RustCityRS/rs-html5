@@ -178,11 +178,11 @@ import { BuildModelWorker } from '../jagex7/game/runetek5/assetbuilder/jobs/buil
 
 interface AssetWorkerSetup {
     messageType: number;
-    member2379?: ReturnType<typeof MaterialManager.serialize>;
+    materials?: ReturnType<typeof MaterialManager.serialize>;
     textureFloatSupported?: boolean;
-    member2380?: ReturnType<typeof BillboardManager.serialize>;
-    member2381?: ReturnType<typeof ParticleManager.serialize>;
-    member2382?: { atlasConfigMode: number; textureScale: number; member1312: number; member1313: number; member1314: number };
+    billboards?: ReturnType<typeof BillboardManager.serialize>;
+    particles?: ReturnType<typeof ParticleManager.serialize>;
+    textureAtlasSettings?: { atlasConfigMode: number; textureScale: number; member1312: number; member1313: number; member1314: number };
 }
 
 type AssetJob = BuildModelWorker | BuildCombinedLocationWorker;
@@ -231,15 +231,15 @@ class AssetWorker2 {
         }
 
         const messageTypeValue = data.messageType;
-        if (messageTypeValue === AssetWorkerMessage2.member2316) {
-            MaterialManager.init(data.member2379);
+        if (messageTypeValue === AssetWorkerMessage2.MATERIALS) {
+            MaterialManager.init(data.materials);
             TextureManager.init({ textureFloatSupported: data.textureFloatSupported });
-        } else if (messageTypeValue === AssetWorkerMessage2.member2319) {
-            BillboardManager.init(data.member2380);
-        } else if (messageTypeValue === AssetWorkerMessage2.member2322) {
-            ParticleManager.init(data.member2381);
-        } else if (messageTypeValue === AssetWorkerMessage2.member2323) {
-            TextureAtlasSettings.init(data.member2382);
+        } else if (messageTypeValue === AssetWorkerMessage2.BILLBOARDS) {
+            BillboardManager.init(data.billboards);
+        } else if (messageTypeValue === AssetWorkerMessage2.PARTICLES) {
+            ParticleManager.init(data.particles);
+        } else if (messageTypeValue === AssetWorkerMessage2.TEXTURE_ATLAS_SETTINGS) {
+            TextureAtlasSettings.init(data.textureAtlasSettings);
         } else {
             throw new Error('2712 ' + data.messageType);
         }
@@ -266,13 +266,13 @@ class AssetWorker2 {
 
             let jobId: number;
             const pendingTypeValue = this.pendingType;
-            if (pendingTypeValue === AssetWorkerMessage2.member2568) {
+            if (pendingTypeValue === AssetWorkerMessage2.BUILD_MODEL) {
                 jobId = packet.g2();
                 this.jobs[jobId] = new BuildModelWorker(packet);
             } else if (pendingTypeValue === AssetWorkerMessage2.BUILD_COMBINED_LOCATION) {
                 jobId = packet.g2();
                 this.jobs[jobId] = new BuildCombinedLocationWorker(packet);
-            } else if (pendingTypeValue === AssetWorkerMessage2.member2317) {
+            } else if (pendingTypeValue === AssetWorkerMessage2.TEXTURE_ATLASES) {
                 jobId = packet.g2();
                 const atlasInfo = new TextureAtlasesInfo({ serialisedPacket: packet });
                 this.jobs[jobId]!.member2542(atlasInfo, undefined);
@@ -317,7 +317,7 @@ class AssetWorker2 {
     // Called by BuildModelWorker to request texture atlas assignments from the main thread.
     member2605(materialIds: ArrayLike<number>, jobId: number): void {
         const packet = this.transfer;
-        packet.p1(AssetWorkerMessage2.member2317);
+        packet.p1(AssetWorkerMessage2.TEXTURE_ATLASES);
         packet.p4(4 + 2 * materialIds.length);
         packet.p2(jobId);
         packet.p2(materialIds.length);

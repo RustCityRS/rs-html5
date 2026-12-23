@@ -80,7 +80,7 @@ export class MainLogicManager {
             MainLogicManager.getActiveCamera().getCameraPosition(Y);
             H.setPosition(Y);
             H.setNear(MainLogicManager.getActiveCamera().getNear());
-            H.member3629(MainLogicManager.getActiveCamera().getDistanceForLOD() * 4);
+            H.setDistanceForLOD(MainLogicManager.getActiveCamera().getDistanceForLOD() * 4);
         }
     }
 
@@ -196,8 +196,8 @@ export class MainLogicManager {
         buildMode = Y;
         worldOrigin = Z;
         a = true;
-        client.objStackManager.member8374(buildMode);
-        client.changeLocationRequestManager.member8374(buildMode);
+        client.objStackManager.setMode(buildMode);
+        client.changeLocationRequestManager.setMode(buildMode);
         client.objStackManager.member8380();
         client.changeLocationRequestManager.member8380();
     }
@@ -271,7 +271,7 @@ export class MainLogicManager {
         }
         ad.update(ac, heightMap, ae, ab, ag);
         if (ad.consumeSplineFinished()) {
-            client.transmissionManager.member8965();
+            client.transmissionManager.setCamFinishedTransmitted();
         }
     }
 
@@ -508,7 +508,7 @@ function j(ag: PathingEntity, Z: number, ab: Float32Array) {
     if (ag.getLevel() !== Z) {
         return;
     }
-    if (ag.member7695() === ag.member7667) {
+    if (ag.getDrawPriority() === ag.member7667) {
         return;
     }
     const an = ag.getSize();
@@ -516,7 +516,7 @@ function j(ag: PathingEntity, Z: number, ab: Float32Array) {
     if (M(an, worldPosition)) {
         return;
     }
-    if (ag.member7684()) {
+    if (ag.getSkipPriorityCheck()) {
         return;
     }
     vec3.subtract(worldPosition, ab, T);
@@ -526,15 +526,15 @@ function j(ag: PathingEntity, Z: number, ab: Float32Array) {
         const Y = (T[0] >> MapConstants.TILE_BITS) + F;
         const am = (T[2] >> MapConstants.TILE_BITS) + F;
         if (Y < 0 || Y > I || am < 0 || am > I) {
-            ag.member7696(ag.member7667);
+            ag.setDrawPriority(ag.member7667);
             return;
         }
         const ac = Y + am * I;
-        if (ag.member7695() > G[ac]) {
-            G[ac] = ag.member7695();
+        if (ag.getDrawPriority() > G[ac]) {
+            G[ac] = ag.getDrawPriority();
             y[ac] = 1;
             s[m++] = ac;
-        } else if (ag.member7695() === G[ac]) {
+        } else if (ag.getDrawPriority() === G[ac]) {
             y[ac]++;
         }
     } else {
@@ -544,17 +544,17 @@ function j(ag: PathingEntity, Z: number, ab: Float32Array) {
         const ah = ((T[0] + ai) >> MapConstants.TILE_BITS) + F;
         const ae = ((T[2] + ai) >> MapConstants.TILE_BITS) + F;
         if (al < 0 || ah > I || ak < 0 || ae > I) {
-            ag.member7696(ag.member7667);
+            ag.setDrawPriority(ag.member7667);
             return;
         }
         for (let aj = al; aj <= ah; aj++) {
             for (let aa = ak; aa <= ae; aa++) {
                 const ad = aj + aa * I;
-                if (ag.member7695() > G[ad]) {
-                    G[ad] = ag.member7695();
+                if (ag.getDrawPriority() > G[ad]) {
+                    G[ad] = ag.getDrawPriority();
                     y[ad] = 1;
                     s[m++] = ad;
-                } else if (ag.member7695() === G[ad]) {
+                } else if (ag.getDrawPriority() === G[ad]) {
                     y[ad]++;
                 }
             }
@@ -565,8 +565,8 @@ function Q(ag: PathingEntity, Z: number, ab: Float32Array) {
     if (ag.getLevel() !== Z) {
         return;
     }
-    if (ag.member7695() === ag.member7667) {
-        ag.member7699(false);
+    if (ag.getDrawPriority() === ag.member7667) {
+        ag.setHiddenByPriority(false);
         return;
     }
     const an = ag.getSize();
@@ -574,7 +574,7 @@ function Q(ag: PathingEntity, Z: number, ab: Float32Array) {
     if (M(an, worldPosition)) {
         return;
     }
-    if (ag.member7684()) {
+    if (ag.getSkipPriorityCheck()) {
         return;
     }
     vec3.subtract(worldPosition, ab, T);
@@ -584,13 +584,13 @@ function Q(ag: PathingEntity, Z: number, ab: Float32Array) {
         const Y = (T[0] >> MapConstants.TILE_BITS) + F;
         const am = (T[2] >> MapConstants.TILE_BITS) + F;
         const ac = Y + am * I;
-        if (ag.member7695() != G[ac]) {
-            ag.member7699(true);
+        if (ag.getDrawPriority() != G[ac]) {
+            ag.setHiddenByPriority(true);
             return;
         }
         if (y[ac] > 1) {
             y[ac]--;
-            ag.member7699(true);
+            ag.setHiddenByPriority(true);
             return;
         }
     } else {
@@ -599,20 +599,20 @@ function Q(ag: PathingEntity, Z: number, ab: Float32Array) {
         const ak = ((T[2] - ai) >> MapConstants.TILE_BITS) + F;
         const ah = ((T[0] + ai) >> MapConstants.TILE_BITS) + F;
         const ae = ((T[2] + ai) >> MapConstants.TILE_BITS) + F;
-        if (!v(ag.member7695(), al, ak, ah, ae)) {
+        if (!v(ag.getDrawPriority(), al, ak, ah, ae)) {
             for (let aj = al; aj <= ah; aj++) {
                 for (let aa = ak; aa <= ae; aa++) {
                     const ad = aj + aa * I;
-                    if (ag.member7695() === G[ad]) {
+                    if (ag.getDrawPriority() === G[ad]) {
                         y[ad]--;
                     }
                 }
             }
-            ag.member7699(true);
+            ag.setHiddenByPriority(true);
             return;
         }
     }
-    ag.member7699(false);
+    ag.setHiddenByPriority(false);
 }
 function v(aa: number, Z: number, af: number, ae: number, ac: number) {
     for (let Y = Z; Y <= ae; Y++) {

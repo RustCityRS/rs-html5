@@ -26,7 +26,7 @@ export class ServerDetails {
 
     setRebootTimer(ticks: number): void {
         this.rebootTimer = ticks;
-        this.client.transmissionManager.member9035();
+        this.client.transmissionManager.setMiscTransmitted();
     }
 
     isMapMembers(): boolean {
@@ -41,7 +41,7 @@ export class ServerDetails {
     mainLogic(): void {
         if (this.rebootTimer > 1) {
             this.rebootTimer--;
-            this.client.transmissionManager.member9035();
+            this.client.transmissionManager.setMiscTransmitted();
         }
     }
 }

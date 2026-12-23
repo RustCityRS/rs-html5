@@ -3,8 +3,8 @@ import type { Packet } from '../../../../../bytepacking/Packet';
 import { Component, type ComponentArgs } from '../Component';
 
 export class Line extends Component {
-    member7438: number = 1;
-    member7439: boolean = false;
+    lineWidth: number = 1;
+    reverseDirection: boolean = false;
 
     constructor(...args: ComponentArgs) {
         super();
@@ -12,34 +12,34 @@ export class Line extends Component {
     }
 
     decodeSpecific(packet: Packet, c: number, e: number, b: number) {
-        this.member7438 = packet.g1();
+        this.lineWidth = packet.g1();
         const d = packet.g4();
-        this.member7439 = packet.g1() === 1;
+        this.reverseDirection = packet.g1() === 1;
         return {
             colour$1: d,
             alpha: 255
         };
     }
 
-    member6909() {
-        this.member7438 = 1;
-        this.member7439 = false;
+    resetForReuse() {
+        this.lineWidth = 1;
+        this.reverseDirection = false;
         this.clearComponent();
     }
 
-    member7440() {
-        return this.member7438;
+    getLineWidth() {
+        return this.lineWidth;
     }
 
-    member7441(b: number) {
-        this.member7438 = b;
+    setLineWidth(b: number) {
+        this.lineWidth = b;
     }
 
-    member7442() {
-        return this.member7439;
+    isDirectionReversed() {
+        return this.reverseDirection;
     }
 
-    member7443(b: boolean) {
-        this.member7439 = b;
+    setReverseDirection(b: boolean) {
+        this.reverseDirection = b;
     }
 }

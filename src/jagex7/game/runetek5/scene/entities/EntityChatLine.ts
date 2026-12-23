@@ -160,7 +160,7 @@ export class EntityChatLine {
                     2 * scrollDistance - Math.floor(((Date.now() - this.started) / (this.expires - this.started)) * 2 * scrollDistance);
                 const offsetX = remaining - scrollDistance;
                 this.client.rt7Core.pushClipping();
-                this.client.rt7Core.setSubClipping(x - 50, y - font.member3569().member3574(), x + 50, y + font.member3569().member3570());
+                this.client.rt7Core.setSubClipping(x - 50, y - font.member3569().getDescent(), x + 50, y + font.member3569().getAscent());
                 FontRenderer.member3572(
                     this.text,
                     x + offsetX,
@@ -176,7 +176,7 @@ export class EntityChatLine {
                 this.client.rt7Core.popClipping();
             } else if (effectCode === 5) {
                 remaining = 150 - Math.floor(((Date.now() - this.started) / (this.expires - this.started)) * 150);
-                const lineHeight = font.member3569().member3574() + font.member3569().member3570();
+                const lineHeight = font.member3569().getDescent() + font.member3569().getAscent();
                 let offsetY = 0;
                 if (remaining < 25) {
                     offsetY = ((25 - remaining) / -25) * lineHeight;

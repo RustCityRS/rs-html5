@@ -29,7 +29,7 @@ export class FileSystemFileAPI {
         this.queryUsage(this.onQuota.bind(this), this.quotaError.bind(this));
     }
 
-    member3238() {
+    getStatus() {
         return this.status;
     }
 

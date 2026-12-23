@@ -122,7 +122,7 @@ export class GameShell {
                         throw new Error('1085 ');
                     }
                     LocalStoragePath.init(settings.getModeGame(), settings.getStorageName());
-                    if (settings.member3461()) {
+                    if (settings.getInputEnabled()) {
                         GamepadInput.init();
                         Keyboard.init(undefined, true, suppressBrowserShortcuts);
                         Mouse.init(containerId);
@@ -401,7 +401,7 @@ function showError(error: unknown): void {
 }
 
 function shutdownClient(): void {
-    if (settings.member3461()) {
+    if (settings.getInputEnabled()) {
         Mouse.resetPool();
     }
     window.onunload = null;

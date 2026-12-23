@@ -19,7 +19,7 @@ export class Joint {
         return this.id;
     }
 
-    member1987() {
+    getBind() {
         return this.bind;
     }
 

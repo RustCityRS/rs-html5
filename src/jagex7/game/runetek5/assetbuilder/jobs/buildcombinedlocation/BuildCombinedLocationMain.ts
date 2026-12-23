@@ -98,10 +98,10 @@ export class BuildCombinedLocationMain extends AssetJob2<BuiltLocations> {
         for (let index = 0; index < this.instances.length; index++) {
             const instance = this.instances[index];
             const location = instance.location;
-            if (instance.locModel === undefined || instance.locModel.member2375 === undefined) {
+            if (instance.locModel === undefined || instance.locModel.renderModel === undefined) {
                 continue;
             }
-            if (instance.locModel.member2375.member2107()) {
+            if (instance.locModel.renderModel.member2107()) {
                 continue;
             }
             const width = location.config.getLocWidth(location.angle) * MapConstants.FINE_PER_TILE;
@@ -117,7 +117,7 @@ export class BuildCombinedLocationMain extends AssetJob2<BuiltLocations> {
             let raiseHeight = 0;
             if (location.config.raisesObjects(location.shape, !location.surface)) {
                 const groundDecorHeight = location.config.getGroundDecorHeight(location.shape);
-                raiseHeight = groundDecorHeight === 0 ? instance.locModel.member2375.getAABB().getMaxPoint()[1] : groundDecorHeight;
+                raiseHeight = groundDecorHeight === 0 ? instance.locModel.renderModel.getAABB().getMaxPoint()[1] : groundDecorHeight;
             }
             packet.p4(location.type);
             packet.p1(location.level);
@@ -194,11 +194,11 @@ export class BuildCombinedLocationMain extends AssetJob2<BuiltLocations> {
             }
             packet.p1(lightCount);
             for (let lightIndex = 0; lightIndex < lightCount; lightIndex++) {
-                packet.p2(pointLights[lightIndex].member4414());
+                packet.p2(pointLights[lightIndex].getLightId());
             }
             const modelKey = location.shape | ((location.mirror ? 1 : 0) << 8) | (location.type << 9);
             if (models[modelKey] === undefined) {
-                models[modelKey] = instance.locModel.member2375;
+                models[modelKey] = instance.locModel.renderModel;
                 modelCount++;
             }
             instanceCount++;

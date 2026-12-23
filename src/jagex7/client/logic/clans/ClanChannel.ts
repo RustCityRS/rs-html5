@@ -40,7 +40,7 @@ export class ClanChannel {
         return this.sortedUsers[G].member8421;
     }
 
-    member8408() {
+    getRevision() {
         return this.revision;
     }
 

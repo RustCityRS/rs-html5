@@ -31,7 +31,7 @@ ClientScriptOpCode._if_closesubclient.execute = (state) => {
     state.intStackPointer -= 1;
     const u = state.intStack[state.intStackPointer];
     const s = client.interfaceManager.member8725(u);
-    if (s !== undefined && s.member8683() === 3) {
+    if (s !== undefined && s.getKind() === 3) {
         client.interfaceManager.closeSubInterface(s, true, true);
     }
 };
@@ -116,9 +116,9 @@ function j(x: Component, v: InterfaceDefinition, state: ClientScriptState) {
     const t = state.intStack[state.intStackPointer + 1] === 1;
     if (client.playerGroupManager.member8327() !== undefined) {
         if (t) {
-            x.setLinkedPlayer(client.playerGroupManager.member8327().member8302(s).getDisplayName(), ComponentPlayerSource.member8690);
+            x.setLinkedPlayer(client.playerGroupManager.member8327().getMember(s).getDisplayName(), ComponentPlayerSource.member8690);
         } else {
-            x.setLinkedPlayer(client.playerGroupManager.member8327().member8303(s).getDisplayName(), ComponentPlayerSource.member8691);
+            x.setLinkedPlayer(client.playerGroupManager.member8327().getBannedMember(s).getDisplayName(), ComponentPlayerSource.member8691);
         }
     }
 }

@@ -86,11 +86,11 @@ export class HookProperties {
         }
     }
 
-    member6402(): boolean {
+    getHasMouseHooks(): boolean {
         return this.hasMouseHooks;
     }
 
-    member6403(): boolean {
+    getHasTransmitHooks(): boolean {
         return this.hasTransmitHooks;
     }
 
@@ -472,7 +472,7 @@ export class HookProperties {
         this.onCameraUpdateTransmit = onCameraUpdateTransmit;
     }
 
-    member6497(): boolean {
+    getMouseOver(): boolean {
         return this.mouseOver;
     }
 
@@ -480,7 +480,7 @@ export class HookProperties {
         this.mouseOver = mouseOver;
     }
 
-    member6499(): boolean {
+    getPressed(): boolean {
         return this.pressed;
     }
 
@@ -488,7 +488,7 @@ export class HookProperties {
         this.pressed = pressed;
     }
 
-    member6501(): number {
+    getLastTransmitCycle(): number {
         return this.lastTransmitCycle;
     }
 
@@ -496,7 +496,7 @@ export class HookProperties {
         this.lastTransmitCycle = lastTransmitCycle;
     }
 
-    member6503(): number {
+    getVarChangeCount(): number {
         return this.varChangeCount;
     }
 
@@ -504,7 +504,7 @@ export class HookProperties {
         this.varChangeCount = varChangeCount;
     }
 
-    member6505(): number {
+    getInventoryChangeCount(): number {
         return this.inventoryChangeCount;
     }
 
@@ -512,7 +512,7 @@ export class HookProperties {
         this.inventoryChangeCount = inventoryChangeCount;
     }
 
-    member6507(): number {
+    getStatChangeCount(): number {
         return this.statChangeCount;
     }
 
@@ -520,7 +520,7 @@ export class HookProperties {
         this.statChangeCount = statChangeCount;
     }
 
-    member6509(): number {
+    getVarcChangeCount(): number {
         return this.varcChangeCount;
     }
 
@@ -528,7 +528,7 @@ export class HookProperties {
         this.varcChangeCount = varcChangeCount;
     }
 
-    member6511(): number {
+    getVarcStringChangeCount(): number {
         return this.varcStringChangeCount;
     }
 
@@ -536,7 +536,7 @@ export class HookProperties {
         this.varcStringChangeCount = varcStringChangeCount;
     }
 
-    member6513(): number {
+    getClanVarChangeCount(): number {
         return this.clanVarChangeCount;
     }
 

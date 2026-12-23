@@ -14,7 +14,7 @@ export class KeyHeldInputEvent {
 
     eventOccurred(_mouse: { button: number } | undefined, _keys: readonly KeyPress[], _count: number): boolean {
         for (const keyCode of this.keyCodes) {
-            if (!Keyboard.member3103(keyCode)) {
+            if (!Keyboard.isKeyDown(keyCode)) {
                 return false;
             }
         }

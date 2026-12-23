@@ -87,7 +87,7 @@ ServerProt.UPDATE_FRIENDLIST.handler = (packet, size) => {
         }
     }
     A.member7134(A.member7132);
-    client.transmissionManager.member7144();
+    client.transmissionManager.setFriendTransmitted();
     A.member7114();
     client.playerList.iteratePlayers(refreshPlayer);
     A.member7138();
@@ -98,7 +98,7 @@ function refreshPlayer(player: PlayerEntity): void {
 ServerProt.FRIENDLIST_LOADED.handler = (packet, size) => {
     const g = client.relationshipManager;
     g.member7134(g.member7131);
-    client.transmissionManager.member7144();
+    client.transmissionManager.setFriendTransmitted();
     g.member7138();
 };
 ServerProt.CHAT_FILTER_SETTINGS_PRIVATECHAT.handler = (packet, size) => {

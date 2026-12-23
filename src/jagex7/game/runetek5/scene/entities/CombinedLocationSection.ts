@@ -62,7 +62,7 @@ export class CombinedLocationSection extends Entity {
         return this.config;
     }
 
-    member4123() {
+    getBaseConfig() {
         return this.config;
     }
 

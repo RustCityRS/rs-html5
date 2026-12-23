@@ -29,7 +29,7 @@ export class MiniMenuGroup {
             this.member9694.unlink(c);
         }
         for (let b = this.member9694.getFirst(); b !== null; b = this.member9694.getNext()) {
-            if (MiniMenuPriority.member9692(c.member9697().id, b.member9697().id)) {
+            if (MiniMenuPriority.member9692(c.getAction().id, b.getAction().id)) {
                 this.member9694.addAfter(c, b);
                 return d;
             }
@@ -40,6 +40,6 @@ export class MiniMenuGroup {
     }
 
     getPriorityId(): number | undefined {
-        return this.member9694.getFirst()?.member9697().id;
+        return this.member9694.getFirst()?.getAction().id;
     }
 }

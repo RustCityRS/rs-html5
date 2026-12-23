@@ -61,7 +61,7 @@ export class SpriteAtlasManager {
         return this.s;
     }
 
-    member1277() {
+    getTexture2D() {
         return this.texture2D;
     }
 

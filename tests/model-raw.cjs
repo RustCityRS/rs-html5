@@ -43,10 +43,10 @@ test('raw model decodes face indices from a separate packet cursor', async () =>
     assert.equal(model.getVertexCount(), 3);
     assert.equal(model.getFaceCount(), 1);
     assert.deepEqual(
-        [0, 1, 2].map((corner) => model.member1869(0, corner)),
+        [0, 1, 2].map((corner) => model.getFaceVertexIndex(0, corner)),
         [0, 1, 2]
     );
     assert.equal(model.getFaceMaterial(0), 13);
-    assert.equal(model.member1862(1), 1);
-    assert.equal(model.member1863(2), 1);
+    assert.equal(model.getVertexX(1), 1);
+    assert.equal(model.getVertexY(2), 1);
 });

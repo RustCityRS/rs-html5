@@ -55,7 +55,7 @@ export class WebSQLFileAPI {
         return this.loaded;
     }
 
-    member3238() {
+    getStatus() {
         return this.status;
     }
 
@@ -81,7 +81,7 @@ export class WebSQLFileAPI {
             }
         }
         const A = (G: ArrayBuffer) => {
-            const F = Base64.member3780(G);
+            const F = Base64.encode(G);
             this.database.transaction((H) => {
                 H.executeSql(g, [z, F, Date.now()], y, (I, J) => {
                     B(J);
@@ -134,7 +134,7 @@ export class WebSQLFileAPI {
                         return;
                     }
                     if (B !== undefined) {
-                        const F = Base64.member3779(D.rows.item(0).data);
+                        const F = Base64.decode(D.rows.item(0).data);
                         B(x, F);
                     }
                 },

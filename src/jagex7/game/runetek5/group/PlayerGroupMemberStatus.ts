@@ -1,7 +1,7 @@
 // 858 bootstrap.pu (module 504)
 export const PlayerGroupMemberStatus = {
-    member8289: 0,
-    member8290: 1,
-    member8291: 2,
-    member8292: 3
+    NOT_READY: 0,
+    READY: 1,
+    GAME_LOADING: 2,
+    TELEPORTED: 3
 };

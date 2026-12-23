@@ -811,10 +811,10 @@ export class TerrainPatch extends RenderResource {
         const effectState = EffectManager.getEffectState();
         effectState.isEffectEnabled(EffectId.SUNLIGHT_SHADOWS);
         effectState.isEffectEnabled(EffectId.member96);
-        const F = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
-        const H = effectState.member522(EffectId.member96);
-        const R = effectState.member522(EffectId.member416);
-        const C = effectState.member522(EffectId.member117);
+        const F = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
+        const H = effectState.isActive(EffectId.member96);
+        const R = effectState.isActive(EffectId.member416);
+        const C = effectState.isActive(EffectId.member117);
         let E = false;
         if (effectState.isEffectEnabled(EffectId.member500)) {
             const effect = effectState.getEffect(EffectId.member500);
@@ -966,10 +966,10 @@ export class TerrainPatch extends RenderResource {
         const effectState = EffectManager.getEffectState();
         effectState.isEffectEnabled(EffectId.SUNLIGHT_SHADOWS);
         effectState.isEffectEnabled(EffectId.member96);
-        const E = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
-        const G = effectState.member522(EffectId.member96);
-        const Q = effectState.member522(EffectId.member416);
-        const C = effectState.member522(EffectId.member117);
+        const E = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
+        const G = effectState.isActive(EffectId.member96);
+        const Q = effectState.isActive(EffectId.member416);
+        const C = effectState.isActive(EffectId.member117);
         let D = false;
         if (effectState.isEffectEnabled(EffectId.member500)) {
             const effect = effectState.getEffect(EffectId.member500);

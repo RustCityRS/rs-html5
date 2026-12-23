@@ -7,7 +7,7 @@ ClientScriptOpCode._applet_hasfocus.execute = (state) => {
     state.intStack[state.intStackPointer++] = document.hasFocus() ? 1 : 0;
 };
 ClientScriptOpCode._keyheld_alt.execute = (state) => {
-    if (Keyboard.member3105()) {
+    if (Keyboard.isAltDown()) {
         state.intStack[state.intStackPointer++] = 1;
     } else {
         state.intStack[state.intStackPointer++] = 0;
@@ -21,7 +21,7 @@ ClientScriptOpCode._keyheld_ctrl.execute = (state) => {
     }
 };
 ClientScriptOpCode._keyheld_shift.execute = (state) => {
-    if (Keyboard.member3104()) {
+    if (Keyboard.isShiftDown()) {
         state.intStack[state.intStackPointer++] = 1;
     } else {
         state.intStack[state.intStackPointer++] = 0;

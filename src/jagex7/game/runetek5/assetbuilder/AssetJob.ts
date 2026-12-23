@@ -4,8 +4,8 @@ import { AssetJobStatus } from './AssetJobStatus';
 const ASSET_JOB_TIMEOUT = 2000;
 let nextAssetJobID = 0;
 interface JobStatus {
-    member2834: boolean;
-    member2838?: boolean;
+    completed: boolean;
+    successful?: boolean;
 }
 
 export class AssetJob {
@@ -17,10 +17,10 @@ export class AssetJob {
     readonly assetJobID: number;
 
     status: JobStatus;
-    member2378: number = -1;
+    threadIndex: number = -1;
     workerId: number = -1;
-    member2847: number = -1;
-    member2848: Array<{ destroy(): void }> | undefined;
+    startTime: number = -1;
+    resources: Array<{ destroy(): void }> | undefined;
 
     constructor(assetJobType: number, messageType: number, priority: number) {
         this.jobType = assetJobType;
@@ -34,14 +34,14 @@ export class AssetJob {
         return this.jobType;
     }
 
-    member2850() {
+    getMessageType() {
         return this.messageType;
     }
 
-    member2851(status: JobStatus) {
+    setStatus(status: JobStatus) {
         this.status = status;
-        if (this.status === AssetJobStatus.member2836) {
-            this.member2847 = Date.now();
+        if (this.status === AssetJobStatus.RUNNING) {
+            this.startTime = Date.now();
         }
     }
 
@@ -57,46 +57,46 @@ export class AssetJob {
         return this.priority;
     }
 
-    member2853(e: number, workerId: number) {
-        this.member2378 = e;
+    assignWorker(e: number, workerId: number) {
+        this.threadIndex = e;
         this.workerId = workerId;
     }
 
-    member2854() {
-        return this.member2378;
+    getThreadIndex() {
+        return this.threadIndex;
     }
 
-    member2855() {
+    getWorkerId() {
         return this.workerId;
     }
 
-    member2856() {
+    getJobType() {
         return this.jobType;
     }
 
-    member2857() {
+    getAssetJobID() {
         return this.assetJobID;
     }
 
-    member2858() {
-        return Date.now() - this.member2847;
+    getElapsedTime() {
+        return Date.now() - this.startTime;
     }
 
-    member2859(d: { destroy(): void }) {
-        if (this.member2848 === undefined) {
-            this.member2848 = new Array(1);
-            this.member2848[0] = d;
+    addResource(d: { destroy(): void }) {
+        if (this.resources === undefined) {
+            this.resources = new Array(1);
+            this.resources[0] = d;
         } else {
-            this.member2848.push(d);
+            this.resources.push(d);
         }
     }
 
-    member2860() {
-        if (this.member2848 !== undefined) {
-            for (let d = 0; d < this.member2848.length; d++) {
-                this.member2848[d].destroy();
+    destroyResources() {
+        if (this.resources !== undefined) {
+            for (let d = 0; d < this.resources.length; d++) {
+                this.resources[d].destroy();
             }
-            this.member2848 = undefined;
+            this.resources = undefined;
         }
     }
 
@@ -106,7 +106,7 @@ export class AssetJob {
 
     timeout() {
         this.status = AssetJobStatus.TIMEOUT$0;
-        this.member2860();
+        this.destroyResources();
     }
 
     cancel() {

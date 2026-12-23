@@ -29,27 +29,27 @@ export class WorldLobbyData {
         this.worldId = i;
     }
 
-    member8152() {
+    getHost() {
         return this.host;
     }
 
-    member9937(i: string) {
+    setHost(i: string) {
         this.host = i;
     }
 
-    member9938() {
+    getPort() {
         return this.port;
     }
 
-    member9939(i: number) {
+    setPort(i: number) {
         this.port = i;
     }
 
-    member9940() {
+    getSecurePort() {
         return this.securePort;
     }
 
-    member9941(i: number) {
+    setSecurePort(i: number) {
         this.securePort = i;
     }
 
@@ -62,13 +62,13 @@ export class WorldLobbyData {
         if (this.worldId !== i.getWorldID()) {
             return false;
         }
-        if (this.host !== i.member8152()) {
+        if (this.host !== i.getHost()) {
             return false;
         }
-        if (this.port !== i.member9938()) {
+        if (this.port !== i.getPort()) {
             return false;
         }
-        if (this.securePort !== i.member9940()) {
+        if (this.securePort !== i.getSecurePort()) {
             return false;
         }
         return true;

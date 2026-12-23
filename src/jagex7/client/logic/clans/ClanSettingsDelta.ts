@@ -30,7 +30,7 @@ export class ClanSettingsDelta {
     }
 
     applyToClanSettings(N: ClanSettings) {
-        if (N.member8408() !== this.expectedRevision) {
+        if (N.getRevision() !== this.expectedRevision) {
             throw new Error();
         }
         for (let M = 0; M < this.updates.length; M++) {

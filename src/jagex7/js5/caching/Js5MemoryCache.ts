@@ -95,7 +95,7 @@ export class Js5MemoryCache {
         this.member3227.clean(this.member3226);
     }
 
-    member3238() {
+    getStatus() {
         return 'Mem:' + Math.floor(this.member3227.getRemaining() / (1024 * 1024)) + 'M';
     }
 }

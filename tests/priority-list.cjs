@@ -51,7 +51,7 @@ describe('priority list', () => {
         assert.equal(waiting.canAdd(5), true);
         assert.equal(waiting.add(urgent, 5), true);
         assert.equal(second.getStatus(), api.AssetJobStatus2.FINISHED);
-        assert.equal(second.member2868(), api.AssetJobResult.CANCELLED);
+        assert.equal(second.getResult(), api.AssetJobResult.CANCELLED);
         assert.equal(second.unlink2, undefined);
         assert.equal(waiting.getFirst(), urgent);
         assert.equal(waiting.getNext(), first);

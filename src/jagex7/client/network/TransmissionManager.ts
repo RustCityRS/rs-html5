@@ -8,51 +8,51 @@ export class TransmissionManager {
         }
     }
 
-    static member9018() {
+    static getCurrentCycle() {
         return h;
     }
 
-    static member9019() {
+    static getHistorySize() {
         return G;
     }
 
-    static member9020(H: number) {
+    static setVarTransmitted(H: number) {
         m[B++ & i] = H;
     }
 
-    static member6503() {
+    static getVarChangeCount() {
         return B;
     }
 
-    static member9021(H: number) {
+    static getChangedVar(H: number) {
         return m[H & i];
     }
 
-    static member9022() {
+    static invalidateAllVars() {
         B += G + 1;
     }
 
-    static member9023(H: number) {
+    static setVarcTransmitted(H: number) {
         a[u++ & i] = H;
     }
 
-    static member6509() {
+    static getVarcChangeCount() {
         return u;
     }
 
-    static member9024(H: number) {
+    static getChangedVarc(H: number) {
         return a[H & i];
     }
 
-    static member9025(H: number) {
+    static setVarcStringTransmitted(H: number) {
         s[t++ & i] = H;
     }
 
-    static member6511() {
+    static getVarcStringChangeCount() {
         return t;
     }
 
-    static member9026(H: number) {
+    static getChangedVarcString(H: number) {
         return s[H & i];
     }
 
@@ -60,11 +60,11 @@ export class TransmissionManager {
         x[q++ & i] = H;
     }
 
-    static member6513() {
+    static getClanVarChangeCount() {
         return q;
     }
 
-    static member9028(H: number) {
+    static getChangedClanVar(H: number) {
         return x[H & i];
     }
 
@@ -72,23 +72,23 @@ export class TransmissionManager {
         o[z++ & i] = H;
     }
 
-    static member6505() {
+    static getInventoryChangeCount() {
         return z;
     }
 
-    static member9030(H: number) {
+    static getChangedInventory(H: number) {
         return o[H & i];
     }
 
-    static member9031(H: number) {
+    static setStatTransmitted(H: number) {
         C[v++ & i] = H;
     }
 
-    static member6507() {
+    static getStatChangeCount() {
         return v;
     }
 
-    static member9032(H: number) {
+    static getChangedStat(H: number) {
         return C[H & i];
     }
 
@@ -100,19 +100,19 @@ export class TransmissionManager {
         return chatTransmitCycle;
     }
 
-    static member7144() {
+    static setFriendTransmitted() {
         j = h;
     }
 
-    static member9034() {
+    static getFriendTransmitCycle() {
         return j;
     }
 
-    static member9035() {
+    static setMiscTransmitted() {
         y = h;
     }
 
-    static member9036() {
+    static getMiscTransmitCycle() {
         return y;
     }
 
@@ -124,59 +124,59 @@ export class TransmissionManager {
         return friendChatTransmitCycle;
     }
 
-    static member9039() {
+    static setClanSettingsTransmitted() {
         r = h;
     }
 
-    static member9040() {
+    static getClanSettingsTransmitCycle() {
         return r;
     }
 
-    static member9041() {
+    static setClanChannelTransmitted() {
         e = h;
     }
 
-    static member9042() {
+    static getClanChannelTransmitCycle() {
         return e;
     }
 
-    static member9043() {
+    static setStockTransmitted() {
         n = h;
     }
 
-    static member9044() {
+    static getStockTransmitCycle() {
         return n;
     }
 
-    static member8329() {
+    static setPlayerGroupTransmitted() {
         b = h;
     }
 
-    static member9045() {
+    static getPlayerGroupTransmitCycle() {
         return b;
     }
 
-    static member8330() {
+    static setPlayerGroupVarpTransmitted() {
         F = h;
     }
 
-    static member9046() {
+    static getPlayerGroupVarpTransmitCycle() {
         return F;
     }
 
-    static member9047() {
+    static setCameraUpdateTransmitted() {
         E = h;
     }
 
-    static member9048() {
+    static getCameraUpdateTransmitCycle() {
         return E;
     }
 
-    static member8965() {
+    static setCamFinishedTransmitted() {
         c = h;
     }
 
-    static member9049() {
+    static getCamFinishedTransmitCycle() {
         return c;
     }
 

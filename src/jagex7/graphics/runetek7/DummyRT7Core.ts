@@ -11,7 +11,7 @@ export class DummyRT7Core {
     static clipRectBottom = -1;
     static clipRectWidth = -1;
     static clipRectHeight = -1;
-    static member3611: typeof DummyGUIManager;
+    static guiManager: typeof DummyGUIManager;
 
     static init(client: { canvasContainerElementID: string; canvasElementID: string; js5ResourceProvider: typeof Js5ResourceProvider }) {
         elementById = document.getElementById(client.canvasContainerElementID);
@@ -31,7 +31,7 @@ export class DummyRT7Core {
             rt7Core: DummyRT7Core,
             textureManager: TextureManager
         });
-        DummyRT7Core.member3611 = DummyGUIManager;
+        DummyRT7Core.guiManager = DummyGUIManager;
     }
 
     static resetPool() {}
@@ -479,7 +479,7 @@ export class DummyRT7Core {
         throw new Error('1485 ');
     }
 
-    static member1892(): never {
+    static getParticleEmitters(): never {
         throw new Error('1486 ');
     }
 

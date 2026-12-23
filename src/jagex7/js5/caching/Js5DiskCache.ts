@@ -66,15 +66,15 @@ export class Js5DiskCache {
         this.archives = options.member3964;
     }
 
-    member3238() {
+    getStatus() {
         if (this.disk === undefined) {
             return 'No filesystem';
         } else {
-            return this.disk.member3238();
+            return this.disk.getStatus();
         }
     }
 
-    member773() {
+    refreshDiskCacheIndexes() {
         for (let ap = this.archives.getFirst(); ap !== undefined; ap = this.archives.getNext()) {
             const ar = ap.getID();
             const aq = this.indexes[ar];
@@ -153,7 +153,7 @@ export class Js5DiskCache {
         }
         if (this.stage === r) {
             if (this.outstandingReads === 0) {
-                this.member773();
+                this.refreshDiskCacheIndexes();
                 this.loaded = true;
             }
         }
@@ -174,7 +174,7 @@ export class Js5DiskCache {
         this.disk.writeFile(
             this.groupFilename(au, ay),
             ar.getData(),
-            au.member784() !== undefined,
+            au.getCacheSize() !== undefined,
             (az) => {
                 this.putRecord(av, ay, aw, ax, at);
                 this.markIndexDirty(av);
@@ -224,7 +224,7 @@ export class Js5DiskCache {
                     ar(at, au);
                     return;
                 }
-                if (at.member784() === undefined) {
+                if (at.getCacheSize() === undefined) {
                     break;
                 }
             }
@@ -240,11 +240,11 @@ export class Js5DiskCache {
 
     member3232(at: Js5ArchiveSettings, av: number, ax: DiskMetadata | Js5DiskFileFormat) {
         const aw = at.getID();
-        if (at.member784() === undefined || av > u) {
+        if (at.getCacheSize() === undefined || av > u) {
             this.removeRecord(aw, av);
         } else {
             const ar = this.fileId(at, av);
-            const au = at.member784();
+            const au = at.getCacheSize();
             const end = ax instanceof Js5DiskFileFormat ? ax.getGroupCount() - 1 : ax.getHighestGroupId() + 1;
             const aq = Math.min((ar + 1) * au, end);
             for (let ap = ar * au; ap < aq; ap++) {
@@ -264,7 +264,7 @@ export class Js5DiskCache {
     }
 
     private indexCapacity(aq: number) {
-        let ap = this.archives.getByID(aq).member785();
+        let ap = this.archives.getByID(aq).getGroupCount();
         if (ap === undefined) {
             ap = 0;
         }
@@ -272,13 +272,13 @@ export class Js5DiskCache {
     }
 
     private fileId(ap: Js5ArchiveSettings, aq: number) {
-        return Math.floor(aq / ap.member784());
+        return Math.floor(aq / ap.getCacheSize());
     }
 
     private groupFilename(aq: Js5ArchiveSettings, ar: number) {
         let ap = aq.getID() + '-';
-        if (aq.member784() !== undefined) {
-            ap += this.fileId(aq, ar) + '-' + aq.member784();
+        if (aq.getCacheSize() !== undefined) {
+            ap += this.fileId(aq, ar) + '-' + aq.getCacheSize();
         } else {
             ap += ar + '-1';
         }
@@ -297,7 +297,7 @@ export class Js5DiskCache {
     }
 
     private resetIndexes() {
-        this.indexes = new Array(this.archives.member771() + 1);
+        this.indexes = new Array(this.archives.getMaxId() + 1);
         this.dirtyIndexes.clear();
         this.flushIndexesAt = Infinity;
     }
@@ -406,7 +406,7 @@ export class Js5DiskCache {
     }
 
     private evict(at: Js5ArchiveSettings, av: Js5DiskFileFormat, aq: number) {
-        const au = at.member775();
+        const au = at.getDiskSize();
         if (au === undefined) {
             return 0;
         }
@@ -514,13 +514,13 @@ export class Js5DiskCache {
     }
 
     private discardMissing(aq: Js5ArchiveSettings, ax: number, aw: DiskMetadata, ap: DiskRecords) {
-        if (aq.member784() !== undefined && ap[ax] === undefined) {
+        if (aq.getCacheSize() !== undefined && ap[ax] === undefined) {
             const ar = aq.getID();
             if (ax > u) {
                 this.removeRecord(ar, ax);
             } else {
                 const ay = this.fileId(aq, ax);
-                const au = aq.member784();
+                const au = aq.getCacheSize();
                 const av = Math.min((ay + 1) * au, aw.getHighestGroupId() + 1);
                 for (let at = ay * au; at < av; at++) {
                     if (ap[at] === undefined) {

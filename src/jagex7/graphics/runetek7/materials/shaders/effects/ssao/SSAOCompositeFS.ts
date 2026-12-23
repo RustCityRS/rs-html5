@@ -20,7 +20,7 @@ void main(void) {
 	vec4 _no=texture2D(uColorTexture,uTextureUv);
 	vec4 _nq=texture2D(uWobbleTexture,uTextureUv);
 `;
-        if (b.isEnabled(EffectType.member97)) {
+        if (b.isEnabled(EffectType.SSAO)) {
             c += '\tgl_FragColor=vec4(_nq.rgb, 1.0);\n';
         } else {
             c += '\tgl_FragColor=vec4(_no.rgb*_nq.rgb, 1.0);\n';

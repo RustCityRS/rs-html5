@@ -23,11 +23,11 @@ export class SubInterface {
         this.clientOpened = options.member8688;
     }
 
-    member3224() {
+    getActive() {
         return this.active;
     }
 
-    member8681(i: boolean) {
+    setActive(i: boolean) {
         this.active = i;
     }
 
@@ -39,15 +39,15 @@ export class SubInterface {
         return this.combinedId;
     }
 
-    member8682(i: number) {
+    setCombinedId(i: number) {
         this.combinedId = i;
     }
 
-    member8683() {
+    getKind() {
         return this.kind;
     }
 
-    member8684() {
+    getClientOpened() {
         return this.clientOpened;
     }
 

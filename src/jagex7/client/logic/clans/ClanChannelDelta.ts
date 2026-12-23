@@ -20,7 +20,7 @@ export class ClanChannelDelta {
     }
 
     applyToClanChannel(s: ClanChannel) {
-        if (s.member8408() !== this.expectedRevision) {
+        if (s.getRevision() !== this.expectedRevision) {
             throw new Error();
         }
         for (let r = 0; r < this.updates.length; r++) {

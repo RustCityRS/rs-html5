@@ -72,11 +72,11 @@ export class GLProgram {
         return this.member436;
     }
 
-    member447() {
+    getVertexSource() {
         return this.vertexSource;
     }
 
-    member448() {
+    getFragmentSource() {
         return this.fragmentSource;
     }
 
@@ -129,7 +129,7 @@ export class GLProgram {
         return this.attribLocations[c];
     }
 
-    member460() {
+    getHighestAttributeLocation() {
         return this.highestAttributeLocation;
     }
 

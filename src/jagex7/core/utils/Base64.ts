@@ -1,6 +1,6 @@
 // 858 bootstrap.byh (module 320)
 export class Base64 {
-    static member3779(m: string) {
+    static decode(m: string) {
         const g = a.indexOf(m.charAt(m.length - 1));
         const e = a.indexOf(m.charAt(m.length - 2));
         let u = (m.length / 4) * 3;
@@ -37,7 +37,7 @@ export class Base64 {
         return i.buffer;
     }
 
-    static member3780(i: ArrayBuffer) {
+    static encode(i: ArrayBuffer) {
         let h = '';
         const j = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
         const s = new Uint8Array(i);

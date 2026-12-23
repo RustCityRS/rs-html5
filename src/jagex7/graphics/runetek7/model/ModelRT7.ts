@@ -81,7 +81,7 @@ export class ModelRT7 extends RenderResource {
     aabbUpdated: boolean = false;
     aabb: AABB | null = null;
     member1713: boolean = false;
-    member1728: AnimationBlender | undefined;
+    animationBlender: AnimationBlender | undefined;
 
     readonly billboard: Billboard | null = null;
     readonly member1564: null | undefined = null;
@@ -205,7 +205,7 @@ export class ModelRT7 extends RenderResource {
             if (source.member2096()) {
                 throw new Error('1636 ');
             }
-            this.textureAtlasesInfo = new TextureAtlasesInfo(source.member2097().serialize());
+            this.textureAtlasesInfo = new TextureAtlasesInfo(source.getTextureAtlasesInfo().serialize());
             this.aabb = AABB.acquire(source.getAABB());
             this.aabbUpdated = true;
             const U = source.member2099();
@@ -220,7 +220,7 @@ export class ModelRT7 extends RenderResource {
             for (let aa = 0; aa < this.member2093; aa++) {
                 this.member2094[aa] = new BillboardBatch(undefined, undefined, P[aa].serialize(true, undefined), undefined);
             }
-            const Z = source.member2101();
+            const Z = source.getParticleEmitter();
             if (Z !== undefined) {
                 this.particleEmitter = i(Z);
             }
@@ -237,8 +237,8 @@ export class ModelRT7 extends RenderResource {
             for (let aa = 0; aa < sources.length; aa++) {
                 const R = sources[aa];
                 this.aabb.addBox(R.getAABB());
-                this.textureAtlasesInfo.member1532(R.member2097());
-                const Q = R.member2101();
+                this.textureAtlasesInfo.member1532(R.getTextureAtlasesInfo());
+                const Q = R.getParticleEmitter();
                 z += Q === undefined ? 0 : Q.length;
                 const W = R.member2099();
                 for (let V = 0; V < W.length; V++) {
@@ -288,7 +288,7 @@ export class ModelRT7 extends RenderResource {
                 let B = 0;
                 for (let aa = 0; aa < sources.length; aa++) {
                     const R = sources[aa];
-                    const Q = R.member2101();
+                    const Q = R.getParticleEmitter();
                     if (Q === undefined) {
                         continue;
                     }
@@ -312,7 +312,7 @@ export class ModelRT7 extends RenderResource {
         return this.member2079;
     }
 
-    member2097() {
+    getTextureAtlasesInfo() {
         return this.textureAtlasesInfo;
     }
 
@@ -324,11 +324,11 @@ export class ModelRT7 extends RenderResource {
         return this.member1567;
     }
 
-    member2105() {
+    getDestroyed() {
         return this.destroyed;
     }
 
-    member2101() {
+    getParticleEmitter() {
         return this.particleEmitter;
     }
 
@@ -460,11 +460,11 @@ export class ModelRT7 extends RenderResource {
         }
         if (this.particleEmitter !== undefined) {
             for (let C = 0; C < this.particleEmitter.length; C++) {
-                const G = this.particleEmitter[C].member2064().member2069;
+                const G = this.particleEmitter[C].getVertexA().position;
                 G[1] = n(mode, value, floorHeight, ceilingHeight, x, height, G[0], G[1], G[2]);
-                const E = this.particleEmitter[C].member2065().member2069;
+                const E = this.particleEmitter[C].getVertexB().position;
                 E[1] = n(mode, value, floorHeight, ceilingHeight, x, height, E[0], E[1], E[2]);
-                const D = this.particleEmitter[C].member2066().member2069;
+                const D = this.particleEmitter[C].getVertexC().position;
                 D[1] = n(mode, value, floorHeight, ceilingHeight, x, height, D[0], D[1], D[2]);
             }
         }
@@ -576,9 +576,9 @@ export class ModelRT7 extends RenderResource {
     }
 
     member2124(blender: AnimationBlender) {
-        this.member1728 = blender;
-        if (this.member1728 === null || !this.member1713) {
-            this.member1728 = undefined;
+        this.animationBlender = blender;
+        if (this.animationBlender === null || !this.member1713) {
+            this.animationBlender = undefined;
         }
     }
 
@@ -597,7 +597,7 @@ export class ModelRT7 extends RenderResource {
         this.member2091 = 0;
         this.member2092 = this.member2088;
         if (alphaMode !== undefined) {
-            if ((tint !== undefined && tint[3] < 0) || (this.member1728 !== undefined && this.member1728.isModifiesAlpha())) {
+            if ((tint !== undefined && tint[3] < 0) || (this.animationBlender !== undefined && this.animationBlender.isModifiesAlpha())) {
                 if (alphaMode !== AlphaMode.BLENDED) {
                     return false;
                 }
@@ -617,7 +617,7 @@ export class ModelRT7 extends RenderResource {
         if (this.rt7Core.isDepthTextureSupported()) {
             this.member2081.enable(EffectType.member111);
         }
-        if (this.member1728 !== undefined) {
+        if (this.animationBlender !== undefined) {
             this.member2081.enable(EffectType.member104);
         }
         const effect = effectState.getEffect(EffectId.SUNLIGHT_SHADOWS);
@@ -636,7 +636,7 @@ export class ModelRT7 extends RenderResource {
             if (this.member2084) {
                 this.member2083.enable(EffectType.DISTANCE_FOG);
             }
-            if (this.member1728 !== undefined) {
+            if (this.animationBlender !== undefined) {
                 this.member2083.enable(EffectType.member105);
             }
         }
@@ -656,7 +656,7 @@ export class ModelRT7 extends RenderResource {
         if (this.rt7Core.isDepthTextureSupported()) {
             this.member2081.enable(EffectType.member111);
         }
-        if (this.member1728 !== undefined) {
+        if (this.animationBlender !== undefined) {
             this.member2081.enable(EffectType.member104);
         }
         effectState.getEffect(EffectId.SUNLIGHT_SHADOWS);
@@ -675,7 +675,7 @@ export class ModelRT7 extends RenderResource {
             if (this.member2084) {
                 this.member2083.enable(EffectType.DISTANCE_FOG);
             }
-            if (this.member1728 !== undefined) {
+            if (this.animationBlender !== undefined) {
                 this.member2083.enable(EffectType.member105);
             }
         }
@@ -692,7 +692,7 @@ export class ModelRT7 extends RenderResource {
             }
         }
         if (!y) {
-            if (this.member1728 !== undefined) {
+            if (this.animationBlender !== undefined) {
                 this.member2081.enable(EffectType.member104);
             }
             if (u && effectState.isEffectEnabled(EffectId.member102)) {
@@ -705,7 +705,7 @@ export class ModelRT7 extends RenderResource {
             if (this.textureAtlasesInfo !== undefined && this.textureAtlasesInfo.hasSecondaryTextureInfos()) {
                 this.member2083.enable(EffectType.TEXTURE_ATLAS_SECONDARY);
             }
-            if (this.member1728 !== undefined) {
+            if (this.animationBlender !== undefined) {
                 this.member2083.enable(EffectType.member105);
             }
         }
@@ -744,7 +744,7 @@ export class ModelRT7 extends RenderResource {
                 const v = effects.getEffect(EffectId.SUNLIGHT_SHADOWS);
                 ShadowQuality.member894(this.member2081, v.member967());
             }
-            if (this.member1728 !== undefined) {
+            if (this.animationBlender !== undefined) {
                 this.member2081.enable(EffectType.member104);
             }
             if (u && effects.isEffectEnabled(EffectId.member102)) {
@@ -766,7 +766,7 @@ export class ModelRT7 extends RenderResource {
             if (this.member2084) {
                 this.member2083.enable(EffectType.DISTANCE_FOG);
             }
-            if (this.member1728 !== undefined) {
+            if (this.animationBlender !== undefined) {
                 this.member2083.enable(EffectType.member105);
             }
         }
@@ -794,11 +794,11 @@ export class ModelRT7 extends RenderResource {
             return;
         }
         const effectState = EffectManager.getEffectState();
-        const N = effectState.member522(EffectId.member505);
-        const A = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
-        const B = effectState.member522(EffectId.member96);
-        const H = effectState.member522(EffectId.member416);
-        const y = effectState.member522(EffectId.member117);
+        const N = effectState.isActive(EffectId.member505);
+        const A = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
+        const B = effectState.isActive(EffectId.member96);
+        const H = effectState.isActive(EffectId.member416);
+        const y = effectState.isActive(EffectId.member117);
         const x = !u && !A && !N && !B && this.member2093 > 0 && (alphaMode === undefined || alphaMode === AlphaMode.BLENDED);
         this.member2081.reset();
         this.member2083.reset();
@@ -834,7 +834,7 @@ export class ModelRT7 extends RenderResource {
                         this.textureAtlasesInfo,
                         tint,
                         time,
-                        this.member1728,
+                        this.animationBlender,
                         visibility
                     )
                 );
@@ -855,7 +855,7 @@ export class ModelRT7 extends RenderResource {
                             modelMatrix,
                             this.textureAtlasesInfo,
                             tint,
-                            this.member1728,
+                            this.animationBlender,
                             visibility
                         )
                     );
@@ -890,11 +890,11 @@ export class ModelRT7 extends RenderResource {
             return;
         }
         const effectState = EffectManager.getEffectState();
-        const M = effectState.member522(EffectId.member505);
-        const A = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
-        const B = effectState.member522(EffectId.member96);
-        const H = effectState.member522(EffectId.member416);
-        const x = effectState.member522(EffectId.member117);
+        const M = effectState.isActive(EffectId.member505);
+        const A = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
+        const B = effectState.isActive(EffectId.member96);
+        const H = effectState.isActive(EffectId.member416);
+        const x = effectState.isActive(EffectId.member117);
         let v = !u && !A && !M && !B && this.member2093 > 0 && (alphaMode === undefined || alphaMode === AlphaMode.BLENDED);
         this.member2081.reset();
         this.member2083.reset();
@@ -967,7 +967,7 @@ export class ModelRT7 extends RenderResource {
                 this.textureAtlasesInfo,
                 tint,
                 time,
-                this.member1728,
+                this.animationBlender,
                 visibility
             );
             queue.append2(renderPassType, A);
@@ -989,7 +989,7 @@ export class ModelRT7 extends RenderResource {
                     modelMatrix,
                     this.textureAtlasesInfo,
                     tint,
-                    this.member1728,
+                    this.animationBlender,
                     visibility
                 );
                 queue.append2(renderPassType, A);
@@ -1012,16 +1012,16 @@ export class ModelRT7 extends RenderResource {
         }
         for (let C = 0; C < this.particleEmitter.length; C++) {
             const I = this.particleEmitter[C];
-            const y = visibility === undefined || visibility[I.member2067()] === 0;
+            const y = visibility === undefined || visibility[I.getGroupId()] === 0;
             if (!y) {
                 continue;
             }
-            const F = I.member2064(),
-                E = I.member2065(),
-                D = I.member2066();
-            vec3.set(F.member2069, k);
-            vec3.set(E.member2069, t);
-            vec3.set(D.member2069, r);
+            const F = I.getVertexA(),
+                E = I.getVertexB(),
+                D = I.getVertexC();
+            vec3.set(F.position, k);
+            vec3.set(E.position, t);
+            vec3.set(D.position, r);
             if (blender !== undefined) {
                 let B: Float32Array;
                 if (F.member2011 !== undefined) {
@@ -1188,7 +1188,7 @@ function e(this: ModelRT7, model: MeshSource, textureAtlasesInfo?: TextureAtlase
             vertexA: detailed.member2114(W, 0),
             vertexB: detailed.member2114(W, 1),
             vertexC: detailed.member2114(W, 2),
-            member1924: detailed.member1887(detailed.member2110(W), undefined),
+            member1924: detailed.getFaceColour(detailed.member2110(W), undefined),
             member2011: B,
             member2072: y,
             member2073: v,
@@ -1207,7 +1207,7 @@ function e(this: ModelRT7, model: MeshSource, textureAtlasesInfo?: TextureAtlase
             this.member2093++;
         }
     }
-    const Q = model.member1892();
+    const Q = model.getParticleEmitterCount();
     if (Q > 0) {
         this.particleEmitter = new Array(Q);
         for (let R = 0; R < Q; R++) {
@@ -1217,15 +1217,15 @@ function e(this: ModelRT7, model: MeshSource, textureAtlasesInfo?: TextureAtlase
                 I[detailed.member2117(R)] = true;
             }
             const ad = {
-                member2069: detailed.member2118(R, 0),
+                position: detailed.member2118(R, 0),
                 member2011: detailed.member2119(R, 0)
             };
             const ac = {
-                member2069: detailed.member2118(R, 1),
+                position: detailed.member2118(R, 1),
                 member2011: detailed.member2119(R, 1)
             };
             const X = {
-                member2069: detailed.member2118(R, 2),
+                position: detailed.member2118(R, 2),
                 member2011: detailed.member2119(R, 2)
             };
             this.particleEmitter[R] = new ModelParticleSource({
@@ -1312,9 +1312,9 @@ function e(this: ModelRT7, model: MeshSource, textureAtlasesInfo?: TextureAtlase
     if (this.particleEmitter !== undefined) {
         for (let ah = 0; ah < this.particleEmitter.length; ah++) {
             const U = this.particleEmitter[ah];
-            this.aabb.addPoint(U.member2064().member2069);
-            this.aabb.addPoint(U.member2065().member2069);
-            this.aabb.addPoint(U.member2066().member2069);
+            this.aabb.addPoint(U.getVertexA().position);
+            this.aabb.addPoint(U.getVertexB().position);
+            this.aabb.addPoint(U.getVertexC().position);
         }
     }
     this.aabbUpdated = true;

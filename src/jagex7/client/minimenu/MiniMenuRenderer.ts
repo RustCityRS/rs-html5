@@ -31,7 +31,7 @@ export class MiniMenuRenderer {
 
     constructor(client: typeof Client) {
         this.client = client;
-        this.gui = this.client.rt7Core.member3611;
+        this.gui = this.client.rt7Core.guiManager;
         this.menu = this.client.miniMenu;
     }
 
@@ -39,7 +39,7 @@ export class MiniMenuRenderer {
         return this.groupId;
     }
 
-    member9441(x: number) {
+    setGroupId(x: number) {
         this.groupId = x;
     }
 
@@ -47,43 +47,43 @@ export class MiniMenuRenderer {
         return this.font.member3569();
     }
 
-    member9671() {
+    getLineHeight() {
         return this.lineHeight;
     }
 
-    member9672() {
+    getAscent() {
         return this.ascent;
     }
 
-    member9673(x: number) {
+    setAscent(x: number) {
         this.ascent = x;
     }
 
-    member9674() {
+    getDescent() {
         return this.descent;
     }
 
-    member9675(x: number) {
+    setDescent(x: number) {
         this.descent = x;
     }
 
-    member9676() {
+    getTextOffset() {
         return this.textOffset;
     }
 
-    member9677(x: number) {
+    setTextOffset(x: number) {
         this.textOffset = x;
     }
 
-    member9678() {
+    getHeaderHeight() {
         return this.headerHeight;
     }
 
-    member9679(x: number) {
+    setHeaderHeight(x: number) {
         this.headerHeight = x;
     }
 
-    member9680() {
+    getBaseline() {
         return this.baseline;
     }
 
@@ -93,7 +93,7 @@ export class MiniMenuRenderer {
 
     private updateFontMetrics() {
         const x = this.font.member3569();
-        this.lineHeight = x.member3570() + x.member3574();
+        this.lineHeight = x.getAscent() + x.getDescent();
     }
 
     member3610() {
@@ -117,10 +117,10 @@ export class MiniMenuRenderer {
         let A: SpriteAtlasManager | undefined | null;
         let z: SpriteSlot;
 
-        if (O.x > K && O.x < K + D && O.y > E - this.ascent && O.y < E + this.descent && L.member9683()) {
+        if (O.x > K && O.x < K + D && O.y > E - this.ascent && O.y < E + this.descent && L.getEnabled()) {
             J = G;
         }
-        const C = L.member9684();
+        const C = L.getIcons();
         let M = this.menu.member9685(L);
         this.member9686(M, K + 3, E, this.font, J);
         if (C !== null) {
@@ -142,13 +142,13 @@ export class MiniMenuRenderer {
                     z.member494,
                     z.member495,
                     z.member496,
-                    A.member1277(),
+                    A.getTexture2D(),
                     false
                 );
                 K += B.member1295.left + B.width + B.member1295.right + 3 + FontRenderer.member3580(' ', this.font);
             }
         }
-        if (L.member9688()) {
+        if (L.getOtherLevel()) {
             const H = HardCodedSprites.member6013(HardCodedSprites.member5998.otherLevel);
             if (H === null || H.length === 0) {
                 return;
@@ -157,7 +157,7 @@ export class MiniMenuRenderer {
             z = A.member1285(H[0].member3577.member1494());
             this.gui.member3594(
                 K + 5 + FontRenderer.member3580(M, this.font),
-                E - this.font.member3569().member3570(),
+                E - this.font.member3569().getAscent(),
                 z.member1292,
                 z.member1293,
                 4294967295,
@@ -165,7 +165,7 @@ export class MiniMenuRenderer {
                 z.member494,
                 z.member495,
                 z.member496,
-                A.member1277(),
+                A.getTexture2D(),
                 false
             );
         }
@@ -196,10 +196,10 @@ export class MiniMenuRenderer {
         FontRenderer.member3572(this.menu.member6829, F + 3, D + 2, this.font, undefined, TextAlignment.member3565, B);
         Mouse.member3529();
         if (!x) {
-            let y = D + this.member9680() - this.font.member3569().member3570() + 2;
+            let y = D + this.getBaseline() - this.font.member3569().getAscent() + 2;
             for (let A = 0; A < G; A++) {
                 this.member9682(Mouse.member3529(), F, D, E, z, y, C[A], 4294967295, 4294902015);
-                y += this.member9671();
+                y += this.getLineHeight();
             }
         }
     }

@@ -55,16 +55,16 @@ export class BuildSingleLocationMain extends AssetJob {
             member2371: this.contourHeights
         };
         return {
-            member2865: request,
-            member2866: buffers
+            request: request,
+            requestTransfers: buffers
         };
     }
 
-    member2867(builtLocation: BuiltSingleLocation) {
+    acceptResult(builtLocation: BuiltSingleLocation) {
         this.builtLocation = builtLocation;
     }
 
-    member2868() {
+    getResult() {
         return this.builtLocation;
     }
 }

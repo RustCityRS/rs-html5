@@ -50,16 +50,16 @@ export class BuildAnimationMain extends AssetJob {
             loop: this.loop
         };
         return {
-            member2865: request,
-            member2866: this.meshBuffers.concat(this.frameBuffers)
+            request: request,
+            requestTransfers: this.meshBuffers.concat(this.frameBuffers)
         };
     }
 
-    member2867(builtAnimation: SerializedAnimation) {
+    acceptResult(builtAnimation: SerializedAnimation) {
         this.builtAnimation = builtAnimation;
     }
 
-    member2868() {
+    getResult() {
         return this.builtAnimation;
     }
 }

@@ -82,14 +82,14 @@ export class LookatOrientation {
             this.vectorScratch[0] = 1;
             this.vectorScratch[1] = 0;
             this.vectorScratch[2] = 0;
-            quat4.fromAngleAxis(this.vectorScratch, AngleConversion.member4655(this.pitchDelta), this.rotationScratch);
+            quat4.fromAngleAxis(this.vectorScratch, AngleConversion.normaliseAngle(this.pitchDelta), this.rotationScratch);
             quat4.multiply(this.orientation, this.rotationScratch);
             this.vectorScratch[0] = 0;
             this.vectorScratch[1] = 1;
             this.vectorScratch[2] = 0;
             quat4.member1357(this.vectorScratch, this.orientation);
             vec3.normalize(this.vectorScratch);
-            quat4.fromAngleAxis(this.vectorScratch, -AngleConversion.member4655(this.yawDelta), this.rotationScratch);
+            quat4.fromAngleAxis(this.vectorScratch, -AngleConversion.normaliseAngle(this.yawDelta), this.rotationScratch);
             quat4.multiply(this.orientation, this.rotationScratch);
             this.pitchDelta = 0;
             this.yawDelta = 0;

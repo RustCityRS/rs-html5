@@ -36,14 +36,14 @@ test('preload waits for the master, tracks completed groups through the last arc
         },
         archives
     );
-    assert.equal(loader.member3238(), '0%');
+    assert.equal(loader.getStatus(), '0%');
     loader.member8648(2);
     loader.service();
     assert.equal(loader.member8649(), 0);
     master = {};
     loader.service();
     assert.deepEqual(calls, [10, 21, 22]);
-    assert.equal(loader.member3238(), '25%');
+    assert.equal(loader.getStatus(), '25%');
     loader.member8648(0);
     ready.add(22);
     loader.service();
@@ -55,17 +55,17 @@ test('preload waits for the master, tracks completed groups through the last arc
     ready.add(21);
     ready.add(23);
     loader.service();
-    assert.equal(loader.member3238(), '100%');
+    assert.equal(loader.getStatus(), '100%');
     loader.member4277();
-    assert.equal(loader.member3238(), '0%');
-    first.member774(0);
-    last.member774(0);
+    assert.equal(loader.getStatus(), '0%');
+    first.setDiskSize(0);
+    last.setDiskSize(0);
     loader.service();
     assert.equal(loader.member8649(), 0);
-    last.member774(300);
+    last.setDiskSize(300);
     master = {};
     loader.service();
-    assert.equal(loader.member3238(), '100%');
+    assert.equal(loader.getStatus(), '100%');
 });
 
 test('unsigned master index fields, signed checksums, unsigned sizes and truncation', async () => {
@@ -561,9 +561,9 @@ test('JS5 provider retries, validates indices, and exposes urgent transfers thro
     receive(10, { member2763: master });
     provider.service();
     assert.equal(provider.indexReady(), true);
-    events.push(archive.getMinDiskSize(), provider.member3238(), provider.archiveChecksum(0));
+    events.push(archive.getMinDiskSize(), provider.getStatus(), provider.archiveChecksum(0));
     receive(40, { member2763: master });
-    assert.equal(archive.member790(), true);
+    assert.equal(archive.isHttpReady(), true);
 
     // Protocol 7, group 0 with CRC 42 and a single file.
     const index = bytes(7, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 42, 0, 0, 0, 1, 0, 1, 0, 0);

@@ -61,7 +61,7 @@ export class BuildNPCWorker {
 
     receiveConfigList(v: WorkerResources, x: number, u: TerrainMaterial[]) {}
 
-    member1648(u: TextureAtlasesInfo, v?: number) {
+    receiveTextureAtlases(u: TextureAtlasesInfo, v?: number) {
         this.textureAtlasesInfo = u;
         this.k = false;
     }
@@ -126,7 +126,7 @@ export class BuildNPCWorker {
             const E = this.model.member1885(BillboardManager);
             if (E.length > 0) {
                 if (!this.k) {
-                    F.member1654(E, D);
+                    F.requestMaterials(E, D);
                     this.k = true;
                 }
                 return null;
@@ -136,7 +136,7 @@ export class BuildNPCWorker {
                 });
             }
         }
-        if (this.model.member1886() === HillChange.member1859) {
+        if (this.model.getHillChangeMode() === HillChange.member1859) {
             G = new ModelRT7(this.model, undefined, undefined, this.textureAtlasesInfo);
         } else {
             G = new ModelRT7(undefined, this.model, undefined, this.textureAtlasesInfo);
@@ -147,8 +147,8 @@ export class BuildNPCWorker {
             member2603: this.model instanceof Model ? this.model.serialize(false, x) : undefined
         };
         return {
-            member1658: y,
-            member1659: x
+            result: y,
+            resultTransfers: x
         };
     }
 }

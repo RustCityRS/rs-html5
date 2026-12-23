@@ -24,11 +24,11 @@ export class RS2ClientConsole {
     static mainLogic() {
         const W = client.interfaceManager.getKeyPressEvents();
         const Q = client.interfaceManager.getKeyPressCount();
-        if (!m && Keyboard.member3103(Keyboard.member3087)) {
+        if (!m && Keyboard.isKeyDown(Keyboard.KEY_BACKQUOTE)) {
             m = true;
             if (
-                (client.getOptions().consoleOption.getValue() == ConsoleOption.member3710 || Keyboard.member3105()) &&
-                Keyboard.member3104() &&
+                (client.getOptions().consoleOption.getValue() == ConsoleOption.member3710 || Keyboard.isAltDown()) &&
+                Keyboard.isShiftDown() &&
                 BrowserRuntime.debug
             ) {
                 const aa = LocalStoragePath.resolve('debugconsole');
@@ -44,20 +44,20 @@ export class RS2ClientConsole {
                     RS2ClientConsole.addMessage('No previous direct login attempt found - please login manually the first time');
                 }
             } else if (!u) {
-                if (client.getOptions().consoleOption.getValue() == ConsoleOption.member3710 || Keyboard.member3105()) {
+                if (client.getOptions().consoleOption.getValue() == ConsoleOption.member3710 || Keyboard.isAltDown()) {
                     J();
                 } else {
-                    client.chatHistory.addGameMessage(LocalisedText.member6697[client.clientParameters.LANG.value.id]);
+                    client.chatHistory.addGameMessage(LocalisedText._DEVELOPER_CONSOLE_SHORTCUT_INFO[client.clientParameters.LANG.value.id]);
                 }
-            } else if (client.getOptions().consoleOption.getValue() == ConsoleOption.member3710 || Keyboard.member3105()) {
+            } else if (client.getOptions().consoleOption.getValue() == ConsoleOption.member3710 || Keyboard.isAltDown()) {
                 L();
             }
-        } else if (!Keyboard.member3103(Keyboard.member3087)) {
+        } else if (!Keyboard.isKeyDown(Keyboard.KEY_BACKQUOTE)) {
             m = false;
         }
         const userDetails = client.getUserDetails();
-        if (userDetails !== undefined && (client.clientParameters.MODEWHERE.value !== ModeWhere.LIVE || userDetails.member7909() >= 2)) {
-            if (Keyboard.isLeftControlDown() && Keyboard.member3104()) {
+        if (userDetails !== undefined && (client.clientParameters.MODEWHERE.value !== ModeWhere.LIVE || userDetails.getStaffModLevel() >= 2)) {
+            if (Keyboard.isLeftControlDown() && Keyboard.isShiftDown()) {
                 const player = userDetails.getPlayer();
                 if (player !== undefined) {
                     const coordGrid = new CoordGrid();
@@ -105,26 +105,26 @@ export class RS2ClientConsole {
         }
         for (let Y = 0; Y < Q; Y++) {
             const U = W[Y];
-            if (U.keyCode === Keyboard.member3082) {
+            if (U.keyCode === Keyboard.KEY_ENTER) {
                 a(false);
-            } else if (U.keyCode === Keyboard.member3078) {
+            } else if (U.keyCode === Keyboard.KEY_TAB) {
                 a(true);
-            } else if (U.keyCode === Keyboard.member3083 && s > 0) {
+            } else if (U.keyCode === Keyboard.KEY_BACKSPACE && s > 0) {
                 b = b.substring(0, s - 1) + b.substring(s);
                 s--;
-            } else if (U.keyCode === Keyboard.member3098 && s < b.length) {
+            } else if (U.keyCode === Keyboard.KEY_DELETE && s < b.length) {
                 b = b.substring(0, s) + b.substring(s + 1);
             } else if (U.keyChar === 0) {
-                if (U.keyCode === Keyboard.member3093 && s > 0) {
+                if (U.keyCode === Keyboard.KEY_LEFT && s > 0) {
                     s--;
-                } else if (U.keyCode === Keyboard.member3094 && s < b.length) {
+                } else if (U.keyCode === Keyboard.KEY_RIGHT && s < b.length) {
                     s++;
-                } else if (U.keyCode === Keyboard.member3099) {
+                } else if (U.keyCode === Keyboard.KEY_HOME) {
                     s = 0;
-                } else if (U.keyCode === Keyboard.member3100) {
+                } else if (U.keyCode === Keyboard.KEY_END) {
                     s = b.length;
-                } else if (U.keyCode === Keyboard.member3101) {
-                    if (U.member3113) {
+                } else if (U.keyCode === Keyboard.KEY_PAGE_UP) {
+                    if (U.shiftDown) {
                         c += 5;
                         if (c >= d) {
                             c = d - 1;
@@ -134,8 +134,8 @@ export class RS2ClientConsole {
                         h();
                         s = b.length;
                     }
-                } else if (U.keyCode === Keyboard.member3102) {
-                    if (U.member3113) {
+                } else if (U.keyCode === Keyboard.KEY_PAGE_DOWN) {
+                    if (U.shiftDown) {
                         c -= 5;
                         if (c < 0) {
                             c = 0;
@@ -295,13 +295,13 @@ export class RS2ClientConsole {
 
     static init(gameClient: typeof Client) {
         client = gameClient;
-        guiManager = client.rt7Core.member3611;
+        guiManager = client.rt7Core.guiManager;
         consoleDocument = document;
         E = new Array(500);
         for (let Q = 0; Q < E.length; Q++) {
             E[Q] = '';
         }
-        RS2ClientConsole.addMessage(LocalisedText.member6696[client.clientParameters.LANG.value.id]);
+        RS2ClientConsole.addMessage(LocalisedText._CONSOLE_WELCOME[client.clientParameters.LANG.value.id]);
     }
 
     static member9618(Q: string) {
@@ -505,7 +505,7 @@ function executeCommand(command: string, ab: boolean, ak: boolean) {
     }
     const U = command.split(' ');
     const ai = client.getUserDetails();
-    if (client.clientParameters.MODEWHERE.value !== ModeWhere.LIVE || (ai !== undefined && ai.member7909() >= 2)) {
+    if (client.clientParameters.MODEWHERE.value !== ModeWhere.LIVE || (ai !== undefined && ai.getStaffModLevel() >= 2)) {
         const connection = client.connectionManager.getWorldConnection();
         if (command === 'debug') {
             if (client.debugTopBar.isOpen()) {
@@ -564,7 +564,7 @@ function executeCommand(command: string, ab: boolean, ak: boolean) {
                 RS2ClientConsole.addMessage(C);
                 return;
             }
-            stream.member9937(U[2].trim() + '.runescape.com');
+            stream.setHost(U[2].trim() + '.runescape.com');
             stream.setWorldID(streamId);
             client.js5ResourceProvider.setEndpoints(undefined, stream.getHTTPURL());
             client.js5ResourceProvider.resetHttpMasterIndex();

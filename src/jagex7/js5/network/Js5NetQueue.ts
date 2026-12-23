@@ -39,7 +39,7 @@ export class Js5NetQueue {
         for (let request = sent.getFirst(); request !== undefined; request = sent.getNext()) {
             sent.remove();
             request.reset();
-            waiting.member2698(request);
+            waiting.enqueue(request);
         }
     }
 
@@ -76,7 +76,7 @@ export class Js5NetQueue {
             return false;
         }
         const request = new Js5NetQueueRequest({ archiveId, groupId, footerLength, isUrgent, callback, options, priority });
-        (isUrgent ? this.urgent : this.prefetch).member2698(request);
+        (isUrgent ? this.urgent : this.prefetch).enqueue(request);
         return true;
     }
 
@@ -117,7 +117,7 @@ export class Js5NetQueue {
         messageType: number
     ): void {
         let request: Js5NetQueueRequest | undefined;
-        while ((request = waiting.member2699()) != null) {
+        while ((request = waiting.dequeue()) != null) {
             this.outbound.setPos(0);
             this.outbound.p1((messageType & 0xf) | ((request.priority & 0xf) << 4));
             this.outbound.p1(request.archiveId);

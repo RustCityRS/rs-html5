@@ -76,18 +76,18 @@ let r: Framebuffer | undefined;
 
 export class Sprite extends Component {
     graphic: number;
-    member6888: number;
-    member6889: boolean;
-    member6890: number;
-    member6891: number;
-    member6892: boolean;
-    member6893: boolean;
-    member6894: boolean;
-    member6895: boolean;
-    member6896: number;
-    member6897: number;
-    member6898: number;
-    member6899: boolean;
+    angle2d: number;
+    tiling: boolean;
+    outline: number;
+    graphicShadow: number;
+    verticalFlip: boolean;
+    horizontalFlip: boolean;
+    alphaEnabled: boolean;
+    clickMask: boolean;
+    objId: number;
+    objCount: number;
+    objCountMode: number;
+    wearColours: boolean;
     member6900: number;
     member6901: number;
     member6902: number;
@@ -100,28 +100,28 @@ export class Sprite extends Component {
     member6934: unknown;
     member6936: unknown;
     member6938: unknown;
-    member6952: SpriteAtlasReference | undefined;
+    atlasReference: SpriteAtlasReference | undefined;
 
     constructor(...args: ComponentArgs) {
         super();
-        this.member6885();
+        this.resetDefaults();
         this.initComponent(...args);
     }
 
-    member6885() {
+    resetDefaults() {
         this.graphic = -1;
-        this.member6888 = 0;
-        this.member6889 = false;
-        this.member6890 = 0;
-        this.member6891 = 0;
-        this.member6892 = false;
-        this.member6893 = false;
-        this.member6894 = false;
-        this.member6895 = false;
-        this.member6896 = -1;
-        this.member6897 = 0;
-        this.member6898 = ObjCountMode.member6884;
-        this.member6899 = false;
+        this.angle2d = 0;
+        this.tiling = false;
+        this.outline = 0;
+        this.graphicShadow = 0;
+        this.verticalFlip = false;
+        this.horizontalFlip = false;
+        this.alphaEnabled = false;
+        this.clickMask = false;
+        this.objId = -1;
+        this.objCount = 0;
+        this.objCountMode = ObjCountMode.STACKABLE;
+        this.wearColours = false;
         this.member6900 = -1;
         this.member6901 = 0;
         this.member6902 = 0;
@@ -134,25 +134,25 @@ export class Sprite extends Component {
         this.member6908();
     }
 
-    member6909() {
-        this.member6885();
+    resetForReuse() {
+        this.resetDefaults();
         this.clearComponent();
     }
 
     decodeSpecific(packet: Packet, M: number) {
         this.graphic = packet.g4s();
-        this.member6888 = packet.g2();
+        this.angle2d = packet.g2();
         const Q = packet.g1();
-        this.member6889 = (Q & 1) !== 0;
-        this.member6894 = (Q & 2) !== 0;
+        this.tiling = (Q & 1) !== 0;
+        this.alphaEnabled = (Q & 2) !== 0;
         const P = 255 - packet.g1();
-        this.member6890 = packet.g1();
-        this.member6891 = packet.g4();
-        this.member6892 = packet.g1() === 1;
-        this.member6893 = packet.g1() === 1;
+        this.outline = packet.g1();
+        this.graphicShadow = packet.g4();
+        this.verticalFlip = packet.g1() === 1;
+        this.horizontalFlip = packet.g1() === 1;
         const N = packet.g4();
         if (M >= 3) {
-            this.member6895 = packet.g1() === 1;
+            this.clickMask = packet.g1() === 1;
         }
         return {
             colour$1: N,
@@ -169,99 +169,99 @@ export class Sprite extends Component {
         this.member1280 = undefined;
     }
 
-    member6911() {
-        return this.member6888;
+    getAngle2d() {
+        return this.angle2d;
     }
 
-    member6912(M: number) {
-        this.member6888 = M;
+    setAngle2d(M: number) {
+        this.angle2d = M;
     }
 
-    member6913() {
-        return this.member6889;
+    isTiled() {
+        return this.tiling;
     }
 
-    member6914(M: boolean) {
-        this.member6889 = M;
+    setTiling(M: boolean) {
+        this.tiling = M;
     }
 
-    member6915(M: number) {
-        this.member6890 = M;
+    setOutline(M: number) {
+        this.outline = M;
         this.member1280 = undefined;
     }
 
-    member6916() {
-        return this.member6890;
+    getOutline() {
+        return this.outline;
     }
 
-    member6917() {
-        return this.member6891;
+    getGraphicShadow() {
+        return this.graphicShadow;
     }
 
-    member6918(M: number) {
-        this.member6891 = M;
+    setGraphicShadow(M: number) {
+        this.graphicShadow = M;
         this.member1280 = undefined;
     }
 
-    member6919() {
-        return this.member6892;
+    isVerticallyFlipped() {
+        return this.verticalFlip;
     }
 
-    member6920(M: boolean) {
-        this.member6892 = M;
+    setVerticalFlip(M: boolean) {
+        this.verticalFlip = M;
     }
 
-    member6921() {
-        return this.member6893;
+    isHorizontallyFlipped() {
+        return this.horizontalFlip;
     }
 
-    member6922(M: boolean) {
-        this.member6893 = M;
+    setHorizontalFlip(M: boolean) {
+        this.horizontalFlip = M;
     }
 
-    member6923(M: boolean) {
-        this.member6894 = M;
+    setAlphaEnabled(M: boolean) {
+        this.alphaEnabled = M;
         this.member1280 = undefined;
     }
 
-    member6924() {
-        return this.member6895;
+    hasClickMask() {
+        return this.clickMask;
     }
 
-    member6925(M: boolean) {
-        this.member6895 = M;
+    setClickMask(M: boolean) {
+        this.clickMask = M;
     }
 
     getObjId() {
-        return this.member6896;
+        return this.objId;
     }
 
-    member6926(M: number) {
-        this.member6896 = M;
+    setObjId(M: number) {
+        this.objId = M;
     }
 
     getObjCount() {
-        return this.member6897;
+        return this.objCount;
     }
 
-    member6928(M: number) {
-        this.member6897 = M;
+    setObjCount(M: number) {
+        this.objCount = M;
     }
 
-    member6929(M: number) {
-        this.member6898 = M;
+    setObjCountMode(M: number) {
+        this.objCountMode = M;
     }
 
-    member6930() {
-        return this.member6898;
+    getObjCountMode() {
+        return this.objCountMode;
     }
 
-    member6931() {
-        return this.member6899;
+    usesWearColours() {
+        return this.wearColours;
     }
 
-    member6932(M: boolean) {
-        this.member6899 = M;
+    setWearColours(M: boolean) {
+        this.wearColours = M;
     }
 
     member6933() {
@@ -328,59 +328,59 @@ export class Sprite extends Component {
         this.member6907 = M;
     }
 
-    member6951(_renderer?: typeof RT7Core, _resources?: typeof Js5ResourceProvider) {
+    loadGraphic(_renderer?: typeof RT7Core, _resources?: typeof Js5ResourceProvider) {
         if (this.graphic === -1) {
             return undefined;
         }
         if (this.member1280 === undefined) {
             this.member6908();
             this.member1280 =
-                this.graphic + ((this.member6894 ? 1 : 0) << 16) + (this.member6890 << 17) + this.member6891 * Math.pow(2, 19);
+                this.graphic + ((this.alphaEnabled ? 1 : 0) << 16) + (this.outline << 17) + this.graphicShadow * Math.pow(2, 19);
         }
-        if (this.member6952 === undefined) {
-            this.member6952 = RGBAImage.member1491(this.member1280);
+        if (this.atlasReference === undefined) {
+            this.atlasReference = RGBAImage.member1491(this.member1280);
         }
-        if (this.member6952.isLoaded()) {
-            return this.member6952;
+        if (this.atlasReference.isLoaded()) {
+            return this.atlasReference;
         } else {
             return null;
         }
     }
 
-    member6953() {
-        if (this.member6952 === undefined) {
-            this.member6951();
-            if (this.member6952 === undefined) {
+    getGraphicWidth() {
+        if (this.atlasReference === undefined) {
+            this.loadGraphic();
+            if (this.atlasReference === undefined) {
                 return null;
             }
         }
-        if (!this.member6952.isLoaded()) {
+        if (!this.atlasReference.isLoaded()) {
             return null;
         }
-        const M = this.member6952.member1539();
-        const N = M.member1285(this.member6952.member1494());
+        const M = this.atlasReference.member1539();
+        const N = M.member1285(this.atlasReference.member1494());
         return N.member1292;
     }
 
-    member6954() {
-        if (this.member6952 === undefined) {
-            this.member6951();
-            if (this.member6952 === undefined) {
+    getGraphicHeight() {
+        if (this.atlasReference === undefined) {
+            this.loadGraphic();
+            if (this.atlasReference === undefined) {
                 return null;
             }
         }
-        if (!this.member6952.isLoaded()) {
+        if (!this.atlasReference.isLoaded()) {
             return null;
         }
-        const M = this.member6952.member1539();
-        const N = M.member1285(this.member6952.member1494());
+        const M = this.atlasReference.member1539();
+        const N = M.member1285(this.atlasReference.member1494());
         return N.member1293;
     }
 
     member6908() {
-        if (this.member6952 !== undefined) {
-            this.member6952.destroy();
-            this.member6952 = undefined;
+        if (this.atlasReference !== undefined) {
+            this.atlasReference.destroy();
+            this.atlasReference = undefined;
         }
     }
 
@@ -403,7 +403,7 @@ export class Sprite extends Component {
         W: GraphicsDefaults
     ) {
         const X = this.getComponentList().member6964();
-        if (!this.member6931()) {
+        if (!this.usesWearColours()) {
             P = undefined;
         }
         if (b !== undefined && P !== null && P !== undefined && P !== b) {
@@ -415,9 +415,9 @@ export class Sprite extends Component {
         if (h !== undefined && ad !== null && ad !== undefined && ad !== h) {
             X.reset();
         }
-        const af = this.member6916();
-        const O = 255 | (this.member6917() << 8);
-        const Q = this.member6930();
+        const af = this.getOutline();
+        const O = 255 | (this.getGraphicShadow() << 8);
+        const Q = this.getObjCountMode();
         const aj = m(this.getObjId(), this.getObjCount(), P !== undefined, af, O, Q);
         if (aj !== 0) {
             const cached = X.find(aj);
@@ -476,18 +476,18 @@ export class Sprite extends Component {
             q.member1012([-50, 10, -50], 0);
             q.member1008([0, 0, 0, 0], 0);
         }
-        rt7Core.member3611.member1630();
+        rt7Core.guiManager.member1630();
         rt7Core.disableDepth();
         n(rt7Core, q);
         let ai = true;
         if (ah !== undefined && Z) {
-            ai = v(rt7Core, ah, ag, af, O, false, ObjCountMode.member6882, P, ad, T, Y, W);
+            ai = v(rt7Core, ah, ag, af, O, false, ObjCountMode.NEVER, P, ad, T, Y, W);
         }
         if (ai) {
             ai = v(rt7Core, configType, ag, af, O, false, Q, P, ad, T, Y, W);
         }
         if (ai && ah !== undefined && !Z) {
-            ai = v(rt7Core, ah, 10, 1, 0, true, ObjCountMode.member6882, P, ad, T, Y, W);
+            ai = v(rt7Core, ah, 10, 1, 0, true, ObjCountMode.NEVER, P, ad, T, Y, W);
         }
         rt7Core.enableDepth();
         const V = j(rt7Core);
@@ -553,9 +553,9 @@ function formatObjCount(M: number, N: Language, O: GraphicsDefaults) {
         return createColourTag(O.invHundredColour) + M + '</col>';
     }
     if (M < J) {
-        return createColourTag(O.invThousandColour) + Math.floor(M / 1000) + LocalisedText.member6842[N.id] + '</col>';
+        return createColourTag(O.invThousandColour) + Math.floor(M / 1000) + LocalisedText._THOUSANDS_SUFFIX[N.id] + '</col>';
     }
-    return createColourTag(O.invMillionColour) + Math.floor(M / 1000000) + LocalisedText.member6840[N.id] + '</col>';
+    return createColourTag(O.invMillionColour) + Math.floor(M / 1000000) + LocalisedText._MILLIONS_SUFFIX[N.id] + '</col>';
 }
 function I(P: ModelRT7, M: Float32Array | undefined, O: Float32Array, N: number) {
     return P.member1630(N, viewTransforms, O, H, undefined, false, undefined, M);
@@ -709,10 +709,10 @@ function v(
     } else if (!I(Y, undefined, u, U)) {
         return false;
     }
-    if (R === ObjCountMode.member6883 || (R === ObjCountMode.member6884 && (ab.getStackable() === 1 || ae !== 1) && ae !== -1)) {
+    if (R === ObjCountMode.ALWAYS || (R === ObjCountMode.STACKABLE && (ab.getStackable() === 1 || ae !== 1) && ae !== -1)) {
         FontRenderer.member3572(formatObjCount(ae, aa, V), 0, 0, W, undefined, TextAlignment.member3565, 4294902015, 511);
         gl.enableDepth();
-        gl.member3611.member1630();
+        gl.guiManager.member1630();
         gl.disableDepth();
     }
     return true;
@@ -723,7 +723,7 @@ function m(U: number, R: number, P: boolean, N: number, O: number, T: number) {
     let Q = 20;
     let M = 0;
     let S = 0;
-    if (T === ObjCountMode.member6883 || (T === ObjCountMode.member6884 && R !== -1)) {
+    if (T === ObjCountMode.ALWAYS || (T === ObjCountMode.STACKABLE && R !== -1)) {
         if (R < s) {
             S = R;
             M = 1;

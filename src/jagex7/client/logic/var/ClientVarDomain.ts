@@ -30,7 +30,7 @@ export class ClientVarDomain {
         this.member10303();
     }
 
-    member10302() {
+    getVariables() {
         return this.variables;
     }
 
@@ -69,7 +69,7 @@ export class ClientVarDomain {
                 if (this.dirty.hasOwnProperty(id)) {
                     this.pending[D++] = {
                         id: Number(id),
-                        value: this.variables.member2920(id)
+                        value: this.variables.getVariable(id)
                     };
                 }
             }
@@ -80,7 +80,7 @@ export class ClientVarDomain {
         if (this.pending !== undefined && this.pendingIndex < this.pending.length) {
             const connection = this.client.connectionManager.getConnection();
             if (connection !== undefined) {
-                const C = connection.member10077();
+                const C = connection.getQueuedBytes();
                 if (C > 1200) {
                     return;
                 }

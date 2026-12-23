@@ -57,7 +57,7 @@ export class CombinedLocation extends Entity {
     readonly member4181: number;
 
     member1612: Float32Array | undefined;
-    member3405: ParticleSystem | undefined;
+    particleSystem: ParticleSystem | undefined;
 
     readonly lightSources: PointLightList | undefined;
 
@@ -135,15 +135,15 @@ export class CombinedLocation extends Entity {
         }
         this.setAABB(AABB.acquire(this.model.getAABB()));
         this.member4065(true);
-        if (this.model.member2101() !== undefined) {
-            if (this.member3405 === undefined) {
-                this.member3405 = new ParticleSystem({
+        if (this.model.getParticleEmitter() !== undefined) {
+            if (this.particleSystem === undefined) {
+                this.particleSystem = new ParticleSystem({
                     rt7Core: rt7Core
                 });
             }
-        } else if (this.member3405 !== undefined) {
-            this.member3405.destroy();
-            this.member3405 = undefined;
+        } else if (this.particleSystem !== undefined) {
+            this.particleSystem.destroy();
+            this.particleSystem = undefined;
         }
         this.member4181 = Date.now();
         this.member1612[3] = -1;
@@ -153,9 +153,9 @@ export class CombinedLocation extends Entity {
         this.model.decRefCount();
         this.model = null;
         this.member4094();
-        if (this.member3405 !== undefined) {
-            this.member3405.destroy();
-            this.member3405 = undefined;
+        if (this.particleSystem !== undefined) {
+            this.particleSystem.destroy();
+            this.particleSystem = undefined;
         }
     }
 
@@ -326,7 +326,7 @@ export class CombinedLocation extends Entity {
             }
         }
         const effects = EffectManager.getEffectState();
-        const s = effects.member522(EffectId.SUNLIGHT_SHADOWS);
+        const s = effects.isActive(EffectId.SUNLIGHT_SHADOWS);
         if (s) {
             const effect = effects.getEffect(EffectId.SUNLIGHT_SHADOWS);
             if (!this.castsShadow || this.getBuiltLOD() > LODLevel.MEDIUM || effect.member972() < effect.member970) {
@@ -334,14 +334,14 @@ export class CombinedLocation extends Entity {
                 return;
             }
         }
-        const n = effects.member522(EffectId.member96);
+        const n = effects.isActive(EffectId.member96);
         if (n) {
             if (!this.castsShadow) {
                 this.member4078(false);
                 return;
             }
         }
-        const z = effects.member522(EffectId.member416);
+        const z = effects.isActive(EffectId.member416);
         if (z) {
             if (!this.castsShadow) {
                 this.member4078(false);
@@ -394,7 +394,7 @@ export class CombinedLocation extends Entity {
         if (this.hasOpaque) {
             k |= DrawableSortFlags.FLAG_OPAQUE;
         }
-        if (this.member3405 !== undefined) {
+        if (this.particleSystem !== undefined) {
             k |= DrawableSortFlags.FLAG_ALPHA_LAST;
         }
         this.member4072(k);
@@ -426,7 +426,7 @@ export class CombinedLocation extends Entity {
 
     gatherDrawCommands(m: DrawableQueueManager, q: ViewTransforms, v: Float32Array, u: number, t: number) {
         const effectState = EffectManager.getEffectState();
-        const o = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
+        const o = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
         const s = this.getWorld().getFocusLevel();
         const k = this.getBuiltLOD() >= LODLevel.MEDIUM;
@@ -436,9 +436,9 @@ export class CombinedLocation extends Entity {
         m.setDrawGathering(RenderPassType.member96, this.castsShadow);
         m.setDrawGathering(RenderPassType.member416, this.castsShadow);
         this.model.gatherDrawCommands(m, u, q, v, this.member1611, null, k, t, this.member1612, this.getLevel() >= s, this.member4184);
-        if (this.member3405 !== undefined && !o && !ReflectionManager.member1194() && (t === undefined || t === AlphaMode.BLENDED)) {
-            this.model.member2128(this.member3405, v, undefined, this.member4184);
-            this.member3405.gatherDrawCommands(m, q);
+        if (this.particleSystem !== undefined && !o && !ReflectionManager.member1194() && (t === undefined || t === AlphaMode.BLENDED)) {
+            this.model.member2128(this.particleSystem, v, undefined, this.member4184);
+            this.particleSystem.gatherDrawCommands(m, q);
         }
         m.decreaseDrawCount(RenderPassType.member416);
         m.decreaseDrawCount(RenderPassType.member96);
@@ -456,7 +456,7 @@ export class CombinedLocation extends Entity {
 
     mainDraw(o: ViewTransforms, u: Float32Array, t: number, s: number) {
         const effectState = EffectManager.getEffectState();
-        const n = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
+        const n = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
         const r = this.getWorld().getFocusLevel();
         const k = this.getBuiltLOD() >= LODLevel.MEDIUM;
@@ -464,9 +464,9 @@ export class CombinedLocation extends Entity {
             effect.member990(this.lightSources);
         }
         this.model.member1630(t, o, u, this.member1611, null, k, s, this.member1612, this.getLevel() >= r, this.member4184);
-        if (this.member3405 !== undefined && !n && !ReflectionManager.member1194() && (s === undefined || s === AlphaMode.BLENDED)) {
-            this.model.member2128(this.member3405, u, undefined, this.member4184);
-            this.member3405.mainDraw(o);
+        if (this.particleSystem !== undefined && !n && !ReflectionManager.member1194() && (s === undefined || s === AlphaMode.BLENDED)) {
+            this.model.member2128(this.particleSystem, u, undefined, this.member4184);
+            this.particleSystem.mainDraw(o);
         }
         if (this.member4183) {
             effect.member991();

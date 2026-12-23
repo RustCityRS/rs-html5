@@ -48,19 +48,19 @@ export class CreateSphere {
         }
     }
 
-    member1881() {
+    getVertices() {
         return this.vertices;
     }
 
-    member1882() {
+    getBoneIds() {
         return this.boneIds;
     }
 
-    member1883() {
+    getFaces() {
         return this.faces;
     }
 
-    member2005(j: number) {
+    setRgba(j: number) {
         this.rgba = j;
     }
 
@@ -68,7 +68,7 @@ export class CreateSphere {
         return this.rgba;
     }
 
-    member1884(): undefined {
+    getVertexColours(): undefined {
         return undefined;
     }
 

@@ -27,7 +27,7 @@ ClientScriptOpCode._video_advert_play.execute = (state) => {
     let c = false;
     try {
         const g = JavascriptFunction.invoke(JavascriptFunction.member9494, [
-            client.getUserDetails().member8060(),
+            client.getUserDetails().getDateOfBirth(),
             client.getUserDetails().getGender() === 1,
             state.intStack[--state.intStackPointer]
         ]);

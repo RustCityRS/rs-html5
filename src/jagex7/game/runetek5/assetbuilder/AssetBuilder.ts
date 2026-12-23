@@ -24,13 +24,13 @@ import { ParticleManager } from '../../../graphics/runetek7/particles/ParticleMa
 import { TextureAtlasSettings } from '../../../graphics/runetek7/materials/textures/TextureAtlasSettings';
 
 interface PreparedJob {
-    member2865: object;
-    member2866?: ArrayBuffer[];
+    request: object;
+    requestTransfers?: ArrayBuffer[];
 }
 interface QueuedJob extends AssetJob {
     member10398?: PreparedJob;
     runFirst(provider: typeof Js5ResourceProvider, configs: typeof ConfigProvider): PreparedJob | null | undefined;
-    member2867(result: AssetResult): void;
+    acceptResult(result: AssetResult): void;
 }
 interface BuilderWorker extends Worker {
     webkitPostMessage?: typeof Worker.prototype.postMessage;
@@ -60,11 +60,11 @@ export class AssetBuilder {
         if (!t && MaterialManager.hasMaterials()) {
             const U = MaterialManager.serialize();
             for (let X = 0; X < v; X++) {
-                r[AssetWorkerMessage.member2316]++;
+                r[AssetWorkerMessage.MATERIALS]++;
                 O[X].postMessage([
                     {
-                        messageType: AssetWorkerMessage.member2316,
-                        member2379: U,
+                        messageType: AssetWorkerMessage.MATERIALS,
+                        materials: U,
                         textureFloatSupported: TextureManager.isTextureFloatSupported()
                     }
                 ]);
@@ -74,11 +74,11 @@ export class AssetBuilder {
         if (!d && BillboardManager.member1900()) {
             const S = BillboardManager.serialize();
             for (let X = 0; X < v; X++) {
-                r[AssetWorkerMessage.member2319]++;
+                r[AssetWorkerMessage.BILLBOARDS]++;
                 O[X].postMessage([
                     {
-                        messageType: AssetWorkerMessage.member2319,
-                        member2380: S
+                        messageType: AssetWorkerMessage.BILLBOARDS,
+                        billboards: S
                     }
                 ]);
             }
@@ -87,11 +87,11 @@ export class AssetBuilder {
         if (!q && ParticleManager.member2055()) {
             const R = ParticleManager.serialize();
             for (let X = 0; X < v; X++) {
-                r[AssetWorkerMessage.member2322]++;
+                r[AssetWorkerMessage.PARTICLES]++;
                 O[X].postMessage([
                     {
-                        messageType: AssetWorkerMessage.member2322,
-                        member2381: R
+                        messageType: AssetWorkerMessage.PARTICLES,
+                        particles: R
                     }
                 ]);
             }
@@ -100,11 +100,11 @@ export class AssetBuilder {
         if (!C && TextureAtlasSettings.isConfigured()) {
             const P = TextureAtlasSettings.serialize();
             for (let X = 0; X < v; X++) {
-                r[AssetWorkerMessage.member2323]++;
+                r[AssetWorkerMessage.TEXTURE_ATLAS_SETTINGS]++;
                 O[X].postMessage([
                     {
-                        messageType: AssetWorkerMessage.member2323,
-                        member2382: P
+                        messageType: AssetWorkerMessage.TEXTURE_ATLAS_SETTINGS,
+                        textureAtlasSettings: P
                     }
                 ]);
             }
@@ -117,11 +117,11 @@ export class AssetBuilder {
             const V = pendingJobs.getFirst()!;
             V.unlink2!();
             if (V.getStatus() === AssetJobStatus.CANCELLED) {
-                V.member2851(AssetJobStatus.FINISHED);
+                V.setStatus(AssetJobStatus.FINISHED);
                 continue;
             }
             I.member2038(V);
-            V.member2851(AssetJobStatus.member2835);
+            V.setStatus(AssetJobStatus.member2835);
         }
         for (let Q = I.getFirst(); Q !== undefined; Q = I.getNext()) {
             if (G(Q)) {
@@ -158,7 +158,7 @@ export class AssetBuilder {
         if (z) {
             return pendingJobs.add(P, P.getPriority());
         }
-        P.member2851(AssetJobStatus.member2835);
+        P.setStatus(AssetJobStatus.member2835);
         if (!G(P)) {
             I.member2038(P);
         }
@@ -175,10 +175,10 @@ export class AssetBuilder {
 
     static member3980() {
         for (let P = 0; P < v; P++) {
-            r[AssetWorkerMessage.member2318]++;
+            r[AssetWorkerMessage.COLLECT_GARBAGE]++;
             O[P].postMessage([
                 {
-                    messageType: AssetWorkerMessage.member2318
+                    messageType: AssetWorkerMessage.COLLECT_GARBAGE
                 }
             ]);
         }
@@ -186,10 +186,10 @@ export class AssetBuilder {
 
     static member3981() {
         for (let P = 0; P < v; P++) {
-            r[AssetWorkerMessage.member2320]++;
+            r[AssetWorkerMessage.LOG_CONSTRUCTION_COUNTS]++;
             O[P].postMessage([
                 {
-                    messageType: AssetWorkerMessage.member2320
+                    messageType: AssetWorkerMessage.LOG_CONSTRUCTION_COUNTS
                 }
             ]);
         }
@@ -234,9 +234,9 @@ for (let N = 0; N < v; N++) {
 }
 let i: string | undefined;
 const n: AtlasReply = {
-    messageType: AssetWorkerMessage.member2317,
+    messageType: AssetWorkerMessage.TEXTURE_ATLASES,
     textureAtlasesInfo: null,
-    member2383: null,
+    level: null,
     workerId: null
 };
 const b = [n];
@@ -250,27 +250,27 @@ function onmessage(P: MessageEvent<AssetWorkerReply>) {
         o.log('%c' + V.logMessage, 'color:#bada55');
     } else if (X === AssetWorkerMessage.ERROR) {
         i = V.stack;
-    } else if (X === AssetWorkerMessage.member2314) {
-        O[V.member2378].activity = V.activity;
-        O[V.member2378].member2385 = V.member2385;
-    } else if (X === AssetWorkerMessage.member2315) {
+    } else if (X === AssetWorkerMessage.WORKER_ACTIVITY) {
+        O[V.threadIndex].activity = V.activity;
+        O[V.threadIndex].member2385 = V.member2385;
+    } else if (X === AssetWorkerMessage.CONFIG_LIST) {
         if (!a(V)) {
             u.member2038(V);
         }
-    } else if (X === AssetWorkerMessage.member2317) {
+    } else if (X === AssetWorkerMessage.TEXTURE_ATLASES) {
         const R = TextureAtlasManager.createTextureAtlasesInfoFromMaterialIDList(V.materialIDList);
-        O[V.member2378].member10396[V.workerId].member2859(R);
+        O[V.threadIndex].member10396[V.workerId].addResource(R);
         n.textureAtlasesInfo = R.serialize(true, true);
-        n.member2383 = V.member2383;
+        n.level = V.level;
         n.workerId = V.workerId;
-        O[V.member2378].postMessage(b);
+        O[V.threadIndex].postMessage(b);
     } else if (X === AssetWorkerMessage.COMPLETE) {
-        const Y = V.member2378;
+        const Y = V.threadIndex;
         const U = V.workerId;
         const S = O[Y].member10396[U];
         if (S !== undefined) {
-            S.member2867(V.result);
-            S.member2851(AssetJobStatus.FINISHED);
+            S.acceptResult(V.result);
+            S.setStatus(AssetJobStatus.FINISHED);
             O[Y].member10396[U] = undefined;
             O[Y].member10397--;
         } else {
@@ -298,12 +298,12 @@ function a(Q: ConfigRequest) {
         }
     }
     if (V) {
-        r[AssetWorkerMessage.member2315]++;
-        O[Q.member2378].postMessage([
+        r[AssetWorkerMessage.CONFIG_LIST]++;
+        O[Q.threadIndex].postMessage([
             {
-                messageType: AssetWorkerMessage.member2315,
-                member2384: resultConfigs,
-                member2383: Q.member2383,
+                messageType: AssetWorkerMessage.CONFIG_LIST,
+                configs: resultConfigs,
+                level: Q.level,
                 workerId: Q.workerId
             }
         ]);
@@ -325,11 +325,11 @@ function J() {
         O[P].onerror = onerror;
         O[P].activity = 0;
         O[P].member2385 = 0;
-        r[AssetWorkerMessage.member2313]++;
+        r[AssetWorkerMessage.INITIALISE_WORKER]++;
         O[P].postMessage([
             {
-                messageType: AssetWorkerMessage.member2313,
-                member2378: P
+                messageType: AssetWorkerMessage.INITIALISE_WORKER,
+                threadIndex: P
             }
         ]);
         O[P].member10396 = new Array(k);
@@ -354,7 +354,7 @@ DebugMonitor.member3444((P) => {
 function G(R: QueuedJob) {
     let status = R.getStatus();
     if (status === AssetJobStatus.CANCELLED) {
-        R.member2851(AssetJobStatus.FINISHED);
+        R.setStatus(AssetJobStatus.FINISHED);
         status = AssetJobStatus.FINISHED;
     }
     if (status === AssetJobStatus.member2835) {
@@ -365,7 +365,7 @@ function G(R: QueuedJob) {
         if (S !== null) {
             R.member10398 = S;
             if (S === undefined) {
-                R.member2851(AssetJobStatus.FINISHED);
+                R.setStatus(AssetJobStatus.FINISHED);
             } else {
                 let Q: number;
                 let P = -1;
@@ -380,27 +380,27 @@ function G(R: QueuedJob) {
                     const Y = O[Q];
                     for (let T = 0; T < k; T++) {
                         if (Y.member10396[T] === undefined) {
-                            r[R.member2850()]++;
+                            r[R.getMessageType()]++;
                             D[Q].push({
-                                messageType: R.member2850(),
+                                messageType: R.getMessageType(),
                                 workerId: T,
-                                request: S.member2865
+                                request: S.request
                             });
-                            if (S.member2866 !== undefined && S.member2866 !== null && S.member2866.length > 0) {
-                                h[Q] = h[Q].concat(S.member2866);
+                            if (S.requestTransfers !== undefined && S.requestTransfers !== null && S.requestTransfers.length > 0) {
+                                h[Q] = h[Q].concat(S.requestTransfers);
                             }
                             Y.member10396[T] = R;
                             Y.member10397++;
-                            R.member2851(AssetJobStatus.member2836);
-                            R.member2853(Q, T);
+                            R.setStatus(AssetJobStatus.RUNNING);
+                            R.assignWorker(Q, T);
                             break;
                         }
                     }
                 }
             }
         }
-    } else if (status === AssetJobStatus.member2836) {
-        if (R.member2858() > 30000) {
+    } else if (status === AssetJobStatus.RUNNING) {
+        if (R.getElapsedTime() > 30000) {
             throw new Error('1093 ' + R.getAssetJobType() + '1093 ');
         }
     } else if (status === AssetJobStatus.member2837) {

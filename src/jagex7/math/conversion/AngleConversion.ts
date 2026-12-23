@@ -3,7 +3,7 @@ import { AngleConstants } from './AngleConstants';
 import { AngleUtils } from '../AngleUtils';
 
 export class AngleConversion {
-    static member4655(e: number) {
+    static normaliseAngle(e: number) {
         e = e % AngleConstants.member4653;
         if (e < 0) {
             e += AngleConstants.member4653;
@@ -42,6 +42,6 @@ export class AngleConversion {
         return e;
     }
 }
-const a = AngleConversion.member4655;
+const a = AngleConversion.normaliseAngle;
 
 const b = AngleConversion.member4657;

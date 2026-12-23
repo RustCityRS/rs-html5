@@ -10,10 +10,10 @@ ClientScriptOpCode._mec_text.execute = (state) => {
         state.intStackPointer++;
         return true;
     }
-    if (configType.member3608() === undefined) {
+    if (configType.getText() === undefined) {
         state.objectStack[state.objectStackPointer++] = '';
     } else {
-        state.objectStack[state.objectStackPointer++] = configType.member3608();
+        state.objectStack[state.objectStackPointer++] = configType.getText();
     }
 };
 ClientScriptOpCode._mec_sprite.execute = (state) => {
@@ -32,7 +32,7 @@ ClientScriptOpCode._mec_textsize.execute = (state) => {
         state.intStackPointer++;
         return true;
     }
-    state.intStack[state.intStackPointer++] = configType.member9221();
+    state.intStack[state.intStackPointer++] = configType.getTextSize();
 };
 ClientScriptOpCode._mec_category.execute = (state) => {
     const g = state.intStack[--state.intStackPointer];

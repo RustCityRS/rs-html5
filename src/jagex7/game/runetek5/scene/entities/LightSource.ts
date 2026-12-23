@@ -73,7 +73,7 @@ export class LightSource extends Entity {
         this.light.member4534(cycle);
     }
 
-    member4414(): number {
+    getLightId(): number {
         return this.lightId;
     }
 

@@ -541,8 +541,8 @@ export class LocationContainer extends Entity {
                         if (model !== null) {
                             instance.locModel = model;
                             if (model !== undefined) {
-                                model.member2375.incRefCount();
-                                instance.modelHeight = model.member2375.getAABB().getMaxPoint()[1];
+                                model.renderModel.incRefCount();
+                                instance.modelHeight = model.renderModel.getAABB().getMaxPoint()[1];
                             }
                         } else {
                             modelsReady = false;
@@ -1073,7 +1073,7 @@ export class LocationContainerInstance {
 
     releaseModel() {
         if (this.locModel !== undefined && this.locModel !== null) {
-            this.locModel.member2375.decRefCount();
+            this.locModel.renderModel.decRefCount();
         }
         this.locModel = null;
         this.height = undefined;

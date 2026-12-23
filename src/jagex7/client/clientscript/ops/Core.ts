@@ -48,14 +48,14 @@ ClientScriptOpCode._pop_var.execute = (state) => {
     const c = variable.getScriptVarType().baseVarType;
     if (c === BaseVarType.INTEGER) {
         if (variable.getDomain() === VarDomainType.CLIENT) {
-            client.delayedStateChange.member9505(false, variable);
+            client.delayedStateChange.setVarcInt(false, variable);
         }
         domain.setVarValue(variable, state.intStack[--state.intStackPointer]);
     } else if (c === BaseVarType.LONG) {
         domain.setVarValue(variable, state.longStack[--state.longStackPointer]);
     } else if (c === BaseVarType.STRING) {
         if (variable.getDomain() === VarDomainType.CLIENT) {
-            client.delayedStateChange.member9506(false, variable);
+            client.delayedStateChange.setVarcString(false, variable);
         }
         domain.setVarValue(variable, state.objectStack[--state.objectStackPointer]);
     } else {

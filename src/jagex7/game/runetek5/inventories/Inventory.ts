@@ -10,7 +10,7 @@ export class Inventory {
     private readonly objTypeIDs: Array<number | undefined>;
     private readonly objTypeCounts: Array<number | undefined>;
 
-    constructor(options: { configProvider: typeof ConfigProvider; member8351: number }) {
+    constructor(options: { configProvider: typeof ConfigProvider; inventoryId: number }) {
         this.objTypeIDs = new Array(0);
         this.objTypeCounts = new Array(0);
         this.configProvider = options.configProvider;
@@ -123,7 +123,7 @@ export class Inventory {
         return s;
     }
 
-    member8360(t: number, s: number, r: number) {
+    updateSlot(t: number, s: number, r: number) {
         this.objTypeIDs[t] = s;
         this.objTypeCounts[t] = r;
     }

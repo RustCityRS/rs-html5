@@ -83,9 +83,9 @@ Js5Archive.JS5_AUDIOSTREAMS = Js5Archive.add(new Js5ArchiveSettings(40, undefine
 Js5Archive.JS5_WORLDMAPLABELS = Js5Archive.add(new Js5ArchiveSettings(42, undefined, false));
 Js5Archive.JS5_TEXTURES_DIFFUSE_PNG = Js5Archive.add(new Js5ArchiveSettings(43, Priority.LOW, false, EncodeType.PNG_MIPPED));
 Js5Archive.JS5_TEXTURES_HDR_PNG = Js5Archive.add(new Js5ArchiveSettings(44, Priority.LOW, false, EncodeType.PNG_MIPPED));
-Js5Archive.JS5_AUDIOSTREAMS.member786(150000);
+Js5Archive.JS5_AUDIOSTREAMS.setGroupCount(150000);
 Js5Archive.JS5_AUDIOSTREAMS.setMinDiskSize(2048 * MB);
-Js5Archive.member772((t: number) => {
+Js5Archive.addDiskSizeListener((t: number) => {
     let o: number;
 
     if (t === undefined) {
@@ -104,7 +104,7 @@ Js5Archive.member772((t: number) => {
     let m = 0;
     const j: Record<number, number> = {};
     for (let i = Js5Archive.getFirst(); i !== undefined; i = Js5Archive.getNext()) {
-        i.member774(undefined);
+        i.setDiskSize(undefined);
         if (i === Js5Archive.JS5_AUDIOSTREAMS) {
             continue;
         }
@@ -123,7 +123,7 @@ Js5Archive.member772((t: number) => {
             j[n] += r;
         }
     }
-    Js5Archive.JS5_AUDIOSTREAMS.member774(0);
+    Js5Archive.JS5_AUDIOSTREAMS.setDiskSize(0);
     Js5Archive.requiredDiskCacheSize = 0;
     let k = 0;
     for (let n = Priority.HIGH; n <= Priority.LOW; n++) {
@@ -151,7 +151,7 @@ Js5Archive.member772((t: number) => {
         q -= Js5Archive.requiredDiskCacheSize;
         o = q - m;
         if (o > _200MB) {
-            Js5Archive.JS5_AUDIOSTREAMS.member774(o);
+            Js5Archive.JS5_AUDIOSTREAMS.setDiskSize(o);
         }
         return;
     }
@@ -165,7 +165,7 @@ Js5Archive.member772((t: number) => {
             continue;
         }
         if (i.getArchivePriority() !== Priority.HIGHEST) {
-            i.member774(Math.floor(i.getMinDiskSize() * g));
+            i.setDiskSize(Math.floor(i.getMinDiskSize() * g));
         }
     }
 });

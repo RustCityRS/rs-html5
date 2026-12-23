@@ -35,7 +35,7 @@ export class FontRenderer {
             return;
         }
         F(Q, K);
-        P += L.member3569().member3570();
+        P += L.member3569().getAscent();
         if (O === TextAlignment.member3565) {
             E(N, R, P, L, U, undefined);
         } else if (O === TextAlignment.member3566) {
@@ -77,10 +77,10 @@ export class FontRenderer {
         F(ad, R);
         const ae = ac.member3569();
         if (T === 0) {
-            T = ae.member3573();
+            T = ae.getBaseline();
         }
         let L: number | undefined;
-        if (Q < ae.member3570() + ae.member3574() + T && Q < T + T) {
+        if (Q < ae.getAscent() + ae.getDescent() + T && Q < T + T) {
             L = undefined;
         } else {
             L = X;
@@ -101,17 +101,17 @@ export class FontRenderer {
             U = TextAlignment.member3566;
         }
         if (U === TextAlignment.member3565) {
-            Y = Z + ae.member3570();
+            Y = Z + ae.getAscent();
         } else if (U === TextAlignment.member3566) {
-            Y = Z + ae.member3570() + Math.floor((Q - ae.member3570() - ae.member3574() - (M.length - 1) * T) / 2);
+            Y = Z + ae.getAscent() + Math.floor((Q - ae.getAscent() - ae.getDescent() - (M.length - 1) * T) / 2);
         } else if (U === TextAlignment.member3567) {
-            Y = Z + Q - ae.member3574() - (M.length - 1) * T;
+            Y = Z + Q - ae.getDescent() - (M.length - 1) * T;
         } else if (U === TextAlignment.member3568) {
-            let ab = Math.floor((Q - ae.member3570() - ae.member3574() - (M.length - 1) * T) / (M.length + 1));
+            let ab = Math.floor((Q - ae.getAscent() - ae.getDescent() - (M.length - 1) * T) / (M.length + 1));
             if (ab < 0) {
                 ab = 0;
             }
-            Y = Z + ae.member3570() + ab;
+            Y = Z + ae.getAscent() + ab;
             T += ab;
         }
         for (let P = 0; P < M.length; P++) {
@@ -235,11 +235,11 @@ export class FontRenderer {
     static member3583(O: string, P: number, R: number, N: BitmapFont, M: TextImage[] | null | undefined) {
         const Q = N.member3569();
         if (R === 0) {
-            R = Q.member3573();
+            R = Q.getBaseline();
         }
         const L = e(O, N, P, M, true).length;
         const K = (L - 1) * R;
-        return Q.member3570() + K + Q.member3574();
+        return Q.getAscent() + K + Q.getDescent();
     }
 
     static member3584(O: string, P: number, N: BitmapFont, M: TextImage[] | null | undefined) {
@@ -272,13 +272,13 @@ export class FontRenderer {
     static member3599(U: string, M: number, R: number, O: BitmapFont, K: number, X: TextImage[] | null | undefined) {
         const T = O.member3569();
         if (K <= 0) {
-            return [0, T.member3570() + R];
+            return [0, T.getAscent() + R];
         }
         if (K > U.length) {
             K = U.length;
         }
         if (R === 0) {
-            R = T.member3573();
+            R = T.getBaseline();
         }
         const Y = e(U, O, M, X, false);
         const P = Y.length;
@@ -294,7 +294,7 @@ export class FontRenderer {
                     V++;
                 }
                 const Q = FontRenderer.member3580(S, O, X);
-                const N = T.member3570() + V * R;
+                const N = T.getAscent() + V * R;
                 return [Q, N];
             }
             W += L;
@@ -305,7 +305,7 @@ export class FontRenderer {
     static member3600(W: string, L: number, R: number, M: BitmapFont, U: number, T: number, X: TextImage[] | null | undefined) {
         const V = M.member3569();
         if (R === 0) {
-            R = V.member3573();
+            R = V.getBaseline();
         }
         const Y = e(W, M, L, X, false);
         const O = Y.length;
@@ -589,7 +589,7 @@ function g(K: string) {
 }
 function E(K: string, V: number, T: number, X: BitmapFont, N: TextImage[] | null | undefined, P: GlyphOffsets | undefined) {
     const Z = X.member3569();
-    T -= Z.member3573();
+    T -= Z.getBaseline();
     X.member3592();
     let af = X.member3593(x.rgba);
     let M: Texture2D | null;
@@ -638,7 +638,7 @@ function E(K: string, V: number, T: number, X: BitmapFont, N: TextImage[] | null
                 const S = U.member1285(ab.member3577.member1494());
                 guiRenderer.member3594(
                     ad,
-                    aa + X.member3569().member3570() - ab.height,
+                    aa + X.member3569().getAscent() - ab.height,
                     ab.width,
                     ab.height,
                     4294967295,
@@ -646,7 +646,7 @@ function E(K: string, V: number, T: number, X: BitmapFont, N: TextImage[] | null
                     S.member494,
                     S.member495,
                     S.member496,
-                    U.member1277(),
+                    U.getTexture2D(),
                     false
                 );
                 V += ab.width;
@@ -678,10 +678,10 @@ function E(K: string, V: number, T: number, X: BitmapFont, N: TextImage[] | null
             }
             const R = Z.member3578(O);
             if (x.member3587 !== -1) {
-                guiRenderer.member3595(ad, aa + Math.floor(Z.member3573() * 0.6), R, 1, x.member3587, (x.member3587 & 255) !== 255);
+                guiRenderer.member3595(ad, aa + Math.floor(Z.getBaseline() * 0.6), R, 1, x.member3587, (x.member3587 & 255) !== 255);
             }
             if (x.member3588 !== -1) {
-                guiRenderer.member3595(ad, aa + Z.member3573() + 1, R, 1, x.member3588, (x.member3588 & 255) !== 255);
+                guiRenderer.member3595(ad, aa + Z.getBaseline() + 1, R, 1, x.member3588, (x.member3588 & 255) !== 255);
             }
             V += R;
             Q = O;

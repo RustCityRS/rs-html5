@@ -131,7 +131,7 @@ export class RT7Core {
     static polygonMode = 0;
     static member3818 = false;
     static gl: WebGLRenderingContext;
-    static member3611: typeof GUIManager;
+    static guiManager: typeof GUIManager;
 
     static member3803() {
         return capabilities.extensions.OES_vertex_array_object !== undefined;
@@ -348,7 +348,7 @@ export class RT7Core {
             rt7Core: RT7Core,
             textureManager: TextureManager
         });
-        RT7Core.member3611 = GUIManager;
+        RT7Core.guiManager = GUIManager;
         AnimationManager.init({
             js5ResourceProvider,
             member2140: client.member2140,
@@ -730,7 +730,7 @@ export class RT7Core {
         particleEmitters++;
     }
 
-    static member1892() {
+    static getParticleEmitters() {
         return particleEmitters;
     }
 

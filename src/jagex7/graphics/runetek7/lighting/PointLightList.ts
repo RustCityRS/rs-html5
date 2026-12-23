@@ -20,11 +20,11 @@ export class PointLightList {
         return this.list;
     }
 
-    member989() {
+    getCount() {
         return this.count;
     }
 
-    member3617(b: number) {
+    setCount(b: number) {
         this.count = b;
     }
 

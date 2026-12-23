@@ -1,26 +1,26 @@
 // 858 bootstrap.bku (module 231)
 export const AssetJobStatus = {
     CREATED: {
-        member2834: false
+        completed: false
     },
     member2835: {
-        member2834: false
+        completed: false
     },
-    member2836: {
-        member2834: false
+    RUNNING: {
+        completed: false
     },
     member2837: {
-        member2834: false
+        completed: false
     },
     FINISHED: {
-        member2834: true,
-        member2838: true
+        completed: true,
+        successful: true
     },
     TIMEOUT$0: {
-        member2834: true,
-        member2838: false
+        completed: true,
+        successful: false
     },
     CANCELLED: {
-        member2834: false
+        completed: false
     }
 };

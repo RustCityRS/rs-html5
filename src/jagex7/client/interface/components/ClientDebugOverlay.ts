@@ -53,7 +53,7 @@ export class ClientDebugOverlay {
         if (t === null) {
             return;
         }
-        const v = t.member3569().member3570() + t.member3569().member3574();
+        const v = t.member3569().getAscent() + t.member3569().getDescent();
         let s = b;
         let text = 'FPS : ' + fps;
         FontRenderer.member3572(text, d, s, t, FontRenderer.member3580(text, t), TextAlignment.member3567, 4294902015, 255);
@@ -100,8 +100,8 @@ export class ClientDebugOverlay {
         meanFPS = Math.floor(GameShell.getMeanFPS());
         minFPS = Math.floor(GameShell.getMinFPS());
         maxFPS = Math.floor(GameShell.getMaxFPS());
-        j = client.js5ResourceProvider.member3238();
-        h = client.js5Preloader.member3238();
+        j = client.js5ResourceProvider.getStatus();
+        h = client.js5Preloader.getStatus();
         e = client.mainLogicManager.member8671() + '%';
     }
 }

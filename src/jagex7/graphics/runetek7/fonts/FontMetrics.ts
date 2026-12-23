@@ -29,15 +29,15 @@ export class FontMetrics {
         this.kerning = kerning;
     }
 
-    member3573(): number {
+    getBaseline(): number {
         return this.baseline;
     }
 
-    member3570(): number {
+    getAscent(): number {
         return this.ascent;
     }
 
-    member3574(): number {
+    getDescent(): number {
         return this.descent;
     }
 

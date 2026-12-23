@@ -52,7 +52,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member9505(fromServer: boolean, variable: VarType, value?: number) {
+    static setVarcInt(fromServer: boolean, variable: VarType, value?: number) {
         const al = getChange(ad, variable.getID());
         if (fromServer) {
             al.queueServerChange();
@@ -62,7 +62,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member10087(fromServer: boolean, varBit: VarBitType, value?: number) {
+    static setVarBit(fromServer: boolean, varBit: VarBitType, value?: number) {
         const al = getChange(ad, varBit.getBaseVar().getID());
         if (fromServer) {
             al.queueServerChange();
@@ -75,7 +75,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member9506(fromServer: boolean, variable: VarType, value?: string) {
+    static setVarcString(fromServer: boolean, variable: VarType, value?: string) {
         const al = getChange(q, variable.getID());
         if (fromServer) {
             al.queueServerChange();
@@ -85,7 +85,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7529(fromServer: boolean, componentId: number, text?: string) {
+    static setComponentText(fromServer: boolean, componentId: number, text?: string) {
         const al = getChange(Z, componentId);
         if (fromServer) {
             al.queueServerChange();
@@ -95,7 +95,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7513(fromServer: boolean, componentId: number, colour?: number) {
+    static setComponentColour(fromServer: boolean, componentId: number, colour?: number) {
         const al = getChange(e, componentId);
         if (fromServer) {
             al.queueServerChange();
@@ -105,7 +105,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7512(fromServer: boolean, componentId: number, hidden?: boolean) {
+    static setComponentHidden(fromServer: boolean, componentId: number, hidden?: boolean) {
         const al = getChange(d, componentId);
         if (fromServer) {
             al.queueServerChange();
@@ -115,7 +115,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7525(fromServer: boolean, componentId: number, graphicId?: number) {
+    static setComponentGraphic(fromServer: boolean, componentId: number, graphicId?: number) {
         const al = getChange(c, componentId);
         if (fromServer) {
             al.queueServerChange();
@@ -140,7 +140,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7526(fromServer: boolean, componentId: number, modelType?: number, modelId?: number, auxiliaryId?: number) {
+    static setComponentModel(fromServer: boolean, componentId: number, modelType?: number, modelId?: number, auxiliaryId?: number) {
         const am = getChange(af, componentId);
         if (fromServer) {
             am.queueServerChange();
@@ -162,7 +162,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7531(fromServer: boolean, componentId: number, sequenceId?: number) {
+    static setComponentModelAnimation(fromServer: boolean, componentId: number, sequenceId?: number) {
         const al = getChange(o, componentId);
         if (fromServer) {
             al.queueServerChange();
@@ -172,7 +172,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7515(fromServer: boolean, componentId: number, angleX?: number, angleY?: number, zoom?: number) {
+    static setComponentModelAngles(fromServer: boolean, componentId: number, angleX?: number, angleY?: number, zoom?: number) {
         const an = getChange(O, componentId);
         if (fromServer) {
             an.queueServerChange();
@@ -184,7 +184,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7516(fromServer: boolean, componentId: number, offsetX?: number, offsetY?: number, angleZ?: number) {
+    static setComponentModelOffsets(fromServer: boolean, componentId: number, offsetX?: number, offsetY?: number, angleZ?: number) {
         const an = getChange(ag, componentId);
         if (fromServer) {
             an.queueServerChange();
@@ -207,7 +207,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7514(fromServer: boolean, componentId: number, objId?: number, count?: number) {
+    static setComponentObject(fromServer: boolean, componentId: number, objId?: number, count?: number) {
         const am = getChange(r, componentId);
         if (fromServer) {
             am.queueServerChange();
@@ -218,7 +218,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7530(fromServer: boolean, componentId: number, fontId?: number) {
+    static setComponentFont(fromServer: boolean, componentId: number, fontId?: number) {
         const al = getChange(z, componentId);
         if (fromServer) {
             al.queueServerChange();
@@ -228,7 +228,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7508(fromServer: boolean, componentId: number, enabled?: boolean) {
+    static setComponentFontMono(fromServer: boolean, componentId: number, enabled?: boolean) {
         const al = getChange(g, componentId);
         if (fromServer) {
             al.queueServerChange();
@@ -238,7 +238,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7506(fromServer: boolean, componentId: number, index: number, source?: number, destination?: number) {
+    static setComponentRetexture(fromServer: boolean, componentId: number, index: number, source?: number, destination?: number) {
         const an = getChange(n, componentId, index);
         if (fromServer) {
             an.queueServerChange();
@@ -249,7 +249,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7505(fromServer: boolean, componentId: number, index: number, source?: number, destination?: number) {
+    static setComponentRecolour(fromServer: boolean, componentId: number, index: number, source?: number, destination?: number) {
         const an = getChange(a, componentId, index);
         if (fromServer) {
             an.queueServerChange();
@@ -260,7 +260,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7527(fromServer: boolean, componentId: number, enabled?: boolean) {
+    static setComponentTextAntiMacro(fromServer: boolean, componentId: number, enabled?: boolean) {
         const al = getChange(X, componentId);
         if (fromServer) {
             al.queueServerChange();
@@ -270,7 +270,7 @@ export class DelayedStateChange {
         }
     }
 
-    static member7528(fromServer: boolean, componentId: number, enabled?: boolean) {
+    static setComponentClickMask(fromServer: boolean, componentId: number, enabled?: boolean) {
         const al = getChange(j, componentId);
         if (fromServer) {
             al.queueServerChange();
@@ -319,34 +319,34 @@ function applyChange(ar: DelayedStateChangeInstance) {
         if (ar.type === ad) {
             ax = client.configProvider.getVarType(VarDomainType.CLIENT, ar.id);
             client.gameStateManager.member9649().setVarValue(ax, ar.numberValue);
-            client.transmissionManager.member9023(ar.id);
+            client.transmissionManager.setVarcTransmitted(ar.id);
         } else if (ar.type === q) {
             ax = client.configProvider.getVarType(VarDomainType.CLIENT, ar.id);
             client.gameStateManager.member9649().setVarValue(ax, ar.stringValue);
-            client.transmissionManager.member9025(ar.id);
+            client.transmissionManager.setVarcStringTransmitted(ar.id);
         } else if (ar.type === Z) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else {
                 aq.setText(ar.stringValue);
             }
         } else if (ar.type === e) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else {
-                aq.member4532(ar.numberValue);
+                aq.setColour(ar.numberValue);
             }
         } else if (ar.type === d) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else {
                 aq.setHidden(ar.booleanValue);
             }
         } else if (ar.type === c) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else {
@@ -355,56 +355,56 @@ function applyChange(ar: DelayedStateChangeInstance) {
         } else if (ar.type === W) {
             client.minimapOverlay.member9415(ar.numberValue, ar.secondValue, true);
         } else if (ar.type === af) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else if (aq.isModel()) {
-                aq.member7383(ar.numberValue);
+                aq.setModelId(ar.numberValue);
                 if (ar.secondValue !== undefined) {
-                    aq.member7380(ar.secondValue);
+                    aq.setModelType(ar.secondValue);
                 }
                 if (ar.thirdValue !== undefined) {
-                    aq.member7385(ar.thirdValue);
+                    aq.setModelExtraId(ar.thirdValue);
                 }
-                aq.member7412(undefined);
+                aq.setNpcCustomisation(undefined);
             }
         } else if (ar.type === o) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else if (aq.isModel()) {
-                aq.member7413(ar.numberValue);
+                aq.setModelSequence(ar.numberValue);
             }
         } else if (ar.type === O) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else if (aq.isModel()) {
-                am = aq.member7388();
+                am = aq.getModelAngles();
                 am[0] = ar.numberValue;
                 am[1] = ar.secondValue;
-                aq.member7390(ar.thirdValue);
+                aq.setModelZoom(ar.thirdValue);
                 if (aq.getObjId() !== -1) {
-                    if (aq.member7393() > 0) {
-                        aq.member7390((aq.member7389() * 32) / aq.member7393());
+                    if (aq.getModelWidth() > 0) {
+                        aq.setModelZoom((aq.getModelZoom() * 32) / aq.getModelWidth());
                     } else if (aq.getDataWidth() > 0) {
-                        aq.member7390((aq.member7389() * 32) / aq.getDataWidth());
+                        aq.setModelZoom((aq.getModelZoom() * 32) / aq.getDataWidth());
                     }
                 }
             }
         } else if (ar.type === ag) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else if (aq.isModel()) {
-                const ak = aq.member7415();
+                const ak = aq.getModelOffsets();
                 ak[0] = ar.numberValue;
                 ak[1] = ar.secondValue;
-                am = aq.member7388();
+                am = aq.getModelAngles();
                 am[2] = ar.thirdValue;
             }
         } else if (ar.type === m) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else {
@@ -416,15 +416,15 @@ function applyChange(ar: DelayedStateChangeInstance) {
                 aq.setDataY(ar.secondValue);
             }
         } else if (ar.type === r) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else if (aq.isModel() || aq.isText() || aq.isSprite()) {
-                aq.member6926(ar.numberValue);
-                aq.member6928(ar.secondValue);
+                aq.setObjId(ar.numberValue);
+                aq.setObjCount(ar.secondValue);
             }
         } else if (ar.type === i) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else if (aq.isLayer()) {
@@ -436,33 +436,33 @@ function applyChange(ar: DelayedStateChangeInstance) {
                     ap = 0;
                 }
                 if (aq.getScrollY() !== ap) {
-                    aq.member7453(ap);
+                    aq.setScrollY(ap);
                 }
             }
         } else if (ar.type === z) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else if (aq.isText()) {
                 const au = ar.numberValue;
-                aq.member7470(au);
+                aq.setFontId(au);
             }
         } else if (ar.type === n) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else if (aq.isModel()) {
-                aq.member7401(ar.slot, ar.numberValue, ar.secondValue);
+                aq.setRetexture(ar.slot, ar.numberValue, ar.secondValue);
             }
         } else if (ar.type === a) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else if (aq.isModel()) {
-                aq.member7400(ar.slot, ar.numberValue, ar.secondValue);
+                aq.setRecolour(ar.slot, ar.numberValue, ar.secondValue);
             }
         } else if (ar.type === g) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else if (aq.isText()) {
@@ -470,20 +470,20 @@ function applyChange(ar: DelayedStateChangeInstance) {
                 aq.setFontMono(aj);
             }
         } else if (ar.type === X) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else if (aq.isText()) {
                 const al = ar.booleanValue;
-                aq.member7483(al);
+                aq.setAntiMacro(al);
             }
         } else if (ar.type === j) {
-            aq = client.interfaceManager.member7628().getStaticComponent(ar.id);
+            aq = client.interfaceManager.getInterfaceList().getStaticComponent(ar.id);
             if (aq === null) {
                 ao = false;
             } else if (aq.isSprite()) {
                 const av = ar.booleanValue;
-                aq.member6925(av);
+                aq.setClickMask(av);
             }
         }
     }

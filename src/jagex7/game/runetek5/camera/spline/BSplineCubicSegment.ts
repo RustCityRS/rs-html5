@@ -46,7 +46,7 @@ export class BSplineCubicSegment {
         return vec3.set(this.controlPoints[r], s);
     }
 
-    member8773() {
+    getControlPoints() {
         return this.controlPoints;
     }
 

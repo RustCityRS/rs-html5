@@ -23,7 +23,7 @@ export class InterfaceDefinition {
         return this.g;
     }
 
-    member7327() {
+    getStaticComponents() {
         return this.staticComponents;
     }
 

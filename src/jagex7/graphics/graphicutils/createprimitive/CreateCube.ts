@@ -55,15 +55,15 @@ export class CreateCube {
         this.faces[11] = [4, 7, 6];
     }
 
-    member1881() {
+    getVertices() {
         return this.vertices;
     }
 
-    member1882() {
+    getBoneIds() {
         return this.boneIds;
     }
 
-    member1883() {
+    getFaces() {
         return this.faces;
     }
 
@@ -71,11 +71,11 @@ export class CreateCube {
         return this.rgba;
     }
 
-    member2005(s: number) {
+    setRgba(s: number) {
         this.rgba = s;
     }
 
-    member1884() {
+    getVertexColours() {
         return this.vertexColours;
     }
 

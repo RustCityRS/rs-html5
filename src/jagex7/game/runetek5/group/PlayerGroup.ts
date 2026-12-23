@@ -31,7 +31,7 @@ export class PlayerGroup {
 
     constructor() {}
 
-    member8293() {
+    getCreationTime() {
         return this.creationTime;
     }
 
@@ -39,130 +39,130 @@ export class PlayerGroup {
         return this.displayName;
     }
 
-    member2955() {
+    isMembersOnly() {
         return this.membersOnly;
     }
 
-    member8294() {
+    getMaxSize() {
         return this.maxSize;
     }
 
-    member8295() {
+    getVariables() {
         return this.variables;
     }
 
-    member8296() {
+    getMembers() {
         return this.members;
     }
 
-    member8297() {
+    getBannedMembers() {
         return this.banned;
     }
 
-    member8298() {
+    getOwnerIndex() {
         return this.ownerIndex;
     }
 
-    member8299() {
+    getRevision() {
         return this.revision;
     }
 
-    member8300() {
+    incrementRevision() {
         this.revision++;
     }
 
-    member8301() {
+    getOverallStatus() {
         if (this.members.length === 0) {
-            return PlayerGroupMemberStatus.member8289;
+            return PlayerGroupMemberStatus.NOT_READY;
         }
         const status = this.members[0].getStatus();
-        if (status === PlayerGroupMemberStatus.member8291 || status === PlayerGroupMemberStatus.member8292) {
+        if (status === PlayerGroupMemberStatus.GAME_LOADING || status === PlayerGroupMemberStatus.TELEPORTED) {
             return status;
         } else {
             for (let u = 0; u < this.members.length; u++) {
                 const v = this.members[u];
-                if (v.getStatus() === PlayerGroupMemberStatus.member8289) {
-                    return PlayerGroupMemberStatus.member8289;
+                if (v.getStatus() === PlayerGroupMemberStatus.NOT_READY) {
+                    return PlayerGroupMemberStatus.NOT_READY;
                 }
             }
-            return PlayerGroupMemberStatus.member8290;
+            return PlayerGroupMemberStatus.READY;
         }
     }
 
-    member8302(u: number) {
+    getMember(u: number) {
         if (u === -1) {
             return undefined;
         }
         return this.members[u];
     }
 
-    member8303(u: number) {
+    getBannedMember(u: number) {
         if (u === -1) {
             return undefined;
         }
         return this.banned[u];
     }
 
-    member8304(u: PlayerGroupMember) {
+    addMember(u: PlayerGroupMember) {
         this.members.push(u);
         this.updateOwner();
     }
 
-    member8305(u: number) {
+    removeMember(u: number) {
         this.members.splice(u, 1);
         this.updateOwner();
     }
 
-    member8306(u: PlayerGroupBanned) {
+    addBanned(u: PlayerGroupBanned) {
         this.banned.push(u);
     }
 
-    member8307(u: number) {
+    removeBanned(u: number) {
         this.banned.splice(u, 1);
     }
 
-    member8308(u: number, v: number) {
-        this.members[u].member2991(v);
+    setMemberRank(u: number, v: number) {
+        this.members[u].setRank(v);
         this.updateOwner();
     }
 
-    member8309(v: number, u: number) {
+    setMemberOnline(v: number, u: number) {
         const x = this.members[v];
-        x.member2986(u);
-        x.member2988(true);
+        x.setNodeId(u);
+        x.setOnline(true);
     }
 
-    member8310(u: number) {
+    setMemberOffline(u: number) {
         const v = this.members[u];
-        v.member2988(false);
+        v.setOnline(false);
     }
 
-    member8311(u: number, x: boolean) {
+    setMemberReady(u: number, x: boolean) {
         const v = this.members[u];
-        v.member2851(x ? PlayerGroupMemberStatus.member8290 : PlayerGroupMemberStatus.member8289);
+        v.setStatus(x ? PlayerGroupMemberStatus.READY : PlayerGroupMemberStatus.NOT_READY);
     }
 
-    member8312(v: number, u: number) {
+    setMemberTeam(v: number, u: number) {
         this.members[v].setTeam(u);
     }
 
-    member8313() {
+    setGameLoading() {
         for (let u = 0; u < this.members.length; u++) {
             const v = this.members[u];
-            v.member2851(PlayerGroupMemberStatus.member8291);
+            v.setStatus(PlayerGroupMemberStatus.GAME_LOADING);
         }
     }
 
-    member8314() {
+    startGame() {
         for (let u = 0; u < this.members.length; u++) {
             const v = this.members[u];
-            v.member2851(PlayerGroupMemberStatus.member8292);
+            v.setStatus(PlayerGroupMemberStatus.TELEPORTED);
         }
     }
 
-    member8315(u: number, x: PlayerGroupMember) {
+    updateMember(u: number, x: PlayerGroupMember) {
         const v = this.members[u];
-        v.member2995(x);
+        v.updateFrom(x);
     }
 
     decode(packet: Packet, D: PlayerGroupResourceProvider) {
@@ -197,7 +197,7 @@ export class PlayerGroup {
             if (y === null) {
                 return false;
             }
-            this.variables.member2921(y.id, y.value);
+            this.variables.setVariable(y.id, y.value);
         }
         this.updateOwner();
         return true;

@@ -217,24 +217,24 @@ interface WorkerJob {
     name: string;
     workerId?: number;
     status?: number;
-    service(resources: WorkerResources, workerId: number): { member1658: AssetResult; member1659: ArrayBuffer[] } | null;
+    service(resources: WorkerResources, workerId: number): { result: AssetResult; resultTransfers: ArrayBuffer[] } | null;
     receiveConfigList?(resources: WorkerResources, kind: number, list: TerrainMaterial[]): void;
-    member1648?(atlas: TextureAtlasesInfo, level: number): void;
+    receiveTextureAtlases?(atlas: TextureAtlasesInfo, level: number): void;
     tidyup?(): void;
 }
 
 type WorkerCommand =
-    | { messageType: typeof AssetWorkerMessage.member2313; member2378: number }
+    | { messageType: typeof AssetWorkerMessage.INITIALISE_WORKER; threadIndex: number }
     | {
-          messageType: typeof AssetWorkerMessage.member2316;
-          member2379: ReturnType<typeof MaterialManager.serialize>;
+          messageType: typeof AssetWorkerMessage.MATERIALS;
+          materials: ReturnType<typeof MaterialManager.serialize>;
           textureFloatSupported: boolean;
       }
-    | { messageType: typeof AssetWorkerMessage.member2319; member2380: ReturnType<typeof BillboardManager.serialize> }
-    | { messageType: typeof AssetWorkerMessage.member2322; member2381: ReturnType<typeof ParticleManager.serialize> }
-    | { messageType: typeof AssetWorkerMessage.member2323; member2382: ReturnType<typeof TextureAtlasSettings.serialize> }
-    | { messageType: typeof AssetWorkerMessage.member2318 | typeof AssetWorkerMessage.member2320 | typeof AssetWorkerMessage.member2321 }
-    | { messageType: typeof AssetWorkerMessage.member2315; workerId: number; member2383: number; member2384: TerrainMaterial[] }
+    | { messageType: typeof AssetWorkerMessage.BILLBOARDS; billboards: ReturnType<typeof BillboardManager.serialize> }
+    | { messageType: typeof AssetWorkerMessage.PARTICLES; particles: ReturnType<typeof ParticleManager.serialize> }
+    | { messageType: typeof AssetWorkerMessage.TEXTURE_ATLAS_SETTINGS; textureAtlasSettings: ReturnType<typeof TextureAtlasSettings.serialize> }
+    | { messageType: typeof AssetWorkerMessage.COLLECT_GARBAGE | typeof AssetWorkerMessage.LOG_CONSTRUCTION_COUNTS | typeof AssetWorkerMessage.member2321 }
+    | { messageType: typeof AssetWorkerMessage.CONFIG_LIST; workerId: number; level: number; configs: TerrainMaterial[] }
     | AtlasReply
     | { messageType: typeof AssetWorkerMessage.BUILD_SINGLE_LOCATION; workerId: number; request: SingleLocationRequest }
     | { messageType: typeof AssetWorkerMessage.BUILD_TERRAIN; workerId: number; request: TerrainRequest }
@@ -257,7 +257,7 @@ function startAssetWorker(): void {
             F.group = U;
             u[0] = S;
             F.configIds = u;
-            F.member2383 = T;
+            F.level = T;
             F.workerId = R;
             postMessage(F);
             setWorkerStatus(R, WAITING_ON_CONFIG_GROUP);
@@ -266,16 +266,16 @@ function startAssetWorker(): void {
         requestConfigList(groupId: TerrainConfigGroup, configIds: number[], workerId: number, T: number) {
             F.group = groupId;
             F.configIds = configIds;
-            F.member2383 = T;
+            F.level = T;
             F.workerId = workerId;
             postMessage(F);
             setWorkerStatus(workerId, WAITING_ON_CONFIG_GROUP);
             F.configIds = undefined;
         },
-        member1654(R: number[], S: number, T?: number) {
+        requestMaterials(R: number[], S: number, T?: number) {
             y.workerId = S;
             y.materialIDList = R;
-            y.member2383 = T;
+            y.level = T;
             postMessage(y);
             setWorkerStatus(S, s);
             y.materialIDList = undefined;
@@ -365,38 +365,38 @@ function startAssetWorker(): void {
             const V = S[X];
             const T = Date.now();
             const U = V.messageType;
-            if (U === AssetWorkerMessage.member2313) {
-                P(V.member2378);
-            } else if (U === AssetWorkerMessage.member2316) {
-                MaterialManager.init(V.member2379);
+            if (U === AssetWorkerMessage.INITIALISE_WORKER) {
+                P(V.threadIndex);
+            } else if (U === AssetWorkerMessage.MATERIALS) {
+                MaterialManager.init(V.materials);
                 TextureManager.init({
                     textureFloatSupported: V.textureFloatSupported
                 });
-            } else if (U === AssetWorkerMessage.member2319) {
-                BillboardManager.init(V.member2380);
-            } else if (U === AssetWorkerMessage.member2322) {
-                ParticleManager.init(V.member2381);
-            } else if (U === AssetWorkerMessage.member2323) {
-                TextureAtlasSettings.init(V.member2382);
-            } else if (U === AssetWorkerMessage.member2318) {
+            } else if (U === AssetWorkerMessage.BILLBOARDS) {
+                BillboardManager.init(V.billboards);
+            } else if (U === AssetWorkerMessage.PARTICLES) {
+                ParticleManager.init(V.particles);
+            } else if (U === AssetWorkerMessage.TEXTURE_ATLAS_SETTINGS) {
+                TextureAtlasSettings.init(V.textureAtlasSettings);
+            } else if (U === AssetWorkerMessage.COLLECT_GARBAGE) {
                 self.gc?.();
-            } else if (U === AssetWorkerMessage.member2320) {
+            } else if (U === AssetWorkerMessage.LOG_CONSTRUCTION_COUNTS) {
                 if (self.requireJS_logConstructionCounts) {
                     console.log(self.requireJS_logConstructionCounts());
                 }
             } else if (U === AssetWorkerMessage.member2321) {
-            } else if (U === AssetWorkerMessage.member2315) {
+            } else if (U === AssetWorkerMessage.CONFIG_LIST) {
                 W = workers[V.workerId];
                 setWorkerStatus(V.workerId, O);
-                W.receiveConfigList(J, V.member2383, V.member2384);
+                W.receiveConfigList(J, V.level, V.configs);
                 if (!processWorker(V.workerId) && workers[V.workerId].status === O) {
                     D();
                 }
-            } else if (U === AssetWorkerMessage.member2317) {
+            } else if (U === AssetWorkerMessage.TEXTURE_ATLASES) {
                 W = workers[V.workerId];
                 setWorkerStatus(V.workerId, O);
                 const textureAtlasesInfo = new TextureAtlasesInfo(V.textureAtlasesInfo);
-                W.member1648(textureAtlasesInfo, V.member2383);
+                W.receiveTextureAtlases(textureAtlasesInfo, V.level);
                 if (!processWorker(V.workerId) && workers[V.workerId].status === O) {
                     D();
                 }
@@ -455,17 +455,17 @@ function startAssetWorker(): void {
     }
     function P(R: number) {
         t = R;
-        G.member2378 = t;
-        x.member2378 = t;
-        F.member2378 = t;
-        y.member2378 = t;
+        G.threadIndex = t;
+        x.threadIndex = t;
+        F.threadIndex = t;
+        y.threadIndex = t;
         r = Date.now();
         H = r;
         h = Math.floor(r / 1000);
     }
-    const G: { messageType: number; member2378: number; workerId: number; result: AssetResult | undefined } = {
+    const G: { messageType: number; threadIndex: number; workerId: number; result: AssetResult | undefined } = {
         messageType: AssetWorkerMessage.COMPLETE,
-        member2378: -1,
+        threadIndex: -1,
         workerId: -1,
         result: undefined
     };
@@ -483,8 +483,8 @@ function startAssetWorker(): void {
             return false;
         }
         G.workerId = worker.workerId;
-        G.result = R.member1658;
-        self.postMessage(G, R.member1659);
+        G.result = R.result;
+        self.postMessage(G, R.resultTransfers);
         if (worker.tidyup !== undefined) {
             worker.tidyup();
         }
@@ -497,8 +497,8 @@ function startAssetWorker(): void {
         return true;
     }
     const x = {
-        messageType: AssetWorkerMessage.member2314,
-        member2378: -1,
+        messageType: AssetWorkerMessage.WORKER_ACTIVITY,
+        threadIndex: -1,
         member2385: -1,
         activity: -1
     };
@@ -536,27 +536,27 @@ function startAssetWorker(): void {
 
     const F: {
         messageType: number;
-        member2378: number;
+        threadIndex: number;
         group: number;
         configIds: number[] | undefined;
-        member2383: number;
+        level: number;
         workerId: number;
     } = {
-        messageType: AssetWorkerMessage.member2315,
-        member2378: -1,
+        messageType: AssetWorkerMessage.CONFIG_LIST,
+        threadIndex: -1,
         group: -1,
         configIds: undefined,
-        member2383: -1,
+        level: -1,
         workerId: -1
     };
     const u = [0];
 
-    const y: { messageType: number; member2378: number; workerId: number; materialIDList: number[] | undefined; member2383: number } = {
-        messageType: AssetWorkerMessage.member2317,
-        member2378: -1,
+    const y: { messageType: number; threadIndex: number; workerId: number; materialIDList: number[] | undefined; level: number } = {
+        messageType: AssetWorkerMessage.TEXTURE_ATLASES,
+        threadIndex: -1,
         workerId: -1,
         materialIDList: undefined,
-        member2383: -1
+        level: -1
     };
 }
 

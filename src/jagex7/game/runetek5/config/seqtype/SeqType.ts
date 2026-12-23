@@ -16,38 +16,38 @@ import { Animation } from '../../../../graphics/runetek7/animation/Animation';
 const b = true;
 
 export class SeqType {
-    readonly member2869: LRUCache<Animation>;
-    readonly member2870: LRUCache<BuildAnimationMain>;
+    readonly animationCache: LRUCache<Animation>;
+    readonly buildRequests: LRUCache<BuildAnimationMain>;
     readonly myID: number;
     readonly myList: SeqTypeList;
 
-    member2872: SeqGroupType | null | undefined;
-    member1995: number[] | null = null;
-    member2873: number[] | null = null;
-    member2236: number[] | null = null;
-    member2874: number = -1;
-    member2875: number[][] | null = null;
+    seqGroup: SeqGroupType | null | undefined;
+    frameIds: number[] | null = null;
+    secondaryFrameIds: number[] | null = null;
+    frameLengths: number[] | null = null;
+    seqGroupId: number = -1;
+    frameSounds: number[][] | null = null;
     loop: number = -1;
     priority: number = 5;
-    member2876: number = -1;
-    member2877: number = -1;
-    member2878: number = 99;
+    mainHand: number = -1;
+    offHand: number = -1;
+    maxLoops: number = 99;
     member2879: number = 0;
-    member2880: number = -1;
-    member2881: number = -1;
-    member2882: number = 2;
+    precedenceAnimating: number = -1;
+    precedenceWalking: number = -1;
+    restartMode: number = 2;
     member2883: boolean = false;
-    member2884: number[] | null = null;
-    member2885: number[] | null = null;
-    member2886: number[] | null = null;
+    soundVolumes: number[] | null = null;
+    minSoundRates: number[] | null = null;
+    maxSoundRates: number[] | null = null;
     member2887: number = -1;
     params: ConfigParams | null = null;
 
     constructor(id: number, list: SeqTypeList) {
-        this.member2869 = new LRUCache<Animation>({
+        this.animationCache = new LRUCache<Animation>({
             cacheSize: 16
         });
-        this.member2870 = new LRUCache<BuildAnimationMain>({
+        this.buildRequests = new LRUCache<BuildAnimationMain>({
             cacheSize: 2
         });
         this.myID = id;
@@ -58,39 +58,39 @@ export class SeqType {
         return this.myID;
     }
 
-    member2888() {
-        return this.member2872;
+    getSeqGroup() {
+        return this.seqGroup;
     }
 
-    member2889() {
-        return this.member1995;
+    getFrameIds() {
+        return this.frameIds;
     }
 
-    member2890() {
-        return this.member2873;
+    getSecondaryFrameIds() {
+        return this.secondaryFrameIds;
     }
 
-    member2891() {
-        return this.member2236;
+    getFrameLengths() {
+        return this.frameLengths;
     }
 
     member2892() {
         return this.member2879;
     }
 
-    member2893() {
-        return this.member2874;
+    getSeqGroupId() {
+        return this.seqGroupId;
     }
 
     member2894(): Float32Array | undefined {
-        return this.member2872?.member2894();
+        return this.seqGroup?.member2894();
     }
 
-    member2896() {
-        return this.member2875;
+    getFrameSounds() {
+        return this.frameSounds;
     }
 
-    member2897() {
+    getLoop() {
         return this.loop;
     }
 
@@ -98,46 +98,46 @@ export class SeqType {
         return this.priority;
     }
 
-    member2898() {
-        return this.member2876;
+    getMainHand() {
+        return this.mainHand;
     }
 
-    member2899() {
-        return this.member2877;
+    getOffHand() {
+        return this.offHand;
     }
 
-    member2900() {
-        return this.member2878;
+    getMaxLoops() {
+        return this.maxLoops;
     }
 
-    member2901() {
-        return this.member2880;
+    getPrecedenceAnimating() {
+        return this.precedenceAnimating;
     }
 
-    member2902() {
-        return this.member2881;
+    getPrecedenceWalking() {
+        return this.precedenceWalking;
     }
 
-    member2903() {
-        return this.member2882;
+    getRestartMode() {
+        return this.restartMode;
     }
 
-    member2904() {
-        return this.member2884;
+    getSoundVolumes() {
+        return this.soundVolumes;
     }
 
     member2905(e: number) {
         if (
-            this.member2885 === null ||
-            this.member2885 === undefined ||
-            this.member2886 === null ||
-            this.member2886 === undefined ||
-            (this.member2885.length <= e && this.member2886.length <= e)
+            this.minSoundRates === null ||
+            this.minSoundRates === undefined ||
+            this.maxSoundRates === null ||
+            this.maxSoundRates === undefined ||
+            (this.minSoundRates.length <= e && this.maxSoundRates.length <= e)
         ) {
             return 255;
         }
-        const g = this.member2885[e];
-        const c = this.member2886[e];
+        const g = this.minSoundRates[e];
+        const c = this.maxSoundRates[e];
         const h = c - g;
         const d = g + Math.floor(Math.random() * h);
         return d;
@@ -170,16 +170,16 @@ export class SeqType {
 
         if (t === 1) {
             j = packet.g2();
-            this.member2236 = new Array(j);
+            this.frameLengths = new Array(j);
             for (i = 0; i < j; i++) {
-                this.member2236[i] = packet.g2();
+                this.frameLengths[i] = packet.g2();
             }
-            this.member1995 = new Array(j);
+            this.frameIds = new Array(j);
             for (i = 0; i < j; i++) {
-                this.member1995[i] = packet.g2();
+                this.frameIds[i] = packet.g2();
             }
             for (i = 0; i < j; i++) {
-                this.member1995[i] = (packet.g2() << 16) | this.member1995[i];
+                this.frameIds[i] = (packet.g2() << 16) | this.frameIds[i];
             }
         } else if (t === 2) {
             this.loop = packet.g2();
@@ -191,17 +191,17 @@ export class SeqType {
         } else if (t === 5) {
             this.priority = packet.g1();
         } else if (t === 6) {
-            this.member2876 = packet.g2();
+            this.mainHand = packet.g2();
         } else if (t === 7) {
-            this.member2877 = packet.g2();
+            this.offHand = packet.g2();
         } else if (t === 8) {
-            this.member2878 = packet.g1();
+            this.maxLoops = packet.g1();
         } else if (t === 9) {
-            this.member2880 = packet.g1();
+            this.precedenceAnimating = packet.g1();
         } else if (t === 10) {
-            this.member2881 = packet.g1();
+            this.precedenceWalking = packet.g1();
         } else if (t === 11) {
-            this.member2882 = packet.g1();
+            this.restartMode = packet.g1();
         } else if (t === 12 || t === 112) {
             let s: number;
             if (t === 12) {
@@ -209,23 +209,23 @@ export class SeqType {
             } else {
                 s = packet.g2();
             }
-            this.member2873 = new Array(s);
+            this.secondaryFrameIds = new Array(s);
             for (o = 0; o < s; o++) {
-                this.member2873[o] = packet.g2();
+                this.secondaryFrameIds[o] = packet.g2();
             }
             for (o = 0; o < s; o++) {
-                this.member2873[o] = (packet.g2() << 16) | this.member2873[o];
+                this.secondaryFrameIds[o] = (packet.g2() << 16) | this.secondaryFrameIds[o];
             }
         } else if (t === 13) {
             const v = packet.g2();
-            this.member2875 = new Array(v);
+            this.frameSounds = new Array(v);
             for (let u = 0; u < v; u++) {
                 j = packet.g1();
                 if (j > 0) {
-                    this.member2875[u] = new Array(j);
-                    this.member2875[u][0] = packet.g3();
+                    this.frameSounds[u] = new Array(j);
+                    this.frameSounds[u][0] = packet.g3();
                     for (let q = 1; q < j; q++) {
-                        this.member2875[u][q] = packet.g2();
+                        this.frameSounds[u][q] = packet.g2();
                     }
                 }
             }
@@ -233,10 +233,10 @@ export class SeqType {
         } else if (t === 18) {
             this.member2883 = true;
         } else if (t === 19 || t === 119) {
-            if (this.member2884 === null) {
-                this.member2884 = new Array(this.member2875.length);
-                for (let u = 0; u < this.member2884.length; u++) {
-                    this.member2884[u] = 255;
+            if (this.soundVolumes === null) {
+                this.soundVolumes = new Array(this.frameSounds.length);
+                for (let u = 0; u < this.soundVolumes.length; u++) {
+                    this.soundVolumes[u] = 255;
                 }
             }
             let c: number;
@@ -245,13 +245,13 @@ export class SeqType {
             } else {
                 c = packet.g2();
             }
-            this.member2884[c] = packet.g1();
+            this.soundVolumes[c] = packet.g1();
         } else if (t === 20 || t === 120) {
-            if (this.member2885 === null) {
-                this.member2885 = new Array(this.member2875.length);
-                this.member2886 = new Array(this.member2875.length);
-                for (let u = 0; u < this.member2875.length; u++) {
-                    this.member2885[u] = this.member2886[u] = 256;
+            if (this.minSoundRates === null) {
+                this.minSoundRates = new Array(this.frameSounds.length);
+                this.maxSoundRates = new Array(this.frameSounds.length);
+                for (let u = 0; u < this.frameSounds.length; u++) {
+                    this.minSoundRates[u] = this.maxSoundRates[u] = 256;
                 }
             }
             let u: number;
@@ -260,16 +260,16 @@ export class SeqType {
             } else {
                 u = packet.g2();
             }
-            this.member2885[u] = packet.g2();
-            this.member2886[u] = packet.g2();
+            this.minSoundRates[u] = packet.g2();
+            this.maxSoundRates[u] = packet.g2();
         } else if (t === 22) {
             this.member2887 = packet.g1();
         } else if (t === 23) {
-            this.member2874 = packet.g2();
+            this.seqGroupId = packet.g2();
         } else if (t === 24) {
             const e = packet.g2();
-            this.member2872 = this.myList.getSeqGroupTypeList().list(e);
-            if (this.member2872 === null) {
+            this.seqGroup = this.myList.getSeqGroupTypeList().list(e);
+            if (this.seqGroup === null) {
                 return null;
             }
         } else if (t === 249) {
@@ -279,23 +279,23 @@ export class SeqType {
     }
 
     postDecode() {
-        if (this.member2880 === -1) {
-            if (this.member2872 !== undefined && this.member2872.member2894() !== undefined) {
-                this.member2880 = SequenceConstants.member2818;
+        if (this.precedenceAnimating === -1) {
+            if (this.seqGroup !== undefined && this.seqGroup.member2894() !== undefined) {
+                this.precedenceAnimating = SequenceConstants.member2818;
             } else {
-                this.member2880 = SequenceConstants.member2816;
+                this.precedenceAnimating = SequenceConstants.member2816;
             }
         }
-        if (this.member2881 === -1) {
-            if (this.member2872 !== undefined && this.member2872.member2894() !== undefined) {
-                this.member2881 = SequenceConstants.member2822;
+        if (this.precedenceWalking === -1) {
+            if (this.seqGroup !== undefined && this.seqGroup.member2894() !== undefined) {
+                this.precedenceWalking = SequenceConstants.member2822;
             } else {
-                this.member2881 = SequenceConstants.member2820;
+                this.precedenceWalking = SequenceConstants.member2820;
             }
         }
-        if (this.member2236 !== null) {
-            for (let c = 0; c < this.member2236.length; c++) {
-                this.member2879 += this.member2236[c];
+        if (this.frameLengths !== null) {
+            for (let c = 0; c < this.frameLengths.length; c++) {
+                this.member2879 += this.frameLengths[c];
             }
         }
     }
@@ -305,57 +305,57 @@ export class SeqType {
         let m;
         let h: AnimFrame | null;
 
-        const g = this.member2869.find(e);
+        const g = this.animationCache.find(e);
         if (g !== null) {
             return g;
         }
-        if (this.member2874 !== -1) {
+        if (this.seqGroupId !== -1) {
             if (!(s instanceof Skeleton)) {
                 return null;
             }
-            i = AnimationManager.member2142(this.member2874, s);
+            i = AnimationManager.member2142(this.seqGroupId, s);
             if (i === null) {
                 return null;
             }
-            this.member2869.put(i, 1, e);
+            this.animationCache.put(i, 1, e);
             return i;
         } else {
-            if (s instanceof Skeleton || this.member1995 === null) {
+            if (s instanceof Skeleton || this.frameIds === null) {
                 return AnimationManager.member2134();
             }
             if (!b) {
                 if (!this.member2911()) {
                     return null;
                 }
-                m = new Array(this.member1995.length);
-                for (let d = 0; d < this.member1995.length; d++) {
-                    h = this.myList.member2912(this.member1995[d]);
+                m = new Array(this.frameIds.length);
+                for (let d = 0; d < this.frameIds.length; d++) {
+                    h = this.myList.member2912(this.frameIds[d]);
                     m[d] = h;
                 }
                 s.member2233();
-                i = AnimationManager.member2144(m, this.member2236, s);
+                i = AnimationManager.member2144(m, this.frameLengths, s);
                 return i;
             } else {
-                const c = this.member2870.find(e);
+                const c = this.buildRequests.find(e);
                 if (c === null) {
-                    this.member2870.clean(100);
-                    if (this.member2870.getRemaining() > 0) {
+                    this.buildRequests.clean(100);
+                    if (this.buildRequests.getRemaining() > 0) {
                         if (!this.member2911()) {
                             return null;
                         }
-                        m = new Array(this.member1995.length);
+                        m = new Array(this.frameIds.length);
                         const q: ArrayBuffer[] = [];
-                        for (let d = 0; d < this.member1995.length; d++) {
-                            h = this.myList.member2912(this.member1995[d]);
+                        for (let d = 0; d < this.frameIds.length; d++) {
+                            h = this.myList.member2912(this.frameIds[d]);
                             if (h !== undefined) {
                                 m[d] = h.serialize(q);
                             }
                         }
                         const r: ArrayBuffer[] = [];
                         const u = s.serialize(true, r);
-                        const buildAnimationMain = new BuildAnimationMain(t, u, r, m, q, this.member2236, this.loop);
+                        const buildAnimationMain = new BuildAnimationMain(t, u, r, m, q, this.frameLengths, this.loop);
                         if (o.member2913(buildAnimationMain)) {
-                            this.member2870.put(buildAnimationMain, 1, e);
+                            this.buildRequests.put(buildAnimationMain, 1, e);
                         }
                         return null;
                     } else {
@@ -363,18 +363,18 @@ export class SeqType {
                     }
                 } else {
                     const status = c.getStatus();
-                    if (!status.member2834) {
+                    if (!status.completed) {
                         return null;
                     } else {
-                        this.member2870.remove(e);
-                        if (!status.member2838) {
+                        this.buildRequests.remove(e);
+                        if (!status.successful) {
                             return null;
                         }
-                        const k = c.member2868();
+                        const k = c.getResult();
                         i = AnimationManager.member2134();
                         if (k !== null) {
                             i = new Animation(AnimationManager, undefined, undefined, undefined, undefined, undefined, undefined, k);
-                            this.member2869.put(i, 1, e);
+                            this.animationCache.put(i, 1, e);
                         }
                         return i;
                     }
@@ -384,12 +384,12 @@ export class SeqType {
     }
 
     member2911() {
-        if (this.member1995 === null) {
+        if (this.frameIds === null) {
             return true;
         }
         let c = true;
-        for (let d = 0; d < this.member1995.length; d++) {
-            if (this.myList.member2914(this.member1995[d] >>> 16) === null) {
+        for (let d = 0; d < this.frameIds.length; d++) {
+            if (this.myList.member2914(this.frameIds[d] >>> 16) === null) {
                 c = false;
             }
         }

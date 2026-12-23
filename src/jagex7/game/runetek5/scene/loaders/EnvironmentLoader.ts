@@ -26,7 +26,7 @@ export class EnvironmentLoader {
     }
 
     member3223(q: number, o: number) {
-        if (!this.member3224()) {
+        if (!this.hasEnvironments()) {
             return null;
         }
         if (!Array.isArray(this.environments)) {
@@ -36,7 +36,7 @@ export class EnvironmentLoader {
         }
     }
 
-    member3224() {
+    hasEnvironments() {
         return this.environments !== null;
     }
 

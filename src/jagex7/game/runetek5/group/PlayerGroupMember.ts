@@ -23,11 +23,11 @@ export class PlayerGroupMember {
         this.decode(packet, types);
     }
 
-    member2981(t: number) {
+    getStat(t: number) {
         return this.stats[t];
     }
 
-    member2982() {
+    isMember() {
         return this.members;
     }
 
@@ -35,27 +35,27 @@ export class PlayerGroupMember {
         return this.displayName;
     }
 
-    member2984(t: string) {
+    setDisplayName(t: string) {
         this.displayName = t;
     }
 
-    member2985() {
+    getNodeId() {
         return this.nodeId;
     }
 
-    member2986(t: number) {
+    setNodeId(t: number) {
         this.nodeId = t;
     }
 
-    member2987() {
+    isOnline() {
         return this.online;
     }
 
-    member2988(t: boolean) {
+    setOnline(t: boolean) {
         this.online = t;
     }
 
-    member2989() {
+    getKnownVariables() {
         return this.knownVariablesAtJoin;
     }
 
@@ -63,7 +63,7 @@ export class PlayerGroupMember {
         return this.rank;
     }
 
-    member2991(t: number) {
+    setRank(t: number) {
         this.rank = t;
     }
 
@@ -71,7 +71,7 @@ export class PlayerGroupMember {
         return this.status;
     }
 
-    member2851(t: number) {
+    setStatus(t: number) {
         this.status = t;
     }
 
@@ -83,24 +83,24 @@ export class PlayerGroupMember {
         this.team = t;
     }
 
-    member2994() {
+    getSameWorldVars() {
         return this.sameWorldVars;
     }
 
-    member2995(x: PlayerGroupMember) {
+    updateFrom(x: PlayerGroupMember) {
         for (let t = 0; t < this.stats.length; t++) {
             this.stats[t].member2976(x.stats[t].member2974());
-            this.stats[t].member2979(this.stats[t].member2980());
+            this.stats[t].setLevel(this.stats[t].getXpLevel());
         }
         this.knownVariablesAtJoin.clear();
-        const u = x.member2989().member2916();
+        const u = x.getKnownVariables().getValues();
         for (const v in u) {
-            this.knownVariablesAtJoin.member2921(Number(v), u[v]);
+            this.knownVariablesAtJoin.setVariable(Number(v), u[v]);
         }
         this.members = x.members;
     }
 
-    member2997() {
+    resetSameWorldVars() {
         this.sameWorldVars = new VarContainerSparse();
     }
 
@@ -125,14 +125,14 @@ export class PlayerGroupMember {
             } else {
                 z.member2976(0);
             }
-            z.member2979(z.member2980());
+            z.setLevel(z.getXpLevel());
         }
         this.knownVariablesAtJoin = new VarContainerSparse();
         const B = packet.g2();
         if (B !== 0) {
             for (let t = 0; t < B; t++) {
                 const x = A.getVarPlayerTypeList().decodeValue(packet);
-                this.knownVariablesAtJoin.member2921(x.id, x.value);
+                this.knownVariablesAtJoin.setVariable(x.id, x.value);
             }
         }
         this.nodeId = packet.g2();

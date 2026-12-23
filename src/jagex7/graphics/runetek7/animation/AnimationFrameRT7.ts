@@ -477,7 +477,7 @@ export class AnimationFrameRT7 {
 
     private decodeJoints(packet: Packet, skeleton: Skeleton) {
         this.member1955 = JOINT_FRAME;
-        this.member1957 = new Array(skeleton.member1982());
+        this.member1957 = new Array(skeleton.getJointCount());
         skeleton.member1983();
         this.member1956 = packet.gSmart1or2();
         const count = packet.gSmart1or2();
@@ -629,10 +629,10 @@ export class AnimationFrameRT7 {
                 const originLabels = base.getTransformLabels(originIndex);
                 origin[0] = origin[1] = origin[2] = 0;
                 let vertexCount = 0;
-                if (originLabels !== undefined && model.member1991() && matrices !== null) {
+                if (originLabels !== undefined && model.hasVertexLabels() && matrices !== null) {
                     for (let slot = 0; slot < originLabels.length; slot++) {
                         const bone = originLabels[slot];
-                        const vertices = model.member1992(bone);
+                        const vertices = model.getLabelVertices(bone);
                         if (vertices !== undefined) {
                             for (let vertex = 0; vertex < vertices.length; vertex++) {
                                 mat4.member343(matrices, model.member1993(vertices[vertex], vertexPosition), transformedVertex, bone * 12);
@@ -742,7 +742,7 @@ function createJointPose(joint: Joint, translation: Float32Array, rotation: Floa
     mat4.inverse(bind, inverseBind);
     return {
         member1978: parentIndex,
-        member1977: joint.member1987(),
+        member1977: joint.getBind(),
         member1988: bind,
         member1980: inverseBind,
         member1974: translation,

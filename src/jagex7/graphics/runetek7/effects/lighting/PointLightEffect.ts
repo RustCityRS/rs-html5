@@ -39,7 +39,7 @@ export class PointLightEffect extends Effect {
         if (this.b === undefined) {
             return 0;
         } else {
-            return this.b.member989();
+            return this.b.getCount();
         }
     }
 
@@ -48,8 +48,8 @@ export class PointLightEffect extends Effect {
             return;
         }
         this.b = k;
-        if (this.b !== undefined && this.b.member989() > PointLightConstants.MAX_POINTLIGHTS_PER_DRAW) {
-            throw new Error('1183 ' + this.b.member989() + '1183 ' + PointLightConstants.MAX_POINTLIGHTS_PER_DRAW);
+        if (this.b !== undefined && this.b.getCount() > PointLightConstants.MAX_POINTLIGHTS_PER_DRAW) {
+            throw new Error('1183 ' + this.b.getCount() + '1183 ' + PointLightConstants.MAX_POINTLIGHTS_PER_DRAW);
         }
         this.h = undefined;
     }
@@ -64,7 +64,7 @@ export class PointLightEffect extends Effect {
         }
         if (this.b !== undefined) {
             const recents = this.b.getRecents();
-            const k = this.b.member989();
+            const k = this.b.getCount();
             for (let n = 0; n < k; n++) {
                 const q = recents[n];
                 const worldPosition = q.getWorldPosition();

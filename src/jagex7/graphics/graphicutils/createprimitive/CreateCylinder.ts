@@ -56,19 +56,19 @@ export class CreateCylinder {
         }
     }
 
-    member1881() {
+    getVertices() {
         return this.vertices;
     }
 
-    member1882() {
+    getBoneIds() {
         return this.boneIds;
     }
 
-    member1883() {
+    getFaces() {
         return this.faces;
     }
 
-    member2005(v: number) {
+    setRgba(v: number) {
         this.rgba = v;
     }
 
@@ -76,7 +76,7 @@ export class CreateCylinder {
         return this.rgba;
     }
 
-    member1884(): undefined {
+    getVertexColours(): undefined {
         return undefined;
     }
 

@@ -920,7 +920,7 @@ export class World {
                 }
                 for (let index = 0; index < waterPatches.length; ++index) {
                     const patch = waterPatches[index];
-                    if (!patch.member2286.member2275()) {
+                    if (!patch.member2286.getGeometryReady()) {
                         waitingForWater = true;
                         continue;
                     }
@@ -952,7 +952,7 @@ export class World {
         if (effect !== null && effect.isEnabled()) {
             const cH = effect.member983();
             if (cH !== null) {
-                this.renderDevice.member3611.member3774(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cH, cL);
+                this.renderDevice.guiManager.member3774(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cH, cL);
                 cR += 1;
             }
         }
@@ -960,7 +960,7 @@ export class World {
         if (cU !== null && cU.isEnabled()) {
             const cN = cU.member1000();
             if (cN !== null) {
-                this.renderDevice.member3611.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cN, cL);
+                this.renderDevice.guiManager.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cN, cL);
                 cR += 1;
             }
         }
@@ -968,7 +968,7 @@ export class World {
         if (cX !== null && cX.isEnabled()) {
             const cJ = cX.getDepthTexture();
             if (cJ !== null) {
-                this.renderDevice.member3611.member3774(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cJ, cL);
+                this.renderDevice.guiManager.member3774(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cJ, cL);
                 cR += 1;
             }
         }
@@ -976,35 +976,35 @@ export class World {
         if (cG !== null && cG.isEnabled()) {
             const cK = cG.getWobbleTexture();
             if (cK !== null) {
-                this.renderDevice.member3611.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cK, cL);
+                this.renderDevice.guiManager.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cK, cL);
                 cR += 1;
             }
         }
         const cI = ReflectionManager.member1201();
         if (cI !== null) {
-            this.renderDevice.member3611.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cI, cL);
+            this.renderDevice.guiManager.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cI, cL);
             cR += 1;
         }
         const cS = this.effectState.getEffect(EffectId.member502);
         if (cS !== null && cS.isEnabled()) {
             const cM = cS.getBrightPassTexture();
             if (cM !== null) {
-                this.renderDevice.member3611.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cM, cL);
+                this.renderDevice.guiManager.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cM, cL);
                 cR += 1;
             }
             const cQ = cS.getDownsampleTexture();
             if (cQ !== null) {
-                this.renderDevice.member3611.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cQ, cL);
+                this.renderDevice.guiManager.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cQ, cL);
                 cR += 1;
             }
             const cP = cS.getHorizontalBlurTexture();
             if (cP !== null) {
-                this.renderDevice.member3611.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cP, cL);
+                this.renderDevice.guiManager.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cP, cL);
                 cR += 1;
             }
             const cO = cS.getVerticalBlurTexture();
             if (cO !== null) {
-                this.renderDevice.member3611.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cO, cL);
+                this.renderDevice.guiManager.member3598(cR * cT, 0, (cR + 1) * cT, cT, cV, 0, 0, 1, 1, cO, cL);
                 cR += 1;
             }
         }
@@ -1015,7 +1015,7 @@ export class World {
         if (this.currentSquare === undefined) {
             return;
         }
-        const loader = this.currentSquare.member4717();
+        const loader = this.currentSquare.getEnvironmentLoader();
         if (loader === null) {
             return;
         }
@@ -1886,7 +1886,7 @@ export class World {
     }
 
     private updateEnvironment(focus: CoordFine, near: number, lodDistance: number) {
-        const loader = this.currentSquare.member4717();
+        const loader = this.currentSquare.getEnvironmentLoader();
         if (loader !== null) {
             let settings = loader.member3223(
                 Math.floor((focus.position[0] / MapConstants.FINE_PER_ZONE) % MapConstants.ZONES_PER_SQUARE),

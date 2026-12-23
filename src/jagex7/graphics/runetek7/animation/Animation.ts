@@ -19,7 +19,7 @@ export interface SerializedAnimation {
 export class Animation {
     readonly member1994: typeof AnimationManager;
 
-    member1995: AnimationFrameRT7[];
+    frames: AnimationFrameRT7[];
     member1996: number = -1;
     modifiesAlpha: boolean = false;
 
@@ -39,11 +39,11 @@ export class Animation {
         } else if (packet !== undefined && skeleton !== undefined) {
             this.decode(packet, skeleton);
         } else if (empty === true) {
-            this.member1995 = [];
+            this.frames = [];
         } else if (data !== undefined) {
-            this.member1995 = new Array(data.member1997.length);
-            for (let index = 0; index < this.member1995.length; index++) {
-                this.member1995[index] = new AnimationFrameRT7(
+            this.frames = new Array(data.member1997.length);
+            for (let index = 0; index < this.frames.length; index++) {
+                this.frames[index] = new AnimationFrameRT7(
                     undefined,
                     undefined,
                     undefined,
@@ -64,56 +64,56 @@ export class Animation {
     }
 
     member1998(playback: SequencePlayback, blender: AnimationBlender, request?: SequenceRequest) {
-        if (this.member1995 === undefined || this.member1995.length === 0) {
+        if (this.frames === undefined || this.frames.length === 0) {
             blender.member843(this.member1994, -1, -1, -1, null, null, false, request);
             return;
         }
-        if (playback.member1999()) {
+        if (playback.getFinished()) {
             let frameStart: number;
-            if (this.member1995.length === 1) {
+            if (this.frames.length === 1) {
                 frameStart = 0;
             } else {
-                frameStart = this.member1995[this.member1995.length - 2].member1965();
+                frameStart = this.frames[this.frames.length - 2].member1965();
             }
             blender.member843(
                 this.member1994,
                 frameStart,
                 frameStart,
                 this.member1996,
-                this.member1995[this.member1995.length - 1],
-                this.member1995[this.member1995.length - 1],
+                this.frames[this.frames.length - 1],
+                this.frames[this.frames.length - 1],
                 this.modifiesAlpha,
                 request
             );
             return;
         }
-        if (playback.member2000()) {
-            blender.member843(this.member1994, 0, 0, this.member1996, this.member1995[0], this.member1995[0], this.modifiesAlpha, request);
+        if (playback.isDelayed()) {
+            blender.member843(this.member1994, 0, 0, this.member1996, this.frames[0], this.frames[0], this.modifiesAlpha, request);
             return;
         }
         let frameStart: number;
-        if (playback.member2001() === 0) {
+        if (playback.getFrame() === 0) {
             frameStart = 0;
         } else {
-            frameStart = this.member1995[playback.member2001() - 1].member1965();
+            frameStart = this.frames[playback.getFrame() - 1].member1965();
         }
         blender.member843(
             this.member1994,
-            frameStart + playback.member2002(),
+            frameStart + playback.getFrameElapsed(),
             frameStart,
             this.member1996,
-            this.member1995[playback.member2001()],
-            this.member1995[playback.member2003()],
+            this.frames[playback.getFrame()],
+            this.frames[playback.getNextFrame()],
             this.modifiesAlpha,
             request
         );
     }
 
     member2004() {
-        const durations = new Array<number>(this.member1995.length);
+        const durations = new Array<number>(this.frames.length);
         let previous = 0;
-        for (let index = 0; index < this.member1995.length; index++) {
-            const end = this.member1995[index].member1965();
+        for (let index = 0; index < this.frames.length; index++) {
+            const end = this.frames[index].member1965();
             durations[index] = end - previous;
             previous = end;
         }
@@ -121,9 +121,9 @@ export class Animation {
     }
 
     serialize(transfer: ArrayBuffer[]) {
-        const frames = new Array<StoredFrame>(this.member1995.length);
-        for (let index = 0; index < this.member1995.length; index++) {
-            frames[index] = this.member1995[index].serialize(transfer);
+        const frames = new Array<StoredFrame>(this.frames.length);
+        for (let index = 0; index < this.frames.length; index++) {
+            frames[index] = this.frames[index].serialize(transfer);
         }
         return {
             member1997: frames,
@@ -133,12 +133,12 @@ export class Animation {
     }
 
     private buildFrames(frames: AnimFrame[], durations: ArrayLike<number>, model: Model) {
-        this.member1995 = new Array(frames.length);
+        this.frames = new Array(frames.length);
         let end = 0;
         for (let index = 0; index < frames.length; index++) {
             end += durations[index];
-            this.member1995[index] = new AnimationFrameRT7(frames[index], end, model);
-            if (this.member1995[index] !== undefined && this.member1995[index].isModifiesAlpha()) {
+            this.frames[index] = new AnimationFrameRT7(frames[index], end, model);
+            if (this.frames[index] !== undefined && this.frames[index].isModifiesAlpha()) {
                 this.modifiesAlpha = true;
             }
         }
@@ -151,13 +151,13 @@ export class Animation {
             throw new Error('896 ' + version);
         }
         const count = packet.gSmart1or2();
-        this.member1995 = new Array(count);
+        this.frames = new Array(count);
         for (let index = 0; index < count; index++) {
-            this.member1995[index] = new AnimationFrameRT7(undefined, undefined, undefined, packet, skeleton);
-            if (this.member1995[index].isModifiesAlpha()) {
+            this.frames[index] = new AnimationFrameRT7(undefined, undefined, undefined, packet, skeleton);
+            if (this.frames[index].isModifiesAlpha()) {
                 this.modifiesAlpha = true;
             }
         }
-        this.member1996 = this.member1995[count - 1].member1965();
+        this.member1996 = this.frames[count - 1].member1965();
     }
 }

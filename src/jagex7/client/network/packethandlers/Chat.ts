@@ -39,11 +39,11 @@ ServerProt.MESSAGE_PUBLIC.handler = (packet, size) => {
         const userDetails = client.getUserDetails();
         if (
             userDetails !== undefined &&
-            ((userDetails.member8058() && !userDetails.member8064()) || client.getServerDetails().isMapQuickchat())
+            ((userDetails.getUnder13() && !userDetails.getQuickChat()) || client.getServerDetails().isMapQuickchat())
         ) {
             return;
         }
-        if (client.relationshipManager.member7125(player.member7670())) {
+        if (client.relationshipManager.member7125(player.getUnfilteredName())) {
             return;
         }
     }
@@ -136,7 +136,7 @@ ServerProt.MESSAGE_PRIVATE.handler = (packet, size) => {
         const userDetails = client.getUserDetails();
         if (
             userDetails !== undefined &&
-            ((userDetails.member8058() && !userDetails.member8064()) || client.getServerDetails().isMapQuickchat())
+            ((userDetails.getUnder13() && !userDetails.getQuickChat()) || client.getServerDetails().isMapQuickchat())
         ) {
             return;
         }
@@ -186,7 +186,7 @@ ServerProt.MESSAGE_FRIENDCHANNEL.handler = (packet, size) => {
         const userDetails = client.getUserDetails();
         if (
             userDetails !== undefined &&
-            ((userDetails.member8058() && !userDetails.member8064()) || client.getServerDetails().isMapQuickchat())
+            ((userDetails.getUnder13() && !userDetails.getQuickChat()) || client.getServerDetails().isMapQuickchat())
         ) {
             return;
         }
@@ -235,7 +235,7 @@ ServerProt.MESSAGE_CLANCHANNEL.handler = (packet, size) => {
         const userDetails = client.getUserDetails();
         if (
             userDetails !== undefined &&
-            ((userDetails.member8058() && !userDetails.member8064()) || client.getServerDetails().isMapQuickchat())
+            ((userDetails.getUnder13() && !userDetails.getQuickChat()) || client.getServerDetails().isMapQuickchat())
         ) {
             return;
         }
@@ -308,7 +308,7 @@ ServerProt.MESSAGE_PLAYER_GROUP.handler = (packet, size) => {
         const userDetails = client.getUserDetails();
         if (
             userDetails !== undefined &&
-            ((userDetails.member8058() && !userDetails.member8064()) || client.getServerDetails().isMapQuickchat())
+            ((userDetails.getUnder13() && !userDetails.getQuickChat()) || client.getServerDetails().isMapQuickchat())
         ) {
             return;
         }

@@ -11,16 +11,16 @@ ClientScriptOpCode._player_group_find.execute = (state) => {
     state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327() === undefined ? 0 : 1;
 };
 ClientScriptOpCode._player_group_member_count.execute = (state) => {
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8296().length;
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getMembers().length;
 };
 ClientScriptOpCode._player_group_member_get_same_world_var.execute = (state) => {
     state.intStackPointer -= 3;
     const d = state.intStack[state.intStackPointer];
     const c = state.intStack[state.intStackPointer + 1] === 1;
     const g = state.intStack[state.intStackPointer + 2];
-    const e = client.playerGroupManager.member8327().member8302(d);
-    if (e.member2994() === undefined) {
-        e.member2997();
+    const e = client.playerGroupManager.member8327().getMember(d);
+    if (e.getSameWorldVars() === undefined) {
+        e.resetSameWorldVars();
     }
     if (c) {
         const varType = client.configProvider.getVarType(VarDomainType.PLAYER, g);
@@ -28,7 +28,7 @@ ClientScriptOpCode._player_group_member_get_same_world_var.execute = (state) => 
             state.intStackPointer += 3;
             return true;
         }
-        const value = e.member2994().getVarValue(varType);
+        const value = e.getSameWorldVars().getVarValue(varType);
         const baseType = varType.getScriptVarType().baseVarType;
         if (baseType === BaseVarType.INTEGER) {
             state.intStack[state.intStackPointer++] = value as number;
@@ -43,76 +43,76 @@ ClientScriptOpCode._player_group_member_get_same_world_var.execute = (state) => 
             state.intStackPointer += 3;
             return true;
         }
-        state.intStack[state.intStackPointer++] = varBitType.getVarbitValue(e.member2994().getVarValue(varBitType.getBaseVar()) as number);
+        state.intStack[state.intStackPointer++] = varBitType.getVarbitValue(e.getSameWorldVars().getVarValue(varBitType.getBaseVar()) as number);
     }
 };
 ClientScriptOpCode._player_group_member_get_rank.execute = (state) => {
     const c = state.intStack[--state.intStackPointer];
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8302(c).getRank();
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getMember(c).getRank();
 };
 ClientScriptOpCode._player_group_member_get_team.execute = (state) => {
     const c = state.intStack[--state.intStackPointer];
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8302(c).getTeam();
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getMember(c).getTeam();
 };
 ClientScriptOpCode._player_group_member_get_last_seen_node_id.execute = (state) => {
     const c = state.intStack[--state.intStackPointer];
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8302(c).member2985();
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getMember(c).getNodeId();
 };
 ClientScriptOpCode._player_group_member_get_status.execute = (state) => {
     const c = state.intStack[--state.intStackPointer];
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8302(c).getStatus();
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getMember(c).getStatus();
 };
 ClientScriptOpCode._player_group_member_is_online.execute = (state) => {
     const c = state.intStack[--state.intStackPointer];
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8302(c).member2987() ? 1 : 0;
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getMember(c).isOnline() ? 1 : 0;
 };
 ClientScriptOpCode._player_group_member_is_member.execute = (state) => {
     const c = state.intStack[--state.intStackPointer];
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8302(c).member2982() ? 1 : 0;
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getMember(c).isMember() ? 1 : 0;
 };
 ClientScriptOpCode._player_group_member_get_displayname.execute = (state) => {
     const c = state.intStack[--state.intStackPointer];
-    state.objectStack[state.objectStackPointer++] = client.playerGroupManager.member8327().member8302(c).getDisplayName();
+    state.objectStack[state.objectStackPointer++] = client.playerGroupManager.member8327().getMember(c).getDisplayName();
 };
 ClientScriptOpCode._player_group_member_get_join_xp.execute = (state) => {
     state.intStackPointer -= 3;
     const c = state.intStack[state.intStackPointer];
     const d = state.intStack[state.intStackPointer + 1];
     const h = state.intStack[state.intStackPointer + 2] === 1;
-    const g = client.playerGroupManager.member8327().member8302(c).member2981(d);
-    state.intStack[state.intStackPointer++] = h ? g.member2980() : g.member2974();
+    const g = client.playerGroupManager.member8327().getMember(c).getStat(d);
+    state.intStack[state.intStackPointer++] = h ? g.getXpLevel() : g.member2974();
 };
 ClientScriptOpCode._player_group_member_is_owner.execute = (state) => {
     const c = state.intStack[--state.intStackPointer];
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8298() == c ? 1 : 0;
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getOwnerIndex() == c ? 1 : 0;
 };
 ClientScriptOpCode._player_group_banned_count.execute = (state) => {
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8297().length;
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getBannedMembers().length;
 };
 ClientScriptOpCode._player_group_banned_get_displayname.execute = (state) => {
     const c = state.intStack[--state.intStackPointer];
-    state.objectStack[state.objectStackPointer++] = client.playerGroupManager.member8327().member8297()[c].getDisplayName();
+    state.objectStack[state.objectStackPointer++] = client.playerGroupManager.member8327().getBannedMembers()[c].getDisplayName();
 };
 ClientScriptOpCode._player_group_get_displayname.execute = (state) => {
     state.objectStack[state.objectStackPointer++] = client.playerGroupManager.member8327().getDisplayName();
 };
 ClientScriptOpCode._player_group_get_max_size.execute = (state) => {
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8294();
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getMaxSize();
 };
 ClientScriptOpCode._player_group_get_create_mins_since_epoch.execute = (state) => {
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8293() / TimeFormatter.member9340;
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getCreationTime() / TimeFormatter.member9340;
 };
 ClientScriptOpCode._player_group_get_create_seconds_to_now.execute = (state) => {
     state.intStack[state.intStackPointer++] =
-        (SystemTimer.currentTimeMillis() - client.playerGroupManager.member8327().member8293() - client.getUserDetails().member8102()) /
+        (SystemTimer.currentTimeMillis() - client.playerGroupManager.member8327().getCreationTime() - client.getUserDetails().getServerClockOffset()) /
         TimeFormatter.member9339;
 };
 ClientScriptOpCode._player_group_is_members_only.execute = (state) => {
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member2955() ? 1 : 0;
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().isMembersOnly() ? 1 : 0;
 };
 ClientScriptOpCode._player_group_get_overall_status.execute = (state) => {
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8301();
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getOverallStatus();
 };
 ClientScriptOpCode._player_group_get_owner_slot.execute = (state) => {
-    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().member8298();
+    state.intStack[state.intStackPointer++] = client.playerGroupManager.member8327().getOwnerIndex();
 };

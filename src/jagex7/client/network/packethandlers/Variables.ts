@@ -11,7 +11,7 @@ ServerProt.RESET_CLIENT_VARCACHE.handler = (packet, size) => {
         varValueProvider = client.getVarValueProvider();
     }
     varValueProvider.reset();
-    client.transmissionManager.member9022();
+    client.transmissionManager.invalidateAllVars();
 };
 ServerProt.VARP_SMALL.handler = (packet, size) => {
     const e = packet.g2_alt2();
@@ -61,7 +61,7 @@ ServerProt.CLIENT_SETVARC_SMALL.handler = (packet, size) => {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member9505(true, varType, i);
+    client.delayedStateChange.setVarcInt(true, varType, i);
 };
 ServerProt.CLIENT_SETVARC_LARGE.handler = (packet, size) => {
     const i = packet.g4s_alt1();
@@ -71,7 +71,7 @@ ServerProt.CLIENT_SETVARC_LARGE.handler = (packet, size) => {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member9505(true, varType, i);
+    client.delayedStateChange.setVarcInt(true, varType, i);
 };
 ServerProt.CLIENT_SETVARCBIT_SMALL.handler = (packet, size) => {
     const e = packet.g2_alt3();
@@ -81,7 +81,7 @@ ServerProt.CLIENT_SETVARCBIT_SMALL.handler = (packet, size) => {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member10087(true, varBitType, i);
+    client.delayedStateChange.setVarBit(true, varBitType, i);
 };
 ServerProt.CLIENT_SETVARCBIT_LARGE.handler = (packet, size) => {
     const i = packet.g4s_alt3();
@@ -91,7 +91,7 @@ ServerProt.CLIENT_SETVARCBIT_LARGE.handler = (packet, size) => {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member10087(true, varBitType, i);
+    client.delayedStateChange.setVarBit(true, varBitType, i);
 };
 ServerProt.CLIENT_SETVARCSTR_SMALL.handler = (packet, size) => {
     const h = packet.gjstr(false);
@@ -101,7 +101,7 @@ ServerProt.CLIENT_SETVARCSTR_SMALL.handler = (packet, size) => {
         return true;
     }
     client.delayedStateChange.incrementVerifyID();
-    client.delayedStateChange.member9506(true, varType, h);
+    client.delayedStateChange.setVarcString(true, varType, h);
 };
 ServerProt.CLIENT_SETVARCSTR_LARGE.handler = ServerProt.CLIENT_SETVARCSTR_SMALL.handler;
 ServerProt.STORE_SERVERPERM_VARCS_ACK.handler = (packet, size) => {
@@ -121,15 +121,15 @@ ServerProt.VARCLAN.handler = (packet, size) => {
         return true;
     }
     const e = client.gameStateManager.member9488();
-    e.member2921(h.id, h.value);
+    e.setVariable(h.id, h.value);
     client.transmissionManager.setVarClanTransmitted(h.id);
 };
 ServerProt.UPDATE_STAT.handler = (packet) => {
     const h = packet.g1();
     const k = packet.g1_alt1();
     const i = packet.g4s_alt2();
-    const g = client.gameStateManager.member8672().member10092();
+    const g = client.gameStateManager.member8672().getStats();
     g[h].member2976(i);
-    g[h].member2979(k);
-    client.transmissionManager.member9031(h);
+    g[h].setLevel(k);
+    client.transmissionManager.setStatTransmitted(h);
 };

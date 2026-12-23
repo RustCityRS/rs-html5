@@ -58,15 +58,15 @@ export class PlayerStat {
         return this.xpLevel;
     }
 
-    member2978() {
+    getLevel() {
         return this.level;
     }
 
-    member2979(t: number) {
+    setLevel(t: number) {
         this.level = t;
     }
 
-    member2980() {
+    getXpLevel() {
         return this.xpLevel;
     }
 

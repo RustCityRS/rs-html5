@@ -108,7 +108,7 @@ ServerProt.SPOTANIM_SPECIFIC.handler = (packet, size) => {
         } else {
             client.spotAnimationList.add({
                 member6315: y,
-                member4234: t,
+                delay: t,
                 member6322: o,
                 member6323: j,
                 member6331: x,
@@ -129,7 +129,7 @@ ServerProt.SPOTANIM_SPECIFIC.handler = (packet, size) => {
         if (n !== undefined) {
             client.spotAnimationList.member6337({
                 member6315: y,
-                member4234: t,
+                delay: t,
                 member6322: 0,
                 member6323: 0,
                 member6331: x,
@@ -151,7 +151,7 @@ ServerProt.NPC_ANIM_SPECIFIC.handler = (packet, size) => {
     const k = packet.g2_alt3();
     const npc = client.npcList.getNPC(k);
     if (npc !== undefined && npc !== null) {
-        npc.member6338(j, o);
+        npc.applyNpcAnimations(j, o);
     }
 };
 ServerProt.RESET_ANIMS.handler = (packet, size) => {

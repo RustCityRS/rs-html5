@@ -62,7 +62,7 @@ export class NPCList {
         for (let J = 0; J < q; J++) {
             const I = C[J];
             E = n[I];
-            if (E !== undefined && E.member7676() !== B) {
+            if (E !== undefined && E.getLastUpdateCycle() !== B) {
                 if (client.miniMenu.isOpen() && client.miniMenu.member9734(I)) {
                     client.miniMenu.member9427();
                 }
@@ -81,7 +81,7 @@ export class NPCList {
         }
         for (const F in n) {
             E = n[F];
-            if (E !== undefined && E.member7676() !== B) {
+            if (E !== undefined && E.getLastUpdateCycle() !== B) {
                 throw new Error('921 ' + E.slotID);
             }
         }
@@ -158,19 +158,19 @@ function i(packet: Packet) {
         const H = packet.gBit(1);
         if (H === 0) {
             g[A++] = E;
-            F.member7677(B);
+            F.setLastUpdateCycle(B);
             continue;
         }
         const G = packet.gBit(2);
         if (G === 0) {
             g[A++] = E;
-            F.member7677(B);
+            F.setLastUpdateCycle(B);
             r[j++] = E;
             continue;
         }
         if (G === 1) {
             g[A++] = E;
-            F.member7677(B);
+            F.setLastUpdateCycle(B);
             e(F, packet.gBit(3), MoveSpeed.WALK);
             K = packet.gBit(1);
             if (K === 1) {
@@ -180,7 +180,7 @@ function i(packet: Packet) {
         }
         if (G === 2) {
             g[A++] = E;
-            F.member7677(B);
+            F.setLastUpdateCycle(B);
             if (packet.gBit(1) === 1) {
                 e(F, packet.gBit(3), MoveSpeed.member6113);
                 e(F, packet.gBit(3), MoveSpeed.member6113);
@@ -251,8 +251,8 @@ function y(packet: Packet, J: number) {
             F = true;
         }
         g[A++] = N;
-        npcEntity.member7677(B);
-        npcEntity.member10033(packet.gBit(NPCConstants.member9998));
+        npcEntity.setLastUpdateCycle(B);
+        npcEntity.setNpcTypeId(packet.gBit(NPCConstants.member9998));
         let G = packet.gBit(o);
         if (G > (1 << (o - 1)) - 1) {
             G -= 1 << o;

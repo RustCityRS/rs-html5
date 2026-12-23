@@ -6,7 +6,7 @@ export type ListSuccess = (files: FileListing) => void;
 
 export interface CacheStorage {
     member3560?: () => void;
-    member3238(): string;
+    getStatus(): string;
     member3558(): void;
     ready(): boolean;
     writeFile(filename: string, bytes: ArrayBuffer, append: boolean, success?: FileSuccess, failure?: FileFailure): void;

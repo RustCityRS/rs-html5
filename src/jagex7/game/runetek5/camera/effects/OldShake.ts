@@ -70,7 +70,7 @@ export class OldShake {
             this.direction[2] = t;
             mat4.translate(r, this.direction);
         } else if (shakeMode === ShakeMode.LEGACY_ROTATE_Y) {
-            t = AngleConversion.member4655(t);
+            t = AngleConversion.normaliseAngle(t);
             mat4.toRotationMat(r, this.rotationMatrix);
             mat4.multiplyVec3(this.rotationMatrix, this.axisZ, this.direction);
             vec3.normalize(this.direction);
@@ -86,7 +86,7 @@ export class OldShake {
             }
             mat4.rotateX(r, t);
         } else if (shakeMode === ShakeMode.LEGACY_ROTATE_X) {
-            t = AngleConversion.member4655(t);
+            t = AngleConversion.normaliseAngle(t);
             mat4.rotateY(r, t);
         }
     }

@@ -83,7 +83,7 @@ let a = 0;
 const q = new Array<{ icon: EntityIcon; tileKey: number; isHidden: boolean }>(u);
 
 function o(K: NPCEntity) {
-    const J = K.member9510();
+    const J = K.getNpcType();
     if (J === null || J === undefined) {
         return;
     }
@@ -114,7 +114,7 @@ function B(M: PathingEntity) {
         if (groupId !== -1) {
             const J = client.fontProvider.member3610(groupId);
             if (J !== null) {
-                E = J.member3569().member3570() + J.member3569().member3574();
+                E = J.member3569().getAscent() + J.member3569().getDescent();
             }
         }
     }
@@ -146,7 +146,7 @@ function j(L: PathingEntity) {
 function m(L: HeadIconSprite, J: number, N: number) {
     const K = L.member3577.member1539();
     const M = K.member1285(L.member3577.member1494());
-    rt7Core.member3611.member3594(
+    rt7Core.guiManager.member3594(
         J - M.member1292 / 2,
         N - M.member1293,
         M.member1292,
@@ -156,7 +156,7 @@ function m(L: HeadIconSprite, J: number, N: number) {
         M.member494,
         M.member495,
         M.member496,
-        K.member1277(),
+        K.getTexture2D(),
         false
     );
     return M.member1293;
@@ -372,7 +372,7 @@ function H(Q: PathingEntity, R: number) {
         let P = 0;
         if (icon !== null) {
             P = icon.getWidth();
-            rt7Core.member3611.member3598(
+            rt7Core.guiManager.member3598(
                 originX + iconX,
                 originY,
                 originX + iconX + P,
@@ -388,7 +388,7 @@ function H(Q: PathingEntity, R: number) {
             icon.decRefCount();
         }
         if (leftCap !== null) {
-            rt7Core.member3611.member3598(
+            rt7Core.guiManager.member3598(
                 originX + leftX,
                 P > 0 ? originY - (leftCap.getHeight() / 2 - P / 2) : originY,
                 originX + leftX + leftCap.getWidth(),
@@ -405,7 +405,7 @@ function H(Q: PathingEntity, R: number) {
         }
         if (background !== null) {
             for (let N = 0; N < tiles; N++) {
-                rt7Core.member3611.member3598(
+                rt7Core.guiManager.member3598(
                     originX + backgroundX + N * background.getWidth(),
                     P > 0 ? originY - (background.getHeight() / 2 - P / 2) : originY,
                     originX + backgroundX + (N + 1) * background.getWidth(),
@@ -422,7 +422,7 @@ function H(Q: PathingEntity, R: number) {
             background.decRefCount();
         }
         if (rightCap !== null) {
-            rt7Core.member3611.member3598(
+            rt7Core.guiManager.member3598(
                 originX + rightX,
                 P > 0 ? originY - (rightCap.getHeight() / 2 - P / 2) : originY,
                 originX + rightX + rightCap.getWidth(),
@@ -456,7 +456,7 @@ function H(Q: PathingEntity, R: number) {
             let T = 0;
             if (secondIcon !== null) {
                 T = secondIcon.getWidth();
-                rt7Core.member3611.member3598(
+                rt7Core.guiManager.member3598(
                     originX + secondIconX,
                     originY,
                     originX + secondIconX + T,
@@ -472,7 +472,7 @@ function H(Q: PathingEntity, R: number) {
                 secondIcon.decRefCount();
             }
             if (secondLeftCap !== null) {
-                rt7Core.member3611.member3598(
+                rt7Core.guiManager.member3598(
                     originX + secondLeftX,
                     T > 0 ? originY - (secondLeftCap.getHeight() / 2 - secondIcon.getHeight() / 2) : originY,
                     originX + secondLeftX + T,
@@ -489,7 +489,7 @@ function H(Q: PathingEntity, R: number) {
             }
             if (secondBackground !== null) {
                 for (let N = 0; N < secondTiles; N++) {
-                    rt7Core.member3611.member3598(
+                    rt7Core.guiManager.member3598(
                         originX + secondBackgroundX + N * secondBackground.getWidth(),
                         T > 0 ? originY - (secondBackground.getHeight() / 2 - T / 2) : originY,
                         originX + secondBackgroundX + (N + 1) * secondBackground.getWidth(),
@@ -506,7 +506,7 @@ function H(Q: PathingEntity, R: number) {
                 secondBackground.decRefCount();
             }
             if (secondRightCap !== null) {
-                rt7Core.member3611.member3598(
+                rt7Core.guiManager.member3598(
                     originX + secondRightX,
                     T > 0 ? originY - (secondRightCap.getHeight() / 2 - T / 2) : originY,
                     originX + secondRightX + secondRightCap.getWidth(),
@@ -617,9 +617,9 @@ function g(J: PathingEntity, N: number) {
         const height = Q.getHeight();
         const K = n.x - Q.getWidth() / 2;
         n.y -= height;
-        rt7Core.member3611.member3598(K, n.y, K + Q.getWidth(), n.y + Q.getHeight(), X, 0, 0, 1, 1, Q, false);
+        rt7Core.guiManager.member3598(K, n.y, K + Q.getWidth(), n.y + Q.getHeight(), X, 0, 0, 1, 1, Q, false);
         Q.decRefCount();
-        rt7Core.member3611.member3598(K, n.y, K + T, n.y + O.getHeight(), X, 0, 0, 1, 1, O, false);
+        rt7Core.guiManager.member3598(K, n.y, K + T, n.y + O.getHeight(), X, 0, 0, 1, 1, O, false);
         O.decRefCount();
         n.y -= HeadbarConstants.SPACING;
     }
@@ -648,18 +648,18 @@ function s(P: PathingEntity, O: number) {
     let chatY = n.y + 4;
     const halfWidth = FontRenderer.member3580(N.getText(), L, null) / 2;
     let chatRect = new Rect({
-        minPoint: [chatX - halfWidth, chatY - L.member3569().member3574()],
-        maxPoint: [chatX + halfWidth, chatY + L.member3569().member3570()]
+        minPoint: [chatX - halfWidth, chatY - L.member3569().getDescent()],
+        maxPoint: [chatX + halfWidth, chatY + L.member3569().getAscent()]
     });
     let K = true;
     while (K) {
         K = false;
         for (let J = 0; J < y.length; J++) {
             if (chatRect.member6987(y[J])) {
-                chatY = y[J].getMaxPoint()[1] + L.member3569().member3574() + 2;
+                chatY = y[J].getMaxPoint()[1] + L.member3569().getDescent() + 2;
                 chatRect = new Rect({
-                    minPoint: [chatX - halfWidth, chatY - L.member3569().member3574()],
-                    maxPoint: [chatX + halfWidth, chatY + L.member3569().member3570()]
+                    minPoint: [chatX - halfWidth, chatY - L.member3569().getDescent()],
+                    maxPoint: [chatX + halfWidth, chatY + L.member3569().getAscent()]
                 });
                 if (chatY > h.y + h.h) {
                     return true;
@@ -669,7 +669,7 @@ function s(P: PathingEntity, O: number) {
         }
     }
     y[y.length] = chatRect;
-    N.mainDraw(chatX, chatY - L.member3569().member3574(), halfWidth, L, O);
+    N.mainDraw(chatX, chatY - L.member3569().getDescent(), halfWidth, L, O);
     return true;
 }
 function G(M: NPCEntity) {
@@ -694,7 +694,7 @@ function G(M: NPCEntity) {
     q[a++] = {
         icon: J,
         tileKey: N,
-        isHidden: M.member7698()
+        isHidden: M.getHiddenByPriority()
     };
     if (J.member10005()) {
         client.miniMenu.member9730(M);
@@ -708,7 +708,7 @@ function k() {
             continue;
         }
         if (!q[J].isHidden) {
-            rt7Core.member3611.member3767(
+            rt7Core.guiManager.member3767(
                 M.getPosition().x - 1,
                 M.getPosition().y - 1,
                 M.member10003 + 2,
@@ -717,9 +717,9 @@ function k() {
                 true
             );
         }
-        const K = M.member10002().member1539();
-        const L = K.member1285(M.member10002().member1494());
-        rt7Core.member3611.member3594(
+        const K = M.getSprite().member1539();
+        const L = K.member1285(M.getSprite().member1494());
+        rt7Core.guiManager.member3594(
             M.getPosition().x,
             M.getPosition().y,
             M.member10003,
@@ -729,7 +729,7 @@ function k() {
             L.member494,
             L.member495,
             L.member496,
-            K.member1277(),
+            K.getTexture2D(),
             false
         );
     }

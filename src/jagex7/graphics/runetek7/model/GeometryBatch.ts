@@ -285,11 +285,11 @@ export class GeometryBatch {
         return this.member1366;
     }
 
-    member1710() {
+    getArrayBufferData() {
         return this.arrayBufferData;
     }
 
-    member1711() {
+    getIndexBufferData() {
         return this.indexBufferData;
     }
 
@@ -421,7 +421,7 @@ export class GeometryBatch {
         for (let o = 0; o < this.member1702.length; o++) {
             const B = this.member1702[o].member1911;
             const y = this.member1702[o].member1704;
-            const j = new Uint16Array(B.member1711());
+            const j = new Uint16Array(B.getIndexBufferData());
             const v = q / g;
             if (y !== undefined && (o === 0 || this.member1702[o - 1].member1704 !== y)) {
                 u = r;
@@ -439,7 +439,7 @@ export class GeometryBatch {
                     member1705: r
                 });
             }
-            const s = new Uint8Array(B.member1710());
+            const s = new Uint8Array(B.getArrayBufferData());
             z.set(s, q);
             q += s.length;
         }
@@ -519,7 +519,7 @@ export class GeometryBatch {
     }
 
     sortFacesByPriority(mesh: MeshSource) {
-        if (mesh.member1891()) {
+        if (mesh.hasFacePriority()) {
             // Only the priority-bearing mesh format supplies a face priority table.
             const rankedMesh = mesh as Model;
             this.member1901.sort((first, second) => rankedMesh.member1914(first) - rankedMesh.member1914(second));
@@ -534,7 +534,7 @@ export class GeometryBatch {
         let textureSize: number;
         for (let W = 0; W < this.member1901.length; W++) {
             const Q = this.member1901[W];
-            const K = mesh.member1890(Q);
+            const K = mesh.getFaceMapping(Q);
             const materialId = mesh.getFaceMaterial(Q);
             let material: Material | undefined;
             let r = 0;
@@ -577,7 +577,7 @@ export class GeometryBatch {
             if (mesh.member1889(Q)) {
                 y = 0;
             } else {
-                y = mesh.member1887(Q, material);
+                y = mesh.getFaceColour(Q, material);
             }
             const Y = mesh.member1888(Q);
             faceNormals[Q] = mesh.member1870(Q);
@@ -596,7 +596,7 @@ export class GeometryBatch {
                 R = material.member1412();
             }
             for (let O = 0; O < 3; O++) {
-                const T = mesh.member1869(Q, O);
+                const T = mesh.getFaceVertexIndex(Q, O);
                 if (vertexNormals[T] === undefined) {
                     vertexNormals[T] = {
                         member1916: vec3.create(faceNormals[Q]),
@@ -700,11 +700,11 @@ export class GeometryBatch {
                 const j = J[z];
                 let o = j.member1929 * g;
                 let y = o / 4;
-                const x = mesh.member1862(K);
+                const x = mesh.getVertexX(K);
                 u[y++] = x;
-                const v = mesh.member1863(K);
+                const v = mesh.getVertexY(K);
                 u[y++] = v;
-                const s = mesh.member1864(K);
+                const s = mesh.getVertexZ(K);
                 u[y++] = s;
                 let r: Float32Array;
                 if (j.member1926 > -1) {
@@ -1064,7 +1064,7 @@ export class GeometryBatch {
         q.textureAtlasesInfo = atlases;
         q.member1612 = tint;
         q.member1938 = time;
-        q.member1728 = blender;
+        q.animationBlender = blender;
         q.member1729 = visibility;
         return q;
     }
@@ -1430,7 +1430,7 @@ class GeometryBatchDrawCommand extends DrawCommand {
     textureAtlasesInfo: TextureAtlasesInfo | undefined;
     member1612: Float32Array | undefined;
     member1938: number | undefined;
-    member1728: AnimationBlender | undefined;
+    animationBlender: AnimationBlender | undefined;
     member1729: Readonly<Record<number, number>> | undefined;
 
     constructor() {
@@ -1453,7 +1453,7 @@ class GeometryBatchDrawCommand extends DrawCommand {
             this.textureAtlasesInfo,
             this.member1612,
             this.member1938,
-            this.member1728,
+            this.animationBlender,
             this.member1729
         );
         this.rt7Core.member587();

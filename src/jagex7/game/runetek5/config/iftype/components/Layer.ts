@@ -6,8 +6,8 @@ import { Component, type ComponentArgs } from '../Component';
 const a = 50;
 
 export class Layer extends Component {
-    member7444: number = 0;
-    member7445: number = 0;
+    scrollX: number = 0;
+    scrollY: number = 0;
     scrollWidth: number = 0;
     scrollHeight: number = 0;
     member7448: (Component | undefined)[] | null = null;
@@ -36,19 +36,19 @@ export class Layer extends Component {
     }
 
     getScrollX() {
-        return this.member7444;
+        return this.scrollX;
     }
 
-    member7452(c: number) {
-        this.member7444 = c;
+    setScrollX(c: number) {
+        this.scrollX = c;
     }
 
     getScrollY() {
-        return this.member7445;
+        return this.scrollY;
     }
 
-    member7453(c: number) {
-        this.member7445 = c;
+    setScrollY(c: number) {
+        this.scrollY = c;
     }
 
     getScrollWidth() {
@@ -137,7 +137,7 @@ export class Layer extends Component {
                 }
             }
         }
-        d.member7459(this.member7450[e]);
+        d.releaseComponent(this.member7450[e]);
         this.member7450[e] = undefined;
     }
 
@@ -148,7 +148,7 @@ export class Layer extends Component {
         const e = this.member7450 === this.member7451;
         for (let c = 0; c < this.member7450.length; c++) {
             if (this.member7450[c] !== undefined) {
-                d.member7459(this.member7450[c]);
+                d.releaseComponent(this.member7450[c]);
             }
             if (!e) {
                 this.member7451[c] = undefined;
@@ -165,7 +165,7 @@ export class Layer extends Component {
             if (this.member7450[c] === undefined) {
                 continue;
             }
-            d.member7459(this.member7450[c]);
+            d.releaseComponent(this.member7450[c]);
             this.member7450[c].destroy();
             this.member7450[c] = undefined;
             if (this.member7450[c] !== this.member7451[c]) {

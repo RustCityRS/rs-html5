@@ -15,7 +15,7 @@ export class PlayerStats {
         this.stats = new Array(options.member10272);
     }
 
-    member10092() {
+    getStats() {
         return this.stats;
     }
 
@@ -42,7 +42,7 @@ export class PlayerStats {
     }
 
     member9531(h: number) {
-        return this.stats[h].member2978();
+        return this.stats[h].getLevel();
     }
 
     member9532(h: number) {
@@ -56,6 +56,6 @@ export class PlayerStats {
     }
 
     member9534(h: number) {
-        return this.stats[h].member2980();
+        return this.stats[h].getXpLevel();
     }
 }

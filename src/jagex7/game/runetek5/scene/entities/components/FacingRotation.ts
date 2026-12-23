@@ -40,11 +40,11 @@ export class FacingRotation {
         return AngleUtils.member4432(this.direction[0], this.direction[2]);
     }
 
-    member7576() {
+    getElapsed() {
         return this.elapsed;
     }
 
-    member7577() {
+    getTurningLeft() {
         return this.turningLeft;
     }
 

@@ -43,7 +43,7 @@ interface ObjStackOptions {
 interface StackEntry {
     objTypeID: number;
     count: number;
-    member2375: ModelRT7 | null;
+    renderModel: ModelRT7 | null;
     member4585: Float32Array | null;
     member10296?: boolean;
 }
@@ -86,7 +86,7 @@ export class ObjStackEntity extends Entity {
         return undefined;
     }
 
-    member8376() {
+    getServerLocationFine() {
         return this.serverLocationFine;
     }
 
@@ -102,7 +102,7 @@ export class ObjStackEntity extends Entity {
         this.allObjs.push({
             objTypeID: D,
             count: C,
-            member2375: null,
+            renderModel: null,
             member4585: null
         });
         this.sorted = false;
@@ -146,14 +146,14 @@ export class ObjStackEntity extends Entity {
             if (this.displayObjs[D] === undefined) {
                 continue;
             }
-            if (this.displayObjs[D].member2375 === null) {
+            if (this.displayObjs[D].renderModel === null) {
                 const configType = this.client.configProvider.getConfigType(Js5ConfigGroup.OBJTYPE.groupId, this.displayObjs[D].objTypeID);
                 if (configType === null) {
                     continue;
                 }
-                this.displayObjs[D].member2375 = configType.getCountModelRT7(this.client.rt7Core, this.displayObjs[D].count);
-                if (this.displayObjs[D].member2375 !== null) {
-                    this.displayObjs[D].member2375.incRefCount();
+                this.displayObjs[D].renderModel = configType.getCountModelRT7(this.client.rt7Core, this.displayObjs[D].count);
+                if (this.displayObjs[D].renderModel !== null) {
+                    this.displayObjs[D].renderModel.incRefCount();
                 }
             }
         }
@@ -173,20 +173,20 @@ export class ObjStackEntity extends Entity {
     gatherDrawCommands(I: DrawableQueueManager, H: ViewTransforms, G: Float32Array, F: number, E: number) {
         for (let C = this.displayObjs.length - 1; C >= 0; C--) {
             const D = this.displayObjs[C];
-            if (D === undefined || D.member2375 === null) {
+            if (D === undefined || D.renderModel === null) {
                 continue;
             }
-            D.member2375.gatherDrawCommands(I, F, H, D.member4585, d, undefined, false, E, undefined);
+            D.renderModel.gatherDrawCommands(I, F, H, D.member4585, d, undefined, false, E, undefined);
         }
     }
 
     mainDraw(H: ViewTransforms, G: Float32Array, F: number, E: number) {
         for (let C = this.displayObjs.length - 1; C >= 0; C--) {
             const D = this.displayObjs[C];
-            if (D === undefined || D.member2375 === null) {
+            if (D === undefined || D.renderModel === null) {
                 continue;
             }
-            D.member2375.member1630(F, H, D.member4585, d, undefined, false, E, undefined);
+            D.renderModel.member1630(F, H, D.member4585, d, undefined, false, E, undefined);
         }
     }
 
@@ -195,7 +195,7 @@ export class ObjStackEntity extends Entity {
         let R: number;
 
         const effectState = EffectManager.getEffectState();
-        const M = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
+        const M = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
         if (this.member4074(L)) {
             const node = this.getNode();
             if (node.getPositionY() === -1) {
@@ -214,7 +214,7 @@ export class ObjStackEntity extends Entity {
                 if (N === undefined) {
                     continue;
                 }
-                if (N.member2375 !== null) {
+                if (N.renderModel !== null) {
                     let configType = undefined;
                     if (N.member4585 === null) {
                         let W = false;
@@ -239,7 +239,7 @@ export class ObjStackEntity extends Entity {
                         if (W) {
                             mat4.rotateY(G, Math.random() * 2 * Math.PI - Math.PI);
                         }
-                        if (!this.getWorld().getHeightMap().member8211(this.member4081(), N.member2375.getAABB(), G, true)) {
+                        if (!this.getWorld().getHeightMap().member8211(this.member4081(), N.renderModel.getAABB(), G, true)) {
                             this.member4076(false);
                             return;
                         }
@@ -272,8 +272,8 @@ export class ObjStackEntity extends Entity {
             if (Y !== undefined) {
                 h.reset();
                 for (let aa = 0; aa < this.displayObjs.length; aa++) {
-                    if (this.displayObjs[aa] !== undefined && this.displayObjs[aa].member2375 !== null) {
-                        c.setAabb(this.displayObjs[aa].member2375.getAABB());
+                    if (this.displayObjs[aa] !== undefined && this.displayObjs[aa].renderModel !== null) {
+                        c.setAabb(this.displayObjs[aa].renderModel.getAABB());
                         c.transform(this.displayObjs[aa].member4585);
                         h.addBox(c);
                     }
@@ -317,11 +317,11 @@ export class ObjStackEntity extends Entity {
             if (this.displayObjs[C] === undefined) {
                 continue;
             }
-            if (this.displayObjs[C].member2375 !== null) {
-                if (this.displayObjs[C].member2375.member2121()) {
+            if (this.displayObjs[C].renderModel !== null) {
+                if (this.displayObjs[C].renderModel.member2121()) {
                     D |= DrawableSortFlags.FLAG_ALPHA_LAST;
                 }
-                if (this.displayObjs[C].member2375.member2122()) {
+                if (this.displayObjs[C].renderModel.member2122()) {
                     D |= DrawableSortFlags.FLAG_OPAQUE;
                 }
             }
@@ -403,9 +403,9 @@ export class ObjStackEntity extends Entity {
     }
 
     private setDisplayObj(C: StackEntry | undefined, D: number) {
-        if (this.displayObjs[D] !== undefined && this.displayObjs[D].member2375 !== null) {
-            this.displayObjs[D].member2375.decRefCount();
-            this.displayObjs[D].member2375 = null;
+        if (this.displayObjs[D] !== undefined && this.displayObjs[D].renderModel !== null) {
+            this.displayObjs[D].renderModel.decRefCount();
+            this.displayObjs[D].renderModel = null;
         }
         this.displayObjs[D] = C;
     }

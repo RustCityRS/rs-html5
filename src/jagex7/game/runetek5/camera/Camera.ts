@@ -1268,10 +1268,10 @@ export class Camera extends CameraBase {
         this.scratch[0] = offsetX;
         this.scratch[1] = offsetY;
         this.scratch[2] = offsetZ;
-        quat4.fromAngleAxis(this.axisY, AngleConversion.member4655(yaw), this.rotationScratch);
+        quat4.fromAngleAxis(this.axisY, AngleConversion.normaliseAngle(yaw), this.rotationScratch);
         quat4.multiplyVec3(this.rotationScratch, this.axisX, this.position);
         vec3.negate(this.position);
-        quat4.fromAngleAxis(this.position, AngleConversion.member4655(pitch), this.pitchRotation);
+        quat4.fromAngleAxis(this.position, AngleConversion.normaliseAngle(pitch), this.pitchRotation);
         quat4.multiply(this.pitchRotation, this.rotationScratch, this.rotationScratch);
         if (this.positionMode !== PositionMode.ENTITY) {
             this.positionMode = PositionMode.ENTITY;

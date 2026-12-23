@@ -129,7 +129,7 @@ export class HintArrow extends Entity<GraphNode> {
             return;
         }
         const effectState = EffectManager.getEffectState();
-        const k = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
+        const k = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
         if (k) {
             this.member4078(false);
             return;
@@ -200,7 +200,7 @@ export class HintArrow extends Entity<GraphNode> {
         const j = m - width / 2;
         const g = this.member8461.member3577.member1539();
         const e = g.member1285(this.member8461.member3577.member1494());
-        this.client.rt7Core.member3611.member3598(
+        this.client.rt7Core.guiManager.member3598(
             j,
             o,
             j + width,
@@ -210,7 +210,7 @@ export class HintArrow extends Entity<GraphNode> {
             e.member494,
             e.member495,
             e.member496,
-            g.member1277(),
+            g.getTexture2D(),
             false
         );
     }

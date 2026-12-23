@@ -38,20 +38,20 @@ export class ClientComponentCompass extends ClientSprite {
         const j = n + this.member9074.getWidth();
         const b = m + this.member9074.getHeight();
         const e = MainLogicManager.getOrbitYaw();
-        client.rt7Core.member3611.member3775(n, m, j, b, 4294967295, 0, 0, 1, 1, this.member9074, false, e);
+        client.rt7Core.guiManager.member3775(n, m, j, b, 4294967295, 0, 0, 1, 1, this.member9074, false, e);
     }
 
     drawComponent(e: typeof InterfaceManager, c: typeof Client, b: number, d: number) {
         if (!e.member9076()) {
-            c.rt7Core.member3611.member3767(b, d, this.getCurrentWidth(), this.getCurrentHeight(), 255, false);
+            c.rt7Core.guiManager.member3767(b, d, this.getCurrentWidth(), this.getCurrentHeight(), 255, false);
             return;
         }
-        c.rt7Core.member3611.member1630();
+        c.rt7Core.guiManager.member1630();
         c.rt7Core.pushClipping();
         c.rt7Core.setClipping(b, d, this.getCurrentWidth(), this.getCurrentHeight());
         c.rt7Core.enableScissorTest();
         this.member9075(c, b, d);
-        c.rt7Core.member3611.member1630();
+        c.rt7Core.guiManager.member1630();
         c.rt7Core.disableScissorTest();
         c.rt7Core.popClipping();
     }

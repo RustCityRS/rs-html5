@@ -37,6 +37,6 @@ ServerProt.UPDATE_IGNORELIST.handler = (packet, size) => {
             });
         }
     }
-    client.transmissionManager.member7144();
+    client.transmissionManager.setFriendTransmitted();
     m.member7138();
 };

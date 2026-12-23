@@ -36,7 +36,7 @@ void main(void) {
    float _oq = (-_om-_hj.x)/_hj.y;
    float _os = ( _om > 0.0) ? _oo : _oq;
 `;
-        if (b.isEnabled(EffectType.member98)) {
+        if (b.isEnabled(EffectType.DEPTH_OF_FIELD)) {
             c += '\tgl_FragColor=vec4(diffuseColour.rgb*(1.0-min(_os, 1.0)), 1.0);\n';
         } else {
             c += '\tgl_FragColor=vec4(mix(diffuseColour.rgb, _oj.rgb, min(_os, 1.0)), 1.0);\n';

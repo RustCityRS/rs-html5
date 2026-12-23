@@ -212,7 +212,7 @@ export abstract class Component {
         return this.getParentLayer$0() + (this.staticID + 1) * Math.pow(2, 32);
     }
 
-    member2776() {
+    getType() {
         return this.type;
     }
 
@@ -236,7 +236,7 @@ export abstract class Component {
         return this.clientcode;
     }
 
-    member283() {
+    getDebugName() {
         return this.debugname;
     }
 
@@ -404,7 +404,7 @@ export abstract class Component {
         return (this.colour$1 << 8) | this.alpha;
     }
 
-    member4532(value: number): void {
+    setColour(value: number): void {
         this.colour$1 = value;
     }
 
@@ -781,7 +781,7 @@ export abstract class Component {
         clipBottom: number
     ): void {}
 
-    member6909?(): void;
+    resetForReuse?(): void;
 
     destroy(context?: typeof ComponentPool) {}
 }

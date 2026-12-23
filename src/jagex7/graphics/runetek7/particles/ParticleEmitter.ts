@@ -55,9 +55,9 @@ export class ParticleEmitter {
 
     init(g: EmitterOptions) {
         this.member3374 = g.member3384;
-        this.member2190 = ParticleManager.member2030(this.member3374.member2063());
+        this.member2190 = ParticleManager.member2030(this.member3374.getEmitterId());
         if (this.member2190 === null) {
-            throw new Error('1828 ' + this.member3374.member2063());
+            throw new Error('1828 ' + this.member3374.getEmitterId());
         }
         this.member3375 = this.member2190.sampleEmitRate();
         this.member3368 = Date.now() / 1000;

@@ -297,7 +297,7 @@ T.execute = () => {
     client.connectionManager
         .getLobbyConnection()
         .member8150(
-            client.worldSwitcher.member8151().member8152(),
+            client.worldSwitcher.member8151().getHost(),
             client.worldSwitcher.member8151().member8153(),
             GameShell.getSettings().isSecure()
         );
@@ -394,7 +394,7 @@ L.execute = () => {
         V = d;
         lobbyConnection.member8154();
         lobbyConnection.flush();
-        lobbyConnection.member8167().setPos(0);
+        lobbyConnection.getPacket().setPos(0);
     } else {
         console.log(connectReply);
         lobbyConnection.member8137();

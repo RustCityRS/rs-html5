@@ -36,12 +36,12 @@ export class EntityVarDomain {
         this.variables.setVarBitValue(t, s);
     }
 
-    member2920(s: string) {
-        return this.variables.member2920(s);
+    getVariable(s: string) {
+        return this.variables.getVariable(s);
     }
 
-    member2921(t: number, s: EntityVariableValue) {
-        this.variables.member2921(t, s);
+    setVariable(t: number, s: EntityVariableValue) {
+        this.variables.setVariable(t, s);
     }
 
     getVarDomainType() {

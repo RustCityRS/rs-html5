@@ -14,10 +14,10 @@ export class ClientComponentMinimap extends ClientLayer {
 
     drawComponent(h: typeof InterfaceManager, client: typeof Client, b: number, g: number) {
         if (!client.minimapOverlay.member9055()) {
-            client.rt7Core.member3611.member3767(b, g, this.getCurrentWidth(), this.getCurrentHeight(), 255, false);
+            client.rt7Core.guiManager.member3767(b, g, this.getCurrentWidth(), this.getCurrentHeight(), 255, false);
             return;
         }
-        client.rt7Core.member3611.member1630();
+        client.rt7Core.guiManager.member1630();
         client.rt7Core.pushViewportClipping();
         if (this.member9056 === undefined) {
             this.member9056 = new MiniMap({
@@ -47,7 +47,7 @@ export class ClientComponentMinimap extends ClientLayer {
             client.minimapOverlay.member9060
         );
         client.rt7Core.popViewportClipping();
-        client.rt7Core.member3611.member3598(b, g, b + e.getWidth(), g + e.getHeight(), 4294967295, 0, 0, 1, 1, e, false);
+        client.rt7Core.guiManager.member3598(b, g, b + e.getWidth(), g + e.getHeight(), 4294967295, 0, 0, 1, 1, e, false);
     }
 
     member6341() {

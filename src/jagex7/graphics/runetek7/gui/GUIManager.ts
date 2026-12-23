@@ -539,7 +539,7 @@ function av() {
     if (whiteSprite.member1541(true)) {
         const az = whiteSprite.member1539();
         whiteSlot = az.member1285(whiteSprite.member1494());
-        whiteTexture = az.member1277();
+        whiteTexture = az.getTexture2D();
     }
 }
 function ad(aA: number) {

@@ -80,11 +80,11 @@ export class SystemInitParams {
         this.quitURL = url;
     }
 
-    member3461() {
+    getInputEnabled() {
         return this.inputEnabled;
     }
 
-    member3462(enabled: boolean) {
+    setInputEnabled(enabled: boolean) {
         this.inputEnabled = enabled;
     }
 }

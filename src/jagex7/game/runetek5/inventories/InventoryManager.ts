@@ -14,7 +14,7 @@ export class InventoryManager {
     static createInventory(j: number, m: boolean) {
         const k = (c[(j << 1) | (m ? 1 : 0)] = new Inventory({
             configProvider: client,
-            member8351: j
+            inventoryId: j
         }));
         return k;
     }

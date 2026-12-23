@@ -10,11 +10,11 @@ export class ArrayQueue<T = unknown> {
         this.compact = compact;
     }
 
-    member2698(value: T): void {
+    enqueue(value: T): void {
         this.data[this.tail++] = value;
     }
 
-    member2699(): T | undefined {
+    dequeue(): T | undefined {
         if (this.head === this.tail) {
             return undefined;
         }
@@ -34,7 +34,7 @@ export class ArrayQueue<T = unknown> {
         return value;
     }
 
-    member2700(): T | undefined {
+    peek(): T | undefined {
         return this.head === this.tail ? undefined : this.data[this.head];
     }
 

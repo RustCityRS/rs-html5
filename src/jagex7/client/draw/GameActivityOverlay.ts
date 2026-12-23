@@ -37,7 +37,7 @@ export class GameActivityOverlay {
         }
         if (GraphicsAutoSetup.isProfiling()) {
             profiling = true;
-            MessageBox.member3606(MessageBox.member3605, LocalisedText.member2314[client.clientParameters.LANG.value.id]);
+            MessageBox.member3606(MessageBox.member3605, LocalisedText._PROFILING[client.clientParameters.LANG.value.id]);
             GraphicsAutoSetup.mainDraw();
         } else {
             if (profiling) {
@@ -51,7 +51,7 @@ export class GameActivityOverlay {
         if (client.mainLogicManager.member8959()) {
             MessageBox.member3606(
                 MessageBox.member3602,
-                LocalisedText.member6797[client.clientParameters.LANG.value.id] + client.mainLogicManager.member8671() + '%'
+                LocalisedText._PRELOADING_WORLD[client.clientParameters.LANG.value.id] + client.mainLogicManager.member8671() + '%'
             );
         } else {
             MessageBox.member3607(MessageBox.member3602);
@@ -59,13 +59,13 @@ export class GameActivityOverlay {
         if (ShaderManager.isWarmingUp()) {
             MessageBox.member3606(
                 MessageBox.member3603,
-                LocalisedText.member6796[client.clientParameters.LANG.value.id] + ShaderManager.getWarmupPercent() + '%'
+                LocalisedText._PRELOADING_SHADERS[client.clientParameters.LANG.value.id] + ShaderManager.getWarmupPercent() + '%'
             );
         } else {
             MessageBox.member3607(MessageBox.member3603);
         }
         if (ShaderManager.showShaderProgress()) {
-            MessageBox.member3606(MessageBox.member3604, LocalisedText.member6795[client.clientParameters.LANG.value.id]);
+            MessageBox.member3606(MessageBox.member3604, LocalisedText._LOADING_SHADERS[client.clientParameters.LANG.value.id]);
         } else {
             MessageBox.member3607(MessageBox.member3604);
         }
@@ -127,7 +127,7 @@ function updateDebugStats() {
             ' Particles: ' +
             client.rt7Core.member2062() +
             ' (' +
-            client.rt7Core.member1892() +
+            client.rt7Core.getParticleEmitters() +
             ',' +
             client.rt7Core.member3842() +
             ',' +

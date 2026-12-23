@@ -73,7 +73,7 @@ export class Water extends Entity {
             return;
         }
         const effectState = EffectManager.getEffectState();
-        if (effectState.member522(EffectId.SUNLIGHT_SHADOWS)) {
+        if (effectState.isActive(EffectId.SUNLIGHT_SHADOWS)) {
             this.member4078(false);
             return;
         }

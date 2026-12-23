@@ -74,7 +74,7 @@ export class PlayerModel {
         this.graphicsDefaults = client.member7794;
     }
 
-    member7792() {
+    getNpcId() {
         return this.npcId;
     }
 
@@ -405,17 +405,17 @@ export class PlayerModel {
             return;
         }
         aa.member4270(this.configProvider);
-        const ab = aa.member4262();
+        const ab = aa.getSequenceType();
         if (ab === null) {
             return;
         }
-        if (ab.member2898() !== -1) {
-            this.C(ab.member2898(), true);
+        if (ab.getMainHand() !== -1) {
+            this.C(ab.getMainHand(), true);
         } else {
             this.J(true);
         }
-        if (ab.member2899() !== -1) {
-            this.C(ab.member2899(), false);
+        if (ab.getOffHand() !== -1) {
+            this.C(ab.getOffHand(), false);
         } else {
             this.J(false);
         }
@@ -456,7 +456,7 @@ export class PlayerModel {
             return false;
         }
         this.model = aa.member2603;
-        this.modelRT7 = aa.member2375;
+        this.modelRT7 = aa.renderModel;
         return true;
     }
 
@@ -466,7 +466,7 @@ export class PlayerModel {
             return false;
         }
         this.headModel = aa.member2603;
-        this.headModelRT7 = aa.member2375;
+        this.headModelRT7 = aa.renderModel;
         return true;
     }
 

@@ -28,33 +28,33 @@ export class FacingController {
         this.client = client;
     }
 
-    member7615(x: number) {
-        this.turnSpeed = AngleConversion.member4655(x);
+    setTurnSpeed(x: number) {
+        this.turnSpeed = AngleConversion.normaliseAngle(x);
     }
 
     member7616() {
         return this.mode === FacingMode.member7539;
     }
 
-    member7617(x: number) {
+    facePlayer(x: number) {
         this.pendingSlot = x;
         this.pendingNPC = false;
     }
 
-    member7618(x: number) {
+    faceNpc(x: number) {
         this.pendingSlot = x;
         this.pendingNPC = true;
     }
 
-    member7619(y: number, x: number) {
+    faceCoordinate(y: number, x: number) {
         this.pendingPosition = [y, 0, x];
     }
 
-    member7620(x: number) {
+    setPendingAngle(x: number) {
         this.pendingAngle = x;
     }
 
-    member7621(x: number) {
+    setForcedAngle(x: number) {
         this.forcedAngle = x;
     }
 
@@ -89,7 +89,7 @@ export class FacingController {
         if (this.rotation === null) {
             return false;
         }
-        return this.rotation.member7577();
+        return this.rotation.getTurningLeft();
     }
 
     private updateTarget(B: Float32Array, z: Float32Array, y: Float32Array, C: boolean) {

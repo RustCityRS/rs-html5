@@ -113,7 +113,7 @@ export class Js5Preloader {
         return Math.floor((loaded * 100) / this.totalBytes);
     }
 
-    member8647(): number {
+    getLimit(): number {
         return this.limit;
     }
 
@@ -121,7 +121,7 @@ export class Js5Preloader {
         this.limit = requests;
     }
 
-    member3238(): string {
+    getStatus(): string {
         return this.member8649() + '%';
     }
 }

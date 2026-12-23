@@ -137,7 +137,7 @@ export class BitmapFont {
         }
         if (this.e[Q].member1541(true)) {
             const y = this.e[Q].member1539();
-            this.E[Q] = y.member1277();
+            this.E[Q] = y.getTexture2D();
             const x = y.member1285(this.e[Q].member1494());
             const T = x.member493;
             const S = x.member494;

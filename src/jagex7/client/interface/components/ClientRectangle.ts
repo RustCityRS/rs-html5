@@ -8,9 +8,9 @@ export class ClientRectangle extends Rectangle {
         const rgba = this.getRGBA();
         const d = (rgba & 255) === 255;
         if (this.member7352()) {
-            c.rt7Core.member3611.member3767(b, g, this.getCurrentWidth(), this.getCurrentHeight(), rgba, d);
+            c.rt7Core.guiManager.member3767(b, g, this.getCurrentWidth(), this.getCurrentHeight(), rgba, d);
         } else {
-            c.rt7Core.member3611.member3771(b, g, this.getCurrentWidth(), this.getCurrentHeight(), 1, rgba, d);
+            c.rt7Core.guiManager.member3771(b, g, this.getCurrentWidth(), this.getCurrentHeight(), 1, rgba, d);
         }
     }
 }

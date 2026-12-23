@@ -73,21 +73,21 @@ export class ThreadedAssetWorker extends AssetWorkerBase {
             return;
         }
         this.member9794.postMessage({
-            messageType: AssetWorkerMessage2.member2316,
-            member2379: MaterialManager.serialize(),
+            messageType: AssetWorkerMessage2.MATERIALS,
+            materials: MaterialManager.serialize(),
             textureFloatSupported: TextureManager.isTextureFloatSupported()
         });
         this.member9794.postMessage({
-            messageType: AssetWorkerMessage2.member2319,
-            member2380: BillboardManager.serialize()
+            messageType: AssetWorkerMessage2.BILLBOARDS,
+            billboards: BillboardManager.serialize()
         });
         this.member9794.postMessage({
-            messageType: AssetWorkerMessage2.member2322,
-            member2381: ParticleManager.serialize()
+            messageType: AssetWorkerMessage2.PARTICLES,
+            particles: ParticleManager.serialize()
         });
         this.member9794.postMessage({
-            messageType: AssetWorkerMessage2.member2323,
-            member2382: TextureAtlasSettings.serialize()
+            messageType: AssetWorkerMessage2.TEXTURE_ATLAS_SETTINGS,
+            textureAtlasSettings: TextureAtlasSettings.serialize()
         });
         this.member9800 = true;
     }
@@ -106,16 +106,16 @@ export class ThreadedAssetWorker extends AssetWorkerBase {
             }
             if (this.member9798 === AssetWorkerMessage2.LOG) {
                 console.log('%c' + this.member9797.gjstr(), 'color:#bada55');
-            } else if (this.member9798 === AssetWorkerMessage2.member2317) {
+            } else if (this.member9798 === AssetWorkerMessage2.TEXTURE_ATLASES) {
                 const g = this.member9797.g2();
                 const c = new Uint16Array(this.member9797.g2());
                 for (let b = 0; b < c.length; b++) {
                     c[b] = this.member9797.g2();
                 }
                 const e = TextureAtlasManager.createTextureAtlasesInfoFromMaterialIDList(c);
-                this.member9793[g].member2859(e);
+                this.member9793[g].addResource(e);
                 this.member9797.member2588();
-                this.member9797.p1(AssetWorkerMessage2.member2317);
+                this.member9797.p1(AssetWorkerMessage2.TEXTURE_ATLASES);
                 this.member9797.member2589(4);
                 const i = this.member9797.member2590();
                 this.member9797.p2(g);
@@ -127,7 +127,7 @@ export class ThreadedAssetWorker extends AssetWorkerBase {
                 this.member9797.member2591();
             } else if (this.member9798 === AssetWorkerMessage2.COMPLETE) {
                 const g = this.member9797.g2();
-                if (this.member9793[g].getStatus() === AssetJobStatus2.member2836) {
+                if (this.member9793[g].getStatus() === AssetJobStatus2.RUNNING) {
                     const d = this.member9793[g].member4215(this.member9797, this.member9799 - 2);
                     this.member9669(this.member9793[g], AssetJobResult.member4202, d);
                 } else {

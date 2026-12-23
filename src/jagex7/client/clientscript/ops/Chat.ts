@@ -156,8 +156,8 @@ function j(v: string) {
     const userDetails = client.getUserDetails();
     if (
         userDetails !== undefined &&
-        userDetails.member7909() === 0 &&
-        ((userDetails.member8058() && !userDetails.member8064()) || client.getServerDetails().isMapQuickchat())
+        userDetails.getStaffModLevel() === 0 &&
+        ((userDetails.getUnder13() && !userDetails.getQuickChat()) || client.getServerDetails().isMapQuickchat())
     ) {
         return;
     }
@@ -177,25 +177,25 @@ function j(v: string) {
 }
 
 const chatColours = [
-    LocalisedText.member6856,
-    LocalisedText.member6857,
-    LocalisedText.member6858,
-    LocalisedText.member6859,
-    LocalisedText.member6860,
-    LocalisedText.member6861,
-    LocalisedText.member6862,
-    LocalisedText.member6863,
-    LocalisedText.member6864,
-    LocalisedText.member6865,
-    LocalisedText.member6866,
-    LocalisedText.member6867
+    LocalisedText._CHATCOL0,
+    LocalisedText._CHATCOL1,
+    LocalisedText._CHATCOL2,
+    LocalisedText._CHATCOL3,
+    LocalisedText._CHATCOL4,
+    LocalisedText._CHATCOL5,
+    LocalisedText._CHATCOL6,
+    LocalisedText._CHATCOL7,
+    LocalisedText._CHATCOL8,
+    LocalisedText._CHATCOL9,
+    LocalisedText._CHATCOL10,
+    LocalisedText._CHATCOL11
 ];
 const chatEffects = [
-    LocalisedText.member6868,
-    LocalisedText.member6869,
-    LocalisedText.member6870,
-    LocalisedText.member6871,
-    LocalisedText.member6872
+    LocalisedText._CHATEFFECT1,
+    LocalisedText._CHATEFFECT2,
+    LocalisedText._CHATEFFECT3,
+    LocalisedText._CHATEFFECT4,
+    LocalisedText._CHATEFFECT5
 ];
 
 function b(s: string) {
@@ -256,8 +256,8 @@ function g(r: string, t: string) {
     const userDetails = client.getUserDetails();
     if (
         userDetails !== undefined &&
-        userDetails.member7909() === 0 &&
-        ((userDetails.member8058() && !userDetails.member8064()) || client.getServerDetails().isMapQuickchat())
+        userDetails.getStaffModLevel() === 0 &&
+        ((userDetails.getUnder13() && !userDetails.getQuickChat()) || client.getServerDetails().isMapQuickchat())
     ) {
         return;
     }

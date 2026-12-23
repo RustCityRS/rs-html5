@@ -21,8 +21,8 @@ export class ClientComponentWorldMapOverview extends ClientLayer {
         }
         width *= g;
         height *= g;
-        b.rt7Core.member3611.member3767(j, i, this.getCurrentWidth(), this.getCurrentHeight(), 255, false);
-        b.rt7Core.member3611.member3594(
+        b.rt7Core.guiManager.member3767(j, i, this.getCurrentWidth(), this.getCurrentHeight(), 255, false);
+        b.rt7Core.guiManager.member3594(
             j + (this.getCurrentWidth() - width) / 2,
             i + (this.getCurrentHeight() - height) / 2,
             width,

@@ -82,7 +82,7 @@ export class MiniMenu {
         let a8 = aL;
         for (let bD = 0; bD < a8; bD++) {
             const a7 = a2[bD];
-            const bb = a7.member9697();
+            const bb = a7.getAction();
             if (bb.id < 1000) {
                 a2.splice(bD, 1);
                 bD--;
@@ -115,7 +115,7 @@ export class MiniMenu {
         if (aL > 1) {
             const a6 = aT;
             aT = a2[aL - 1];
-            if (aK.length === 0 || (a6 !== undefined && !a6.member9705(aT.member9684()))) {
+            if (aK.length === 0 || (a6 !== undefined && !a6.member9705(aT.getIcons()))) {
                 aA();
             }
             a0 = a2[aL - 1];
@@ -135,7 +135,7 @@ export class MiniMenu {
         }
         bj.member3569();
         if (!ae) {
-            aE = (D !== -1 && aL >= D) || am.member9671() * aL + am.member9678() > client.rt7Core.getCanvasHeight();
+            aE = (D !== -1 && aL >= D) || am.getLineHeight() * aL + am.getHeaderHeight() > client.rt7Core.getCanvasHeight();
         }
         let position;
         const bv = Mouse.member3530();
@@ -191,7 +191,7 @@ export class MiniMenu {
                         MiniMenu.member9427();
                     } else if (aE) {
                         bl = MiniMenu.member9699(position, aq, G);
-                        const be = G + am.member9680() + (aq - bl) * am.member9671();
+                        const be = G + am.getBaseline() + (aq - bl) * am.getLineHeight();
                         bB = y.getLength();
                         if (bl !== -1) {
                             for (let bq = y.getFirst(); bq !== null; bq = y.getNext()) {
@@ -316,14 +316,14 @@ export class MiniMenu {
         az = new MiniMenuGroupRenderer(client);
         MiniMenu.member9442(false);
         const a6 = client.clientParameters.LANG.value.id;
-        MiniMenu.member6829 = ao = LocalisedText.member6829[a6];
+        MiniMenu.member6829 = ao = LocalisedText._CHOOSE_OPTION[a6];
         MiniMenu.CANCEL = an = LocalisedText.CANCEL[a6];
-        MiniMenu.member9718 = al = LocalisedText.member6838[a6];
-        MiniMenu.member6830 = aj = LocalisedText.member6830[a6];
-        MiniMenu.member6712 = ai = LocalisedText.member6712[a6];
-        MiniMenu.member6833 = ag = LocalisedText.member6833[a6];
+        MiniMenu.member9718 = al = LocalisedText._MINISEPERATOR_TEXT[a6];
+        MiniMenu.member6830 = aj = LocalisedText._MOREOPTIONS_TEXT[a6];
+        MiniMenu.member6712 = ai = LocalisedText._CONTINUE[a6];
+        MiniMenu.member6833 = ag = LocalisedText._LEVEL[a6];
         MiniMenu.SELF = af = LocalisedText.SELF[a6];
-        MiniMenu.member6828 = ad = LocalisedText.member6828[a6];
+        MiniMenu.member6828 = ad = LocalisedText._ATTACK[a6];
         MiniMenu.SKILL = Z = LocalisedText.SKILL[a6];
         L = LocalisedText.WALK_HERE[a6];
         g = new MiniMenuEntry({
@@ -348,12 +348,12 @@ export class MiniMenu {
     }
 
     static member9699(a9: MenuPoint, a6: number, a8: number) {
-        a8 += am.member9680();
+        a8 += am.getBaseline();
         for (let a7 = 0; a7 < a6; a7++) {
-            if (a9.y > a8 - am.member9672() && a9.y < a8 + am.member9674()) {
+            if (a9.y > a8 - am.getAscent() && a9.y < a8 + am.getDescent()) {
                 return a6 - 1 - a7;
             }
-            a8 += am.member9671();
+            a8 += am.getLineHeight();
         }
         return -1;
     }
@@ -384,8 +384,8 @@ export class MiniMenu {
             }
         }
         a7 += 8;
-        const bl = am.member9671() * a9.member9696() + 21;
-        h = am.member9671() * a9.member9696() + am.member9678();
+        const bl = am.getLineHeight() * a9.member9696() + 21;
+        h = am.getLineHeight() * a9.member9696() + am.getHeaderHeight();
         let bh = I + aI;
         if (bh + a7 > client.rt7Core.getCanvasWidth()) {
             bh = I - a7;
@@ -393,7 +393,7 @@ export class MiniMenu {
         if (bh < 0) {
             bh = 0;
         }
-        let be = a6 - am.member9678();
+        let be = a6 - am.getHeaderHeight();
         if (be + bl > client.rt7Core.getCanvasHeight()) {
             be = client.rt7Core.getCanvasHeight() - bl;
         }
@@ -414,12 +414,12 @@ export class MiniMenu {
     }
 
     static member9685(a6: MiniMenuEntry) {
-        let a7 = a6.member9421();
-        if (a6.member9422() !== null && a6.member9422().length > 0) {
-            a7 = a7.concat(al, a6.member9422());
+        let a7 = a6.getOpText();
+        if (a6.getOpBase() !== null && a6.getOpBase().length > 0) {
+            a7 = a7.concat(al, a6.getOpBase());
         }
-        if (a6.member9423() !== null && a6.member9423().length > 0) {
-            a7 = a7.concat(al, a6.member9423());
+        if (a6.getSuffix() !== null && a6.getSuffix().length > 0) {
+            a7 = a7.concat(al, a6.getSuffix());
         }
         return a7;
     }
@@ -449,7 +449,7 @@ export class MiniMenu {
         if (a0 === undefined) {
             return false;
         }
-        if (a0.member9697() === MiniMenuAction.IF_BUTTONX2) {
+        if (a0.getAction() === MiniMenuAction.IF_BUTTONX2) {
             return true;
         }
         return false;
@@ -465,7 +465,7 @@ export class MiniMenu {
             a8 = client.interfaceManager.member9125() + al + client.interfaceManager.member9127() + ' -> ';
         } else if (aT !== undefined) {
             a8 = aT.member3608();
-            const a7 = aT.member9684();
+            const a7 = aT.getIcons();
             if (a7 !== null) {
                 for (let a6 = 0; a6 < a7.length; a6++) {
                     a8 = a8.concat(al, '<img=', String(a9 + a6), '>');
@@ -489,14 +489,14 @@ export class MiniMenu {
             if (aT === undefined) {
                 return -1;
             } else {
-                return aT.member9148();
+                return aT.getCursor();
             }
         } else {
             const bb = Mouse.member3529();
             if (!aE) {
                 a8 = MiniMenu.member9699(bb, aL, G);
                 if (a8 !== -1) {
-                    return a2[a8].member9148();
+                    return a2[a8].getCursor();
                 }
             } else if (C !== undefined && ar(bb, O, N, E, h)) {
                 a8 = MiniMenu.member9699(bb, C.member9696(), N);
@@ -504,7 +504,7 @@ export class MiniMenu {
                     a6 = C.member9696();
                     for (let a9 = C.member9694.getFirst(); a9 !== null; a9 = C.member9694.getNext()) {
                         if (a8 === --a6) {
-                            return a9.member9148();
+                            return a9.getCursor();
                         }
                     }
                 }
@@ -514,7 +514,7 @@ export class MiniMenu {
                     a6 = y.getLength();
                     for (let a7 = y.getFirst(); a7 !== null; a7 = y.getNext()) {
                         if (a8 === --a6) {
-                            return a7.member9694.getFirst().member9148();
+                            return a7.member9694.getFirst().getCursor();
                         }
                     }
                 }
@@ -674,13 +674,13 @@ export class MiniMenu {
     }
 
     static member9731(a7: MapElementType) {
-        const a8 = a7.member9228();
+        const a8 = a7.getWorldmapOp();
         const a6 = a7.getID();
         if (a8 !== undefined) {
             if (a8[4] !== undefined) {
                 addEntry(
                     a8[4],
-                    a7.member9229(),
+                    a7.getOpBase(),
                     -1,
                     MiniMenuAction.OP_MAPELEMENT5,
                     -1,
@@ -697,7 +697,7 @@ export class MiniMenu {
             if (a8[3] !== undefined) {
                 addEntry(
                     a8[3],
-                    a7.member9229(),
+                    a7.getOpBase(),
                     -1,
                     MiniMenuAction.OP_MAPELEMENT4,
                     -1,
@@ -714,7 +714,7 @@ export class MiniMenu {
             if (a8[2] !== undefined) {
                 addEntry(
                     a8[2],
-                    a7.member9229(),
+                    a7.getOpBase(),
                     -1,
                     MiniMenuAction.OP_MAPELEMENT3,
                     -1,
@@ -731,7 +731,7 @@ export class MiniMenu {
             if (a8[1] !== undefined) {
                 addEntry(
                     a8[1],
-                    a7.member9229(),
+                    a7.getOpBase(),
                     -1,
                     MiniMenuAction.OP_MAPELEMENT2,
                     -1,
@@ -748,7 +748,7 @@ export class MiniMenu {
             if (a8[0] !== undefined) {
                 addEntry(
                     a8[0],
-                    a7.member9229(),
+                    a7.getOpBase(),
                     -1,
                     MiniMenuAction.OP_MAPELEMENT1,
                     -1,
@@ -816,7 +816,7 @@ export class MiniMenu {
             if (bv !== -1 && bt !== -1) {
                 if (client.interfaceManager.member8734() && (client.interfaceManager.member9063() & TargetMask.GROUND) !== 0) {
                     const be = client.interfaceManager;
-                    const bC = be.member7628().member6988(be.member9130(), be.member9131());
+                    const bC = be.getInterfaceList().getComponent(be.member9130(), be.member9131());
                     if (bC === null) {
                         be.member7523();
                     } else {
@@ -870,7 +870,7 @@ export class MiniMenu {
     static member9154(a7: number) {
         for (let a8 = a2.length - 1; a8 >= 0; a8--) {
             const a6 = a2[a8];
-            if (a6.member9697().type === MiniMenuActionType.INTERFACE && a6.member9413() >> 16 === a7) {
+            if (a6.getAction().type === MiniMenuActionType.INTERFACE && a6.getParam2() >> 16 === a7) {
                 a2.splice(a8, 1);
                 aL--;
             }
@@ -880,7 +880,7 @@ export class MiniMenu {
     static member9734(a7: number) {
         for (let a6 = 0; a6 < aL; a6++) {
             const a8 = a2[a6];
-            if (a8.member9697().type === MiniMenuActionType.NPC && a8.member2776() === a7) {
+            if (a8.getAction().type === MiniMenuActionType.NPC && a8.member2776() === a7) {
                 return true;
             }
         }
@@ -888,7 +888,7 @@ export class MiniMenu {
     }
 
     static mainDraw() {
-        b.mainDraw(client.rt7Core.member3611);
+        b.mainDraw(client.rt7Core.guiManager);
         if (!ae) {
             return;
         }
@@ -910,21 +910,21 @@ export class MiniMenu {
     static member9443(be: number, a8: number) {
         let bb: MiniMenuEntry;
 
-        const a7 = client.interfaceManager.member7628();
+        const a7 = client.interfaceManager.getInterfaceList();
         if (!ae || a7 === undefined) {
             return false;
         }
-        const bj = a7.member6988(be, a8);
+        const bj = a7.getComponent(be, a8);
         if (bj === null) {
             return false;
         }
-        if (a8 !== -1 || bj.member2776() !== ComponentType.LAYER) {
+        if (a8 !== -1 || bj.getType() !== ComponentType.LAYER) {
             for (let a6 = 0; a6 < aL; a6++) {
                 bb = a2[a6];
                 if (
-                    bb.member9412() === a8 &&
-                    bb.member9413() === bj.getParentLayerID() &&
-                    bb.member9697().type === MiniMenuActionType.INTERFACE
+                    bb.getParam1() === a8 &&
+                    bb.getParam2() === bj.getParentLayerID() &&
+                    bb.getAction().type === MiniMenuActionType.INTERFACE
                 ) {
                     return true;
                 }
@@ -932,8 +932,8 @@ export class MiniMenu {
         } else {
             for (let a6 = 0; a6 < aL; a6++) {
                 bb = a2[a6];
-                if (bb.member9697().type === MiniMenuActionType.INTERFACE) {
-                    let staticComponent = a7.getStaticComponent(bb.member9413());
+                if (bb.getAction().type === MiniMenuActionType.INTERFACE) {
+                    let staticComponent = a7.getStaticComponent(bb.getParam2());
                     while (staticComponent !== null && staticComponent !== undefined) {
                         if (staticComponent.getParentLayerID() === bj.getParentLayerID()) {
                             return true;
@@ -1053,11 +1053,11 @@ function aB(a6: MiniMenuEntry, a8: MenuPoint) {
     if (client.getMainState() === ClientState.LOADING) {
         return;
     }
-    const a7 = a6.member9697();
+    const a7 = a6.getAction();
     if (a7.execute !== undefined) {
         a7.execute(a6);
         if (
-            (a7 === MiniMenuAction.WALK && a6.member9414() !== MiniMenuActionType.INTERFACE) ||
+            (a7 === MiniMenuAction.WALK && a6.getParam0() !== MiniMenuActionType.INTERFACE) ||
             a7 === MiniMenuAction.FACE_SQUARE ||
             a7 === MiniMenuAction.TGT_GROUND
         ) {
@@ -1066,7 +1066,7 @@ function aB(a6: MiniMenuEntry, a8: MenuPoint) {
             a7 !== MiniMenuAction.CANCEL &&
             a7.type !== MiniMenuActionType.INTERFACE &&
             a7.type !== MiniMenuActionType.MAP &&
-            a6.member9414() !== MiniMenuActionType.INTERFACE
+            a6.getParam0() !== MiniMenuActionType.INTERFACE
         ) {
             b.member8583(a8.x, a8.y, CrossType.member8582);
         }
@@ -1100,12 +1100,12 @@ function open(bo: MenuPoint) {
             }
         }
         a6 += 8;
-        bm = am.member9671() * aL + 21;
-        aJ = am.member9671() * aL + am.member9678();
+        bm = am.getLineHeight() * aL + 21;
+        aJ = am.getLineHeight() * aL + am.getHeaderHeight();
     } else {
         for (let a9 = y.getFirst(); a9 !== null; a9 = y.getNext()) {
             const bj = a9.member9694.getFirst();
-            let bl = bj.member9422();
+            let bl = bj.getOpBase();
             if (bl === '') {
                 bl += a9.member9694.getFirst().member3608();
             } else {
@@ -1117,8 +1117,8 @@ function open(bo: MenuPoint) {
             }
         }
         a6 += 8;
-        bm = am.member9671() * aq + 21;
-        aJ = am.member9671() * aq + am.member9678();
+        bm = am.getLineHeight() * aq + 21;
+        aJ = am.getLineHeight() * aq + am.getHeaderHeight();
     }
     a6 += 10;
     let bh = Math.floor(bo.x - a6 / 2);
@@ -1166,7 +1166,7 @@ const lruCache = new LRUCache<MenuSprite>({
 function ab(be: MiniMenuEntry, a8: BitmapFont) {
     const bj = MiniMenu.member9685(be);
     let a9 = FontRenderer.member3580(bj, a8);
-    const bh = be.member9684();
+    const bh = be.getIcons();
     if (bh !== null) {
         let bb: MenuSprite | null;
         for (let a7 = 0; a7 < bh.length; a7++) {
@@ -1176,7 +1176,7 @@ function ab(be: MiniMenuEntry, a8: BitmapFont) {
             }
         }
     }
-    if (be.member9688()) {
+    if (be.getOtherLevel()) {
         const a6 = HardCodedSprites.member6013(HardCodedSprites.member5998.otherLevel);
         if (a6 !== null && a6[0] !== undefined && a6[0] !== null) {
             a9 += a6[0].width + 4;
@@ -1186,12 +1186,12 @@ function ab(be: MiniMenuEntry, a8: BitmapFont) {
 }
 function aA() {
     aK.length = 0;
-    if (aT !== undefined && aT.member9684() !== null) {
+    if (aT !== undefined && aT.getIcons() !== null) {
         const a7 = HardCodedSprites.member6013(HardCodedSprites.member5998.modicon);
         if (a7 !== null) {
             aK.push(...a7);
         }
-        const a9 = aT.member9684();
+        const a9 = aT.getIcons();
         let a8: MenuSprite | null;
         for (let a6 = 0; a6 < a9.length; a6++) {
             a8 = MiniMenu.member9687(a9[a6]);
@@ -1367,7 +1367,7 @@ function aH(bC: PlayerEntity, bB: number, bm: number) {
             );
         }
     }
-    const bx = client.getUserDetails().member8106();
+    const bx = client.getUserDetails().getAttackOption();
     if (bB === bm) {
         for (let bD = S - 1; bD >= 0; bD--) {
             if (ah[bD] !== undefined && ah[bD] !== null) {
@@ -1412,8 +1412,8 @@ function aH(bC: PlayerEntity, bB: number, bm: number) {
     }
     if (bB === bm && !bt) {
         for (let bD = 0; bD < aL; bD++) {
-            if (a2[bD].member9697() === MiniMenuAction.WALK) {
-                a2[bD].member9703('<col=ffffff>' + a9);
+            if (a2[bD].getAction() === MiniMenuAction.WALK) {
+                a2[bD].setSuffix('<col=ffffff>' + a9);
                 break;
             }
         }
@@ -1453,7 +1453,7 @@ function B(bj: NPCEntity, bA: number, bh: number, a8: boolean) {
     if (aL >= aD) {
         return;
     }
-    const bq = bj.member9510();
+    const bq = bj.getNpcType();
     if (bq === null || bq === undefined) {
         return;
     }
@@ -1523,8 +1523,8 @@ function B(bj: NPCEntity, bA: number, bh: number, a8: boolean) {
                 bo = MiniMenuAction.OP_NPC6;
             }
             if (
-                bj.member9510().getReprioritiseAttackOp() === 1 &&
-                (ops[bm] === LocalisedText.member6828[client.clientParameters.LANG.value.id] ||
+                bj.getNpcType().getReprioritiseAttackOp() === 1 &&
+                (ops[bm] === LocalisedText._ATTACK[client.clientParameters.LANG.value.id] ||
                     ops[bm] === LocalisedText.EXAMINE[client.clientParameters.LANG.value.id]) &&
                 bj.getVisLevel() > client.getUserDetails().getPlayer().member7899()
             ) {
@@ -1557,7 +1557,7 @@ function R(location: Location | CombinedLocationSection, bt: number, bb: number)
     let optype: MenuAction;
 
     const config = location.getConfig();
-    const a8 = location.member4123();
+    const a8 = location.getBaseConfig();
     if (bt !== bb) {
         return;
     }
@@ -1664,8 +1664,8 @@ function X(bB: ObjStackEntity, bA: number, bq: number) {
         const a8 = a3(configType);
         const bj = client.interfaceManager;
         if (bA === bq) {
-            const a7 = Math.floor(bB.member8376().position[0] / MapConstants.FINE_PER_TILE);
-            const a6 = Math.floor(bB.member8376().position[2] / MapConstants.FINE_PER_TILE);
+            const a7 = Math.floor(bB.getServerLocationFine().position[0] / MapConstants.FINE_PER_TILE);
+            const a6 = Math.floor(bB.getServerLocationFine().position[2] / MapConstants.FINE_PER_TILE);
             if (bj.member8734()) {
                 const targetParam = bj.member9124();
                 const bm = targetParam === -1 ? null : client.configProvider.getConfigType(Js5ConfigGroup.PARAMTYPE.groupId, targetParam);
@@ -1783,22 +1783,22 @@ function aV(bb: MiniMenuEntry, a9?: boolean) {
         a2[aL++] = bb;
     }
     let miniMenuGroup = undefined;
-    if (!bb.member9702() && bb.member9422() !== '') {
-        const a6 = bb.member9701();
+    if (!bb.getForceSeparate() && bb.getOpBase() !== '') {
+        const a6 = bb.getGroupId();
         const a8 = J[a6];
         if (a8 !== undefined) {
-            miniMenuGroup = a8[bb.member9422()];
+            miniMenuGroup = a8[bb.getOpBase()];
             if (miniMenuGroup === undefined) {
-                a8[bb.member9422()] = new MiniMenuGroup(bb.member9422());
-                miniMenuGroup = J[a6][bb.member9422()];
+                a8[bb.getOpBase()] = new MiniMenuGroup(bb.getOpBase());
+                miniMenuGroup = J[a6][bb.getOpBase()];
             }
         } else {
-            miniMenuGroup = new MiniMenuGroup(bb.member9422());
+            miniMenuGroup = new MiniMenuGroup(bb.getOpBase());
             J[a6] = {};
-            J[a6][bb.member9422()] = miniMenuGroup;
+            J[a6][bb.getOpBase()] = miniMenuGroup;
         }
     } else {
-        miniMenuGroup = new MiniMenuGroup(bb.member9422());
+        miniMenuGroup = new MiniMenuGroup(bb.getOpBase());
     }
     if (miniMenuGroup.member2038(bb)) {
         aO(miniMenuGroup);

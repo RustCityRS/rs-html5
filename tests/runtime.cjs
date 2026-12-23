@@ -311,7 +311,7 @@ describe('HTML5 runtime', () => {
         const sequence = new api.SeqType(2, {});
         assert.equal(sequence.member2894(), undefined);
         const mask = Float32Array.of(0.2);
-        sequence.member2872 = { member2894: () => mask };
+        sequence.seqGroup = { member2894: () => mask };
         assert.equal(sequence.member2894(), mask);
         const xp = new api.PlayerSkillXPTable();
         assert.equal(xp.getFineXPFromLevel(1), 830);
@@ -814,7 +814,7 @@ test('HTML5 graphics edits survive startup without disabling explicit presets', 
     };
     const bindOptions = () =>
         api.ScriptRunner.init({
-            interfaceManager: { member7628: () => ({}) },
+            interfaceManager: { getInterfaceList: () => ({}) },
             getOptions: () => options,
             rt7Core: { gl: {} },
             mainLogicManager: { member5985: () => effects, member8962() {} },
@@ -1011,10 +1011,10 @@ test('NPC builds preserve geometry and recolours across the asset worker boundar
     pending.put(job, 1, npc.id);
 
     const work = job.runFirst({ fileReady: () => true, getFile: () => bytes });
-    const request = structuredClone(work.member2865, { transfer: work.member2866 });
+    const request = structuredClone(work.request, { transfer: work.requestTransfers });
     const reply = new worker.BuildNPCWorker({ request }).service();
-    job.member2867(structuredClone(reply.member1658, { transfer: reply.member1659 }));
-    job.member2851(main.AssetJobStatus.FINISHED);
+    job.acceptResult(structuredClone(reply.result, { transfer: reply.resultTransfers }));
+    job.setStatus(main.AssetJobStatus.FINISHED);
 
     // Decode the real worker response in NPCType, stopping before WebGL.
     t.mock.method(main.ModelRT7.prototype, 'uploadState', () => {});

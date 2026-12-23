@@ -34,7 +34,7 @@ export class IndexedDBFileAPI {
         };
     }
 
-    member3238() {
+    getStatus() {
         return this.status;
     }
 

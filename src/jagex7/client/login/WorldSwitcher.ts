@@ -25,13 +25,13 @@ export class WorldSwitcher {
 
     static setGWCWorld(worldId: number, M: string, K: number, N: number) {
         if (worldAddress !== null) {
-            if (worldAddress.getWorldID() === worldId && worldAddress.member8152() === M) {
+            if (worldAddress.getWorldID() === worldId && worldAddress.getHost() === M) {
                 return;
             }
             worldAddress.setWorldID(worldId);
-            worldAddress.member9937(M);
-            worldAddress.member9939(K);
-            worldAddress.member9941(N);
+            worldAddress.setHost(M);
+            worldAddress.setPort(K);
+            worldAddress.setSecurePort(N);
         } else {
             worldAddress = new WorldLobbyData({
                 worldId: worldId,
@@ -47,9 +47,9 @@ export class WorldSwitcher {
         if (suggestedWorldAddress.getWorldID() !== -1) {
             WorldSwitcher.setGWCWorld(
                 suggestedWorldAddress.getWorldID(),
-                suggestedWorldAddress.member8152(),
-                suggestedWorldAddress.member9938(),
-                suggestedWorldAddress.member9940()
+                suggestedWorldAddress.getHost(),
+                suggestedWorldAddress.getPort(),
+                suggestedWorldAddress.getSecurePort()
             );
         }
     }
@@ -111,9 +111,9 @@ export class WorldSwitcher {
     static member9984() {
         savedWorldAddress = new WorldLobbyData({
             worldId: worldAddress.getWorldID(),
-            host: worldAddress.member8152(),
-            port: worldAddress.member9938(),
-            securePort: worldAddress.member9940()
+            host: worldAddress.getHost(),
+            port: worldAddress.getPort(),
+            securePort: worldAddress.getSecurePort()
         });
     }
 
@@ -121,9 +121,9 @@ export class WorldSwitcher {
         if (savedWorldAddress !== undefined) {
             WorldSwitcher.setGWCWorld(
                 savedWorldAddress.getWorldID(),
-                savedWorldAddress.member8152(),
-                savedWorldAddress.member9938(),
-                savedWorldAddress.member9940()
+                savedWorldAddress.getHost(),
+                savedWorldAddress.getPort(),
+                savedWorldAddress.getSecurePort()
             );
         }
     }
@@ -185,10 +185,10 @@ export class WorldSwitcher {
                 securePort: M
             });
         } else {
-            lobbyAddress.member9937(K);
+            lobbyAddress.setHost(K);
             lobbyAddress.setWorldID(worldId);
-            lobbyAddress.member9939(N);
-            lobbyAddress.member9941(M);
+            lobbyAddress.setPort(N);
+            lobbyAddress.setSecurePort(M);
         }
     }
 }
@@ -308,5 +308,5 @@ function compareToInner(leftWorld: GWCWorld, rightWorld: GWCWorld, worldSortType
         }
         return leftPing - rightPing;
     }
-    return leftWorld.member9546() - rightWorld.member9546();
+    return leftWorld.getWorldid() - rightWorld.getWorldid();
 }

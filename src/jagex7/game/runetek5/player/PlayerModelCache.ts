@@ -17,7 +17,7 @@ export interface PlayerModelSettings {
 }
 
 interface PlayerModelCacheEntry {
-    member2375: ModelRT7;
+    renderModel: ModelRT7;
     member2603: Model;
     settings: PlayerModelSettings;
 }
@@ -44,12 +44,12 @@ export class PlayerModelCache {
         if (r < this.capacity) {
             r++;
         } else if (this.entries[r - 1] !== undefined) {
-            this.entries[r - 1].member2375.decRefCount();
+            this.entries[r - 1].renderModel.decRefCount();
         }
         this.shiftEntries(r - 1);
         s.incRefCount();
         this.entries[0] = {
-            member2375: s,
+            renderModel: s,
             member2603: o,
             settings: q
         };
@@ -70,7 +70,7 @@ export class PlayerModelCache {
     member7791() {
         for (let n = 0; n < this.entries.length; n++) {
             if (this.entries[n] !== undefined) {
-                this.entries[n].member2375.decRefCount();
+                this.entries[n].renderModel.decRefCount();
             }
         }
         this.entries.length = 0;

@@ -74,7 +74,7 @@ export class GWCWorld {
         return this.locationName;
     }
 
-    member9546() {
+    getWorldid() {
         return this.worldid;
     }
 

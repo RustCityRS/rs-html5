@@ -317,7 +317,7 @@ export class Model {
         this.markChanged();
     }
 
-    member1886() {
+    getHillChangeMode() {
         return HillChange.member1859;
     }
 
@@ -333,15 +333,15 @@ export class Model {
         return this.vertexCount;
     }
 
-    member1862(vertex: number) {
+    getVertexX(vertex: number) {
         return this.vertexX[vertex];
     }
 
-    member1863(vertex: number) {
+    getVertexY(vertex: number) {
         return this.vertexY[vertex];
     }
 
-    member1864(vertex: number) {
+    getVertexZ(vertex: number) {
         return this.vertexZ[vertex];
     }
 
@@ -352,7 +352,7 @@ export class Model {
         return dest;
     }
 
-    member1991() {
+    hasVertexLabels() {
         return this.vertexLabels !== undefined;
     }
 
@@ -377,7 +377,7 @@ export class Model {
         }
     }
 
-    member1992(label: number) {
+    getLabelVertices(label: number) {
         return this.labelVertices[label];
     }
 
@@ -385,7 +385,7 @@ export class Model {
         return this.faceCount;
     }
 
-    member1869(face: number, corner: number) {
+    getFaceVertexIndex(face: number, corner: number) {
         let vertex: number | undefined;
         if (corner === 0) {
             vertex = this.faceVertex1[face];
@@ -419,11 +419,11 @@ export class Model {
         return normal;
     }
 
-    member2199() {
+    hasFaceTypes() {
         return this.faceTypes !== undefined;
     }
 
-    member2200(face: number) {
+    getFaceType(face: number) {
         return this.faceTypes[face];
     }
 
@@ -447,7 +447,7 @@ export class Model {
         }
     }
 
-    member1891() {
+    hasFacePriority() {
         return this.facePriority !== undefined;
     }
 
@@ -459,15 +459,15 @@ export class Model {
         }
     }
 
-    member2201() {
+    getModelPriority() {
         return this.modelPriority;
     }
 
-    member2202() {
+    hasFaceMapping() {
         return this.faceMapping !== undefined;
     }
 
-    member1890(face: number) {
+    getFaceMapping(face: number) {
         if (this.faceMapping !== undefined) {
             if (this.faceMapping[face] === EXPLICIT_UV || this.faceMapping[face] === NO_MAPPING) {
                 return undefined;
@@ -483,7 +483,7 @@ export class Model {
         return this.faceColour[face];
     }
 
-    member2204() {
+    hasFaceTrans() {
         return this.faceTrans !== undefined;
     }
 
@@ -491,7 +491,7 @@ export class Model {
         return this.faceTrans[face];
     }
 
-    member1887(face: number, material?: Pick<Material, 'getSaturation' | 'getLightness'>) {
+    getFaceColour(face: number, material?: Pick<Material, 'getSaturation' | 'getLightness'>) {
         const colour = this.faceColour[face];
         let rgb = ColourUtils.member1441(colour);
         if (material !== undefined) {
@@ -551,7 +551,7 @@ export class Model {
         }
     }
 
-    member2207() {
+    getTextureFaceCount() {
         return this.textureFaceCount;
     }
 
@@ -603,7 +603,7 @@ export class Model {
         return this.textureFaceDirection[texture];
     }
 
-    member1892() {
+    getParticleEmitterCount() {
         if (this.particleEmitter === undefined) {
             return 0;
         } else {
@@ -1916,24 +1916,24 @@ export class Model {
             if (part !== null && part !== undefined) {
                 this.vertexCount += part.getVertexCount();
                 this.faceCount += part.getFaceCount();
-                this.textureFaceCount += part.member2207();
+                this.textureFaceCount += part.getTextureFaceCount();
                 this.textureVertexCount += part.textureVertexCount;
-                emitterCount += part.member1892();
+                emitterCount += part.getParticleEmitterCount();
                 effectorCount += part.member2222();
                 billboardCount += part.member1709();
-                hasTypes = part.member2199() || hasTypes;
-                if (part.member1891()) {
+                hasTypes = part.hasFaceTypes() || hasTypes;
+                if (part.hasFacePriority()) {
                     hasPriorities = true;
                 } else {
                     if (this.modelPriority === undefined) {
-                        this.modelPriority = part.member2201();
+                        this.modelPriority = part.getModelPriority();
                     }
-                    if (this.modelPriority !== part.member2201()) {
+                    if (this.modelPriority !== part.getModelPriority()) {
                         hasPriorities = true;
                     }
                 }
-                hasTransparency = part.member2204() || hasTransparency;
-                hasMapping = part.member2202() || hasMapping;
+                hasTransparency = part.hasFaceTrans() || hasTransparency;
+                hasMapping = part.hasFaceMapping() || hasMapping;
                 hasMaterials = part.hasFaceMaterials() || hasMaterials;
                 hasLabels = part.member2206() || hasLabels;
             }
@@ -2068,19 +2068,19 @@ export class Model {
                 const partFaceCount = part.getFaceCount();
                 for (let face = 0; face < partFaceCount; face++) {
                     if (hasTypes) {
-                        if (part.member2199()) {
-                            this.faceTypes[this.faceCount] = part.member2200(face);
+                        if (part.hasFaceTypes()) {
+                            this.faceTypes[this.faceCount] = part.getFaceType(face);
                         }
                     }
                     if (hasPriorities) {
-                        if (part.member1891()) {
+                        if (part.hasFacePriority()) {
                             this.facePriority[this.faceCount] = part.member1914(face);
                         } else {
-                            this.facePriority[this.faceCount] = part.member2201();
+                            this.facePriority[this.faceCount] = part.getModelPriority();
                         }
                     }
                     if (hasTransparency) {
-                        if (part.member2204()) {
+                        if (part.hasFaceTrans()) {
                             this.faceTrans[this.faceCount] = part.member2205(face);
                         } else {
                             this.faceTrans[this.faceCount] = 0;
@@ -2115,7 +2115,7 @@ export class Model {
                     this.faceColour[this.faceCount] = part.member2203(face);
                     this.faceCount++;
                 }
-                const partEmitterCount = part.member1892();
+                const partEmitterCount = part.getParticleEmitterCount();
                 for (let emitter = 0; emitter < partEmitterCount; emitter++) {
                     this.particleEmitter[emitterCount] = {
                         member2190: part.member2116(emitter),
@@ -2152,12 +2152,12 @@ export class Model {
                 if (hasMapping) {
                     const partFaceCount = part.getFaceCount();
                     for (let face = 0; face < partFaceCount; face++) {
-                        const mapping = part.member2202() ? part.faceMapping[face] : NO_MAPPING;
+                        const mapping = part.hasFaceMapping() ? part.faceMapping[face] : NO_MAPPING;
                         this.faceMapping[mappingIndex++] =
                             mapping !== EXPLICIT_UV && mapping !== NO_MAPPING ? mapping + this.textureFaceCount : mapping;
                     }
                 }
-                const partTextureCount = part.member2207();
+                const partTextureCount = part.getTextureFaceCount();
                 for (let texture = 0; texture < partTextureCount; texture++) {
                     const type = (this.textureFaceType[this.textureFaceCount] = part.member2208(texture));
                     if (type === 0) {
@@ -2187,9 +2187,9 @@ export class Model {
     }
 
     private addTextureVertex(source: Model, vertex: number, partMask: number): number {
-        const xPos = source.member1862(vertex),
-            yPos = source.member1863(vertex),
-            zPos = source.member1864(vertex);
+        const xPos = source.getVertexX(vertex),
+            yPos = source.getVertexY(vertex),
+            zPos = source.getVertexZ(vertex);
         for (let index = 0; index < this.vertexCount; index++) {
             if (xPos === this.vertexX[index] && yPos === this.vertexY[index] && zPos === this.vertexZ[index]) {
                 this.vertexSource[index] |= partMask;

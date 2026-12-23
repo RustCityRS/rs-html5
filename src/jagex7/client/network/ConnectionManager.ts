@@ -161,7 +161,7 @@ function processPacket(connection: ServerConnection): boolean {
     if (message === null) {
         return false;
     }
-    if (message.protID.handler !== undefined && message.protID.handler(connection.member8167(), message.protSize)) {
+    if (message.protID.handler !== undefined && message.protID.handler(connection.getPacket(), message.protSize)) {
         return false;
     }
     connection.member2583();

@@ -517,8 +517,8 @@ ClientScriptOpCode._detail_waterdetail_high.execute = (state) => {
 ClientScriptOpCode._detail_diskcachesize.execute = (state) => {
     const g = state.intStack[--state.intStackPointer];
     client.getOptions().diskCacheSize.setValue(client.rt7Core, client.mainLogicManager.member5985(), g);
-    Js5Archive.member774(g);
-    client.js5ResourceProvider.member773();
+    Js5Archive.setDiskSize(g);
+    client.js5ResourceProvider.refreshDiskCacheIndexes();
     client.getOptions().savePreferences();
     client.clientWatch.setDetailsTransmitted(false);
 };

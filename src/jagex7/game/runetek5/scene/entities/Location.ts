@@ -92,8 +92,8 @@ export class Location extends Entity<LocationContainer> {
     member4354: boolean = false;
     member4179: boolean = false;
     locationLod: number = -1;
-    member4355: AnimatedModel | undefined;
-    member1728: AnimationBlender | null | undefined;
+    animatedModel: AnimatedModel | undefined;
+    animationBlender: AnimationBlender | null | undefined;
     animationSeq: number | undefined;
     animationDelay: number = 0;
     lightSources: PointLightList | undefined;
@@ -192,7 +192,7 @@ export class Location extends Entity<LocationContainer> {
         return this.config;
     }
 
-    member4123() {
+    getBaseConfig() {
         return this.baseConfig;
     }
 
@@ -269,7 +269,7 @@ export class Location extends Entity<LocationContainer> {
 
     member4366() {
         this.buildJob = undefined;
-        this.locModel.member2375.decRefCount();
+        this.locModel.renderModel.decRefCount();
         this.locModel = undefined;
     }
 
@@ -289,10 +289,10 @@ export class Location extends Entity<LocationContainer> {
         if (this.animationSeq !== undefined) {
             return true;
         }
-        if (this.model.member2101() !== undefined) {
+        if (this.model.getParticleEmitter() !== undefined) {
             return true;
         }
-        if (this.member4355 !== undefined && this.member4355.member2662()) {
+        if (this.animatedModel !== undefined && this.animatedModel.member2662()) {
             return true;
         }
         return false;
@@ -395,7 +395,7 @@ export class Location extends Entity<LocationContainer> {
                         return;
                     }
                     if (this.locModel !== undefined) {
-                        this.locModel.member2375.incRefCount();
+                        this.locModel.renderModel.incRefCount();
                         this.member2603 = this.locModel.member2603;
                         const hillChangeMode = this.config.getHillChangeMode();
                         if (
@@ -435,7 +435,7 @@ export class Location extends Entity<LocationContainer> {
                             AssetPriority.member4283,
                             this.config,
                             this.baseConfig,
-                            this.locModel.member2375,
+                            this.locModel.renderModel,
                             this.angle,
                             this.centreHeight,
                             v
@@ -450,13 +450,13 @@ export class Location extends Entity<LocationContainer> {
                 }
                 if (this.buildJob !== undefined) {
                     const status = this.buildJob.getStatus();
-                    if (!status.member2834) {
+                    if (!status.completed) {
                         return;
-                    } else if (!status.member2838) {
+                    } else if (!status.successful) {
                         this.member4366();
                         return;
                     }
-                    const E = this.buildJob.member2868();
+                    const E = this.buildJob.getResult();
                     if (E.member4379 !== undefined) {
                         this.member4350 = new Float32Array(E.member4379);
                     }
@@ -484,7 +484,7 @@ export class Location extends Entity<LocationContainer> {
                 this.waterPatch = this.getParent().getWaterPatchAt(this.getNode().getWorldTranslation());
             }
             if (this.member4367()) {
-                if (this.member4355 === undefined) {
+                if (this.animatedModel === undefined) {
                     if (this.member2603 === null) {
                         const B = this.config.getModel(
                             G,
@@ -502,7 +502,7 @@ export class Location extends Entity<LocationContainer> {
                         }
                     }
                     if (this.member2603 !== null) {
-                        this.member4355 = new AnimatedModel(
+                        this.animatedModel = new AnimatedModel(
                             m,
                             H,
                             false,
@@ -515,20 +515,20 @@ export class Location extends Entity<LocationContainer> {
                             !this.config.highDetailAnimation ||
                             this.world.getOptions().animDetail.getValue() === AnimationDetailOption.HIGH
                         ) {
-                            this.member4355.member4328(this.config.randomAnimId());
+                            this.animatedModel.member4328(this.config.randomAnimId());
                         }
                     }
                 }
-                if (this.member4355 !== undefined) {
+                if (this.animatedModel !== undefined) {
                     if (this.animationSeq !== undefined) {
-                        this.member4355.setAnimation(this.animationSeq, this.animationDelay);
+                        this.animatedModel.setAnimation(this.animationSeq, this.animationDelay);
                         this.animationSeq = undefined;
                     }
-                    this.member4355.build(y, F, this.model, this.member2603, 0);
-                    A = !this.member4355.member4320() && !this.member4355.member4316();
+                    this.animatedModel.build(y, F, this.model, this.member2603, 0);
+                    A = !this.animatedModel.member4320() && !this.animatedModel.member4316();
                 }
             } else {
-                this.member4355 = undefined;
+                this.animatedModel = undefined;
             }
         }
         if (this.changeRequest !== undefined) {
@@ -553,17 +553,17 @@ export class Location extends Entity<LocationContainer> {
             this.model = null;
         }
         this.member2603 = null;
-        if (this.member4355 !== undefined) {
-            this.member4355.destroy();
-            this.member4355 = undefined;
+        if (this.animatedModel !== undefined) {
+            this.animatedModel.destroy();
+            this.animatedModel = undefined;
         }
-        this.member1728 = undefined;
+        this.animationBlender = undefined;
         this.member4094();
     }
 
     gatherDrawCommands(h: DrawableQueueManager, m: ViewTransforms, u: Float32Array, t: number, s: number) {
         const effects = EffectManager.getEffectState();
-        const k = effects.member522(EffectId.SUNLIGHT_SHADOWS);
+        const k = effects.isActive(EffectId.SUNLIGHT_SHADOWS);
         const effect = effects.getEffect(EffectId.POINTLIGHT);
         if (this.member4183) {
             effect.member990(this.lightSources);
@@ -588,7 +588,7 @@ export class Location extends Entity<LocationContainer> {
             m,
             this.member4351 !== undefined ? this.member4351 : u,
             this.member1611,
-            this.member1728,
+            this.animationBlender,
             false,
             s,
             this.member1612,
@@ -597,8 +597,8 @@ export class Location extends Entity<LocationContainer> {
         if (this.waterPatch !== undefined) {
             effects.disableEffect(EffectId.member504);
         }
-        if (this.member4355 !== undefined && !k && !effects.member522(EffectId.member96) && (s === undefined || s === AlphaMode.BLENDED)) {
-            this.member4355.member4339(h, m);
+        if (this.animatedModel !== undefined && !k && !effects.isActive(EffectId.member96) && (s === undefined || s === AlphaMode.BLENDED)) {
+            this.animatedModel.member4339(h, m);
         }
         h.decreaseDrawCount(RenderPassType.member416);
         h.decreaseDrawCount(RenderPassType.member96);
@@ -631,7 +631,7 @@ export class Location extends Entity<LocationContainer> {
             n,
             this.member4351 !== undefined ? this.member4351 : m,
             this.member1611,
-            this.member1728,
+            this.animationBlender,
             h,
             i,
             undefined,
@@ -641,7 +641,7 @@ export class Location extends Entity<LocationContainer> {
 
     mainDraw(k: ViewTransforms, s: Float32Array, r: number, q: number) {
         const effects = EffectManager.getEffectState();
-        const j = effects.member522(EffectId.SUNLIGHT_SHADOWS);
+        const j = effects.isActive(EffectId.SUNLIGHT_SHADOWS);
         const effect = effects.getEffect(EffectId.POINTLIGHT);
         if (this.member4183) {
             effect.member990(this.lightSources);
@@ -662,7 +662,7 @@ export class Location extends Entity<LocationContainer> {
             k,
             this.member4351 !== undefined ? this.member4351 : s,
             this.member1611,
-            this.member1728,
+            this.animationBlender,
             false,
             q,
             this.member1612,
@@ -671,8 +671,8 @@ export class Location extends Entity<LocationContainer> {
         if (this.waterPatch !== undefined) {
             effects.disableEffect(EffectId.member504);
         }
-        if (this.member4355 !== undefined && !j && !effects.member522(EffectId.member96) && (q === undefined || q === AlphaMode.BLENDED)) {
-            this.member4355.member4338(k);
+        if (this.animatedModel !== undefined && !j && !effects.isActive(EffectId.member96) && (q === undefined || q === AlphaMode.BLENDED)) {
+            this.animatedModel.member4338(k);
         }
         if (this.member4183) {
             effect.member991();
@@ -690,10 +690,10 @@ export class Location extends Entity<LocationContainer> {
         }
         const h = this.member4351 !== undefined ? this.member4351 : k;
         mat4.member334(h, this.member1611);
-        if (this.member4355 !== undefined) {
-            this.member1728 = this.member4355.member4334(j, 0);
+        if (this.animatedModel !== undefined) {
+            this.animationBlender = this.animatedModel.member4334(j, 0);
         } else {
-            this.member1728 = undefined;
+            this.animationBlender = undefined;
         }
     }
 
@@ -723,7 +723,7 @@ export class Location extends Entity<LocationContainer> {
                 this.member4076(false);
                 return;
             }
-            if (this.member4355 === undefined && this.model.member2106() === 0) {
+            if (this.animatedModel === undefined && this.model.member2106() === 0) {
                 this.member4076(false);
                 return;
             }
@@ -741,11 +741,11 @@ export class Location extends Entity<LocationContainer> {
             }
             const s = this.member4351 !== undefined ? this.member4351 : u;
             mat4.member334(s, this.member1611);
-            if (this.member4355 !== undefined) {
-                this.member1728 = this.member4355.member4334(t, 0);
-                this.member4355.member4337(s);
+            if (this.animatedModel !== undefined) {
+                this.animationBlender = this.animatedModel.member4334(t, 0);
+                this.animatedModel.member4337(s);
             } else {
-                this.member1728 = undefined;
+                this.animationBlender = undefined;
             }
             const x = this.member4066();
             if (x !== undefined && config !== null && config.getActive()) {
@@ -781,7 +781,7 @@ export class Location extends Entity<LocationContainer> {
             }
         }
         const effects = EffectManager.getEffectState();
-        const o = effects.member522(EffectId.SUNLIGHT_SHADOWS);
+        const o = effects.isActive(EffectId.SUNLIGHT_SHADOWS);
         if (o) {
             if (!this.config.castsShadow(this.shape)) {
                 this.member4078(false);
@@ -793,14 +793,14 @@ export class Location extends Entity<LocationContainer> {
                 return;
             }
         }
-        const r = effects.member522(EffectId.member96);
+        const r = effects.isActive(EffectId.member96);
         if (r) {
             if (!this.config.castsShadow(this.shape)) {
                 this.member4078(false);
                 return;
             }
         }
-        const z = effects.member522(EffectId.member416);
+        const z = effects.isActive(EffectId.member416);
         if (z) {
             if (!this.config.castsShadow(this.shape)) {
                 this.member4078(false);
@@ -849,12 +849,12 @@ export class Location extends Entity<LocationContainer> {
             return;
         }
         let h = 0;
-        if (this.member4355 !== undefined) {
-            if (this.member4355.isModifiesAlpha()) {
+        if (this.animatedModel !== undefined) {
+            if (this.animatedModel.isModifiesAlpha()) {
                 this.member4072(DrawableSortFlags.member4143);
                 return;
             }
-            if (this.member4355.member4322() !== null) {
+            if (this.animatedModel.getParticleSystem() !== null) {
                 h |= DrawableSortFlags.FLAG_ALPHA_LAST;
             }
         }

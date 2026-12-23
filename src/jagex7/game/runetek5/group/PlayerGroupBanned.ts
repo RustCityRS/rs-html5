@@ -12,7 +12,7 @@ export class PlayerGroupBanned {
         return this.a;
     }
 
-    member2984(e: string) {
+    setDisplayName(e: string) {
         this.a = e;
     }
 

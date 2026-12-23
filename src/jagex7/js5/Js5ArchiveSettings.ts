@@ -32,27 +32,27 @@ export class Js5ArchiveSettings {
         return this.encodeType;
     }
 
-    member783() {
+    isHttpEnabled() {
         return this.http;
     }
 
-    member784() {
+    getCacheSize() {
         return this.cacheSize;
     }
 
-    member785() {
+    getGroupCount() {
         return this.groupCount;
     }
 
-    member786(v: number) {
+    setGroupCount(v: number) {
         this.groupCount = v;
     }
 
-    member775() {
+    getDiskSize() {
         return this.diskSize;
     }
 
-    member774(v: number | undefined) {
+    setDiskSize(v: number | undefined) {
         this.diskSize = v;
     }
 
@@ -64,11 +64,11 @@ export class Js5ArchiveSettings {
         this.minDiskSize = v;
     }
 
-    member789(v: boolean) {
+    setHttpReady(v: boolean) {
         this.httpReady = v;
     }
 
-    member790() {
+    isHttpReady() {
         return this.httpReady;
     }
 

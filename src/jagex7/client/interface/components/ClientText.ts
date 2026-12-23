@@ -15,10 +15,10 @@ export class ClientText extends Text {
             c = c.substring(0, d) + ',' + c.substring(d);
         }
         if (c.length > 9) {
-            return ' <col=00ff80>' + c.substring(0, c.length - 8) + LocalisedText.member6841[languageId] + ' (' + c + ')</col>';
+            return ' <col=00ff80>' + c.substring(0, c.length - 8) + LocalisedText._THOUSANDS_SUFFIX2[languageId] + ' (' + c + ')</col>';
         }
         if (c.length > 6) {
-            return ' <col=ffffff>' + c.substring(0, c.length - 4) + LocalisedText.member6839[languageId] + ' (' + c + ')</col>';
+            return ' <col=ffffff>' + c.substring(0, c.length - 4) + LocalisedText._MILLION_SUFFIX[languageId] + ' (' + c + ')</col>';
         }
         return ' <col=ffff00>' + c + '</col>';
     }
@@ -63,12 +63,12 @@ export class ClientText extends Text {
             c,
             this.getCurrentWidth(),
             this.getCurrentHeight(),
-            this.member7475(),
-            this.member7477(),
-            this.member7473(),
-            this.member7481(),
+            this.getHorizontalAlignment(),
+            this.getVerticalAlignment(),
+            this.getLineHeight(),
+            this.getMaxLines(),
             this.getRGBA(),
-            this.member7479() ? 255 : undefined,
+            this.hasTextShadow() ? 255 : undefined,
             k,
             undefined
         );

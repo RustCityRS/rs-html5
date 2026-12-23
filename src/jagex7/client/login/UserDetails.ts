@@ -46,7 +46,7 @@ export class UserDetails {
         }
     }
 
-    member7909() {
+    getStaffModLevel() {
         return this.staffModLevel;
     }
 
@@ -54,7 +54,7 @@ export class UserDetails {
         this.staffModLevel = value;
     }
 
-    member8055() {
+    getPlayerModLevel() {
         return this.playerModLevel;
     }
 
@@ -66,7 +66,7 @@ export class UserDetails {
         return this.playerModLevel >= 5 && this.playerModLevel <= 9;
     }
 
-    member8058() {
+    getUnder13() {
         return this.under13;
     }
 
@@ -74,7 +74,7 @@ export class UserDetails {
         this.under13 = value;
     }
 
-    member8060() {
+    getDateOfBirth() {
         return this.dateOfBirth;
     }
 
@@ -90,7 +90,7 @@ export class UserDetails {
         this.k = value;
     }
 
-    member8064() {
+    getQuickChat() {
         return this.quickChat;
     }
 
@@ -98,7 +98,7 @@ export class UserDetails {
         this.quickChat = value;
     }
 
-    member8066() {
+    getSiteMembers() {
         return this.siteMembers;
     }
 
@@ -122,7 +122,7 @@ export class UserDetails {
         this.lobbyUnreadMessages = value;
     }
 
-    member8072() {
+    getLobbyEmailStatus() {
         return this.lobbyEmailStatus;
     }
 
@@ -158,7 +158,7 @@ export class UserDetails {
         this.subscriptionExpiry = value;
     }
 
-    member8080() {
+    getLobbyCCExpiry() {
         return this.lobbyCCExpiry;
     }
 
@@ -182,7 +182,7 @@ export class UserDetails {
         this.jCoinsBalance = balance;
     }
 
-    member8086() {
+    getLobbyLoyaltyBalance() {
         return this.lobbyLoyaltyBalance;
     }
 
@@ -239,14 +239,14 @@ export class UserDetails {
     getDisplayName() {
         const player = this.client.playerList.getPlayer(this.slotId);
         if (player !== undefined) {
-            return player.member7670();
+            return player.getUnfilteredName();
         }
         return this.displayName;
     }
 
-    member2984(value: string) {
+    setDisplayName(value: string) {
         this.displayName = value;
-        this.client.clientError.member2984(this.displayName);
+        this.client.clientError.setDisplayName(this.displayName);
     }
 
     member8096() {
@@ -273,11 +273,11 @@ export class UserDetails {
         this.gender = value;
     }
 
-    member8102() {
+    getServerClockOffset() {
         return this.serverClockOffset;
     }
 
-    member8103(value: number) {
+    setServerClockOffset(value: number) {
         this.serverClockOffset = value;
     }
 
@@ -297,11 +297,11 @@ export class UserDetails {
         return this.c;
     }
 
-    member8105(option: AttackOption | undefined) {
+    setAttackOption(option: AttackOption | undefined) {
         this.attackOption = option;
     }
 
-    member8106() {
+    getAttackOption() {
         return this.attackOption;
     }
 }

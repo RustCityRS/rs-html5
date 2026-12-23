@@ -11,7 +11,7 @@ export class ClientDraw2D {
     }
 
     static member3767(e: number, j: number, h: number, d: number, i: number, g?: boolean) {
-        client.rt7Core.member3611.member3767(e, client.rt7Core.getCanvasHeight() - j - d, h, d, i, g);
+        client.rt7Core.guiManager.member3767(e, client.rt7Core.getCanvasHeight() - j - d, h, d, i, g);
     }
 
     static member3594(
@@ -27,19 +27,19 @@ export class ClientDraw2D {
         e: Texture2D,
         k?: boolean
     ) {
-        client.rt7Core.member3611.member3594(j, client.rt7Core.getCanvasHeight() - h - o, d, o, i, q, n, m, g, e, k);
+        client.rt7Core.guiManager.member3594(j, client.rt7Core.getCanvasHeight() - h - o, d, o, i, q, n, m, g, e, k);
     }
 
     static member3771(e: number, k: number, i: number, d: number, g: number, j: number, h?: boolean) {
-        client.rt7Core.member3611.member3771(e, client.rt7Core.getCanvasHeight() - k - d, i, d, g, j, h);
+        client.rt7Core.guiManager.member3771(e, client.rt7Core.getCanvasHeight() - k - d, i, d, g, j, h);
     }
 
     static member3772(d: number, j: number, h: number, e: number, i: number, g?: boolean) {
-        client.rt7Core.member3611.member3772(d, client.rt7Core.getCanvasHeight() - j - h, h, e, i, g);
+        client.rt7Core.guiManager.member3772(d, client.rt7Core.getCanvasHeight() - j - h, h, e, i, g);
     }
 
     static member3595(d: number, j: number, h: number, e: number, i: number, g?: boolean) {
-        client.rt7Core.member3611.member3595(d, client.rt7Core.getCanvasHeight() - j, h, e, i, g);
+        client.rt7Core.guiManager.member3595(d, client.rt7Core.getCanvasHeight() - j, h, e, i, g);
     }
 
     static member3572(

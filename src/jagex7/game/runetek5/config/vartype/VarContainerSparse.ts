@@ -6,7 +6,7 @@ import type { VarType } from './VarType';
 export class VarContainerSparse<T extends EntityVariableValue = EntityVariableValue> {
     private values: Record<number, T | number> = {};
 
-    member2916() {
+    getValues() {
         return this.values;
     }
 
@@ -23,11 +23,11 @@ export class VarContainerSparse<T extends EntityVariableValue = EntityVariableVa
         this.values[n.getID()] = o;
     }
 
-    member2920(n: string) {
+    getVariable(n: string) {
         return this.values[Number(n)];
     }
 
-    member2921(o: number, n: T | number) {
+    setVariable(o: number, n: T | number) {
         this.values[o] = n;
     }
 

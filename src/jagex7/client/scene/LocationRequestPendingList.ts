@@ -37,7 +37,7 @@ export class LocationRequestPendingList extends SceneRequestList {
             } else {
                 this.coordFine.position[0] = tileX * MapConstants.FINE_PER_TILE;
                 this.coordFine.position[2] = tileZ * MapConstants.FINE_PER_TILE;
-                if (!this.member4472().member4421 && !this.member8375(this.coordFine)) {
+                if (!this.getMode().member4421 && !this.member8375(this.coordFine)) {
                     this.pending.splice(i, 1);
                     i--;
                 }

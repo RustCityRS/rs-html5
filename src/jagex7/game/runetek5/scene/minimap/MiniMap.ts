@@ -49,11 +49,11 @@ interface MiniMapSquare {
     locationLODs?: Int8Array;
 }
 interface MapPolygon {
-    member9010: Int32Array | number[];
-    member9011?: number[];
-    member9012?: number;
-    member9013?: Uint32Array;
-    member9014?: Int32Array;
+    vertices: Int32Array | number[];
+    triangleIndices?: number[];
+    fillColour?: number;
+    edgeColours?: Uint32Array;
+    edgeColourIndices?: Int32Array;
 }
 type DrawOverlay = (map: MiniMap, centre: CoordFine) => void;
 
@@ -219,7 +219,7 @@ export class MiniMap {
             }
             this.drawOverlay(world, centre, rotation, scale, overlay);
         }
-        this.renderer.member3611.member3778(this.renderer.member3611.member3782, -1, -1);
+        this.renderer.guiManager.member3778(this.renderer.guiManager.member3782, -1, -1);
         return this.outputBuffer.getColorTexture();
     }
 
@@ -228,20 +228,20 @@ export class MiniMap {
         if (configType === null) {
             return;
         }
-        if (configType.member9002()) {
-            configType = configType.member9003();
+        if (configType.hasMultiMel()) {
+            configType = configType.getMultiMel();
             if (configType === undefined || configType === null) {
                 return;
             }
         }
-        if (!configType.member9004()) {
+        if (!configType.isVisible()) {
             return;
         }
         if (!configType.getMinimap()) {
             return;
         }
-        if (configType.member8989() !== undefined) {
-            this.drawPolygon(configType.member8989(), fineX, fineZ);
+        if (configType.getPolygon() !== undefined) {
+            this.drawPolygon(configType.getPolygon(), fineX, fineZ);
             return;
         }
         const texture = configType.getTexture(this.renderer, false);
@@ -249,15 +249,15 @@ export class MiniMap {
             return;
         }
         let iconScale = this.iconScale;
-        if (configType.member9005() > 0) {
-            iconScale = configType.member9005();
+        if (configType.getMinimapScale() > 0) {
+            iconScale = configType.getMinimapScale();
         }
         const scale = iconScale / this.scaleBase;
         let left = 0;
         let right = 0;
         let top = 0;
         let bottom = 0;
-        const horizontalAlignment = configType.member9006();
+        const horizontalAlignment = configType.getHorizontalAlignment();
         if (horizontalAlignment === MapElementHorizontalAlignment.member6015) {
             left = 0;
             right = texture.width * scale;
@@ -268,7 +268,7 @@ export class MiniMap {
             left = texture.width * scale;
             right = 0;
         }
-        const verticalAlignment = configType.member9007();
+        const verticalAlignment = configType.getVerticalAlignment();
         if (verticalAlignment === MapElementVerticalAlignment.member8975) {
             top = 0;
             bottom = texture.height * scale;
@@ -284,7 +284,7 @@ export class MiniMap {
 
     drawIconTexture(texture: Texture2D, fineX: number, fineZ: number, left: number, top: number, right: number, bottom: number) {
         this.project(fineX, fineZ, this.viewProjection);
-        this.renderer.member3611.member3598(
+        this.renderer.guiManager.member3598(
             this.screenPosition.x - left,
             this.screenPosition.y - top,
             this.screenPosition.x + right,
@@ -304,7 +304,7 @@ export class MiniMap {
         this.drawPosition[2] = fineZ;
         const atlas = sprite.member1539();
         const region = atlas.member1285(sprite.member1494());
-        this.renderer.member3611.member3776(
+        this.renderer.guiManager.member3776(
             this.drawPosition,
             region.member1292,
             region.member1293,
@@ -315,7 +315,7 @@ export class MiniMap {
             region.member494,
             region.member495,
             region.member496,
-            atlas.member1277(),
+            atlas.getTexture2D(),
             false
         );
     }
@@ -344,7 +344,7 @@ export class MiniMap {
         const bottom = this.height / 2 + height / 2 - distance + height / 2;
         const atlas = sprite.member1539();
         const region = atlas.member1285(sprite.member1494());
-        this.renderer.member3611.member3775(
+        this.renderer.guiManager.member3775(
             left,
             top,
             right,
@@ -354,7 +354,7 @@ export class MiniMap {
             region.member494,
             region.member495,
             region.member496,
-            atlas.member1277(),
+            atlas.getTexture2D(),
             false,
             bearing - this.rotation,
             this.width / 2,
@@ -476,7 +476,7 @@ export class MiniMap {
             const aT = this.textureSize / 2 - this.previousTextureSize / 2 - aF;
             const aO = this.textureSize / 2 + this.previousTextureSize / 2 - aW;
             const aK = this.textureSize / 2 + this.previousTextureSize / 2 - aF;
-            this.renderer.member3611.member3775(
+            this.renderer.guiManager.member3775(
                 aQ,
                 aT,
                 aO,
@@ -492,7 +492,7 @@ export class MiniMap {
                 this.textureSize / 2,
                 this.textureSize / 2
             );
-            this.renderer.member3611.member1630();
+            this.renderer.guiManager.member1630();
             this.renderer.gl.clear(this.renderer.gl.DEPTH_BUFFER_BIT);
         }
         if (aV !== this.squareCount || aJ !== this.maxSquareZ || aS !== this.maxSquareX) {
@@ -555,13 +555,13 @@ export class MiniMap {
                 aM = true;
             } else {
                 aH = this.configProvider.getConfigType(Js5ConfigGroup.MELTYPE.groupId, aE[aY].mapElementId);
-                const aL = aH.member8989();
+                const aL = aH.getPolygon();
                 if (aL !== undefined) {
                     if (
-                        aN.x + aL.member8990 < this.minTileX ||
-                        aN.x + aL.member8991 > this.maxTileX ||
-                        aN.z + aL.member8992 < this.minTileZ ||
-                        aN.z + aL.member8991 > this.maxTileZ
+                        aN.x + aL.maxTileX < this.minTileX ||
+                        aN.x + aL.minTileX > this.maxTileX ||
+                        aN.z + aL.maxTileZ < this.minTileZ ||
+                        aN.z + aL.minTileX > this.maxTileZ
                     ) {
                         continue;
                     }
@@ -594,7 +594,7 @@ export class MiniMap {
         EffectManager.member1267(EffectManager.member1265());
         const aJ = effectState.member1020();
         effectState.member1022();
-        this.renderer.member3611.member3778(this.renderer.member3611.member3783, this.textureSize, this.textureSize);
+        this.renderer.guiManager.member3778(this.renderer.guiManager.member3783, this.textureSize, this.textureSize);
         this.needsSquareUpdate = this.pendingSquares.length > this.squaresPerFrame;
         this.visibleIcons.length = 0;
         this.visibleIcons.push.apply(this.visibleIcons, this.staticIcons);
@@ -617,7 +617,7 @@ export class MiniMap {
                 this.visibleIcons.push.apply(this.visibleIcons, this.drawnSquares[aI].icons);
             }
         }
-        this.renderer.member3611.member1630();
+        this.renderer.guiManager.member1630();
         this.renderer.bindOnscreenFramebuffer(null);
         if (aJ) {
             effectState.member1021();
@@ -718,7 +718,7 @@ export class MiniMap {
             if (aW === null) {
                 return false;
             }
-            if (!aW.member3224()) {
+            if (!aW.hasLocations()) {
                 return false;
             }
             const a6 = aW.getLocations();
@@ -777,11 +777,11 @@ export class MiniMap {
                                                 if (entity instanceof Location && entity.localTileX !== undefined) {
                                                     const aN = mat4.create();
                                                     mat4.set(worldTransform, aN);
-                                                    if (entity.member4123() === null) {
+                                                    if (entity.getBaseConfig() === null) {
                                                         return false;
                                                     }
-                                                    const aJ = entity.member4123().getLocWidth(entity.angle) * MapConstants.FINE_PER_TILE;
-                                                    const aE = entity.member4123().getLocLength(entity.angle) * MapConstants.FINE_PER_TILE;
+                                                    const aJ = entity.getBaseConfig().getLocWidth(entity.angle) * MapConstants.FINE_PER_TILE;
+                                                    const aE = entity.getBaseConfig().getLocLength(entity.angle) * MapConstants.FINE_PER_TILE;
                                                     aN[12] += entity.localTileX * MapConstants.FINE_PER_TILE + aJ / 2;
                                                     aN[14] += entity.localTileZ * MapConstants.FINE_PER_TILE + aE / 2;
                                                     entity.member4193(
@@ -846,7 +846,7 @@ export class MiniMap {
                             } else {
                                 aR = (aR << 8) | 255;
                             }
-                            this.renderer.member3611.member3776(
+                            this.renderer.guiManager.member3776(
                                 this.drawPosition,
                                 aZ.getWidth(),
                                 aZ.getHeight(),
@@ -889,7 +889,7 @@ export class MiniMap {
                         this.lineEnd[0] = this.drawPosition[0] + MapConstants.FINE_PER_TILE;
                         this.lineEnd[2] = this.drawPosition[2];
                     }
-                    this.renderer.member3611.member3777(
+                    this.renderer.guiManager.member3777(
                         this.drawPosition,
                         this.lineEnd,
                         1,
@@ -913,7 +913,7 @@ export class MiniMap {
                         this.lineEnd[0] = this.drawPosition[0];
                         this.lineEnd[2] = this.drawPosition[2] = this.drawPosition[2] + MapConstants.FINE_PER_TILE;
                     }
-                    this.renderer.member3611.member3777(
+                    this.renderer.guiManager.member3777(
                         this.drawPosition,
                         this.lineEnd,
                         1,
@@ -932,7 +932,7 @@ export class MiniMap {
                         this.lineEnd[2] = this.drawPosition[2];
                         this.drawPosition[2] += MapConstants.FINE_PER_TILE;
                     }
-                    this.renderer.member3611.member3777(
+                    this.renderer.guiManager.member3777(
                         this.drawPosition,
                         this.lineEnd,
                         1,
@@ -978,14 +978,14 @@ export class MiniMap {
         this.renderer.setClipping(0, 0, this.width, this.height);
         this.renderer.gl.clearColor(0, 0, 0, 0);
         this.renderer.gl.clear(this.renderer.gl.COLOR_BUFFER_BIT | this.renderer.gl.DEPTH_BUFFER_BIT);
-        this.renderer.member3611.member3778(this.renderer.member3611.member3783, this.width, this.height);
+        this.renderer.guiManager.member3778(this.renderer.guiManager.member3783, this.width, this.height);
         const mapOffsetX = ((centre.position[0] - this.mapCentre.position[0]) / MapConstants.FINE_PER_TILE) * this.pixelsPerTile;
         const mapOffsetY = ((this.mapCentre.position[2] - centre.position[2]) / MapConstants.FINE_PER_TILE) * this.pixelsPerTile;
         const left = (this.width / 2 - this.textureSize / 2 - mapOffsetX) * scale;
         const top = (this.height / 2 - this.textureSize / 2 - mapOffsetY) * scale;
         const right = (this.width / 2 + this.textureSize / 2 - mapOffsetX) * scale;
         const bottom = (this.height / 2 + this.textureSize / 2 - mapOffsetY) * scale;
-        this.renderer.member3611.member3775(
+        this.renderer.guiManager.member3775(
             left,
             top,
             right,
@@ -1034,36 +1034,36 @@ export class MiniMap {
         if (overlay !== undefined) {
             overlay(this, centre);
         }
-        this.renderer.member3611.member1630();
+        this.renderer.guiManager.member1630();
         this.renderer.bindOnscreenFramebuffer(null);
     }
 
     private drawPolygon(polygon: MapPolygon, fineX: number, fineZ: number) {
-        this.polygonPoints.length = polygon.member9010.length;
+        this.polygonPoints.length = polygon.vertices.length;
         for (let aD = 0; aD < this.polygonPoints.length; aD += 2) {
-            this.project(polygon.member9010[aD] + fineX, polygon.member9010[aD + 1] + fineZ, this.viewProjection);
+            this.project(polygon.vertices[aD] + fineX, polygon.vertices[aD + 1] + fineZ, this.viewProjection);
             this.polygonPoints[aD] = this.screenPosition.x;
             this.polygonPoints[aD + 1] = this.screenPosition.y;
         }
-        this.renderer.member3611.member3768(this.polygonPoints, polygon.member9011, polygon.member9012, false);
+        this.renderer.guiManager.member3768(this.polygonPoints, polygon.triangleIndices, polygon.fillColour, false);
         for (let aD = 0; aD < this.polygonPoints.length - 2; aD += 2) {
-            this.renderer.member3611.member3773(
+            this.renderer.guiManager.member3773(
                 this.polygonPoints[aD],
                 this.polygonPoints[aD + 1],
                 this.polygonPoints[aD + 2],
                 this.polygonPoints[aD + 3],
                 1,
-                polygon.member9013[polygon.member9014[aD / 2]],
+                polygon.edgeColours[polygon.edgeColourIndices[aD / 2]],
                 false
             );
         }
-        this.renderer.member3611.member3773(
+        this.renderer.guiManager.member3773(
             this.polygonPoints[this.polygonPoints.length - 2],
             this.polygonPoints[this.polygonPoints.length - 1],
             this.polygonPoints[0],
             this.polygonPoints[1],
             1,
-            polygon.member9013[polygon.member9014[this.polygonPoints.length / 2 - 1]],
+            polygon.edgeColours[polygon.edgeColourIndices[this.polygonPoints.length / 2 - 1]],
             false
         );
     }

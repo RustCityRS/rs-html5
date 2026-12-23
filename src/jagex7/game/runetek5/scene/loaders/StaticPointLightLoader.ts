@@ -24,11 +24,11 @@ export class StaticPointLightLoader {
         this.composite = options.member1644;
     }
 
-    member4636() {
+    getLights() {
         return this.lights;
     }
 
-    member3224() {
+    hasLights() {
         return this.lights !== null;
     }
 

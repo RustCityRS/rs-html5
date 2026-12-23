@@ -26,14 +26,14 @@ function readMappings(packet: Packet | AssetTransferBuffer): Uint32Array | undef
 
 // The first part selects the mesh format for the entire location.
 function isLegacyModelSet(parts: MeshSource[]): parts is Model[] {
-    return parts[0].member1886() === HillChange.member1859;
+    return parts[0].getHillChangeMode() === HillChange.member1859;
 }
 
 export class BuildModelWorker {
     member2603: MeshSource | null = null;
     member2604: boolean = false;
     textureAtlasesInfo: TextureAtlasesInfo | null | undefined = null;
-    member2375: ModelRT7 | null = null;
+    renderModel: ModelRT7 | null = null;
     keepSourceModel: boolean;
     mirror: boolean;
     recol_s?: Uint32Array;
@@ -156,16 +156,16 @@ export class BuildModelWorker {
                 });
             }
         }
-        if (this.member2603.member1886() === HillChange.member1859) {
-            this.member2375 = new ModelRT7(this.member2603, undefined, undefined, this.textureAtlasesInfo);
+        if (this.member2603.getHillChangeMode() === HillChange.member1859) {
+            this.renderModel = new ModelRT7(this.member2603, undefined, undefined, this.textureAtlasesInfo);
         } else {
-            this.member2375 = new ModelRT7(undefined, this.member2603, undefined, this.textureAtlasesInfo);
+            this.renderModel = new ModelRT7(undefined, this.member2603, undefined, this.textureAtlasesInfo);
         }
         return true;
     }
 
     serializeForTransfer(packet: Packet | AssetTransferBuffer) {
-        this.member2375.serializeToPacket(packet);
+        this.renderModel.serializeToPacket(packet);
         if (this.keepSourceModel && this.member2603 instanceof Model) {
             packet.p1(1);
             this.member2603.serializeToPacket(packet);
@@ -175,6 +175,6 @@ export class BuildModelWorker {
     }
 
     tidyup() {
-        this.member2375.destroy();
+        this.renderModel.destroy();
     }
 }

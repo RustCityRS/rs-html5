@@ -33,7 +33,7 @@ export function configureSceneComponent(component: Component) {
         s.member9096(this);
         const e = s.member9097();
         client.rt7Core.pushViewportClipping();
-        client.rt7Core.member3611.member1630();
+        client.rt7Core.guiManager.member1630();
         const k = client.mainLogicManager.getActiveCamera().getViewport();
         let r = this.getCurrentWidth() - k.width;
         if (r < 0) {
@@ -61,7 +61,7 @@ export function configureSceneComponent(component: Component) {
         client.rt7Core.disableDepth();
         client.mainLogicManager.mainDraw(s.getInterfaceDrawCycle(), client.gameStateManager.getGameCycle(), e, d);
         client.rt7Core.enableDepth();
-        client.rt7Core.member3611.member1630();
+        client.rt7Core.guiManager.member1630();
         client.rt7Core.popViewportClipping();
         EffectManager.member1267(EffectManager.member1265());
         if (activeWorld !== null && activeWorld.isWorldMap3DView()) {
@@ -71,23 +71,23 @@ export function configureSceneComponent(component: Component) {
         }
         for (let t = client.playerList.getFirst(); t !== undefined; t = client.playerList.getNext()) {
             if (t.member7769()) {
-                h = t.member7772();
+                h = t.getOverheadInterface();
                 s.drawComponentList(h.getTopLevelComponents(), i, j, e.x, e.y, e.w, e.h);
             }
         }
         for (let m = client.npcList.getFirst(); m !== undefined; m = client.npcList.getNext()) {
             if (m.member7769()) {
-                h = m.member7772();
+                h = m.getOverheadInterface();
                 s.drawComponentList(h.getTopLevelComponents(), i, j, e.x, e.y, e.w, e.h);
             }
         }
         if (r > 0) {
-            client.rt7Core.member3611.member3767(q, o, r / 2, this.getCurrentHeight(), 255, true);
-            client.rt7Core.member3611.member3767(q + this.getCurrentWidth() - r / 2, o, r / 2, this.getCurrentHeight(), 255, true);
+            client.rt7Core.guiManager.member3767(q, o, r / 2, this.getCurrentHeight(), 255, true);
+            client.rt7Core.guiManager.member3767(q + this.getCurrentWidth() - r / 2, o, r / 2, this.getCurrentHeight(), 255, true);
         }
         if (n > 0) {
-            client.rt7Core.member3611.member3767(q, o, this.getCurrentWidth(), n / 2, 255, true);
-            client.rt7Core.member3611.member3767(q, o + this.getCurrentHeight() - n / 2, this.getCurrentWidth(), n / 2, 255, true);
+            client.rt7Core.guiManager.member3767(q, o, this.getCurrentWidth(), n / 2, 255, true);
+            client.rt7Core.guiManager.member3767(q, o + this.getCurrentHeight() - n / 2, this.getCurrentWidth(), n / 2, 255, true);
         }
     }
 
@@ -129,7 +129,7 @@ export function configureSceneComponent(component: Component) {
                 u = client.mapOverlayManager.member9101(B.x - g, B.y - e, 0);
                 if (t) {
                     if (activeWorld !== null && activeWorld.isWorldMap3DView()) {
-                        if (client.getUserDetails().member7909() > 0 && Keyboard.isLeftControlDown()) {
+                        if (client.getUserDetails().getStaffModLevel() > 0 && Keyboard.isLeftControlDown()) {
                             if (u !== undefined) {
                                 client.console.member9103(u.level, u.x, u.z);
                             }
@@ -162,14 +162,14 @@ export function configureSceneComponent(component: Component) {
         for (let player = client.playerList.getFirst(); player !== undefined; player = client.playerList.getNext()) {
             client.scriptRunner.runTriggerPathingEntity(ClientTriggerType.PROCESS_PLAYER, -1, -1, player, player.getSlotID());
             if (player.member7769()) {
-                itf = player.member7772();
+                itf = player.getOverheadInterface();
                 D.updateInterface(itf, itf.getTopLevelComponents(), C, y, n, k, j, i, B);
             }
         }
         for (let npc = client.npcList.getFirst(); npc !== undefined; npc = client.npcList.getNext()) {
-            client.scriptRunner.runTriggerPathingEntity(ClientTriggerType.PROCESS_NPC, npc.member9114(), -1, npc, npc.getSlotID());
+            client.scriptRunner.runTriggerPathingEntity(ClientTriggerType.PROCESS_NPC, npc.getNpcTypeID(), -1, npc, npc.getSlotID());
             if (npc.member7769()) {
-                itf = npc.member7772();
+                itf = npc.getOverheadInterface();
                 D.updateInterface(itf, itf.getTopLevelComponents(), C, y, n, k, j, i, B);
             }
         }

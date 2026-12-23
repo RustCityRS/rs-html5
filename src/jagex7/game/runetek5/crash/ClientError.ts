@@ -3,7 +3,7 @@ import type { Client } from '../../../../Client';
 import { HTTPRequest } from '../../../hal/http/HTTPRequest';
 
 export class ClientError {
-    static member2984(h: string) {
+    static setDisplayName(h: string) {
         d = h;
     }
 

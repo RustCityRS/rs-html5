@@ -34,7 +34,7 @@ export class StockmarketManager {
                 data: packet
             });
         }
-        client.transmissionManager.member9043();
+        client.transmissionManager.setStockTransmitted();
     }
 }
 let client: typeof Client;

@@ -13,7 +13,7 @@ export class SocketReadBuffer {
     }
 
     append(frame: ArrayBuffer): void {
-        this.frames.member2698(frame);
+        this.frames.enqueue(frame);
         this.remainingBytes += frame.byteLength;
     }
 
@@ -24,13 +24,13 @@ export class SocketReadBuffer {
 
         let remaining = length;
         while (remaining > 0) {
-            const frame: ArrayBuffer = this.frames.member2700();
+            const frame: ArrayBuffer = this.frames.peek();
             const count = Math.min(frame.byteLength - this.offset, remaining);
             destination.pArrayBuffer(frame, this.offset, count);
             remaining -= count;
             this.offset += count;
             if (this.offset === frame.byteLength) {
-                this.frames.member2699();
+                this.frames.dequeue();
                 this.offset = 0;
             }
         }

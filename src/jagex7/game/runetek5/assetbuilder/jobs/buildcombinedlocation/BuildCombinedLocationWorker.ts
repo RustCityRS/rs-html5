@@ -195,8 +195,8 @@ export class BuildCombinedLocationWorker {
             if (y === undefined) {
                 throw new Error('1784 ');
             }
-            const primaryTextureAtlasID = y.member2097().getPrimaryTextureAtlasID();
-            const secondaryTextureAtlasID = y.member2097().getSecondaryTextureAtlasID();
+            const primaryTextureAtlasID = y.getTextureAtlasesInfo().getPrimaryTextureAtlasID();
+            const secondaryTextureAtlasID = y.getTextureAtlasesInfo().getSecondaryTextureAtlasID();
             let C = 0;
 
             const q = y.member2099();

@@ -19,7 +19,7 @@ export class AnimFrameset {
     member10048?: number[] | Int32Array | Uint32Array | null = null;
     member10049?: Packet[] | null = null;
     member10050: boolean = false;
-    member1995: AnimFrame[] | null = null;
+    frames: AnimFrame[] | null = null;
 
     constructor(groupId: number, provider: typeof Js5ResourceProvider, bases: Js5ArchiveSettings, anims: Js5ArchiveSettings) {
         this.groupId = groupId;
@@ -28,12 +28,12 @@ export class AnimFrameset {
         this.animsJs5 = anims;
     }
 
-    member2889() {
-        return this.member1995;
+    getFrames() {
+        return this.frames;
     }
 
     member3224() {
-        if (this.member1995 !== null) {
+        if (this.frames !== null) {
             return true;
         }
         if (!this.member10050) {
@@ -84,7 +84,7 @@ export class AnimFrameset {
         if (!basesReady) {
             return false;
         }
-        this.member1995 = new Array(this.member10047);
+        this.frames = new Array(this.member10047);
         for (let file = 0; file < this.member10048.length; file++) {
             const packet = this.member10049[file];
             packet.setPos(1);
@@ -96,7 +96,7 @@ export class AnimFrameset {
                 );
             }
             packet.setPos(0);
-            this.member1995[this.member10048[file]] = new AnimFrame(this.member10046[baseId], packet);
+            this.frames[this.member10048[file]] = new AnimFrame(this.member10046[baseId], packet);
         }
         this.member10046 = undefined;
         this.member10048 = undefined;

@@ -23,7 +23,7 @@ export class AssetJob2<Result extends object = object> {
     result: number | undefined;
     firstResult: boolean | null | undefined;
     member4208?: Result;
-    member2848: Array<{ destroy(): void }> | undefined;
+    resources: Array<{ destroy(): void }> | undefined;
 
     constructor(jobType: number, messageType: number, priority: number) {
         this.jobType = jobType;
@@ -52,11 +52,11 @@ export class AssetJob2<Result extends object = object> {
         return this.assetJobID;
     }
 
-    member4211() {
+    getFirstResult() {
         return this.firstResult;
     }
 
-    member2868() {
+    getResult() {
         return this.result;
     }
 
@@ -75,7 +75,7 @@ export class AssetJob2<Result extends object = object> {
     cancel() {
         this.status = AssetJobStatus2.FINISHED;
         this.result = AssetJobResult.CANCELLED;
-        this.member2860();
+        this.destroyResources();
     }
 
     runFirst(resourceProvider: typeof Js5ResourceProvider, configProvider: typeof ConfigProvider): boolean | null | undefined {
@@ -111,7 +111,7 @@ export class AssetJob2<Result extends object = object> {
     }
 
     member4218() {
-        this.status = AssetJobStatus2.member2836;
+        this.status = AssetJobStatus2.RUNNING;
     }
 
     member4219(g: number, e?: Result) {
@@ -123,21 +123,21 @@ export class AssetJob2<Result extends object = object> {
         }
     }
 
-    member2859(e: { destroy(): void }) {
-        if (this.member2848 === undefined) {
-            this.member2848 = new Array(1);
-            this.member2848[0] = e;
+    addResource(e: { destroy(): void }) {
+        if (this.resources === undefined) {
+            this.resources = new Array(1);
+            this.resources[0] = e;
         } else {
-            this.member2848.push(e);
+            this.resources.push(e);
         }
     }
 
-    member2860() {
-        if (this.member2848 !== undefined) {
-            for (let e = 0; e < this.member2848.length; e++) {
-                this.member2848[e].destroy();
+    destroyResources() {
+        if (this.resources !== undefined) {
+            for (let e = 0; e < this.resources.length; e++) {
+                this.resources[e].destroy();
             }
-            this.member2848 = undefined;
+            this.resources = undefined;
         }
     }
 
@@ -148,6 +148,6 @@ export class AssetJob2<Result extends object = object> {
     timeout() {
         this.status = AssetJobStatus2.FINISHED;
         this.result = AssetJobResult.member4204;
-        this.member2860();
+        this.destroyResources();
     }
 }

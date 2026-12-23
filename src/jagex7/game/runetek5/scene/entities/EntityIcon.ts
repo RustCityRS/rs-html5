@@ -41,7 +41,7 @@ export class EntityIcon {
         return this.sprite.isLoaded();
     }
 
-    member10002(): SpriteAtlasReference | undefined {
+    getSprite(): SpriteAtlasReference | undefined {
         return this.sprite;
     }
 

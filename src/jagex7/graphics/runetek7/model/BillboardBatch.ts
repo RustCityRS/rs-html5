@@ -236,11 +236,11 @@ export class BillboardBatch {
         return this.member1698;
     }
 
-    member1710() {
+    getArrayBufferData() {
         return this.arrayBufferData;
     }
 
-    member1711() {
+    getIndexBufferData() {
         return this.indexBufferData;
     }
 
@@ -375,7 +375,7 @@ export class BillboardBatch {
         for (let o = 0; o < this.member1702.length; o++) {
             const B = this.member1702[o].member1712;
             const y = this.member1702[o].member1704;
-            const j = new Uint16Array(B.member1711());
+            const j = new Uint16Array(B.getIndexBufferData());
             const v = q / i;
             if (y !== undefined && (o === 0 || this.member1702[o - 1].member1704 !== y)) {
                 u = r;
@@ -393,7 +393,7 @@ export class BillboardBatch {
                     member1705: r
                 });
             }
-            const s = new Uint8Array(B.member1710());
+            const s = new Uint8Array(B.getArrayBufferData());
             for (let x = 0; x < s.length; x++) {
                 z[q++] = s[x];
             }
@@ -755,7 +755,7 @@ export class BillboardBatch {
         A.member1610 = modelMatrix;
         A.textureAtlasesInfo = atlases;
         A.member1612 = tint;
-        A.member1728 = blender;
+        A.animationBlender = blender;
         A.member1729 = visibility;
         return A;
     }
@@ -887,7 +887,7 @@ class BillboardBatchDrawCommand extends DrawCommand {
     member1610: Float32Array | undefined;
     textureAtlasesInfo: TextureAtlasesInfo | undefined;
     member1612: Float32Array | undefined;
-    member1728: AnimationBlender | undefined;
+    animationBlender: AnimationBlender | undefined;
     member1729: Readonly<Record<number, number>> | undefined;
 
     constructor() {
@@ -909,7 +909,7 @@ class BillboardBatchDrawCommand extends DrawCommand {
             this.member1610,
             this.textureAtlasesInfo,
             this.member1612,
-            this.member1728,
+            this.animationBlender,
             this.member1729
         );
         this.rt7Core.setDepthMask(depthMask);

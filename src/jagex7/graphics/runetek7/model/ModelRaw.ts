@@ -23,11 +23,11 @@ export interface ModelPart extends RawGeometry {
     vertexCount?: number;
 }
 interface ModelPrimitive {
-    member1881(): NumericArray[];
-    member1882(): number[];
-    member1883(): number[][];
+    getVertices(): NumericArray[];
+    getBoneIds(): number[];
+    getFaces(): number[][];
     getRGBA(): number;
-    member1884(): number[] | undefined;
+    getVertexColours(): number[] | undefined;
 }
 interface ModelDefinition extends RawGeometry {
     data?: Pick<Packet, 'getData'>;
@@ -246,11 +246,11 @@ export class ModelRaw {
                 }
             }
         } else if (definition.member1880 !== undefined) {
-            const t = definition.member1880.member1881();
-            const V = definition.member1880.member1882();
-            const B = definition.member1880.member1883();
+            const t = definition.member1880.getVertices();
+            const V = definition.member1880.getBoneIds();
+            const B = definition.member1880.getFaces();
             const rgba = definition.member1880.getRGBA();
-            const x = definition.member1880.member1884();
+            const x = definition.member1880.getVertexColours();
             const al = new Float32Array([0, 0]);
             const R = [0, 0, 0];
             this.h = t.length;
@@ -283,15 +283,15 @@ export class ModelRaw {
         return this.h;
     }
 
-    member1862(u: number) {
+    getVertexX(u: number) {
         return this.ap[u][0];
     }
 
-    member1863(u: number) {
+    getVertexY(u: number) {
         return this.ap[u][1];
     }
 
-    member1864(u: number) {
+    getVertexZ(u: number) {
         return this.ap[u][2];
     }
 
@@ -342,7 +342,7 @@ export class ModelRaw {
         return this.aw;
     }
 
-    member1869(u: number, aO: number) {
+    getFaceVertexIndex(u: number, aO: number) {
         return this.vertexIndices[u][aO];
     }
 
@@ -410,11 +410,11 @@ export class ModelRaw {
         return aR;
     }
 
-    member1886() {
+    getHillChangeMode() {
         return HillChange.member1860;
     }
 
-    member1887(u: number, _material?: Material): undefined {
+    getFaceColour(u: number, _material?: Material): undefined {
         return undefined;
     }
 
@@ -426,11 +426,11 @@ export class ModelRaw {
         return false;
     }
 
-    member1890(u: number) {
+    getFaceMapping(u: number) {
         return 0;
     }
 
-    member1891() {
+    hasFacePriority() {
         return false;
     }
 
@@ -442,7 +442,7 @@ export class ModelRaw {
         return 0;
     }
 
-    member1892() {
+    getParticleEmitterCount() {
         return 0;
     }
 }

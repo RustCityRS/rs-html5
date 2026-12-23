@@ -65,15 +65,15 @@ export class NPCEntity extends PathingEntity {
         this.member10011 = new Array(NPCConstants.member10000);
     }
 
-    member9114() {
+    getNpcTypeID() {
         return this.npcTypeID;
     }
 
-    member10021() {
+    getBaseNPCType() {
         return this.baseNPCType;
     }
 
-    member9510() {
+    getNpcType() {
         return this.npcType;
     }
 
@@ -299,7 +299,7 @@ export class NPCEntity extends PathingEntity {
         this.setHeadModelRT7(null);
     }
 
-    member10033(e: number) {
+    setNpcTypeId(e: number) {
         if (this.npcTypeID !== e && this.client.miniMenu.isOpen() && this.client.miniMenu.member9734(this.getSlotID())) {
             this.client.miniMenu.member9427();
         }
@@ -320,10 +320,10 @@ export class NPCEntity extends PathingEntity {
         if (bas === -1 && this.baseNPCType !== null) {
             bas = this.baseNPCType.getBAS();
         }
-        this.member7701(bas);
+        this.setBasTypeId(bas);
         this.member7718(this.npcType.getSize());
-        this.member7615(this.npcType.getTurnSpeed() * SequenceConstants.member2825);
-        this.member2984(this.npcType.getName());
+        this.setTurnSpeed(this.npcType.getTurnSpeed() * SequenceConstants.member2825);
+        this.setDisplayName(this.npcType.getName());
         this.vislevel = this.npcType.getVisLevel();
         if (this.headIconCustomisation !== undefined) {
             this.headIconCustomisation.applyNPCType(this.npcType);
@@ -488,7 +488,7 @@ export class NPCEntity extends PathingEntity {
             }
             this.member7713(undefined, j, m, n, i);
             const effectState = EffectManager.getEffectState();
-            const h = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
+            const h = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
             if (h && !this.npcType.castsShadow()) {
                 this.member4078(false);
                 return;
@@ -516,13 +516,13 @@ export class NPCEntity extends PathingEntity {
 
     member7918(packet: Packet) {
         let e = packet.g1();
-        if ((e & UpdateMask.member7852) !== 0) {
+        if ((e & UpdateMask.NPC_EXTENDED) !== 0) {
             e += packet.g1() << 8;
         }
-        if ((e & UpdateMask.member7860) !== 0) {
+        if ((e & UpdateMask.NPC_EXTENDED_2) !== 0) {
             e += packet.g1() << 16;
         }
-        if ((e & UpdateMask.member7868) !== 0) {
+        if ((e & UpdateMask.NPC_EXTENDED_3) !== 0) {
             e += packet.g1() << 24;
         }
         return e;
@@ -568,14 +568,14 @@ export class NPCEntity extends PathingEntity {
         let K = aJ.member10037;
         let ak = true;
         const ac = aJ.member4259;
-        if ((K & UpdateMask.member7856) !== 0) {
+        if ((K & UpdateMask.NPC_BASE_ANIMATION_SET) !== 0) {
             const az = packet.g2();
             if (az === 65535) {
-                this.member7701(-1);
+                this.setBasTypeId(-1);
             } else {
-                this.member7701(az);
+                this.setBasTypeId(az);
             }
-            K ^= UpdateMask.member7856;
+            K ^= UpdateMask.NPC_BASE_ANIMATION_SET;
         }
         if ((K & UpdateMask.member7859) !== 0) {
             const targets = packet.g1_alt3();
@@ -587,22 +587,22 @@ export class NPCEntity extends PathingEntity {
             }
             K ^= UpdateMask.member7859;
         }
-        if ((K & UpdateMask.member7847) !== 0) {
+        if ((K & UpdateMask.NPC_FACE_ENTITY) !== 0) {
             const aA = packet.g2();
             if (aA === 65535) {
-                this.member7617(undefined);
+                this.facePlayer(undefined);
             } else if (aA < 32768) {
-                this.member7618(aA);
+                this.faceNpc(aA);
             } else {
-                this.member7617(aA - 32768);
+                this.facePlayer(aA - 32768);
             }
-            K ^= UpdateMask.member7847;
+            K ^= UpdateMask.NPC_FACE_ENTITY;
         }
         if ((K & UpdateMask.member7873) !== 0) {
             this.member10026(packet.g1_alt2());
             K ^= UpdateMask.member7873;
         }
-        if ((K & UpdateMask.member7866) !== 0) {
+        if ((K & UpdateMask.NPC_VAR_RESET) !== 0) {
             aM = true;
 
             if (aJ.member10038 === undefined) {
@@ -639,15 +639,15 @@ export class NPCEntity extends PathingEntity {
                 ab[aH] = T;
             }
             if (aM) {
-                s = this.member7675();
+                s = this.getVarDomain();
                 s.clear();
                 for (const key in ab) {
-                    s.member2921(Number(key), ab[key]);
+                    s.setVariable(Number(key), ab[key]);
                 }
-                K ^= UpdateMask.member7866;
+                K ^= UpdateMask.NPC_VAR_RESET;
             }
         }
-        if ((K & UpdateMask.member7864) !== 0) {
+        if ((K & UpdateMask.NPC_HEAD_ICONS) !== 0) {
             const ah = packet.g1_alt1();
             const B = new Array<number>(d);
             const aG = new Array<number>(d);
@@ -661,9 +661,9 @@ export class NPCEntity extends PathingEntity {
                 }
             }
             this.setHeadIcons(B, aG);
-            K ^= UpdateMask.member7864;
+            K ^= UpdateMask.NPC_HEAD_ICONS;
         }
-        if ((K & UpdateMask.member7861) !== 0) {
+        if ((K & UpdateMask.NPC_HEAD_CUSTOMISATION) !== 0) {
             if (aJ.member10039 === undefined) {
                 v = packet;
             } else {
@@ -673,7 +673,7 @@ export class NPCEntity extends PathingEntity {
             I = v.g1_alt1();
             if ((I & 1) === 1) {
                 this.setHeadCustomisation(null);
-                K ^= UpdateMask.member7861;
+                K ^= UpdateMask.NPC_HEAD_CUSTOMISATION;
             } else {
                 q = v.gsize2();
                 if (this.npcType === null) {
@@ -727,12 +727,12 @@ export class NPCEntity extends PathingEntity {
                             retextureDest: h
                         })
                     );
-                    K ^= UpdateMask.member7861;
+                    K ^= UpdateMask.NPC_HEAD_CUSTOMISATION;
                     this.member4329();
                 }
             }
         }
-        if ((K & UpdateMask.member7851) !== 0) {
+        if ((K & UpdateMask.NPC_SPOTANIM_0) !== 0) {
             aj = packet.g2_alt2();
             if (aj === 65535) {
                 aj = -1;
@@ -748,15 +748,15 @@ export class NPCEntity extends PathingEntity {
                 t = -1;
             }
             m = ((ao >> 7) & 1) === 1;
-            this.client.spotAnimationList.member7920(aj, E, ae, af, t, m, this, 0, ac);
-            K ^= UpdateMask.member7851;
+            this.client.spotAnimationList.applySpotAnimation(aj, E, ae, af, t, m, this, 0, ac);
+            K ^= UpdateMask.NPC_SPOTANIM_0;
         }
-        if ((K & UpdateMask.member7848) !== 0) {
+        if ((K & UpdateMask.NPC_CHAT) !== 0) {
             const au = packet.gjstr();
             this.showChat(au, 0, 0);
-            K ^= UpdateMask.member7848;
+            K ^= UpdateMask.NPC_CHAT;
         }
-        if ((K & UpdateMask.member7872) !== 0) {
+        if ((K & UpdateMask.NPC_SPOTANIM_4) !== 0) {
             aj = packet.g2_alt3();
             if (aj === 65535) {
                 aj = -1;
@@ -772,10 +772,10 @@ export class NPCEntity extends PathingEntity {
                 t = -1;
             }
             m = ((ao >> 7) & 1) === 1;
-            this.client.spotAnimationList.member7920(aj, E, ae, af, t, m, this, 4, ac);
-            K ^= UpdateMask.member7872;
+            this.client.spotAnimationList.applySpotAnimation(aj, E, ae, af, t, m, this, 4, ac);
+            K ^= UpdateMask.NPC_SPOTANIM_4;
         }
-        if ((K & UpdateMask.member7858) !== 0) {
+        if ((K & UpdateMask.NPC_BODY_CUSTOMISATION) !== 0) {
             if (aJ.member10040 === undefined) {
                 v = packet;
             } else {
@@ -785,7 +785,7 @@ export class NPCEntity extends PathingEntity {
             I = v.g1();
             if ((I & 1) === 1) {
                 this.setBodyCustomisation(undefined);
-                K ^= UpdateMask.member7858;
+                K ^= UpdateMask.NPC_BODY_CUSTOMISATION;
             } else {
                 q = v.gsize2();
                 if (this.npcType === null) {
@@ -868,21 +868,21 @@ export class NPCEntity extends PathingEntity {
                             retextureDest: h
                         })
                     );
-                    K ^= UpdateMask.member7858;
+                    K ^= UpdateMask.NPC_BODY_CUSTOMISATION;
                     this.member4329();
                 }
             }
         }
-        if ((K & UpdateMask.member7869) !== 0) {
+        if ((K & UpdateMask.NPC_TINT) !== 0) {
             packet.g1s();
             packet.g1s_alt2();
             packet.g1s();
             packet.g1();
             packet.g2_alt1();
             packet.g2_alt2();
-            K ^= UpdateMask.member7869;
+            K ^= UpdateMask.NPC_TINT;
         }
-        if ((K & UpdateMask.member7862) !== 0) {
+        if ((K & UpdateMask.NPC_NAME) !== 0) {
             if (aJ.member10041 === undefined) {
                 C = packet.getPos();
                 am = packet.gjstr();
@@ -896,18 +896,18 @@ export class NPCEntity extends PathingEntity {
                 ak = false;
             } else {
                 if (am === '') {
-                    this.member2984(this.npcType.getName());
+                    this.setDisplayName(this.npcType.getName());
                 } else {
-                    this.member2984(am);
+                    this.setDisplayName(am);
                 }
-                K ^= UpdateMask.member7862;
+                K ^= UpdateMask.NPC_NAME;
             }
         }
-        if ((K & UpdateMask.member7850) !== 0) {
-            this.member10033(packet.gSmart2or4null());
-            K ^= UpdateMask.member7850;
+        if ((K & UpdateMask.NPC_TYPE) !== 0) {
+            this.setNpcTypeId(packet.gSmart2or4null());
+            K ^= UpdateMask.NPC_TYPE;
         }
-        if ((K & UpdateMask.member7863) !== 0) {
+        if ((K & UpdateMask.NPC_COMBAT_LEVEL) !== 0) {
             let vislevel: number;
             if (aJ.member10042 === undefined) {
                 vislevel = packet.g2();
@@ -922,14 +922,14 @@ export class NPCEntity extends PathingEntity {
                     ak = false;
                 } else {
                     this.vislevel = this.npcType.getVisLevel();
-                    K ^= UpdateMask.member7863;
+                    K ^= UpdateMask.NPC_COMBAT_LEVEL;
                 }
             } else {
                 this.vislevel = vislevel;
-                K ^= UpdateMask.member7863;
+                K ^= UpdateMask.NPC_COMBAT_LEVEL;
             }
         }
-        if ((K & UpdateMask.member7855) !== 0) {
+        if ((K & UpdateMask.NPC_SPOTANIM_1) !== 0) {
             aj = packet.g2_alt1();
             if (aj === 65535) {
                 aj = -1;
@@ -945,10 +945,10 @@ export class NPCEntity extends PathingEntity {
                 t = -1;
             }
             m = ((ao >> 7) & 1) === 1;
-            this.client.spotAnimationList.member7920(aj, E, ae, af, t, m, this, 1, ac);
-            K ^= UpdateMask.member7855;
+            this.client.spotAnimationList.applySpotAnimation(aj, E, ae, af, t, m, this, 1, ac);
+            K ^= UpdateMask.NPC_SPOTANIM_1;
         }
-        if ((K & UpdateMask.member7871) !== 0) {
+        if ((K & UpdateMask.NPC_SPOTANIM_3) !== 0) {
             aj = packet.g2_alt1();
             if (aj === 65535) {
                 aj = -1;
@@ -964,10 +964,10 @@ export class NPCEntity extends PathingEntity {
                 t = -1;
             }
             m = ((ao >> 7) & 1) === 1;
-            this.client.spotAnimationList.member7920(aj, E, ae, af, t, m, this, 3, ac);
-            K ^= UpdateMask.member7871;
+            this.client.spotAnimationList.applySpotAnimation(aj, E, ae, af, t, m, this, 3, ac);
+            K ^= UpdateMask.NPC_SPOTANIM_3;
         }
-        if ((K & UpdateMask.member7870) !== 0) {
+        if ((K & UpdateMask.NPC_SPOTANIM_2) !== 0) {
             aj = packet.g2();
             if (aj === 65535) {
                 aj = -1;
@@ -983,14 +983,14 @@ export class NPCEntity extends PathingEntity {
                 t = -1;
             }
             m = ((ao >> 7) & 1) === 1;
-            this.client.spotAnimationList.member7920(aj, E, ae, af, t, m, this, 2, ac);
-            K ^= UpdateMask.member7870;
+            this.client.spotAnimationList.applySpotAnimation(aj, E, ae, af, t, m, this, 2, ac);
+            K ^= UpdateMask.NPC_SPOTANIM_2;
         }
-        if ((K & UpdateMask.member7845) !== 0) {
+        if ((K & UpdateMask.NPC_FACE_COORD) !== 0) {
             const r = packet.g2_alt2();
             const n = packet.g2_alt1();
-            this.member7619((r - 1) >> 1, (n - 1) >> 1);
-            K ^= UpdateMask.member7845;
+            this.faceCoordinate((r - 1) >> 1, (n - 1) >> 1);
+            K ^= UpdateMask.NPC_FACE_COORD;
         }
         if ((K & UpdateMask.member7867) !== 0) {
             const ay = packet.getArray()[packet.getPos()];
@@ -1003,7 +1003,7 @@ export class NPCEntity extends PathingEntity {
             }
             K ^= UpdateMask.member7867;
         }
-        if ((K & UpdateMask.member7857) !== 0) {
+        if ((K & UpdateMask.NPC_FORCE_MOVEMENT) !== 0) {
             const N = packet.g1s_alt2();
             const aF = packet.g1s_alt1();
             const av = packet.g1s_alt1();
@@ -1012,20 +1012,20 @@ export class NPCEntity extends PathingEntity {
             packet.g1s_alt2();
             const aC = packet.g2_alt1();
             const aB = packet.g2_alt1();
-            const aD = AngleConversion.member4655(packet.g2_alt1());
-            this.member7689(N, aF, av, aE, aC, aB, aD);
-            K ^= UpdateMask.member7857;
+            const aD = AngleConversion.normaliseAngle(packet.g2_alt1());
+            this.setForcedMovement(N, aF, av, aE, aC, aB, aD);
+            K ^= UpdateMask.NPC_FORCE_MOVEMENT;
         }
-        if ((K & UpdateMask.member7853) !== 0) {
+        if ((K & UpdateMask.NPC_ANIMATION_BATCH) !== 0) {
             const sequences = packet.g1_alt3();
             for (let sequence = 0; sequence < sequences; sequence++) {
                 packet.gSmart2or4null();
                 packet.g1();
                 packet.g2_alt2();
             }
-            K ^= UpdateMask.member7853;
+            K ^= UpdateMask.NPC_ANIMATION_BATCH;
         }
-        if ((K & UpdateMask.member7865) !== 0) {
+        if ((K & UpdateMask.NPC_VAR_UPDATE) !== 0) {
             aM = true;
 
             if (aJ.member10043 === undefined) {
@@ -1062,22 +1062,22 @@ export class NPCEntity extends PathingEntity {
                 ab[aH] = T;
             }
             if (aM) {
-                s = this.member7675();
+                s = this.getVarDomain();
                 for (const key in ab) {
-                    s.member2921(Number(key), ab[key]);
+                    s.setVariable(Number(key), ab[key]);
                 }
-                K ^= UpdateMask.member7865;
+                K ^= UpdateMask.NPC_VAR_UPDATE;
             }
         }
-        if ((K & UpdateMask.member7846) !== 0) {
+        if ((K & UpdateMask.NPC_ANIMATION) !== 0) {
             for (let A = 0; A < MoveSpeed.COUNT; A++) {
                 b[A] = packet.gSmart2or4null();
             }
             const x = packet.g1_alt1();
-            this.member6338(b, x, ac);
-            K ^= UpdateMask.member7846;
+            this.applyNpcAnimations(b, x, ac);
+            K ^= UpdateMask.NPC_ANIMATION;
         }
-        if ((K & UpdateMask.member7849) !== 0) {
+        if ((K & UpdateMask.NPC_HITMARKS) !== 0) {
             const Z = packet.g1();
             for (let A = 0; A < Z; A++) {
                 ag = -1;
@@ -1117,11 +1117,11 @@ export class NPCEntity extends PathingEntity {
                     this.getHitmarksAndHeadbars().removeHeadbar(aa);
                 }
             }
-            K ^= UpdateMask.member7849;
+            K ^= UpdateMask.NPC_HITMARKS;
         }
-        if ((K & UpdateMask.member7874) !== 0) {
-            this.member7683(packet.g1_alt3() === 1);
-            K ^= UpdateMask.member7874;
+        if ((K & UpdateMask.NPC_SKIP_PRIORITY_CHECK) !== 0) {
+            this.setSkipPriorityCheck(packet.g1_alt3() === 1);
+            K ^= UpdateMask.NPC_SKIP_PRIORITY_CHECK;
         }
         if (ak) {
             return undefined;
@@ -1149,9 +1149,9 @@ export class NPCEntity extends PathingEntity {
         if (multiNPC !== undefined && multiNPC !== null) {
             const configType = this.client.configProvider.getConfigType(Js5ConfigGroup.BASTYPE.groupId, this.member7702());
             if (configType !== null) {
-                const i = this.member7691().member4325();
+                const i = this.getAnimatedModel().member4325();
                 if (i !== null) {
-                    const k = i.member4261();
+                    const k = i.getSeq();
                     let backgroundSoundWalk = multiNPC.getBackgroundSoundWalk();
                     if (k === -1 || i.member4264()) {
                         backgroundSoundWalk = multiNPC.getBackgroundSoundReady();
@@ -1206,7 +1206,7 @@ export class NPCEntity extends PathingEntity {
         if (this.client.hintArrowList.member10044(this)) {
             e += 2048;
         }
-        if (!this.member7698()) {
+        if (!this.getHiddenByPriority()) {
             e++;
         }
         if (this.getHitmarksAndHeadbars().hasHeadbars()) {

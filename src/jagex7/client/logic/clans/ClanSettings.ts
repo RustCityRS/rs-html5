@@ -47,7 +47,7 @@ export class ClanSettings {
         this.decode(packet);
     }
 
-    member8408() {
+    getRevision() {
         return this.revision;
     }
 
@@ -59,7 +59,7 @@ export class ClanSettings {
         return this.clanName;
     }
 
-    member8410() {
+    getCreationTime() {
         return this.creationTime;
     }
 

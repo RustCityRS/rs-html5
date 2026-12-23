@@ -50,7 +50,7 @@ export class BuildSingleLocationWorker {
 
     member2237(p: WorkerResources, q: number, o: TerrainMaterial[]) {}
 
-    member1648(o: TextureAtlasesInfo, p: number) {}
+    receiveTextureAtlases(o: TextureAtlasesInfo, p: number) {}
 
     service(y: WorkerResources) {
         const modelRT7 = new ModelRT7(undefined, undefined, undefined, undefined, undefined, undefined, this.model);
@@ -152,8 +152,8 @@ export class BuildSingleLocationWorker {
             o.push(r.buffer);
         }
         return {
-            member1658: p,
-            member1659: o
+            result: p,
+            resultTransfers: o
         };
     }
 }

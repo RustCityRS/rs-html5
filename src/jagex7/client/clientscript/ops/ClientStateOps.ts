@@ -80,7 +80,7 @@ ClientScriptOpCode._playermember.execute = (state) => {
 };
 ClientScriptOpCode._userdetail_quickchat.execute = (state) => {
     const userDetails = client.getUserDetails();
-    if (userDetails !== undefined && userDetails.member8058() && !userDetails.member8064()) {
+    if (userDetails !== undefined && userDetails.getUnder13() && !userDetails.getQuickChat()) {
         state.intStack[state.intStackPointer++] = 1;
     } else {
         state.intStack[state.intStackPointer++] = 0;
@@ -91,7 +91,7 @@ ClientScriptOpCode._userdetail_lobby_membership.execute = (state) => {
     if (userDetails !== undefined) {
         state.intStack[state.intStackPointer++] = Math.floor(userDetails.getSubscriptionExpiry() / 60000);
         state.intStack[state.intStackPointer++] = Math.floor(
-            (userDetails.getSubscriptionExpiry() - Date.now() - client.getUserDetails().member8102()) / 60000
+            (userDetails.getSubscriptionExpiry() - Date.now() - client.getUserDetails().getServerClockOffset()) / 60000
         );
         state.intStack[state.intStackPointer++] = userDetails.getActiveSubscription() ? 1 : 0;
     } else {
@@ -138,7 +138,7 @@ ClientScriptOpCode._userdetail_lobby_lastloginaddress.execute = (state) => {
 ClientScriptOpCode._userdetail_lobby_emailstatus.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
-        state.intStack[state.intStackPointer++] = userDetails.member8072();
+        state.intStack[state.intStackPointer++] = userDetails.getLobbyEmailStatus();
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
@@ -146,7 +146,7 @@ ClientScriptOpCode._userdetail_lobby_emailstatus.execute = (state) => {
 ClientScriptOpCode._userdetail_lobby_ccexpiry.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
-        state.intStack[state.intStackPointer++] = userDetails.member8080();
+        state.intStack[state.intStackPointer++] = userDetails.getLobbyCCExpiry();
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
@@ -170,7 +170,7 @@ ClientScriptOpCode._userdetail_lobby_dobrequested.execute = (state) => {
 ClientScriptOpCode._userdetail_dob.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
-        state.intStack[state.intStackPointer++] = userDetails.member8060() ? 1 : 0;
+        state.intStack[state.intStackPointer++] = userDetails.getDateOfBirth() ? 1 : 0;
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
@@ -202,7 +202,7 @@ ClientScriptOpCode._userdetail_lobby_jcoins_balance.execute = (state) => {
 ClientScriptOpCode._userdetail_lobby_loyalty_balance.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
-        state.intStack[state.intStackPointer++] = userDetails.member8086();
+        state.intStack[state.intStackPointer++] = userDetails.getLobbyLoyaltyBalance();
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
@@ -247,7 +247,7 @@ ClientScriptOpCode._gender.execute = (state) => {
 ClientScriptOpCode._staffmodlevel.execute = (state) => {
     const userDetails = client.getUserDetails();
     if (userDetails !== undefined) {
-        state.intStack[state.intStackPointer++] = userDetails.member7909();
+        state.intStack[state.intStackPointer++] = userDetails.getStaffModLevel();
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }
@@ -265,7 +265,7 @@ ClientScriptOpCode._playermodlevel.execute = (state) => {
     const userDetails = client.getUserDetails();
 
     if (userDetails !== undefined && userDetails.member8057()) {
-        state.intStack[state.intStackPointer++] = userDetails.member8055();
+        state.intStack[state.intStackPointer++] = userDetails.getPlayerModLevel();
     } else {
         state.intStack[state.intStackPointer++] = 0;
     }

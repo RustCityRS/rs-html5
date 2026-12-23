@@ -231,7 +231,7 @@ profiles[GraphicsAutoSetup.member3737] = {
         const F = mat4.identity();
         const I = mat4.create();
         const G = mat3.identity();
-        renderer.member3611.member1630();
+        renderer.guiManager.member1630();
         renderer.disableDepth();
         const N = vec3.create();
         for (let M = 0; M < 256; M++) {
@@ -263,7 +263,7 @@ profiles[GraphicsAutoSetup.member3738] = {
             const J = Math.random() * (renderer.getCanvasHeight() - G);
             MessageBox.member3614(F, J, I, G);
         }
-        renderer.member3611.member1630();
+        renderer.guiManager.member1630();
         return true;
     }
 };
@@ -275,7 +275,7 @@ function s(K: FXAAEffect | BloomEffect, I: number) {
     const G = Math.random() * (renderer.getCanvasWidth() - J);
     const L = Math.random() * (renderer.getCanvasHeight() - H);
     MessageBox.member3614(G, L, J, H);
-    renderer.member3611.member1630();
+    renderer.guiManager.member1630();
     for (let F = 0; F != I; ++F) {
         K.perform(y.getColorTexture(), a);
     }

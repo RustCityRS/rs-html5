@@ -1,50 +1,50 @@
 // 858 h.has, bootstrap.caw (module 208)
 export class Bz2State {
-    member2636: Uint8Array | null;
-    member2637: number;
-    member2638: number | null;
-    member2639: number | null;
-    member2640: number | null;
-    member2641: Uint8Array | null;
-    member2642: number;
-    member2643: number | null;
-    member2644: number | null;
-    member2645: number | null;
-    member2646: number | null;
-    member2647: number | null;
-    member2648: boolean | null;
-    member2649: number | null;
-    member2650: number | null;
-    member2651: number | null;
-    member2652: number | null;
-    member2653: number | null;
-    member2654: number | null;
-    member2655: number | null;
+    input: Uint8Array | null;
+    nextIn: number;
+    availableIn: number | null;
+    totalInLo32: number | null;
+    totalInHi32: number | null;
+    output: Uint8Array | null;
+    nextOut: number;
+    availableOut: number | null;
+    totalOutLo32: number | null;
+    totalOutHi32: number | null;
+    stateOutCh: number | null;
+    stateOutLen: number | null;
+    blockRandomised: boolean | null;
+    bitBuffer: number | null;
+    liveBits: number | null;
+    blockSize100k: number | null;
+    blockNumber: number | null;
+    originalPointer: number | null;
+    transformPosition: number | null;
+    currentByte: number | null;
 
-    readonly member2656: Uint32Array;
+    readonly byteCounts: Uint32Array;
 
-    member2657: number | null;
+    usedBlockBytes: number | null;
 
-    readonly member2658: Uint32Array;
-    readonly member2659: Uint32Array;
+    readonly cumulativeCounts: Uint32Array;
+    readonly cumulativeCountsCopy: Uint32Array;
 
-    member2660: Uint32Array | null;
-    member2661: number | null;
+    transformTable: Uint32Array | null;
+    inUseCount: number | null;
 
-    readonly member2662: Uint8Array;
-    readonly member2663: Uint8Array;
-    readonly member2664: Uint8Array;
-    readonly member2665: Uint8Array;
-    readonly member2666: Uint32Array;
-    readonly member2667: Uint8Array;
-    readonly member2668: Uint8Array;
-    readonly member2669: Uint8Array[];
-    readonly member2670: Uint32Array[];
+    readonly inUse: Uint8Array;
+    readonly inUse16: Uint8Array;
+    readonly seqToUnseq: Uint8Array;
+    readonly mtfSymbols: Uint8Array;
+    readonly mtfBase: Uint32Array;
+    readonly selectors: Uint8Array;
+    readonly selectorMtf: Uint8Array;
+    readonly codeLengths: Uint8Array[];
+    readonly limits: Uint32Array[];
     readonly base: Uint32Array[];
-    readonly member2671: Uint32Array[];
-    readonly member2672: Uint32Array;
+    readonly permutations: Uint32Array[];
+    readonly minLengths: Uint32Array;
 
-    member2673: number | null;
+    blockLength: number | null;
 
     constructor() {
         const E = 4096;
@@ -53,81 +53,81 @@ export class Bz2State {
         const b = 6;
         const A = 50;
         const T = 2 + 900000 / A;
-        this.member2636 = null;
+        this.input = null;
 
-        this.member2637 = 0;
+        this.nextIn = 0;
 
-        this.member2638 = null;
+        this.availableIn = null;
 
-        this.member2639 = null;
+        this.totalInLo32 = null;
 
-        this.member2640 = null;
+        this.totalInHi32 = null;
 
-        this.member2641 = null;
+        this.output = null;
 
-        this.member2642 = 0;
+        this.nextOut = 0;
 
-        this.member2643 = null;
+        this.availableOut = null;
 
-        this.member2644 = null;
+        this.totalOutLo32 = null;
 
-        this.member2645 = null;
+        this.totalOutHi32 = null;
 
-        this.member2646 = null;
+        this.stateOutCh = null;
 
-        this.member2647 = null;
+        this.stateOutLen = null;
 
-        this.member2648 = null;
+        this.blockRandomised = null;
 
-        this.member2649 = null;
+        this.bitBuffer = null;
 
-        this.member2650 = null;
+        this.liveBits = null;
 
-        this.member2651 = null;
+        this.blockSize100k = null;
 
-        this.member2652 = null;
+        this.blockNumber = null;
 
-        this.member2653 = null;
+        this.originalPointer = null;
 
-        this.member2654 = null;
+        this.transformPosition = null;
 
-        this.member2655 = null;
+        this.currentByte = null;
 
-        this.member2656 = new Uint32Array(new ArrayBuffer(256 * 4));
+        this.byteCounts = new Uint32Array(new ArrayBuffer(256 * 4));
 
-        this.member2657 = null;
+        this.usedBlockBytes = null;
 
-        this.member2658 = new Uint32Array(new ArrayBuffer(257 * 4));
+        this.cumulativeCounts = new Uint32Array(new ArrayBuffer(257 * 4));
 
-        this.member2659 = new Uint32Array(new ArrayBuffer(257 * 4));
+        this.cumulativeCountsCopy = new Uint32Array(new ArrayBuffer(257 * 4));
 
-        this.member2660 = null;
+        this.transformTable = null;
 
-        this.member2661 = null;
+        this.inUseCount = null;
 
-        this.member2662 = new Uint8Array(new ArrayBuffer(256));
+        this.inUse = new Uint8Array(new ArrayBuffer(256));
 
-        this.member2663 = new Uint8Array(new ArrayBuffer(16));
+        this.inUse16 = new Uint8Array(new ArrayBuffer(16));
 
-        this.member2664 = new Uint8Array(new ArrayBuffer(256));
+        this.seqToUnseq = new Uint8Array(new ArrayBuffer(256));
 
         let Z: number;
-        this.member2665 = new Uint8Array(new ArrayBuffer(E));
+        this.mtfSymbols = new Uint8Array(new ArrayBuffer(E));
 
-        this.member2666 = new Uint32Array(new ArrayBuffer((4 * 256) / g));
+        this.mtfBase = new Uint32Array(new ArrayBuffer((4 * 256) / g));
 
-        this.member2667 = new Uint8Array(new ArrayBuffer(T));
+        this.selectors = new Uint8Array(new ArrayBuffer(T));
 
-        this.member2668 = new Uint8Array(new ArrayBuffer(T));
+        this.selectorMtf = new Uint8Array(new ArrayBuffer(T));
 
-        this.member2669 = new Array(b);
+        this.codeLengths = new Array(b);
         for (Z = 0; Z < b; Z++) {
-            this.member2669[Z] = new Uint8Array(new ArrayBuffer(C));
+            this.codeLengths[Z] = new Uint8Array(new ArrayBuffer(C));
         }
 
-        this.member2670 = new Array(b);
+        this.limits = new Array(b);
         for (Z = 0; Z < b; Z++) {
-            this.member2670[Z] = new Uint32Array(new ArrayBuffer(C * 4));
+            this.limits[Z] = new Uint32Array(new ArrayBuffer(C * 4));
         }
 
         this.base = new Array(b);
@@ -135,13 +135,13 @@ export class Bz2State {
             this.base[Z] = new Uint32Array(new ArrayBuffer(C * 4));
         }
 
-        this.member2671 = new Array(b);
+        this.permutations = new Array(b);
         for (Z = 0; Z < b; Z++) {
-            this.member2671[Z] = new Uint32Array(new ArrayBuffer(C * 4));
+            this.permutations[Z] = new Uint32Array(new ArrayBuffer(C * 4));
         }
 
-        this.member2672 = new Uint32Array(new ArrayBuffer(b * 4));
+        this.minLengths = new Uint32Array(new ArrayBuffer(b * 4));
 
-        this.member2673 = null;
+        this.blockLength = null;
     }
 }

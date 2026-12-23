@@ -30,7 +30,7 @@ export class ObjStackList extends SceneRequestList<ObjStackEntity> {
 
     member9790(h: CoordFine, g: number) {
         for (let e = this.getFirst(); e !== undefined; e = this.getNext()) {
-            if (h.equals(e.member8376())) {
+            if (h.equals(e.getServerLocationFine())) {
                 e.member8379(g);
                 if (e.member10297()) {
                     e.destroy();

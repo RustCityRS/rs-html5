@@ -103,16 +103,16 @@ export class BuildNPCMain extends AssetJob {
             member2165: this.npcType.getAmbient()
         };
         return {
-            member2865: d,
-            member2866: this.modelData
+            request: d,
+            requestTransfers: this.modelData
         };
     }
 
-    member2867(b: BuiltNPC) {
+    acceptResult(b: BuiltNPC) {
         this.builtNPC = b;
     }
 
-    member2868() {
+    getResult() {
         return this.builtNPC;
     }
 }

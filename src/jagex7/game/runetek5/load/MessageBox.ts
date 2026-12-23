@@ -39,12 +39,12 @@ export class MessageBox {
 
     static member3614(L: number, N: number, M: number, K: number) {
         const width = F.getWidth();
-        renderer.member3611.member3612(L + width, N + width, L + M - width * 2, N + K - width * 2, 4294967295, 0, 0, 1, 1, h, false);
-        renderer.member3611.member3598(L, N, L + j.getWidth(), N + j.getHeight(), 4294967295, 0, 0, 1, 1, texture2D, false);
-        renderer.member3611.member3598(L + M - j.getWidth(), N, L + M, N + j.getHeight(), 4294967295, 1, 0, 0, 1, texture2D, false);
-        renderer.member3611.member3598(L, N + K - j.getHeight(), L + j.getWidth(), N + K, 4294967295, 0, 1, 1, 0, texture2D, false);
-        renderer.member3611.member3598(L + M - j.getWidth(), N + K - j.getHeight(), L + M, N + K, 4294967295, 1, 1, 0, 0, texture2D, false);
-        renderer.member3611.member3612(
+        renderer.guiManager.member3612(L + width, N + width, L + M - width * 2, N + K - width * 2, 4294967295, 0, 0, 1, 1, h, false);
+        renderer.guiManager.member3598(L, N, L + j.getWidth(), N + j.getHeight(), 4294967295, 0, 0, 1, 1, texture2D, false);
+        renderer.guiManager.member3598(L + M - j.getWidth(), N, L + M, N + j.getHeight(), 4294967295, 1, 0, 0, 1, texture2D, false);
+        renderer.guiManager.member3598(L, N + K - j.getHeight(), L + j.getWidth(), N + K, 4294967295, 0, 1, 1, 0, texture2D, false);
+        renderer.guiManager.member3598(L + M - j.getWidth(), N + K - j.getHeight(), L + M, N + K, 4294967295, 1, 1, 0, 0, texture2D, false);
+        renderer.guiManager.member3612(
             L,
             N + j.getHeight(),
             L + width,
@@ -57,7 +57,7 @@ export class MessageBox {
             u,
             false
         );
-        renderer.member3611.member3613(
+        renderer.guiManager.member3613(
             L + j.getWidth(),
             N,
             L + j.getWidth() + M - 2 * j.getWidth(),
@@ -71,7 +71,7 @@ export class MessageBox {
             false,
             Math.PI / 2
         );
-        renderer.member3611.member3613(
+        renderer.guiManager.member3613(
             L + M - width,
             N + j.getHeight(),
             L + M,
@@ -85,7 +85,7 @@ export class MessageBox {
             false,
             Math.PI
         );
-        renderer.member3611.member3613(
+        renderer.guiManager.member3613(
             L + j.getWidth(),
             N + K - width,
             L + j.getWidth() + M - 2 * j.getWidth(),
@@ -158,7 +158,7 @@ export class MessageBox {
         const P = 250;
         const O = s.member3569();
         let N = FontRenderer.member3584(m, P, s, null);
-        let L = FontRenderer.member3583(m, P, O.member3573(), s, null);
+        let L = FontRenderer.member3583(m, P, O.getBaseline(), s, null);
         const width = F.getWidth();
         const M = width + 4;
         N += M * 2;
@@ -193,14 +193,14 @@ export class MessageBox {
             L - M * 2,
             TextAlignment.member3566,
             TextAlignment.member3566,
-            O.member3573(),
+            O.getBaseline(),
             -1,
             (i << 8) | 255,
             255,
             null,
             null
         );
-        renderer.member3611.member1630();
+        renderer.guiManager.member1630();
         renderer.popViewportClipping();
     }
 }

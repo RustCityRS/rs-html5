@@ -9,19 +9,19 @@ import type { Js5ConfigGroup } from '../config/Js5ConfigGroup';
 
 export const AssetWorkerMessage = {
     LOG: 1,
-    member2313: 2,
-    member2314: 3,
-    member2315: 4,
+    INITIALISE_WORKER: 2,
+    WORKER_ACTIVITY: 3,
+    CONFIG_LIST: 4,
     COMPLETE: 5,
-    member2316: 6,
-    member2317: 7,
-    member2318: 8,
-    member2319: 9,
-    member2320: 10,
+    MATERIALS: 6,
+    TEXTURE_ATLASES: 7,
+    COLLECT_GARBAGE: 8,
+    BILLBOARDS: 9,
+    LOG_CONSTRUCTION_COUNTS: 10,
     ERROR: 11,
     member2321: 12,
-    member2322: 13,
-    member2323: 14,
+    PARTICLES: 13,
+    TEXTURE_ATLAS_SETTINGS: 14,
     member2324: 102,
     member2325: 103,
     BUILD_ANIMATION: 105,
@@ -45,25 +45,25 @@ export interface TerrainMaterial {
 
 export interface WorkerResources {
     requestConfigList(group: TerrainConfigGroup, configIds: number[], workerId: number, kind: number): void;
-    member1654(materials: number[], workerId: number, level?: number): void;
+    requestMaterials(materials: number[], workerId: number, level?: number): void;
     member1645(): number;
 }
 
 export type AssetResult = SerializedAnimation | BuiltTerrainLevel[] | BuiltSingleLocation | BuiltWater[] | BuiltNPC;
 
 export interface ConfigRequest {
-    messageType: typeof AssetWorkerMessage.member2315;
+    messageType: typeof AssetWorkerMessage.CONFIG_LIST;
     group: TerrainConfigGroup;
     configIds: number[];
     workerId: number;
-    member2378: number;
-    member2383: number;
+    threadIndex: number;
+    level: number;
 }
 
 export interface AtlasReply {
-    messageType: typeof AssetWorkerMessage.member2317;
+    messageType: typeof AssetWorkerMessage.TEXTURE_ATLASES;
     textureAtlasesInfo: SerializedTextureAtlases | null;
-    member2383: number | null;
+    level: number | null;
     workerId: number | null;
 }
 
@@ -71,12 +71,12 @@ export type AssetWorkerReply =
     | ConfigRequest
     | { messageType: typeof AssetWorkerMessage.LOG; logMessage: string | null }
     | { messageType: typeof AssetWorkerMessage.ERROR; stack: string | null; workerId: number }
-    | { messageType: typeof AssetWorkerMessage.member2314; member2378: number; activity: number; member2385: number }
+    | { messageType: typeof AssetWorkerMessage.WORKER_ACTIVITY; threadIndex: number; activity: number; member2385: number }
     | {
-          messageType: typeof AssetWorkerMessage.member2317;
-          member2378: number;
+          messageType: typeof AssetWorkerMessage.TEXTURE_ATLASES;
+          threadIndex: number;
           workerId: number;
-          member2383?: number;
+          level?: number;
           materialIDList: number[];
       }
-    | { messageType: typeof AssetWorkerMessage.COMPLETE; member2378: number; workerId: number; result: AssetResult };
+    | { messageType: typeof AssetWorkerMessage.COMPLETE; threadIndex: number; workerId: number; result: AssetResult };

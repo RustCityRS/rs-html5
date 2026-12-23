@@ -35,7 +35,7 @@ class AddMember {
     }
 
     apply(M: PlayerGroup) {
-        M.member8304(this.member2996);
+        M.addMember(this.member2996);
     }
 }
 
@@ -47,7 +47,7 @@ class RemoveMember {
     }
 
     apply(M: PlayerGroup) {
-        M.member8305(this.member8319);
+        M.removeMember(this.member8319);
     }
 }
 
@@ -62,7 +62,7 @@ class AddBanned {
     }
 
     apply(M: PlayerGroup) {
-        M.member8306(this.member8320);
+        M.addBanned(this.member8320);
     }
 }
 
@@ -74,7 +74,7 @@ class RemoveBanned {
     }
 
     apply(M: PlayerGroup) {
-        M.member8307(this.member8319);
+        M.removeBanned(this.member8319);
     }
 }
 
@@ -88,7 +88,7 @@ class SetMemberRank {
     }
 
     apply(M: PlayerGroup) {
-        M.member8308(this.member8319, this.member8321);
+        M.setMemberRank(this.member8319, this.member8321);
     }
 }
 
@@ -102,7 +102,7 @@ class SetMemberOnline {
     }
 
     apply(M: PlayerGroup) {
-        M.member8309(this.member8319, this.worldId);
+        M.setMemberOnline(this.member8319, this.worldId);
     }
 }
 
@@ -114,7 +114,7 @@ class SetMemberOffline {
     }
 
     apply(M: PlayerGroup) {
-        M.member8310(this.member8319);
+        M.setMemberOffline(this.member8319);
     }
 }
 
@@ -128,7 +128,7 @@ class SetMemberReady {
     }
 
     apply(M: PlayerGroup) {
-        M.member8311(this.member8319, this.ready);
+        M.setMemberReady(this.member8319, this.ready);
     }
 }
 
@@ -142,7 +142,7 @@ class SetMemberTeam {
     }
 
     apply(M: PlayerGroup) {
-        M.member8312(this.member8319, this.team);
+        M.setMemberTeam(this.member8319, this.team);
     }
 }
 
@@ -150,7 +150,7 @@ class SetGameLoading {
     decode() {}
 
     apply(M: PlayerGroup) {
-        M.member8313();
+        M.setGameLoading();
     }
 }
 
@@ -158,7 +158,7 @@ class StartGame {
     decode() {}
 
     apply(M: PlayerGroup) {
-        M.member8314();
+        M.startGame();
     }
 }
 
@@ -172,7 +172,7 @@ class UpdateMember {
     }
 
     apply(M: PlayerGroup) {
-        M.member8315(this.member8319, this.member2996);
+        M.updateMember(this.member8319, this.member2996);
     }
 }
 
@@ -195,7 +195,7 @@ class SetVarValue {
         if (this.member8323 === undefined) {
             return;
         }
-        M.member8295().setVarValue(this.types.getVarPlayerGroupTypeList().list(this.member8323.id), this.member8323.value);
+        M.getVariables().setVarValue(this.types.getVarPlayerGroupTypeList().list(this.member8323.id), this.member8323.value);
     }
 }
 
@@ -218,7 +218,7 @@ class SetVarBitValue {
 
     apply(M: PlayerGroup) {
         if (this.member8324 !== -1) {
-            M.member8295().setVarBitValue(this.types.getVarBitTypeList().list(this.member8324), this.member8325);
+            M.getVariables().setVarBitValue(this.types.getVarBitTypeList().list(this.member8324), this.member8325);
         }
     }
 }
@@ -231,18 +231,18 @@ export class PlayerGroupDelta {
         this.decode(packet, types);
     }
 
-    member8299() {
+    getRevision() {
         return this.revision;
     }
 
     member8317(N: PlayerGroup) {
-        if (N.member8299() !== this.revision) {
+        if (N.getRevision() !== this.revision) {
             throw new Error('966 ');
         }
         for (let M = 0; M < this.updates.length; M++) {
             this.updates[M].apply(N);
         }
-        N.member8300();
+        N.incrementRevision();
     }
 
     member8318() {

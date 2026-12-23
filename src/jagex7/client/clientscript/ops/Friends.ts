@@ -106,8 +106,8 @@ function j(o: string) {
     }
     if (client.relationshipManager.member7106() >= client.relationshipManager.member7107) {
         const k = client.getUserDetails().isPlayerMember()
-            ? LocalisedText.member6733[client.clientParameters.LANG.value.id]
-            : LocalisedText.member6732[client.clientParameters.LANG.value.id];
+            ? LocalisedText._FRIENDS_LIST_FULL_MEMBERS[client.clientParameters.LANG.value.id]
+            : LocalisedText._FRIENDS_LIST_FULL[client.clientParameters.LANG.value.id];
         client.chatHistory.addChat(ChatType.ENGINE, 0, '', '', '', k);
         client.relationshipManager.member7094({
             member8754: AddFriendReply.member6106.id,
@@ -117,10 +117,10 @@ function j(o: string) {
     }
     StringTools.toBaseDisplayName(o, n);
     if (client.relationshipManager.member7140(client.getUserDetails().getDisplayName(), o)) {
-        client.chatHistory.addChat(ChatType.ENGINE, 0, '', '', '', LocalisedText.member6849[client.clientParameters.LANG.value.id]);
+        client.chatHistory.addChat(ChatType.ENGINE, 0, '', '', '', LocalisedText._YOURSELF_FRIEND_LIST[client.clientParameters.LANG.value.id]);
         client.relationshipManager.member7094({
             member8754: AddFriendReply.member6104.id,
-            member3463: LocalisedText.member6849[client.clientParameters.LANG.value.id]
+            member3463: LocalisedText._YOURSELF_FRIEND_LIST[client.clientParameters.LANG.value.id]
         });
         return;
     }
@@ -131,11 +131,11 @@ function j(o: string) {
             '',
             '',
             '',
-            o.concat(LocalisedText.member6845[client.clientParameters.LANG.value.id])
+            o.concat(LocalisedText._FRIENDLISTDUPE[client.clientParameters.LANG.value.id])
         );
         client.relationshipManager.member7094({
             member8754: AddFriendReply.member6105.id,
-            member3463: o.concat(LocalisedText.member6845[client.clientParameters.LANG.value.id])
+            member3463: o.concat(LocalisedText._FRIENDLISTDUPE[client.clientParameters.LANG.value.id])
         });
         return;
     }
@@ -146,16 +146,16 @@ function j(o: string) {
             '',
             '',
             '',
-            LocalisedText.member6852[client.clientParameters.LANG.value.id].concat(
+            LocalisedText._PLEASE_REMOVE_FRIEND[client.clientParameters.LANG.value.id].concat(
                 o,
-                LocalisedText.member6853[client.clientParameters.LANG.value.id]
+                LocalisedText._FROM_IGNORE_LIST[client.clientParameters.LANG.value.id]
             )
         );
         client.relationshipManager.member7094({
             member8754: AddFriendReply.member6107.id,
-            member3463: LocalisedText.member6852[client.clientParameters.LANG.value.id].concat(
+            member3463: LocalisedText._PLEASE_REMOVE_FRIEND[client.clientParameters.LANG.value.id].concat(
                 o,
-                LocalisedText.member6853[client.clientParameters.LANG.value.id]
+                LocalisedText._FROM_IGNORE_LIST[client.clientParameters.LANG.value.id]
             )
         });
         return;
@@ -176,7 +176,7 @@ function i(n: string) {
     if (n === null) {
         client.relationshipManager.member7096({
             member8754: RemoveFriendReply.member6721.id,
-            member3463: LocalisedText.member6735[client.clientParameters.LANG.value.id]
+            member3463: LocalisedText._DELETE_FRIEND_UNKNOWN_PLAYER[client.clientParameters.LANG.value.id]
         });
         return;
     }
@@ -184,7 +184,7 @@ function i(n: string) {
     if (r === null) {
         client.relationshipManager.member7096({
             member8754: RemoveFriendReply.member6721.id,
-            member3463: LocalisedText.member6735[client.clientParameters.LANG.value.id]
+            member3463: LocalisedText._DELETE_FRIEND_UNKNOWN_PLAYER[client.clientParameters.LANG.value.id]
         });
         return;
     }
@@ -192,7 +192,7 @@ function i(n: string) {
         const q = client.relationshipManager.member7103(k);
         if (client.relationshipManager.member7140(n, q.name)) {
             client.relationshipManager.member7105(k);
-            client.transmissionManager.member7144();
+            client.transmissionManager.setFriendTransmitted();
             client.playerList.iteratePlayers(d);
             client.relationshipManager.member7138();
             const connection = client.connectionManager.getConnection();
@@ -205,7 +205,7 @@ function i(n: string) {
     }
     client.relationshipManager.member7096({
         member8754: RemoveFriendReply.member8751.id,
-        member3463: LocalisedText.member6735[client.clientParameters.LANG.value.id]
+        member3463: LocalisedText._DELETE_FRIEND_UNKNOWN_PLAYER[client.clientParameters.LANG.value.id]
     });
 }
 

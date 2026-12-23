@@ -21,7 +21,7 @@ export class KeyPressInputEvent {
             if (key == null || key.keyCode !== this.keyCode) {
                 continue;
             }
-            const modifiers = (key.member3113 ? SHIFT : 0) | (key.member3115 ? ALT : 0) | (key.member3114 ? CONTROL : 0);
+            const modifiers = (key.shiftDown ? SHIFT : 0) | (key.altDown ? ALT : 0) | (key.controlDown ? CONTROL : 0);
             if (modifiers === this.modifiers) {
                 return true;
             }

@@ -6,6 +6,6 @@ import { ColourChooser } from './ColourChooser';
 
 export class ClientComponentColourChooserHue extends ClientLayer {
     drawComponent(e: typeof InterfaceManager, c: typeof Client, b: number, d: number) {
-        ColourChooser.member8973(b, d, this, c.rt7Core.member3611);
+        ColourChooser.member8973(b, d, this, c.rt7Core.guiManager);
     }
 }

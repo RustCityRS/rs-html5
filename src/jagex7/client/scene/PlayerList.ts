@@ -211,13 +211,13 @@ export class PlayerList {
         }
     }
 
-    static member7926(H: number, I: Packet) {
+    static applyAppearance(H: number, I: Packet) {
         if (players[H] !== undefined) {
             players[H].member8336 = I;
         }
     }
 
-    static member7921(H: number, I: Packet) {
+    static cacheHeadIcons(H: number, I: Packet) {
         if (players[H] !== undefined) {
             players[H].member8337 = I;
         }

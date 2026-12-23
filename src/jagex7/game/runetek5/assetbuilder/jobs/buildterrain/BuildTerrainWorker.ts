@@ -146,7 +146,7 @@ export class BuildTerrainWorker {
         }
     }
 
-    member1648(Y: TextureAtlasesInfo, Z: number) {
+    receiveTextureAtlases(Y: TextureAtlasesInfo, Z: number) {
         this.builtTerrainLevels[Z].textureAtlasesInfo = Y;
         this.builtTerrainLevels[Z].member1647 = false;
     }
@@ -228,7 +228,7 @@ export class BuildTerrainWorker {
                 }
                 if (this.builtTerrainLevels[i].textureAtlasesInfo === undefined && this.builtTerrainLevels[i].member1653.length > 0) {
                     if (!this.builtTerrainLevels[i].member1647) {
-                        resourceProvider.member1654(this.builtTerrainLevels[i].member1653, an, i);
+                        resourceProvider.requestMaterials(this.builtTerrainLevels[i].member1653, an, i);
                         this.builtTerrainLevels[i].member1647 = true;
                     }
                     ad = false;
@@ -277,8 +277,8 @@ export class BuildTerrainWorker {
             terrainPatch.destroy();
         }
         return {
-            member1658: builtLevelResponse,
-            member1659: ag
+            result: builtLevelResponse,
+            resultTransfers: ag
         };
     }
 

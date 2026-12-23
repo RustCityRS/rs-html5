@@ -64,7 +64,7 @@ export class InterfaceList {
         return this.configProvider;
     }
 
-    member8678() {
+    getLruCache() {
         return this.lruCache;
     }
 
@@ -167,11 +167,11 @@ export class InterfaceList {
         }
     }
 
-    member6988(v: number, u: number) {
+    getComponent(v: number, u: number) {
         if (u === -1) {
             return this.getStaticComponent(v);
         } else {
-            return this.member7517(v, u);
+            return this.resolveComponent(v, u);
         }
     }
 
@@ -185,7 +185,7 @@ export class InterfaceList {
         }
     }
 
-    member7517(x: number, u: number) {
+    resolveComponent(x: number, u: number) {
         const y = this.getStaticComponent(x);
         if (!(y instanceof Layer)) {
             return null;

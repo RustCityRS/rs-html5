@@ -119,13 +119,13 @@ export class Terrain extends Entity {
                 return;
             }
             const status = this.terrainWorker.getStatus();
-            if (!status.member2834) {
+            if (!status.completed) {
                 return;
-            } else if (!status.member2838) {
+            } else if (!status.successful) {
                 this.terrainWorker = null;
                 return;
             }
-            const o = this.terrainWorker.member2868();
+            const o = this.terrainWorker.getResult();
             if (o !== null) {
                 this.destroy();
                 this.member4639 = new Array(MapConstants.LEVELS);
@@ -167,7 +167,7 @@ export class Terrain extends Entity {
             } else {
                 this.member4640 = true;
             }
-            this.terrainWorker.member2860();
+            this.terrainWorker.destroyResources();
             this.terrainWorker = null;
             this.member4181 = Date.now();
             if (this.member4638 !== lod) {
@@ -230,7 +230,7 @@ export class Terrain extends Entity {
         let t: number = world.getLevelCount();
         const q = world.getFocusLevel();
         const j = world.getWorldOrigin();
-        const r = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
+        const r = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
         const y = !r && effect.isEnabled();
         if (
@@ -275,7 +275,7 @@ export class Terrain extends Entity {
         let t: number = world.getLevelCount();
         const u = world.getFocusLevel();
         const n = world.getWorldOrigin();
-        const j = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
+        const j = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
         const o = !j && effect.isEnabled();
         if (

@@ -156,7 +156,7 @@ export class ShaderManager {
                 // A vertex array object owns the attribute enables for this draw.
                 // Save the old limit for the next draw using the default array.
                 if (boundProgram) {
-                    previousAttributeLimit = Math.max(previousAttributeLimit, boundProgram.member460());
+                    previousAttributeLimit = Math.max(previousAttributeLimit, boundProgram.getHighestAttributeLocation());
                 }
                 useProgram(program);
             }
@@ -275,8 +275,8 @@ function useProgram(program: GLProgram): void {
 
 function bindWithAttributes(program: GLProgram, changed: boolean): void {
     const afterVertexArray = previousAttributeLimit !== -1;
-    const oldLimit = afterVertexArray ? previousAttributeLimit : (boundProgram?.member460() ?? -1);
-    const newLimit = program.member460();
+    const oldLimit = afterVertexArray ? previousAttributeLimit : (boundProgram?.getHighestAttributeLocation() ?? -1);
+    const newLimit = program.getHighestAttributeLocation();
     for (let index = newLimit + 1; index <= oldLimit; index++) {
         core.incrementDisabledVAttAttrCount();
         core.gl.disableVertexAttribArray(index);

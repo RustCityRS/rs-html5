@@ -239,13 +239,13 @@ export class LoginManager {
         if (step === STEP_INIT) {
             if (al === ag) {
                 connection.member8150(
-                    client.worldSwitcher.member7110().member8152(),
+                    client.worldSwitcher.member7110().getHost(),
                     client.worldSwitcher.member7110().member8153(),
                     GameShell.getSettings().isSecure()
                 );
             } else {
                 connection.member8150(
-                    client.worldSwitcher.member8151().member8152(),
+                    client.worldSwitcher.member8151().getHost(),
                     client.worldSwitcher.member8151().member8153(),
                     GameShell.getSettings().isSecure()
                 );
@@ -706,7 +706,7 @@ export class LoginManager {
             varClientPacket.setPos(0);
             const bV = varClientPacket.g1() === 1;
             const varClientTypeList = client.configProvider.getVarClientTypeList();
-            const bN = client.gameStateManager.member9649().member10302();
+            const bN = client.gameStateManager.member9649().getVariables();
             while (varClientPacket.getPos() < varClientPacket.getSize()) {
                 const bI = varClientTypeList.decodeValue(varClientPacket);
                 if (bI === null) {
@@ -816,7 +816,7 @@ export class LoginManager {
                 userDetails.setDOB(bE.g3s());
                 serverDetails.setMapMembers(bE.g1() === 1);
                 client.clientParameters.OWNER.value = bE.gjstr();
-                userDetails.member8103(bE.g6() - Date.now());
+                userDetails.setServerClockOffset(bE.g6() - Date.now());
             } else {
                 aI(bE);
                 userDetails.setStaffModLevel(bE.g1());
@@ -827,7 +827,7 @@ export class LoginManager {
                 userDetails.setQuickChat(bE.g1() === 1);
                 userDetails.setSiteMembers(bE.g1() === 1);
                 userDetails.setSubscriptionExpiry(bE.g8());
-                userDetails.member8103(userDetails.getSubscriptionExpiry() - Date.now() - bE.g5());
+                userDetails.setServerClockOffset(userDetails.getSubscriptionExpiry() - Date.now() - bE.g5());
                 const bO = bE.g1();
                 userDetails.setPlayerMember((bO & 1) != 0);
                 userDetails.setActiveSubscription((bO & 2) != 0);
@@ -841,7 +841,7 @@ export class LoginManager {
                 userDetails.setLobbyCCExpiry(bE.g2());
                 userDetails.setLobbyGraceExpiry(bE.g2());
                 userDetails.member8063(bE.g1() === 1);
-                userDetails.member2984(bE.gjstr(true));
+                userDetails.setDisplayName(bE.gjstr(true));
                 userDetails.member8099(bE.g1());
                 userDetails.member8097(bE.g4());
                 let bL = bE.g2();
@@ -859,14 +859,14 @@ export class LoginManager {
                     securePort: bY
                 });
                 client.worldSwitcher.member9980(bH);
-                if (bG !== ModeWhere.LOCAL && (bG !== ModeWhere.WTQA || userDetails.member7909() < 2)) {
+                if (bG !== ModeWhere.LOCAL && (bG !== ModeWhere.WTQA || userDetails.getStaffModLevel() < 2)) {
                     if (client.worldSwitcher.member7110().equals(client.worldSwitcher.member7024())) {
                         client.worldSwitcher.autoWorld();
                     }
                 }
             }
             client.setServerDetails(serverDetails);
-            if ((userDetails.member8058() && !userDetails.member8066()) || userDetails.isPlayerMember()) {
+            if ((userDetails.getUnder13() && !userDetails.getSiteMembers()) || userDetails.isPlayerMember()) {
                 try {
                     window.zap?.();
                 } catch (bX) {}

@@ -6,7 +6,7 @@ interface PolygonVertex {
 }
 
 export class Triangulate {
-    static member9186(m: ArrayLike<number>, j?: number[]): number[] {
+    static triangulate(m: ArrayLike<number>, j?: number[]): number[] {
         if (m.length < 6) {
             throw new Error();
         }

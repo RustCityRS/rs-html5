@@ -586,15 +586,15 @@ export class NPCType {
         }
 
         const status = job.getStatus();
-        if (!status.member2834) {
+        if (!status.completed) {
             return null;
         }
-        if (!status.member2838) {
+        if (!status.successful) {
             jobs.remove(key);
             return null;
         }
 
-        const result = job.member2868();
+        const result = job.getResult();
         let body: NPCBodyModel | undefined;
         if (result !== null) {
             body = { modelRT7: new ModelRT7(undefined, undefined, core, undefined, undefined, undefined, result.member680) };
@@ -604,7 +604,7 @@ export class NPCType {
             cache.put(body, 1, key);
         }
         jobs.remove(key);
-        job.member2860();
+        job.destroyResources();
         body?.modelRT7.uploadState();
         return body;
     }

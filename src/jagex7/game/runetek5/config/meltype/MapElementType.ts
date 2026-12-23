@@ -11,15 +11,15 @@ import type { Texture2D } from '../../../../hal/render/textures/Texture2D';
 import { VarDomainType } from '../vartype/constants/VarDomainType';
 
 interface MapPolygon {
-    member9010: Int32Array | number[];
-    member9011?: number[];
-    member9012?: number;
-    member9013?: Uint32Array;
-    member9014?: Int32Array;
-    member8991: number;
-    member8990: number;
-    member9235: number;
-    member8992: number;
+    vertices: Int32Array | number[];
+    triangleIndices?: number[];
+    fillColour?: number;
+    edgeColours?: Uint32Array;
+    edgeColourIndices?: Int32Array;
+    minTileX: number;
+    maxTileX: number;
+    minTileZ: number;
+    maxTileZ: number;
     member9232: number;
     member9233: number;
     member9234: number;
@@ -32,131 +32,131 @@ export class MapElementType {
 
     graphic: number = -1;
     hoverGraphic: number = -1;
-    member9189: number = -1;
-    member9190: number = 0;
-    member9191: number = 0;
-    member9192: number = 0;
-    member9193: boolean = true;
-    member9194: boolean = false;
+    hoverTextColour: number = -1;
+    textSize: number = 0;
+    labelFillColour: number = 0;
+    labelOutlineColour: number = 0;
+    showOnWorldMap: boolean = true;
+    showOnMinimap: boolean = false;
     member9195: boolean = true;
     worldmapOp: string[] | undefined;
-    member9198: number = -1;
-    member9199: number = -1;
-    member9200: number = -1;
-    member9201: number = -1;
-    member9202: number = -1;
-    member9205: number = -1;
-    member9206: number = -1;
-    member9207: number[] | undefined;
-    member9208: MapPolygon | undefined;
-    member9209: number = 0;
-    member9210: number = 0;
-    member9211: boolean = true;
+    flashGraphic: number = -1;
+    visibleValueMin1: number = -1;
+    visibleValueMax1: number = -1;
+    visibleVarbit1: number = -1;
+    visibleVarp1: number = -1;
+    visibleVarbit2: number = -1;
+    visibleVarp2: number = -1;
+    multiMels: number[] | undefined;
+    polygon: MapPolygon | undefined;
+    offsetX: number = 0;
+    offsetZ: number = 0;
+    randomPosition: boolean = true;
     category: number = -1;
     params: ConfigParams | null = null;
-    member9213: number = -1;
-    member9214: number = -1;
-    member9215: number;
-    member9216: number;
+    worldMapGraphic: number = -1;
+    minimapScale: number = -1;
+    horizontalAlignment: number;
+    verticalAlignment: number;
     text: string;
-    member9188: number;
-    member9197: string;
-    member9203: number;
-    member9204: number;
+    textColour: number;
+    opBase: string;
+    visibleValueMin2: number;
+    visibleValueMax2: number;
 
     constructor(id: number, list: MapElementTypeList) {
         this.myID = id;
         this.myList = list;
-        this.member9215 = MapElementHorizontalAlignment.member6016;
-        this.member9216 = MapElementVerticalAlignment.member8976;
+        this.horizontalAlignment = MapElementHorizontalAlignment.member6016;
+        this.verticalAlignment = MapElementVerticalAlignment.member8976;
     }
 
     getID() {
         return this.myID;
     }
 
-    member9217() {
-        return this.member9211;
+    getRandomPosition() {
+        return this.randomPosition;
     }
 
-    member3608() {
+    getText() {
         return this.text;
     }
 
-    member9219() {
-        return this.member9188;
+    getTextColour() {
+        return this.textColour;
     }
 
-    member9220() {
-        return this.member9189;
+    getHoverTextColour() {
+        return this.hoverTextColour;
     }
 
-    member9221() {
-        return this.member9190;
+    getTextSize() {
+        return this.textSize;
     }
 
-    member9222() {
-        return this.member9209;
+    getOffsetX() {
+        return this.offsetX;
     }
 
-    member9223() {
-        return this.member9210;
+    getOffsetZ() {
+        return this.offsetZ;
     }
 
-    member9224() {
-        return this.member9191;
+    getLabelFillColour() {
+        return this.labelFillColour;
     }
 
-    member9225() {
-        return this.member9192;
+    getLabelOutlineColour() {
+        return this.labelOutlineColour;
     }
 
     getMinimap() {
-        return this.member9194;
+        return this.showOnMinimap;
     }
 
-    member9226() {
-        return this.member9193;
+    getWorldMap() {
+        return this.showOnWorldMap;
     }
 
     getCategory() {
         return this.category;
     }
 
-    member8989() {
-        return this.member9208;
+    getPolygon() {
+        return this.polygon;
     }
 
     getParams() {
         return this.params;
     }
 
-    member9228() {
+    getWorldmapOp() {
         return this.worldmapOp;
     }
 
-    member9229() {
-        return this.member9197;
+    getOpBase() {
+        return this.opBase;
     }
 
-    member9230() {
-        return this.member9213;
+    getWorldMapGraphic() {
+        return this.worldMapGraphic;
     }
 
-    member9005() {
-        return this.member9214;
+    getMinimapScale() {
+        return this.minimapScale;
     }
 
-    member9006() {
-        return this.member9215;
+    getHorizontalAlignment() {
+        return this.horizontalAlignment;
     }
 
-    member9007() {
-        return this.member9216;
+    getVerticalAlignment() {
+        return this.verticalAlignment;
     }
 
-    member9002() {
-        return this.member9207 !== undefined;
+    hasMultiMel() {
+        return this.multiMels !== undefined;
     }
 
     getParam(id: number, fallback: string): string;
@@ -193,110 +193,110 @@ export class MapElementType {
         } else if (o === 3) {
             this.text = packet.gjstr();
         } else if (o === 4) {
-            this.member9188 = (packet.g3() << 8) | 255;
+            this.textColour = (packet.g3() << 8) | 255;
         } else if (o === 5) {
-            this.member9189 = (packet.g3() << 8) | 255;
+            this.hoverTextColour = (packet.g3() << 8) | 255;
         } else if (o === 6) {
-            this.member9190 = packet.g1();
+            this.textSize = packet.g1();
         } else if (o === 7) {
             const q = packet.g1();
             if ((q & 1) === 0) {
-                this.member9193 = false;
+                this.showOnWorldMap = false;
             }
             if ((q & 2) === 2) {
-                this.member9194 = true;
+                this.showOnMinimap = true;
             }
         } else if (o === 8) {
             this.member9195 = packet.g1() === 1;
         } else if (o === 9) {
-            this.member9201 = packet.g2();
-            if (this.member9201 === 65535) {
-                this.member9201 = -1;
+            this.visibleVarbit1 = packet.g2();
+            if (this.visibleVarbit1 === 65535) {
+                this.visibleVarbit1 = -1;
             }
-            this.member9202 = packet.g2();
-            if (this.member9202 === 65535) {
-                this.member9202 = -1;
+            this.visibleVarp1 = packet.g2();
+            if (this.visibleVarp1 === 65535) {
+                this.visibleVarp1 = -1;
             }
-            this.member9199 = packet.g4();
-            this.member9200 = packet.g4();
+            this.visibleValueMin1 = packet.g4();
+            this.visibleValueMax1 = packet.g4();
         } else if (o >= 10 && o <= 14) {
             if (this.worldmapOp === undefined) {
                 this.worldmapOp = new Array(5);
             }
             this.worldmapOp[o - 10] = packet.gjstr();
         } else if (o === 15) {
-            this.member9231();
+            this.initPolygon();
             const s = packet.g1();
-            this.member9208.member9010 = new Int32Array(s * 2);
+            this.polygon.vertices = new Int32Array(s * 2);
             for (let k = 0; k < s * 2; k++) {
-                this.member9208.member9010[k] = packet.g2s() * MapConstants.FINE_PER_TILE;
+                this.polygon.vertices[k] = packet.g2s() * MapConstants.FINE_PER_TILE;
             }
             j = packet.g4();
-            this.member9208.member9012 = ((j & 16777215) << 8) | ((j >> 24) & 255);
+            this.polygon.fillColour = ((j & 16777215) << 8) | ((j >> 24) & 255);
             const n = packet.g1();
-            this.member9208.member9013 = new Uint32Array(n);
+            this.polygon.edgeColours = new Uint32Array(n);
             for (let k = 0; k < n; k++) {
                 j = packet.g4();
-                this.member9208.member9013[k] = ((j & 16777215) << 8) | ((j >> 24) & 255);
+                this.polygon.edgeColours[k] = ((j & 16777215) << 8) | ((j >> 24) & 255);
             }
-            this.member9208.member9014 = new Int32Array(s);
+            this.polygon.edgeColourIndices = new Int32Array(s);
             for (let k = 0; k < s; k++) {
-                this.member9208.member9014[k] = packet.g1s();
+                this.polygon.edgeColourIndices[k] = packet.g1s();
             }
             if (
-                this.member9208.member9010[0] === this.member9208.member9010[this.member9208.member9010.length - 2] &&
-                this.member9208.member9010[1] === this.member9208.member9010[this.member9208.member9010.length - 1]
+                this.polygon.vertices[0] === this.polygon.vertices[this.polygon.vertices.length - 2] &&
+                this.polygon.vertices[1] === this.polygon.vertices[this.polygon.vertices.length - 1]
             ) {
-                const r = new Int32Array(this.member9208.member9010.length - 2);
-                for (let k = 0; k < this.member9208.member9010.length - 2; k++) {
-                    r[k] = this.member9208.member9010[k];
+                const r = new Int32Array(this.polygon.vertices.length - 2);
+                for (let k = 0; k < this.polygon.vertices.length - 2; k++) {
+                    r[k] = this.polygon.vertices[k];
                 }
-                this.member9208.member9010 = r;
+                this.polygon.vertices = r;
             }
-            this.member9208.member9011 = Triangulate.member9186(this.member9208.member9010);
+            this.polygon.triangleIndices = Triangulate.triangulate(this.polygon.vertices);
         } else if (o === 16) {
-            this.member9211 = false;
+            this.randomPosition = false;
         } else if (o === 17) {
-            this.member9197 = packet.gjstr();
+            this.opBase = packet.gjstr();
         } else if (o === 18) {
-            this.member9198 = packet.gSmart2or4null();
+            this.flashGraphic = packet.gSmart2or4null();
         } else if (o === 19) {
             this.category = packet.g2();
         } else if (o === 20) {
-            this.member9205 = packet.g2();
-            if (this.member9205 === 65535) {
-                this.member9205 = -1;
+            this.visibleVarbit2 = packet.g2();
+            if (this.visibleVarbit2 === 65535) {
+                this.visibleVarbit2 = -1;
             }
-            this.member9206 = packet.g2();
-            if (this.member9206 === 65535) {
-                this.member9206 = -1;
+            this.visibleVarp2 = packet.g2();
+            if (this.visibleVarp2 === 65535) {
+                this.visibleVarp2 = -1;
             }
-            this.member9203 = packet.g4();
-            this.member9204 = packet.g4();
+            this.visibleValueMin2 = packet.g4();
+            this.visibleValueMax2 = packet.g4();
         } else if (o === 21) {
             j = packet.g4();
-            this.member9192 = ((j & 16777215) << 8) | ((j >> 24) & 255);
+            this.labelOutlineColour = ((j & 16777215) << 8) | ((j >> 24) & 255);
         } else if (o === 22) {
             j = packet.g4();
-            this.member9191 = ((j & 16777215) << 8) | ((j >> 24) & 255);
+            this.labelFillColour = ((j & 16777215) << 8) | ((j >> 24) & 255);
         } else if (o === 23) {
-            this.member9231();
-            this.member9208.member9232 = packet.g1();
-            this.member9208.member9233 = packet.g1();
-            this.member9208.member9234 = packet.g1();
+            this.initPolygon();
+            this.polygon.member9232 = packet.g1();
+            this.polygon.member9233 = packet.g1();
+            this.polygon.member9234 = packet.g1();
         } else if (o === 24) {
-            this.member9209 = packet.g2s() * MapConstants.FINE_PER_TILE;
-            this.member9210 = packet.g2s() * MapConstants.FINE_PER_TILE;
+            this.offsetX = packet.g2s() * MapConstants.FINE_PER_TILE;
+            this.offsetZ = packet.g2s() * MapConstants.FINE_PER_TILE;
         } else if (o === 25) {
-            this.member9213 = packet.gSmart2or4null();
+            this.worldMapGraphic = packet.gSmart2or4null();
         } else if (o === 26 || o === 27) {
-            this.member9201 = packet.g2();
-            if (this.member9201 === 65535) {
-                this.member9201 = -1;
+            this.visibleVarbit1 = packet.g2();
+            if (this.visibleVarbit1 === 65535) {
+                this.visibleVarbit1 = -1;
             }
-            this.member9202 = packet.g2();
-            if (this.member9202 === 65535) {
-                this.member9202 = -1;
+            this.visibleVarp1 = packet.g2();
+            if (this.visibleVarp1 === 65535) {
+                this.visibleVarp1 = -1;
             }
             let m = -1;
             if (o === 27) {
@@ -306,20 +306,20 @@ export class MapElementType {
                 }
             }
             const g = packet.g1();
-            this.member9207 = new Array(g + 2);
+            this.multiMels = new Array(g + 2);
             for (let d = 0; d <= g; d++) {
-                this.member9207[d] = packet.g2();
-                if (this.member9207[d] === 65535) {
-                    this.member9207[d] = -1;
+                this.multiMels[d] = packet.g2();
+                if (this.multiMels[d] === 65535) {
+                    this.multiMels[d] = -1;
                 }
             }
-            this.member9207[g + 1] = m;
+            this.multiMels[g + 1] = m;
         } else if (o === 28) {
-            this.member9214 = packet.g1();
+            this.minimapScale = packet.g1();
         } else if (o === 29) {
-            this.member9215 = packet.g1();
+            this.horizontalAlignment = packet.g1();
         } else if (o === 30) {
-            this.member9216 = packet.g1();
+            this.verticalAlignment = packet.g1();
         } else if (o === 249) {
             const t = packet.g1();
             if (this.params === null) {
@@ -338,40 +338,40 @@ export class MapElementType {
     }
 
     postDecode() {
-        if (this.member9208 !== undefined) {
-            for (let d = 0; d < this.member9208.member9010.length; d += 2) {
-                const c = this.member9208.member9010[d] / MapConstants.FINE_PER_TILE;
-                const e = this.member9208.member9010[d + 1] / MapConstants.FINE_PER_TILE;
-                if (c < this.member9208.member8991) {
-                    this.member9208.member8991 = c;
-                } else if (c > this.member9208.member8990) {
-                    this.member9208.member8990 = c;
+        if (this.polygon !== undefined) {
+            for (let d = 0; d < this.polygon.vertices.length; d += 2) {
+                const c = this.polygon.vertices[d] / MapConstants.FINE_PER_TILE;
+                const e = this.polygon.vertices[d + 1] / MapConstants.FINE_PER_TILE;
+                if (c < this.polygon.minTileX) {
+                    this.polygon.minTileX = c;
+                } else if (c > this.polygon.maxTileX) {
+                    this.polygon.maxTileX = c;
                 }
-                if (e < this.member9208.member9235) {
-                    this.member9208.member9235 = e;
-                } else if (e > this.member9208.member8992) {
-                    this.member9208.member8992 = e;
+                if (e < this.polygon.minTileZ) {
+                    this.polygon.minTileZ = e;
+                } else if (e > this.polygon.maxTileZ) {
+                    this.polygon.maxTileZ = e;
                 }
             }
         }
     }
 
-    member9231() {
-        if (this.member9208 !== undefined) {
+    initPolygon() {
+        if (this.polygon !== undefined) {
             return;
         }
-        this.member9208 = {
-            member9010: new Array(0),
-            member8991: Number.MAX_VALUE,
-            member9235: Number.MAX_VALUE,
-            member8990: -Number.MAX_VALUE,
-            member8992: -Number.MAX_VALUE,
+        this.polygon = {
+            vertices: new Array(0),
+            minTileX: Number.MAX_VALUE,
+            minTileZ: Number.MAX_VALUE,
+            maxTileX: -Number.MAX_VALUE,
+            maxTileZ: -Number.MAX_VALUE,
             member9236: undefined,
             member9232: -1,
             member9233: -1,
             member9234: -1,
-            member9013: undefined,
-            member9014: undefined
+            edgeColours: undefined,
+            edgeColourIndices: undefined
         };
     }
 
@@ -383,49 +383,49 @@ export class MapElementType {
         return this.myList.loadTexture(renderer, graphic, true);
     }
 
-    member9003(): MapElementType | null | undefined {
-        if (this.member9207 === undefined || this.myList.varValueProvider === null) {
+    getMultiMel(): MapElementType | null | undefined {
+        if (this.multiMels === undefined || this.myList.varValueProvider === null) {
             return this;
         }
         let g = -1;
-        if (this.member9201 !== -1) {
-            const varBitType = this.myList.configProvider.getVarBitType(this.member9201);
+        if (this.visibleVarbit1 !== -1) {
+            const varBitType = this.myList.configProvider.getVarBitType(this.visibleVarbit1);
             if (varBitType !== null) {
                 g = this.myList.varValueProvider.getVarBitValue(varBitType);
             }
-        } else if (this.member9202 !== -1) {
-            const varType = this.myList.configProvider.getVarType(VarDomainType.PLAYER, this.member9202);
+        } else if (this.visibleVarp1 !== -1) {
+            const varType = this.myList.configProvider.getVarType(VarDomainType.PLAYER, this.visibleVarp1);
             if (varType !== null) {
                 g = Number(this.myList.varValueProvider.getVarValue(varType));
             }
         }
-        if (g < 0 || g >= this.member9207.length - 1) {
-            const d = this.member9207[this.member9207.length - 1];
+        if (g < 0 || g >= this.multiMels.length - 1) {
+            const d = this.multiMels[this.multiMels.length - 1];
             if (d !== -1) {
                 return this.myList.list(d);
             } else {
                 return undefined;
             }
         }
-        if (this.member9207[g] === -1) {
+        if (this.multiMels[g] === -1) {
             return undefined;
         }
-        return this.myList.list(this.member9207[g]);
+        return this.myList.list(this.multiMels[g]);
     }
 
-    member9004(): boolean | null {
+    isVisible(): boolean | null {
         if (this.myList.varValueProvider === null) {
             return false;
         }
         let d = -1;
-        if (this.member9202 !== -1) {
-            const variable = this.myList.configProvider.getVarType(VarDomainType.PLAYER, this.member9202);
+        if (this.visibleVarp1 !== -1) {
+            const variable = this.myList.configProvider.getVarType(VarDomainType.PLAYER, this.visibleVarp1);
             if (variable === null) {
                 return null;
             }
             d = Number(this.myList.varValueProvider.getVarValue(variable));
-        } else if (this.member9201 !== -1) {
-            const varBit = this.myList.configProvider.getVarBitType(this.member9201);
+        } else if (this.visibleVarbit1 !== -1) {
+            const varBit = this.myList.configProvider.getVarBitType(this.visibleVarbit1);
             if (varBit === null) {
                 return null;
             }
@@ -433,32 +433,32 @@ export class MapElementType {
         } else {
             return true;
         }
-        if (this.member9207 === undefined) {
-            if (d < this.member9199 || d > this.member9200) {
+        if (this.multiMels === undefined) {
+            if (d < this.visibleValueMin1 || d > this.visibleValueMax1) {
                 return false;
             }
         } else {
-            if (d < 0 || d >= this.member9207.length - 1) {
-                if (this.member9207[this.member9207.length - 1] !== -1) {
-                    if (this.member9199 !== -1 && this.member9200 !== -1 && (d < this.member9199 || d > this.member9200)) {
+            if (d < 0 || d >= this.multiMels.length - 1) {
+                if (this.multiMels[this.multiMels.length - 1] !== -1) {
+                    if (this.visibleValueMin1 !== -1 && this.visibleValueMax1 !== -1 && (d < this.visibleValueMin1 || d > this.visibleValueMax1)) {
                         return false;
                     }
                 } else {
                     return false;
                 }
             }
-            if (this.member9207[d] === -1) {
+            if (this.multiMels[d] === -1) {
                 return false;
             }
         }
-        if (this.member9206 !== -1) {
-            const variable = this.myList.configProvider.getVarType(VarDomainType.PLAYER, this.member9206);
+        if (this.visibleVarp2 !== -1) {
+            const variable = this.myList.configProvider.getVarType(VarDomainType.PLAYER, this.visibleVarp2);
             if (variable === null) {
                 return null;
             }
             d = Number(this.myList.varValueProvider.getVarValue(variable));
-        } else if (this.member9205 !== -1) {
-            const varBit = this.myList.configProvider.getVarBitType(this.member9205);
+        } else if (this.visibleVarbit2 !== -1) {
+            const varBit = this.myList.configProvider.getVarBitType(this.visibleVarbit2);
             if (varBit === null) {
                 return null;
             }
@@ -466,7 +466,7 @@ export class MapElementType {
         } else {
             return true;
         }
-        if (d < this.member9203 || d > this.member9204) {
+        if (d < this.visibleValueMin2 || d > this.visibleValueMax2) {
             return false;
         }
         return true;

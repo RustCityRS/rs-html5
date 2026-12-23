@@ -138,7 +138,7 @@ function a() {
     }
 }
 function drawNPCSprite(K: NPCEntity) {
-    const J = K.member9510();
+    const J = K.getNpcType();
     if (J === null || J === undefined) {
         return;
     }

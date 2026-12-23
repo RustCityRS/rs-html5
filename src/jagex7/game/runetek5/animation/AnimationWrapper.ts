@@ -35,9 +35,9 @@ interface WrapperOptions {
     id: number;
     configProvider: typeof ConfigProvider;
     member4272?: number;
-    member4233?: number;
-    member4236?: boolean;
-    member4239?: boolean;
+    mode?: number;
+    randomStart?: boolean;
+    wrapNext?: boolean;
     member4259?: AnimationDependencies;
     member4224?: number;
     member4274?: AnimationSound;
@@ -47,13 +47,13 @@ interface WrapperOptions {
 export class AnimationWrapper {
     member4248: SequenceRequest;
     seq: number = -1;
-    member4250: SeqType | null = null;
-    member4233: number;
-    member4234: number = 0;
-    member4236: boolean = false;
-    member4239: boolean = false;
+    sequenceType: SeqType | null = null;
+    mode: number;
+    delay: number = 0;
+    randomStart: boolean = false;
+    wrapNext: boolean = false;
     member4251: Animation | null = null;
-    member4252: SequencePlayback | null = null;
+    playback: SequencePlayback | null = null;
     member4253: boolean = false;
     member4254: boolean = false;
     member4255: number = -1;
@@ -62,19 +62,19 @@ export class AnimationWrapper {
     member4259?: AnimationDependencies;
 
     constructor(options: WrapperOptions) {
-        this.member4233 = AnimationConstants.member368;
+        this.mode = AnimationConstants.member368;
         this.member4256 = this.member4257;
         this.member4258 = undefined;
         this.member4259 = undefined;
         this.member4260(options);
     }
 
-    member4261() {
+    getSeq() {
         return this.seq;
     }
 
-    member4262() {
-        return this.member4250;
+    getSequenceType() {
+        return this.sequenceType;
     }
 
     member4263(enabled: boolean) {
@@ -93,7 +93,7 @@ export class AnimationWrapper {
     }
 
     member4266() {
-        return this.member4250 !== null && this.member4251 !== null && this.member4252 !== null;
+        return this.sequenceType !== null && this.member4251 !== null && this.playback !== null;
     }
 
     member4267() {
@@ -105,13 +105,13 @@ export class AnimationWrapper {
 
     build(configs: typeof ConfigProvider, builder: typeof AssetBuilder, priority: number, key: number, model: Model, cycle: number) {
         if (!this.member4266()) {
-            if (this.member4250 === null) {
+            if (this.sequenceType === null) {
                 this.member4270(configs);
-                if (this.member4250 === null) {
+                if (this.sequenceType === null) {
                     return false;
                 }
             }
-            const group = this.member4250.member2888();
+            const group = this.sequenceType.getSeqGroup();
             if (group !== undefined) {
                 const weights = group.member2894();
                 if (weights === null) {
@@ -125,64 +125,64 @@ export class AnimationWrapper {
     }
 
     member4270(configs: typeof ConfigProvider) {
-        this.member4250 = configs.getConfigType(Js5ConfigGroup.SEQTYPE.groupId, this.seq);
+        this.sequenceType = configs.getConfigType(Js5ConfigGroup.SEQTYPE.groupId, this.seq);
     }
 
     member4271(builder: typeof AssetBuilder, priority: number, key: number, model: Model, cycle: number) {
-        if (this.member4251 !== null && this.member4252 !== null) {
+        if (this.member4251 !== null && this.playback !== null) {
             return;
         }
-        this.member4251 = this.member4250.member2910(builder, priority, key, model);
+        this.member4251 = this.sequenceType.member2910(builder, priority, key, model);
         if (this.member4251 === null) {
             return;
         }
-        if (this.member4252 === null) {
-            this.member4252 = new SequencePlayback({
-                member4232: this.member4251.member2004(),
-                member4233: this.member4233,
-                member4234: this.member4234,
-                member4235: cycle,
-                member4236: this.member4236,
-                member4237: this.member4250.member2897(),
-                member4238: this.member4250.member2900(),
-                member4239: this.member4239
+        if (this.playback === null) {
+            this.playback = new SequencePlayback({
+                durations: this.member4251.member2004(),
+                mode: this.mode,
+                delay: this.delay,
+                startCycle: cycle,
+                randomStart: this.randomStart,
+                loopLength: this.sequenceType.getLoop(),
+                maxLoops: this.sequenceType.getMaxLoops(),
+                wrapNext: this.wrapNext
             });
         }
     }
 
     member2902() {
-        if (this.member4250 === null) {
+        if (this.sequenceType === null) {
             return -1;
         }
-        return this.member4250.member2902();
+        return this.sequenceType.getPrecedenceWalking();
     }
 
     member1999() {
         if (this.member4254) {
             return true;
         }
-        if (this.member4252 === null) {
+        if (this.playback === null) {
             return false;
         }
-        return this.member4252.member1999();
+        return this.playback.getFinished();
     }
 
     reset(cycle: number, delay?: number) {
-        if (this.member4252 !== null) {
-            this.member4252.reset(cycle, delay);
+        if (this.playback !== null) {
+            this.playback.reset(cycle, delay);
         }
     }
 
-    member4240() {
-        this.member4252.member4240();
+    resetLoopCount() {
+        this.playback.resetLoopCount();
     }
 
-    member4230() {
-        return this.member4252.member4230();
+    getDelay() {
+        return this.playback.getDelay();
     }
 
-    member4231(delay: number) {
-        this.member4252.member4231(delay);
+    setDelay(delay: number) {
+        this.playback.setDelay(delay);
     }
 
     isModifiesAlpha() {
@@ -196,22 +196,22 @@ export class AnimationWrapper {
         if (options.member4272 === undefined) {
             options.member4272 = 0;
         }
-        if (options.member4233 === undefined) {
-            options.member4233 = AnimationConstants.member368;
+        if (options.mode === undefined) {
+            options.mode = AnimationConstants.member368;
         }
-        if (options.member4236 === undefined) {
-            options.member4236 = false;
+        if (options.randomStart === undefined) {
+            options.randomStart = false;
         }
-        if (options.member4239 === undefined) {
-            options.member4239 = false;
+        if (options.wrapNext === undefined) {
+            options.wrapNext = false;
         }
         if (options.id !== this.seq) {
             this.seq = options.id;
             this.member4270(options.configProvider);
-            this.member4234 = options.member4272;
-            this.member4233 = options.member4233;
-            this.member4239 = options.member4239;
-            this.member4236 = options.member4236;
+            this.delay = options.member4272;
+            this.mode = options.mode;
+            this.wrapNext = options.wrapNext;
+            this.randomStart = options.randomStart;
             this.member4267();
             if (options.member4259 !== undefined) {
                 this.member4259 = options.member4259;
@@ -241,30 +241,30 @@ export class AnimationWrapper {
     }
 
     update(cycle: number, steps?: number) {
-        if (this.member4252 === null) {
+        if (this.playback === null) {
             return;
         }
-        if (this.member4250.member2901() === SequenceConstants.member2819) {
+        if (this.sequenceType.getPrecedenceAnimating() === SequenceConstants.member2819) {
             if (steps > 0) {
                 this.member4254 = true;
                 return;
             }
         }
-        if (this.member4250.member2901() === SequenceConstants.member2817) {
+        if (this.sequenceType.getPrecedenceAnimating() === SequenceConstants.member2817) {
             if (steps > 0) {
-                this.member4252.member4241(cycle);
+                this.playback.advance(cycle);
             } else {
-                this.member4252.member4231(0);
+                this.playback.setDelay(0);
             }
         }
-        this.member4252.update(cycle);
-        if (!this.member4252.member2000()) {
+        this.playback.update(cycle);
+        if (!this.playback.isDelayed()) {
             this.member4278();
         }
     }
 
     member4278() {
-        const frame = this.member4252.member2001();
+        const frame = this.playback.getFrame();
         if (frame !== this.member4255) {
             let index = this.member4255;
             let done = false;
@@ -273,8 +273,8 @@ export class AnimationWrapper {
                 if (index >= frame) {
                     done = true;
                 }
-                const sounds = this.member4250.member2896();
-                if (this.member4250 === null || sounds === null || index >= sounds.length || sounds[index] === undefined) {
+                const sounds = this.sequenceType.getFrameSounds();
+                if (this.sequenceType === null || sounds === null || index >= sounds.length || sounds[index] === undefined) {
                     continue;
                 }
                 const packed = sounds[index][0];
@@ -287,9 +287,9 @@ export class AnimationWrapper {
                         soundId = sounds[index][choice];
                     }
                 }
-                const volumes = this.member4250.member2904();
+                const volumes = this.sequenceType.getSoundVolumes();
                 const volume = volumes === null ? 255 : volumes[index];
-                const rate = this.member4250.member2905(index);
+                const rate = this.sequenceType.member2905(index);
                 if (this.member4258 !== undefined) {
                     if (this.member4258.member4279 === undefined || this.member4258.member4279()) {
                         this.member4256.call(
@@ -297,11 +297,11 @@ export class AnimationWrapper {
                             soundId,
                             loops,
                             volume,
-                            this.member4250.member2906(),
+                            this.sequenceType.member2906(),
                             radius,
                             this,
                             this.member4251,
-                            this.member4252,
+                            this.playback,
                             rate
                         );
                     }
@@ -310,11 +310,11 @@ export class AnimationWrapper {
                         soundId,
                         loops,
                         volume,
-                        this.member4250.member2906(),
+                        this.sequenceType.member2906(),
                         radius,
                         this,
                         this.member4251,
-                        this.member4252,
+                        this.playback,
                         rate
                     );
                 }
@@ -359,27 +359,27 @@ export class AnimationWrapper {
             throw new Error('890 ');
         }
         this.member4248.member4228(weighted);
-        this.member4251.member1998(this.member4252, blender, this.member4248);
+        this.member4251.member1998(this.playback, blender, this.member4248);
     }
 
     member4280(steps: number) {
-        if (this.isLoaded() && !this.member4252.member2000()) {
+        if (this.isLoaded() && !this.playback.isDelayed()) {
             return true;
         }
         if (steps > 0) {
-            if (this.member4250.member2901() === SequenceConstants.member2816) {
+            if (this.sequenceType.getPrecedenceAnimating() === SequenceConstants.member2816) {
                 return false;
             }
-        } else if (this.member4250.member2902() === SequenceConstants.member2820) {
+        } else if (this.sequenceType.getPrecedenceWalking() === SequenceConstants.member2820) {
             return false;
         }
         return true;
     }
 
     member4281() {
-        if (this.member4250 === null) {
+        if (this.sequenceType === null) {
             return false;
         }
-        return this.member4250.member2902() === SequenceConstants.member2821;
+        return this.sequenceType.getPrecedenceWalking() === SequenceConstants.member2821;
     }
 }

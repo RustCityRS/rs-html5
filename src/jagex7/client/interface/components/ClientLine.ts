@@ -6,7 +6,7 @@ import { Line } from '../../../game/runetek5/config/iftype/components/Line';
 export class ClientLine extends Line {
     drawComponent(j: typeof InterfaceManager, c: typeof Client, b: number, i: number) {
         let d: number, h: number, e: number, g: number;
-        if (this.member7442()) {
+        if (this.isDirectionReversed()) {
             d = b;
             h = i + this.getCurrentHeight();
             e = b + this.getCurrentWidth();
@@ -17,6 +17,6 @@ export class ClientLine extends Line {
             e = b + this.getCurrentWidth();
             g = i + this.getCurrentHeight();
         }
-        c.rt7Core.member3611.member3773(d, h, e, g, this.member7440(), this.getRGBA(), true);
+        c.rt7Core.guiManager.member3773(d, h, e, g, this.getLineWidth(), this.getRGBA(), true);
     }
 }

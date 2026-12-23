@@ -27,7 +27,7 @@ ClientScriptOpCode._get_npc_stat.execute = (state) => {
 };
 ClientScriptOpCode._get_npc_name.execute = (state) => {
     const c = activeNpc(state);
-    let multiNPC = c.member9510();
+    let multiNPC = c.getNpcType();
     if (multiNPC === null) {
         return true;
     }
@@ -52,7 +52,7 @@ ClientScriptOpCode._get_npc_vislevel.execute = (state) => {
 ClientScriptOpCode._is_npc_active.execute = (state) => {
     const c = activeNpc(state);
     let active = false;
-    const e = c.member9510();
+    const e = c.getNpcType();
     if (e === null) {
         return true;
     }
@@ -63,12 +63,12 @@ ClientScriptOpCode._is_npc_active.execute = (state) => {
 };
 ClientScriptOpCode._is_npc_visible.execute = (state) => {
     const b = activeNpc(state);
-    const d = b.member9510();
+    const d = b.getNpcType();
     if (d === null) {
         return true;
     }
     state.intStack[state.intStackPointer++] = d === undefined ? 0 : 1;
 };
 ClientScriptOpCode._npc_type.execute = (state) => {
-    state.intStack[state.intStackPointer++] = activeNpc(state).member9114();
+    state.intStack[state.intStackPointer++] = activeNpc(state).getNpcTypeID();
 };

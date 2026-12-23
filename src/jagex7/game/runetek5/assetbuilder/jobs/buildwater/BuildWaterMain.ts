@@ -47,16 +47,16 @@ export class BuildWaterMain extends AssetJob {
         };
         const buffers: ArrayBuffer[] = [];
         return {
-            member2865: request,
-            member2866: buffers
+            request: request,
+            requestTransfers: buffers
         };
     }
 
-    member2867(builtWater: BuiltWater[]) {
+    acceptResult(builtWater: BuiltWater[]) {
         this.builtWater = builtWater;
     }
 
-    member2868() {
+    getResult() {
         return this.builtWater;
     }
 }

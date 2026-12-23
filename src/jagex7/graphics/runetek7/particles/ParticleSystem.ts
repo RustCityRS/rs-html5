@@ -135,7 +135,7 @@ export class ParticleSystem {
             return;
         }
         const effectState = EffectManager.getEffectState();
-        const A = effectState.member522(EffectId.member117);
+        const A = effectState.isActive(EffectId.member117);
         let C = undefined;
         if (A) {
             C = this.member3409();
@@ -235,7 +235,7 @@ export class ParticleSystem {
             return;
         }
         const effectState = EffectManager.getEffectState();
-        const A = effectState.member522(EffectId.member117);
+        const A = effectState.isActive(EffectId.member117);
         let C = undefined;
         if (A) {
             C = this.member3409();

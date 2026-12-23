@@ -14,7 +14,7 @@ export interface SerializedParticleSource {
 }
 
 interface EmitterVertex {
-    member2069: Float32Array;
+    position: Float32Array;
     member2011: number | undefined;
 }
 interface ParticleSourceOptions {
@@ -49,7 +49,7 @@ export class ModelParticleSource {
         } else if (options.serialisedPacket !== undefined) {
             this.emitterId = options.serialisedPacket.g2();
             this.vertexA = {
-                member2069: new Float32Array([
+                position: new Float32Array([
                     options.serialisedPacket.gFloat(),
                     options.serialisedPacket.gFloat(),
                     options.serialisedPacket.gFloat()
@@ -57,7 +57,7 @@ export class ModelParticleSource {
                 member2011: options.serialisedPacket.g2s()
             };
             this.vertexB = {
-                member2069: new Float32Array([
+                position: new Float32Array([
                     options.serialisedPacket.gFloat(),
                     options.serialisedPacket.gFloat(),
                     options.serialisedPacket.gFloat()
@@ -65,7 +65,7 @@ export class ModelParticleSource {
                 member2011: options.serialisedPacket.g2s()
             };
             this.vertexC = {
-                member2069: new Float32Array([
+                position: new Float32Array([
                     options.serialisedPacket.gFloat(),
                     options.serialisedPacket.gFloat(),
                     options.serialisedPacket.gFloat()
@@ -87,23 +87,23 @@ export class ModelParticleSource {
         }
     }
 
-    member2063() {
+    getEmitterId() {
         return this.emitterId;
     }
 
-    member2064() {
+    getVertexA() {
         return this.vertexA;
     }
 
-    member2065() {
+    getVertexB() {
         return this.vertexB;
     }
 
-    member2066() {
+    getVertexC() {
         return this.vertexC;
     }
 
-    member2067() {
+    getGroupId() {
         return this.groupId;
     }
 
@@ -111,15 +111,15 @@ export class ModelParticleSource {
         return {
             member2068: this.emitterId,
             vertexA: {
-                member2069: new Float32Array(this.vertexA.member2069.buffer.slice(0)),
+                position: new Float32Array(this.vertexA.position.buffer.slice(0)),
                 member2011: this.vertexA.member2011 === undefined ? -1 : this.vertexA.member2011
             },
             vertexB: {
-                member2069: new Float32Array(this.vertexB.member2069.buffer.slice(0)),
+                position: new Float32Array(this.vertexB.position.buffer.slice(0)),
                 member2011: this.vertexB.member2011 === undefined ? -1 : this.vertexB.member2011
             },
             vertexC: {
-                member2069: new Float32Array(this.vertexC.member2069.buffer.slice(0)),
+                position: new Float32Array(this.vertexC.position.buffer.slice(0)),
                 member2011: this.vertexC.member2011 === undefined ? -1 : this.vertexC.member2011
             },
             member1704: this.groupId
@@ -128,75 +128,75 @@ export class ModelParticleSource {
 
     serializeToPacket(packet: Packet | AssetTransferBuffer) {
         packet.p2(this.emitterId);
-        packet.pFloat(this.vertexA.member2069[0]);
-        packet.pFloat(this.vertexA.member2069[1]);
-        packet.pFloat(this.vertexA.member2069[2]);
+        packet.pFloat(this.vertexA.position[0]);
+        packet.pFloat(this.vertexA.position[1]);
+        packet.pFloat(this.vertexA.position[2]);
         packet.p2(this.vertexA.member2011 === undefined ? -1 : this.vertexA.member2011);
-        packet.pFloat(this.vertexB.member2069[0]);
-        packet.pFloat(this.vertexB.member2069[1]);
-        packet.pFloat(this.vertexB.member2069[2]);
+        packet.pFloat(this.vertexB.position[0]);
+        packet.pFloat(this.vertexB.position[1]);
+        packet.pFloat(this.vertexB.position[2]);
         packet.p2(this.vertexB.member2011 === undefined ? -1 : this.vertexB.member2011);
-        packet.pFloat(this.vertexC.member2069[0]);
-        packet.pFloat(this.vertexC.member2069[1]);
-        packet.pFloat(this.vertexC.member2069[2]);
+        packet.pFloat(this.vertexC.position[0]);
+        packet.pFloat(this.vertexC.position[1]);
+        packet.pFloat(this.vertexC.position[2]);
         packet.p2(this.vertexC.member2011 === undefined ? -1 : this.vertexC.member2011);
         packet.p4(this.groupId);
     }
 
     transform(j: ArrayLike<number>) {
-        mat4.multiplyVec3(j, this.vertexA.member2069);
-        mat4.multiplyVec3(j, this.vertexB.member2069);
-        mat4.multiplyVec3(j, this.vertexC.member2069);
+        mat4.multiplyVec3(j, this.vertexA.position);
+        mat4.multiplyVec3(j, this.vertexB.position);
+        mat4.multiplyVec3(j, this.vertexC.position);
     }
 
     translate(j: ArrayLike<number>) {
-        vec3.add(this.vertexA.member2069, j);
-        vec3.add(this.vertexB.member2069, j);
-        vec3.add(this.vertexC.member2069, j);
+        vec3.add(this.vertexA.position, j);
+        vec3.add(this.vertexB.position, j);
+        vec3.add(this.vertexC.position, j);
     }
 
     rotate(j: ArrayLike<number>) {
-        quat4.multiplyVec3(j, this.vertexA.member2069);
-        quat4.multiplyVec3(j, this.vertexB.member2069);
-        quat4.multiplyVec3(j, this.vertexC.member2069);
+        quat4.multiplyVec3(j, this.vertexA.position);
+        quat4.multiplyVec3(j, this.vertexB.position);
+        quat4.multiplyVec3(j, this.vertexC.position);
     }
 
     zoneAngle(j: number) {
-        this.scratch[0] = this.vertexA.member2069[0];
-        this.scratch[2] = this.vertexA.member2069[2];
+        this.scratch[0] = this.vertexA.position[0];
+        this.scratch[2] = this.vertexA.position[2];
         if (j == 1) {
-            this.vertexA.member2069[0] = this.scratch[2];
-            this.vertexA.member2069[2] = -this.scratch[0];
+            this.vertexA.position[0] = this.scratch[2];
+            this.vertexA.position[2] = -this.scratch[0];
         } else if (j == 2) {
-            this.vertexA.member2069[0] = -this.scratch[0];
-            this.vertexA.member2069[2] = -this.scratch[2];
+            this.vertexA.position[0] = -this.scratch[0];
+            this.vertexA.position[2] = -this.scratch[2];
         } else if (j == 3) {
-            this.vertexA.member2069[0] = -this.scratch[2];
-            this.vertexA.member2069[2] = this.scratch[0];
+            this.vertexA.position[0] = -this.scratch[2];
+            this.vertexA.position[2] = this.scratch[0];
         }
-        this.scratch[0] = this.vertexB.member2069[0];
-        this.scratch[2] = this.vertexB.member2069[2];
+        this.scratch[0] = this.vertexB.position[0];
+        this.scratch[2] = this.vertexB.position[2];
         if (j == 1) {
-            this.vertexB.member2069[0] = this.scratch[2];
-            this.vertexB.member2069[2] = -this.scratch[0];
+            this.vertexB.position[0] = this.scratch[2];
+            this.vertexB.position[2] = -this.scratch[0];
         } else if (j == 2) {
-            this.vertexB.member2069[0] = -this.scratch[0];
-            this.vertexB.member2069[2] = -this.scratch[2];
+            this.vertexB.position[0] = -this.scratch[0];
+            this.vertexB.position[2] = -this.scratch[2];
         } else if (j == 3) {
-            this.vertexB.member2069[0] = -this.scratch[2];
-            this.vertexB.member2069[2] = this.scratch[0];
+            this.vertexB.position[0] = -this.scratch[2];
+            this.vertexB.position[2] = this.scratch[0];
         }
-        this.scratch[0] = this.vertexC.member2069[0];
-        this.scratch[2] = this.vertexC.member2069[2];
+        this.scratch[0] = this.vertexC.position[0];
+        this.scratch[2] = this.vertexC.position[2];
         if (j == 1) {
-            this.vertexC.member2069[0] = this.scratch[2];
-            this.vertexC.member2069[2] = -this.scratch[0];
+            this.vertexC.position[0] = this.scratch[2];
+            this.vertexC.position[2] = -this.scratch[0];
         } else if (j == 2) {
-            this.vertexC.member2069[0] = -this.scratch[0];
-            this.vertexC.member2069[2] = -this.scratch[2];
+            this.vertexC.position[0] = -this.scratch[0];
+            this.vertexC.position[2] = -this.scratch[2];
         } else if (j == 3) {
-            this.vertexC.member2069[0] = -this.scratch[2];
-            this.vertexC.member2069[2] = this.scratch[0];
+            this.vertexC.position[0] = -this.scratch[2];
+            this.vertexC.position[2] = this.scratch[0];
         }
     }
 }

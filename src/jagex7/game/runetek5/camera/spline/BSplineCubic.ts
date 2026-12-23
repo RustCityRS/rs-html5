@@ -232,7 +232,7 @@ export class BSplineCubic {
             throw new Error('1375 ');
         }
         const y = new BSplineCubic({
-            controlPoints: this.segments[x].member8773(),
+            controlPoints: this.segments[x].getControlPoints(),
             startAngle: this.angles[x],
             endAngle: this.angles[x + 1]
         });

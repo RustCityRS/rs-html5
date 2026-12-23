@@ -30,11 +30,11 @@ export class ServerConnection {
 
     constructor(private readonly protocol: typeof ServerProt) {}
 
-    member10077() {
+    getQueuedBytes() {
         return this.queuedBytes;
     }
 
-    member8167() {
+    getPacket() {
         return this.packet;
     }
 

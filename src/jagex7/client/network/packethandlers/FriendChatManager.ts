@@ -20,7 +20,7 @@ export class FriendChatManager {
         if (owner === '' || owner === undefined) {
             FriendChatManager.handleJoinReply({
                 member8754: FriendChatReply.member9898.id,
-                member3463: LocalisedText.member6770[client.clientParameters.LANG.value.id]
+                member3463: LocalisedText._FRIENDS_CHAT_JOIN_NOTEXIST[client.clientParameters.LANG.value.id]
             });
             return;
         }
@@ -35,14 +35,14 @@ export class FriendChatManager {
         if (!FriendChatManager.inChannel()) {
             FriendChatManager.handleKickReply({
                 member8754: FriendChatReply.member9909.id,
-                member3463: LocalisedText.member6786[client.clientParameters.LANG.value.id]
+                member3463: LocalisedText._FRIENDS_CHAT_KICK_NOT_FOUND[client.clientParameters.LANG.value.id]
             });
             return;
         }
         if (user === '' || user === undefined) {
             FriendChatManager.handleKickReply({
                 member8754: FriendChatReply.member6786.id,
-                member3463: LocalisedText.member6786[client.clientParameters.LANG.value.id]
+                member3463: LocalisedText._FRIENDS_CHAT_KICK_NOT_FOUND[client.clientParameters.LANG.value.id]
             });
             return;
         }

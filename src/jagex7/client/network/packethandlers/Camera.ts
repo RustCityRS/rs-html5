@@ -12,7 +12,7 @@ const start = new Float64Array(3);
 
 function cameraUpdate(packet: Packet, size: number): void {
     client.mainLogicManager.getScriptedCamera().decode(packet, size, client);
-    client.transmissionManager.member9047();
+    client.transmissionManager.setCameraUpdateTransmitted();
 }
 
 function enableCamera(packet: Packet): void {

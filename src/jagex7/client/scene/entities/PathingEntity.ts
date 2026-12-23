@@ -68,7 +68,7 @@ export interface PathingEntityOptions {
 export interface EntityUpdate {
     member7922?: Packet;
     member7924?: Packet;
-    member7925?: Packet;
+    appearanceBuffer?: Packet;
     member10038?: Packet;
     member10039?: Packet;
     member10040?: Packet;
@@ -171,7 +171,7 @@ export abstract class PathingEntity extends Entity {
     private stepsAtAnimationStart: number;
     private movementDelay: number;
 
-    protected readonly member4355: AnimatedModel;
+    protected readonly animatedModel: AnimatedModel;
 
     private animationBlender: AnimationBlender | null;
 
@@ -191,7 +191,7 @@ export abstract class PathingEntity extends Entity {
         super();
         this.initEntity(options.node, options.parent, options.world, options.entityType, options.level);
         this.client = options.client;
-        this.interfaceList = this.client.interfaceManager.member7628();
+        this.interfaceList = this.client.interfaceManager.getInterfaceList();
         this.slotID = options.slotID;
         this.name = undefined;
         this.unfilteredName = undefined;
@@ -230,7 +230,7 @@ export abstract class PathingEntity extends Entity {
         this.animationDependencies = undefined;
         this.stepsAtAnimationStart = 0;
         this.movementDelay = 0;
-        this.member4355 = new AnimatedModel(
+        this.animatedModel = new AnimatedModel(
             this.client.configProvider,
             this.client.assetBuilder,
             undefined,
@@ -242,7 +242,7 @@ export abstract class PathingEntity extends Entity {
         this.animationBlender = null;
         this.facing = new FacingController(this.client);
         this.spotEffects = new Array(EffectAnimConstants.member7152);
-        this.member7615(SequenceConstants.member2824 * SequenceConstants.member2825);
+        this.setTurnSpeed(SequenceConstants.member2824 * SequenceConstants.member2825);
         this.member4067(
             new Capsule({
                 empty: true
@@ -254,7 +254,7 @@ export abstract class PathingEntity extends Entity {
         this.member4179 = false;
     }
 
-    member7668() {
+    getClient() {
         return this.client;
     }
 
@@ -294,23 +294,23 @@ export abstract class PathingEntity extends Entity {
         return this.name;
     }
 
-    member2984(m: string) {
+    setDisplayName(m: string) {
         this.name = m;
     }
 
-    member7670() {
+    getUnfilteredName() {
         return this.unfilteredName;
     }
 
-    member7671(m: string) {
+    setUnfilteredName(m: string) {
         this.unfilteredName = m;
     }
 
-    member7672(m: string | undefined) {
+    setNamePrefix(m: string | undefined) {
         this.namePrefix = m;
     }
 
-    member7673(m: string | undefined) {
+    setNameSuffix(m: string | undefined) {
         this.nameSuffix = m;
     }
 
@@ -330,15 +330,15 @@ export abstract class PathingEntity extends Entity {
         return n;
     }
 
-    member7675() {
+    getVarDomain() {
         return this.varDomain;
     }
 
-    member7676() {
+    getLastUpdateCycle() {
         return this.lastUpdateCycle;
     }
 
-    member7677(m: number) {
+    setLastUpdateCycle(m: number) {
         this.lastUpdateCycle = m;
     }
 
@@ -360,11 +360,11 @@ export abstract class PathingEntity extends Entity {
         return false;
     }
 
-    member7683(skipPriorityCheck: boolean) {
+    setSkipPriorityCheck(skipPriorityCheck: boolean) {
         this.skipPriorityCheck = skipPriorityCheck;
     }
 
-    member7684() {
+    getSkipPriorityCheck() {
         return this.skipPriorityCheck;
     }
 
@@ -382,7 +382,7 @@ export abstract class PathingEntity extends Entity {
         if (r !== undefined || this.updateQueue.getLength() !== 0) {
             const m = Object.assign(new Packet(undefined, q.getData().slice(pos, pos + o)), { state: r });
             m.setPos(n);
-            this.updateQueue.member2698(m);
+            this.updateQueue.enqueue(m);
             q.setPos(pos + o);
         }
     }
@@ -414,12 +414,12 @@ export abstract class PathingEntity extends Entity {
         }
     }
 
-    member7615(turnspeed: number) {
+    setTurnSpeed(turnspeed: number) {
         this.turnspeed = turnspeed;
-        this.facing.member7615(turnspeed);
+        this.facing.setTurnSpeed(turnspeed);
     }
 
-    member7689(n: number, r: number, m: number, q: number, t: number, s: number, u: number) {
+    setForcedMovement(n: number, r: number, m: number, q: number, t: number, s: number, u: number) {
         const gameCycle = this.client.gameStateManager.getGameCycle();
         this.forceMoveStart[0] = n * MapConstants.FINE_PER_TILE;
         this.forceMoveStart[2] = r * MapConstants.FINE_PER_TILE;
@@ -491,8 +491,8 @@ export abstract class PathingEntity extends Entity {
         return this.hitmarks;
     }
 
-    member7691() {
-        return this.member4355;
+    getAnimatedModel() {
+        return this.animatedModel;
     }
 
     getChatLine(): EntityChatLine | undefined {
@@ -505,11 +505,11 @@ export abstract class PathingEntity extends Entity {
         this.chatLine = line;
     }
 
-    member7695() {
+    getDrawPriority() {
         return this.drawPriority;
     }
 
-    member7696(drawPriority: number) {
+    setDrawPriority(drawPriority: number) {
         this.drawPriority = drawPriority;
     }
 
@@ -517,11 +517,11 @@ export abstract class PathingEntity extends Entity {
         return NO_DRAW_PRIORITY;
     }
 
-    member7698() {
+    getHiddenByPriority() {
         return this.hiddenByPriority;
     }
 
-    member7699(hiddenByPriority: boolean) {
+    setHiddenByPriority(hiddenByPriority: boolean) {
         this.hiddenByPriority = hiddenByPriority;
     }
 
@@ -529,37 +529,37 @@ export abstract class PathingEntity extends Entity {
         return null;
     }
 
-    member7701(basTypeId: number) {
+    setBasTypeId(basTypeId: number) {
         this.basTypeId = basTypeId;
         this.basType = null;
     }
 
-    member7702() {
+    getBasTypeId() {
         return this.basTypeId;
     }
 
-    member7703() {
+    getBasType() {
         return this.basType;
     }
 
-    member7617(m: number | undefined) {
-        this.facing.member7617(m);
+    facePlayer(m: number | undefined) {
+        this.facing.facePlayer(m);
     }
 
-    member7618(m: number) {
-        this.facing.member7618(m);
+    faceNpc(m: number) {
+        this.facing.faceNpc(m);
     }
 
-    member7619(n: number, m: number) {
-        this.facing.member7619(n, m);
+    faceCoordinate(n: number, m: number) {
+        this.facing.faceCoordinate(n, m);
     }
 
-    member7621(m: number) {
-        this.facing.member7621(m);
+    setForcedAngle(m: number) {
+        this.facing.setForcedAngle(m);
     }
 
-    member7620(m: number) {
-        this.facing.member7620(m);
+    setPendingAngle(m: number) {
+        this.facing.setPendingAngle(m);
     }
 
     member7575() {
@@ -580,7 +580,7 @@ export abstract class PathingEntity extends Entity {
     member7706() {
         this.basType = null;
         this.animationDependencies = undefined;
-        this.member4355.member4329();
+        this.animatedModel.member4329();
     }
 
     member7707(n: number) {
@@ -596,12 +596,12 @@ export abstract class PathingEntity extends Entity {
     }
 
     member7708() {
-        let m = this.updateQueue.member2700();
+        let m = this.updateQueue.peek();
         while (m !== undefined) {
             m.state = this.member7669(m, m.state);
             if (m.state === undefined) {
-                this.updateQueue.member2699();
-                m = this.updateQueue.member2700();
+                this.updateQueue.dequeue();
+                m = this.updateQueue.peek();
             } else {
                 break;
             }
@@ -622,21 +622,21 @@ export abstract class PathingEntity extends Entity {
         if (u === null) {
             return false;
         }
-        const q = this.member4355.member4318();
+        const q = this.animatedModel.member4318();
         const o = q !== null && q.isLoaded();
         if (o) {
             this.member7431(q);
         }
-        const t = this.member4355.member4319();
-        if (this.basType === null && this.member7702() !== -1) {
-            this.basType = this.client.configProvider.getConfigType(Js5ConfigGroup.BASTYPE.groupId, this.member7702());
+        const t = this.animatedModel.member4319();
+        if (this.basType === null && this.getBasTypeId() !== -1) {
+            this.basType = this.client.configProvider.getConfigType(Js5ConfigGroup.BASTYPE.groupId, this.getBasTypeId());
             if (this.basType === null) {
                 return false;
             }
             this.member7709();
         }
-        const n = this.member4355.build(gameCycle, this.client.rt7Core, u, r);
-        const m = this.member4355.member4318() !== null || this.member4355.member4320();
+        const n = this.animatedModel.build(gameCycle, this.client.rt7Core, u, r);
+        const m = this.animatedModel.member4318() !== null || this.animatedModel.member4320();
         if (!m) {
             this.member7432();
         } else {
@@ -655,7 +655,7 @@ export abstract class PathingEntity extends Entity {
     destroy() {
         this.member4094();
         this.member4329();
-        this.member4355.destroy();
+        this.animatedModel.destroy();
         this.animationBlender = null;
         for (let m = 0; m < this.spotEffects.length; m++) {
             if (this.spotEffects[m] !== undefined) {
@@ -667,12 +667,12 @@ export abstract class PathingEntity extends Entity {
     }
 
     member7709() {
-        const m = this.member4355.member4314();
-        if (this.basType !== null && this.basType.member7711() !== -1 && (m === null || m.member4261() !== this.basType.member7711())) {
-            this.member4355.member4328(this.basType.member7711(), true);
+        const m = this.animatedModel.member4314();
+        if (this.basType !== null && this.basType.member7711() !== -1 && (m === null || m.getSeq() !== this.basType.member7711())) {
+            this.animatedModel.member4328(this.basType.member7711(), true);
         }
         if (this.basType !== null && this.basType.member7711() === -1) {
-            this.member4355.member4300 = null;
+            this.animatedModel.member4300 = null;
         }
     }
 
@@ -682,7 +682,7 @@ export abstract class PathingEntity extends Entity {
 
     member7713(q: number | null | undefined, C: Float32Array, z: Float32Array, m: Float32Array, B: number) {
         if (q !== null && (q === undefined || this.member4074(q))) {
-            const o = this.member4355.member4326();
+            const o = this.animatedModel.member4326();
             if (o === null || o === undefined || (this.member7714 !== undefined && this.member7714() === true)) {
                 this.member4076(false);
                 return;
@@ -703,12 +703,12 @@ export abstract class PathingEntity extends Entity {
             }
             const v = this.hasAdjustedTransform ? this.adjustedTransform : C;
             mat4.member334(v, this.normalMatrix);
-            this.animationBlender = this.member7715() ? this.member4355.member4334(B, this.stepsAtAnimationStart) : null;
-            if (this.member4355.member4318() === null && !this.member4355.member4320() && !this.member7712(B)) {
+            this.animationBlender = this.member7715() ? this.animatedModel.member4334(B, this.stepsAtAnimationStart) : null;
+            if (this.animatedModel.member4318() === null && !this.animatedModel.member4320() && !this.member7712(B)) {
                 this.sequenceIds = null;
                 this.animationDependencies = undefined;
             }
-            this.member4355.member4337(v);
+            this.animatedModel.member4337(v);
             const x = this.member4066();
             if (x !== undefined) {
                 const A = this.getWorld().getViewportSize();
@@ -738,7 +738,7 @@ export abstract class PathingEntity extends Entity {
                 return;
             }
             const effectState = EffectManager.getEffectState();
-            const t = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
+            const t = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
             if (t) {
                 const effect = effectState.getEffect(EffectId.SUNLIGHT_SHADOWS);
                 let r = effect.member971;
@@ -760,12 +760,12 @@ export abstract class PathingEntity extends Entity {
 
     member4073() {
         let m = 0;
-        if (this.member4355 !== null) {
-            if (this.member4355.isModifiesAlpha()) {
+        if (this.animatedModel !== null) {
+            if (this.animatedModel.isModifiesAlpha()) {
                 this.member4072(DrawableSortFlags.member4143);
                 return;
             }
-            if (this.member4355.member4322() !== null) {
+            if (this.animatedModel.getParticleSystem() !== null) {
                 m |= DrawableSortFlags.FLAG_ALPHA_LAST;
             }
         }
@@ -773,7 +773,7 @@ export abstract class PathingEntity extends Entity {
             this.member4072(DrawableSortFlags.member4143);
             return;
         }
-        const n = this.member4355.member4326();
+        const n = this.animatedModel.member4326();
         if (n !== null && n !== undefined) {
             if (n.member2121()) {
                 m |= DrawableSortFlags.FLAG_ALPHA_LAST;
@@ -788,8 +788,8 @@ export abstract class PathingEntity extends Entity {
     gatherDrawCommands(m: DrawableQueueManager, r: ViewTransforms, x: Float32Array, v: number, u?: number) {
         const effectState = EffectManager.getEffectState();
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
-        const q = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
-        const s = this.lightSources.member989() > 0 && !q && effect.isEnabled();
+        const q = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
+        const s = this.lightSources.getCount() > 0 && !q && effect.isEnabled();
         if (s) {
             effect.member990(this.lightSources);
         }
@@ -797,7 +797,7 @@ export abstract class PathingEntity extends Entity {
         if (this.member7635[3] < 0) {
             n = this.member7635;
         }
-        this.member4355
+        this.animatedModel
             .member4326()
             .gatherDrawCommands(
                 m,
@@ -812,7 +812,7 @@ export abstract class PathingEntity extends Entity {
             );
         m.setDrawGathering(RenderPassType.member96, false);
         if (!q && (u === undefined || u === AlphaMode.BLENDED)) {
-            this.member4355.member4339(m, r);
+            this.animatedModel.member4339(m, r);
         }
         m.decreaseDrawCount(RenderPassType.member96);
         if (s) {
@@ -823,19 +823,19 @@ export abstract class PathingEntity extends Entity {
     mainDraw(q: ViewTransforms, x: Float32Array, v: number, u?: number) {
         const effectState = EffectManager.getEffectState();
         const effect = effectState.getEffect(EffectId.POINTLIGHT);
-        const o = effectState.member522(EffectId.SUNLIGHT_SHADOWS);
-        const s = this.lightSources.member989() > 0 && !o && effect.isEnabled();
+        const o = effectState.isActive(EffectId.SUNLIGHT_SHADOWS);
+        const s = this.lightSources.getCount() > 0 && !o && effect.isEnabled();
         if (s) {
             effect.member990(this.lightSources);
         }
-        const t = this.member4355.member4326();
+        const t = this.animatedModel.member4326();
         let m = undefined;
         if (this.member7635[3] < 0) {
             m = this.member7635;
         }
         t.member1630(v, q, this.hasAdjustedTransform ? this.adjustedTransform : x, this.normalMatrix, this.animationBlender, false, u, m);
-        if (!o && !effectState.member522(EffectId.member96) && (u === undefined || u === AlphaMode.BLENDED)) {
-            this.member4355.member4338(q);
+        if (!o && !effectState.isActive(EffectId.member96) && (u === undefined || u === AlphaMode.BLENDED)) {
+            this.animatedModel.member4338(q);
         }
         if (s) {
             effect.member991();
@@ -930,10 +930,10 @@ export abstract class PathingEntity extends Entity {
         }
         const gameCycle = this.client.gameStateManager.getGameCycle();
         if (this.member7712(gameCycle)) {
-            if (this.sequenceIds !== null && !this.member4355.member4320()) {
-                this.member4355.setAnimation(this.sequenceIds[0], 0, this.animationDependencies);
+            if (this.sequenceIds !== null && !this.animatedModel.member4320()) {
+                this.animatedModel.setAnimation(this.sequenceIds[0], 0, this.animationDependencies);
             }
-            if (this.member4355.member4320()) {
+            if (this.animatedModel.member4320()) {
                 this.forceMoveStartCycle++;
                 this.forceMoveEndCycle++;
                 this.movementDelay++;
@@ -951,7 +951,7 @@ export abstract class PathingEntity extends Entity {
         let s = MoveSpeed.member6110;
         const q = g;
         if (this.routeLength > 0) {
-            const y = this.member4355.member4318();
+            const y = this.animatedModel.member4318();
             if (y !== null && !y.member4280(this.stepsAtAnimationStart)) {
                 this.movementDelay++;
                 return false;
@@ -980,7 +980,7 @@ export abstract class PathingEntity extends Entity {
             }
             x = AngleUtils.member4432(A[0], A[2]);
             if (A[0] !== 0 || A[2] !== 0) {
-                this.member7620(x);
+                this.setPendingAngle(x);
             }
             let m = MapConstants.FINE_PER_TILE / 32;
             const C = false;
@@ -1046,8 +1046,8 @@ export abstract class PathingEntity extends Entity {
         if (this.basType !== null) {
             this.member7734(s, x);
         }
-        if (this.sequenceIds !== null && !this.member4355.member4320()) {
-            if (this.member4355.setAnimation(this.sequenceIds[MoveSpeed.member6116(s)], 0, this.animationDependencies) !== null) {
+        if (this.sequenceIds !== null && !this.animatedModel.member4320()) {
+            if (this.animatedModel.setAnimation(this.sequenceIds[MoveSpeed.member6116(s)], 0, this.animationDependencies) !== null) {
                 this.stepsAtAnimationStart = this.routeLength;
             }
         }
@@ -1165,7 +1165,7 @@ export abstract class PathingEntity extends Entity {
         node.setPosition(g);
         node.setPositionY(this.member4088(0, 0, true) + k);
         this.movementDelay = 0;
-        this.member7620(this.forceMoveAngle);
+        this.setPendingAngle(this.forceMoveAngle);
         this.member7735();
     }
 
@@ -1178,7 +1178,7 @@ export abstract class PathingEntity extends Entity {
         node.setPosition(g);
         node.setPositionY(this.member4088(0, 0, true) + k);
         this.movementDelay = 0;
-        this.member7620(this.forceMoveAngle);
+        this.setPendingAngle(this.forceMoveAngle);
         this.member7735();
     }
 
@@ -1192,18 +1192,18 @@ export abstract class PathingEntity extends Entity {
                 if (this.facing.member7577()) {
                     const readyAnimL = this.basType.getReadyAnimL();
                     if (readyAnimL !== -1) {
-                        this.member4355.member4328(readyAnimL);
+                        this.animatedModel.member4328(readyAnimL);
                         return;
                     }
                 } else {
                     const readyAnimR = this.basType.getReadyAnimR();
                     if (readyAnimR !== -1) {
-                        this.member4355.member4328(readyAnimR);
+                        this.animatedModel.member4328(readyAnimR);
                         return;
                     }
                 }
             }
-            const x = this.member4355.member4314();
+            const x = this.animatedModel.member4314();
             if (x === null || !x.member4264()) {
                 this.member7709();
                 return;
@@ -1243,13 +1243,13 @@ export abstract class PathingEntity extends Entity {
                     t = this.basType.getCrawlAnimR;
                 }
                 if (y >= Math.PI / 4 && y <= (3 * Math.PI) / 4 && t.call(this.basType) !== -1) {
-                    this.member4355.member4328(t.call(this.basType));
+                    this.animatedModel.member4328(t.call(this.basType));
                 } else if (y <= -Math.PI / 4 && y >= (-3 * Math.PI) / 4 && m.call(this.basType) !== -1) {
-                    this.member4355.member4328(m.call(this.basType));
+                    this.animatedModel.member4328(m.call(this.basType));
                 } else if (y > (3 * Math.PI) / 4 || (y < (-3 * Math.PI) / 4 && z.call(this.basType) !== -1)) {
-                    this.member4355.member4328(z.call(this.basType));
+                    this.animatedModel.member4328(z.call(this.basType));
                 } else {
-                    this.member4355.member4328(q.call(this.basType));
+                    this.animatedModel.member4328(q.call(this.basType));
                 }
                 return;
             }
@@ -1267,20 +1267,20 @@ export abstract class PathingEntity extends Entity {
                     t = this.basType.member7761;
                 }
                 if (this.facing.member7577() && m.call(this.basType) !== -1) {
-                    this.member4355.member4328(m.call(this.basType));
+                    this.animatedModel.member4328(m.call(this.basType));
                 } else if (!this.facing.member7577() && t.call(this.basType) !== -1) {
-                    this.member4355.member4328(t.call(this.basType));
+                    this.animatedModel.member4328(t.call(this.basType));
                 } else {
-                    this.member4355.member4328(q.call(this.basType));
+                    this.animatedModel.member4328(q.call(this.basType));
                 }
                 return;
             }
             if (n === MoveSpeed.member6113 && this.basType.getRunAnim() !== -1) {
-                this.member4355.member4328(this.basType.getRunAnim());
+                this.animatedModel.member4328(this.basType.getRunAnim());
             } else if (n === MoveSpeed.member6111 && this.basType.getCrawlAnim() !== -1) {
-                this.member4355.member4328(this.basType.getCrawlAnim());
+                this.animatedModel.member4328(this.basType.getCrawlAnim());
             } else {
-                this.member4355.member4328(this.basType.getWalkAnim());
+                this.animatedModel.member4328(this.basType.getWalkAnim());
             }
         }
     }
@@ -1295,7 +1295,7 @@ export abstract class PathingEntity extends Entity {
             if (n === -1) {
                 return;
             }
-            this.lightSources.member3617(n);
+            this.lightSources.setCount(n);
             for (let m = 0; m < n; m++) {
                 recents[m].update(r, false);
             }
@@ -1374,7 +1374,7 @@ export abstract class PathingEntity extends Entity {
         if (this.basType !== null) {
             overlayHeight = this.basType.getOverlayHeight();
         }
-        const o = this.member4355.member4326();
+        const o = this.animatedModel.member4326();
         if (o !== null && o !== undefined) {
             const aabb = o.getAABB();
             overlayHeight += aabb.getHeight();
@@ -1386,11 +1386,11 @@ export abstract class PathingEntity extends Entity {
         return true;
     }
 
-    member6338(n: ArrayLike<number>, o: number, m?: AnimationDependencies) {
+    applyNpcAnimations(n: ArrayLike<number>, o: number, m?: AnimationDependencies) {
         this.member7764(n, o, true, m);
     }
 
-    member7765(n: ArrayLike<number>, o: number, m: AnimationDependencies) {
+    applyPlayerAnimations(n: ArrayLike<number>, o: number, m: AnimationDependencies) {
         this.member7764(n, o, false, m);
     }
 
@@ -1404,14 +1404,14 @@ export abstract class PathingEntity extends Entity {
                 }
             }
             if (u) {
-                const t = this.member4355.member4318();
+                const t = this.animatedModel.member4318();
                 if (t !== null && t.isLoaded()) {
-                    const z = t.member4262().member2903();
+                    const z = t.getSequenceType().getRestartMode();
                     if (z === AnimationConstants.member372) {
                         t.reset(this.client.gameStateManager.getGameCycle(), o);
                     }
                     if (z === AnimationConstants.member373) {
-                        t.member4240();
+                        t.resetLoopCount();
                     }
                 }
                 return;
@@ -1438,11 +1438,11 @@ export abstract class PathingEntity extends Entity {
             }
         }
         if (y || n) {
-            this.member4355.member4341(o);
+            this.animatedModel.setDelay(o);
             if (x) {
                 this.stepsAtAnimationStart = this.routeLength;
             }
-            this.member4355.setAnimation(null);
+            this.animatedModel.setAnimation(null);
             if (y) {
                 this.sequenceIds = null;
                 this.animationDependencies = undefined;
@@ -1459,7 +1459,7 @@ export abstract class PathingEntity extends Entity {
     }
 
     member4340() {
-        if (this.member4355.member4340()) {
+        if (this.animatedModel.member4340()) {
             this.sequenceIds = null;
         }
         for (let m = 0; m < this.spotEffects.length; m++) {
@@ -1482,7 +1482,7 @@ export abstract class PathingEntity extends Entity {
 
     member7767() {
         if (this.loadedInterfaceId !== undefined) {
-            this.client.interfaceManager.member7628().member7768(this.loadedInterfaceId);
+            this.client.interfaceManager.getInterfaceList().member7768(this.loadedInterfaceId);
             this.overheadInterface = null;
             this.loadedInterfaceId = undefined;
         }
@@ -1495,7 +1495,7 @@ export abstract class PathingEntity extends Entity {
         if (this.loadedInterfaceId === this.requestedInterfaceId) {
             return true;
         }
-        this.overheadInterface = this.interfaceList.getInterface(this.requestedInterfaceId, true, this.client.interfaceManager.member7323);
+        this.overheadInterface = this.interfaceList.getInterface(this.requestedInterfaceId, true, this.client.interfaceManager.requestInterfaceScript);
         if (this.overheadInterface === null) {
             return false;
         }
@@ -1504,11 +1504,11 @@ export abstract class PathingEntity extends Entity {
         return true;
     }
 
-    member7772() {
+    getOverheadInterface() {
         return this.overheadInterface;
     }
 
-    member7773() {
+    getLoadedInterfaceId() {
         return this.loadedInterfaceId;
     }
 }

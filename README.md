@@ -6,7 +6,7 @@ The TypeScript tree is a one-time reconstruction of the supplied scripts. The pa
 
 ## Build
 
-Use Bun and Node 24. The test suite uses Node's VM modules and built-in TypeScript stripping. From the client checkout, run
+Use Bun and Node 24. TypeScript 7 checks the client. The bundler uses the TypeScript 6 compiler API through the `typescript6` alias to select which method names Terser can shorten. The test suite uses Node's VM modules and built-in TypeScript stripping. From the client checkout, run
 
 ```powershell
 bun install --frozen-lockfile
@@ -45,6 +45,7 @@ Use `bun run build --development` for readable code with inline source maps. `bu
 - Fixed health bar priority and expiry when multiple hits arrive together.
 - Fixed delayed hitmarks and script hooks on interface updates.
 - Fixed interface keyboard shortcuts and cache-backed mouse cursors.
+- Kept custom cursors visible at browser edges while preserving the click position.
 - Corrected quest, animation, skill, varbit and quick-chat decoding.
 - Spread shader compilation across frames and delayed the loading indicator to avoid flicker.
 - Sent `clientready` after the login screen renders.
@@ -62,6 +63,7 @@ Use `bun run build --development` for readable code with inline source maps. `bu
 bun run check
 bun run test:atlas
 bun run test:scaler
+bun run test:cursor
 bun run test:audio
 bun run smoke http://127.0.0.1:18858/html5/ --preferences --screenshot build/login.png
 ```

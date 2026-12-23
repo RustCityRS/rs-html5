@@ -1,6 +1,6 @@
 // Adapted from rs-lazarus revision 858 tools/bundleProperties.ts for the HTML5 client.
 import { relative, resolve } from 'node:path';
-import ts from 'typescript';
+import ts from 'typescript6';
 import type { ManglePropertiesOptions } from 'terser';
 
 // Fields can be serialized into worker messages. Only methods stay in the same VM.

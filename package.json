@@ -1,13 +1,14 @@
 {
-  "name": "html5",
+  "name": "runetek5-html5",
   "version": "1.0.0",
-  "description": "Revision 858 HTML5 client and Web Workers",
+  "description": "TypeScript reconstruction of the RuneTek 7 HTML5 client and Web Workers for RuneScape revision 858.1",
   "private": true,
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-vm-modules --test tests/test-client.cjs",
     "test:atlas": "node --experimental-vm-modules --test tests/test-atlas.cjs",
     "test:scaler": "node --test tests/test-scaler.cjs",
+    "test:cursor": "node --test tests/test-cursor.cjs",
     "test:audio": "node --test tests/test-audio.cjs",
     "smoke": "node tests/smoke.mjs",
     "develop": "bun tools/bundle.ts . dev --serve",
@@ -17,20 +18,20 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/waleedyaseen/runetek-html5.git"
+    "url": "git+https://github.com/RustCityRS/runetek5-html5.git"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": ["runescape", "runetek", "html5", "typescript", "webgl"],
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/waleedyaseen/runetek-html5/issues"
+    "url": "https://github.com/RustCityRS/runetek5-html5/issues"
   },
-  "homepage": "https://github.com/waleedyaseen/runetek-html5#readme",
+  "homepage": "https://github.com/RustCityRS/runetek5-html5#readme",
   "devDependencies": {
-    "@webgpu/types": "^0.1.74",
-    "playwright-core": "^1.66.1",
-    "prettier": "^3.10.3",
+    "@webgpu/types": "0.1.74",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
     "terser": "5.51.4",
-    "typescript": "^5.9.3"
+    "typescript": "7.1.2",
+    "typescript6": "npm:typescript@6.0.3"
   }
 }

@@ -10,6 +10,7 @@ import type { InterfaceDefinition } from '../../game/runetek5/config/iftype/Inte
 import type { ServerConnection } from '../../game/runetek5/network/ServerConnection';
 import type { Component } from '../../game/runetek5/config/iftype/Component';
 import type { Client } from '../../../Client';
+import { CanvasCursor, createCursorSprite, type CursorSprite } from '../../../host/CanvasCursor';
 import type { TransmissionManager } from '../network/TransmissionManager';
 import type { SubInterface } from './SubInterface';
 import { ComponentPool } from './ComponentPool';
@@ -56,11 +57,20 @@ import { DragRenderBehaviour } from '../../game/runetek5/config/iftype/DragRende
 export class InterfaceManager {
     static init(gameClient: typeof Client) {
         client = gameClient;
+        canvasCursor?.destroy();
+        canvasCursor = new CanvasCursor(client.getCanvas());
 
         transmissionManager = client.transmissionManager;
         interfaceList = new InterfaceList(client.js5ResourceProvider, client.configProvider);
         InterfaceManager.member9152();
         ak.init(constructGameComponent, X);
+    }
+
+    static shutdown(): void {
+        canvasCursor?.destroy();
+        canvasCursor = undefined;
+        cursorSprites.clear();
+        currentCursorId = -1;
     }
 
     static changeMainState(bB: number, bA: number) {
@@ -926,60 +936,57 @@ let aZ = -1;
 let a7 = -1;
 let G = -1;
 let currentCursorId = -1;
-let appliedCursorId = -1;
-const cursorStyles = new Map<number, string>([[-1, 'default']]);
+let canvasCursor: CanvasCursor | undefined;
+const cursorSprites = new Map<number, CursorSprite | null>();
 
-// A null JS5 result is still loading. Retry on the next draw without caching it.
-function loadCursorStyle(id: number): string | null {
+// Leave pending JS5 requests out of the cache so the next frame retries them.
+function loadCursorSprite(id: number): CursorSprite | null | undefined {
     const cursor = client.configProvider.getConfigType(Js5ConfigGroup.CURSORTYPE.groupId, id);
     if (cursor === null) {
-        return null;
+        return undefined;
     }
     if (!cursor || cursor.getSpriteId() < 0) {
-        return 'default';
+        return null;
     }
     const data = client.js5ResourceProvider.getFile(Js5Archive.JS5_SPRITES, cursor.getSpriteId(), 0, Js5FetchPriority.COPY, Priority.HIGH);
     if (data === null) {
-        return null;
+        return undefined;
     }
     if (data === undefined) {
-        return 'default';
+        return null;
     }
 
     try {
         const sprite = RAWDecoder.loadSprite(data);
-        const canvas = document.createElement('canvas');
         // The hotspot is relative to the untrimmed sprite, including transparent padding.
-        canvas.width = sprite.member598();
-        canvas.height = sprite.member599();
-        const context = canvas.getContext('2d');
-        if (!context) {
-            return 'default';
-        }
-        const pixels = context.createImageData(sprite.getWidth(), sprite.getHeight());
-        pixels.data.set(new Uint8Array(sprite.getRGBA()));
-        context.putImageData(pixels, sprite.paddingLeft, sprite.paddingTop);
-        return `url("${canvas.toDataURL()}") ${cursor.getHotspotX()} ${cursor.getHotspotY()}, default`;
+        return createCursorSprite(
+            sprite.getRGBA(),
+            sprite.getWidth(),
+            sprite.getHeight(),
+            Math.min(sprite.member598() - 1, cursor.getHotspotX()) - sprite.paddingLeft,
+            Math.min(sprite.member599() - 1, cursor.getHotspotY()) - sprite.paddingTop
+        );
     } catch {
         // An unsupported sprite encoding must not interrupt the interface draw loop.
-        return 'default';
+        return null;
     }
 }
 
 function updateCursor(id: number): void {
     currentCursorId = id;
-    const enabled = client.getOptions().customCursors.getValue() === CustomCursorsOption.ON;
-    const requested = enabled ? id : -1;
-    if (requested === appliedCursorId) {
+    if (id < 0 || client.getOptions().customCursors.getValue() !== CustomCursorsOption.ON) {
+        canvasCursor?.set(null);
         return;
     }
 
-    const style = cursorStyles.get(requested) ?? loadCursorStyle(requested);
-    if (style !== null) {
-        cursorStyles.set(requested, style);
+    let sprite = cursorSprites.get(id);
+    if (sprite === undefined) {
+        sprite = loadCursorSprite(id);
+        if (sprite !== undefined) {
+            cursorSprites.set(id, sprite);
+        }
     }
-    appliedCursorId = style === null ? -1 : requested;
-    client.getCanvas().style.cursor = style ?? 'default';
+    canvasCursor?.set(sprite ?? null);
 }
 let aH: MiniMap | undefined;
 let o = false;

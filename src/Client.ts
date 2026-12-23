@@ -589,6 +589,7 @@ export class Client {
     }
 
     static shutdown() {
+        InterfaceManager.shutdown();
         SoundManager.shutdown();
         upscaler?.destroy();
         upscaler = undefined;

@@ -10,3 +10,7 @@ Decompiles and deobfuscates RuneScape HTML5 clients into strict TypeScript proje
 - [Usage](https://github.com/RustCityRS/rs-html5/wiki/Usage)
 - [Client sources](https://github.com/RustCityRS/rs-html5/wiki/Client-sources)
 - [Login RSA Key](https://github.com/RustCityRS/rs-html5/wiki/Login-RSA-key)
+
+## rs-lazarus
+
+There is an equivalent project for the RuneScape "Java" clients, that translates the jars into TypeScript, located at [rs-lazarus](https://github.com/RustCityRS/rs-lazarus)

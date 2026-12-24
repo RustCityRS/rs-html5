@@ -4396,7 +4396,7 @@ wire	e	_qaf				primaryTextureInfos
 wire	e	_qah				secondaryTextureInfos	
 wire	e	_pzy				primaryTextureAtlasID	
 wire	e	_qaa				secondaryTextureAtlasID	
-wire	e	_bnq				faceCount	
+wire	e	_cab				faceCount	bootstrap._bnq
 wire	e	_xgs				member1902	
 wire	e	_fzx				member1691	
 wire	e	_fzy				member1692	

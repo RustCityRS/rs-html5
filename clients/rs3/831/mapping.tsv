@@ -4571,7 +4571,7 @@ wire	d	_qhs				primaryTextureInfos
 wire	d	_qhu				secondaryTextureInfos	
 wire	d	_qhl				primaryTextureAtlasID	
 wire	d	_qhn				secondaryTextureAtlasID	
-wire	d	_bor				faceCount	
+wire	d	_cab				faceCount	bootstrap._bor
 wire	d	_xqy				member1902	
 wire	d	_gaz				member1691	
 wire	d	_gba				member1692	

@@ -17,6 +17,9 @@ pub(crate) fn apply_common(script: &str, label: &str, source: String) -> Result<
     if script != "bootstrap" && label == "ShaderElement" {
         return graphics::shader_element(&source);
     }
+    if label == "WaterVS" {
+        return graphics::water_vertex(source);
+    }
     if label == "GamepadInput" {
         return gamepad::repair(source);
     }
@@ -24,6 +27,9 @@ pub(crate) fn apply_common(script: &str, label: &str, source: String) -> Result<
         return js5::compression(&source);
     }
     if script == "bootstrap" {
+        if label == "ShaderPreloadList" {
+            return edit::edit(label, &source, graphics::water_preloads);
+        }
         for repair in [preferences::repair_common, audio::repair_common] {
             if let Some(output) = repair(label, &source)? {
                 return Ok(output);

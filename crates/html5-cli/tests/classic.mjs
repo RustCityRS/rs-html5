@@ -1,6 +1,7 @@
 // Inspect generated classic scripts after TypeScript erasure, before the network bootstrap.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createContext, runInContext } from 'node:vm';
 
 export function capabilityProbe(rows, { revision, scripts }) {
@@ -46,7 +47,7 @@ export function findMethod(owner, marker) {
     return members.find(({ value }) => typeof value === 'function' && value.toString().includes(marker))?.value;
 }
 
-export function load(name, exports, revision) {
+export function load(name, exports, revision, project = 'out/rs3/' + revision) {
     const context = createContext({
         location: { href: 'http://localhost/html5/', protocol: 'http:' },
         navigator: { userAgent: '', platform: '' },
@@ -57,7 +58,7 @@ export function load(name, exports, revision) {
         document: { getElementById: () => null, createElement: () => ({ style: {}, getContext: () => null }) }
     });
     context.self = context;
-    let source = readFileSync('out/rs3/' + revision + '/node_modules/.cache/html5/' + name + '.js', 'utf8');
+    let source = readFileSync(join(project, 'node_modules/.cache/html5', name + '.js'), 'utf8');
     if (name === 'client') {
         context.window = context;
         source = registrationSource(source);

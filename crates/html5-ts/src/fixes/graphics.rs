@@ -10,6 +10,50 @@ use anyhow::{Context, Result, ensure};
 use regex::{Captures, Regex};
 pub(super) use textures::shader_element;
 
+// Still water often has zero wave depth. On the bank, a negative depth
+// divided by zero and multiplied by zero corrupts the position and normals.
+pub(super) fn water_vertex(source: String) -> Result<String> {
+    let (signature, [position, speed]) =
+        capture(&source, r"vec3 \w+\(vec4 (\w+), float (\w+)\) \{")?.extract();
+    let (wave, [amplitude, depth]) = capture(
+        &source,
+        &format!(r"(\w+)\*min\(\({position}\.w/(\w+)\),1\.0\)"),
+    )?
+    .extract();
+    let (_, [wavelength]) = capture(&source, r"sin\(\(\w+\+\w+\)/(\w+)\)")?.extract();
+    let guard = format!(
+        r"{signature}\nif ({amplitude}==0.0 || {speed}==0.0 || {wavelength}==0.0) return {position}.xyz;"
+    );
+    // With waves enabled but no attenuation depth, use the full amplitude
+    // in water and none on dry land.
+    let scale =
+        format!("{amplitude}*({depth}>0.0?min(({position}.w/{depth}),1.0):step(0.0,{position}.w))");
+    Ok(source.replace(wave, &scale).replace(signature, &guard))
+}
+
+// WaterPatchRenderer always enables ENVIRONMENT_CUBE. The reflection preloads
+// omit it, so WaterFS samples a cube whose uniform was never declared.
+pub(super) fn water_preloads(js: &mut super::edit::Edits<'_>) -> Result<()> {
+    // Shader 3's basic variant is [lighting, atlas, cube]. The names vary by revision.
+    let [cube] = js.capture(concat!(
+        r"\w+\.\w+\(ShaderType\.\w+\(3\), EffectList\(\[\s*",
+        r"EffectType\.\w+,\s*EffectType\.\w+,\s*(EffectType\.\w+)\s*\]\), Date\.now\(\)\)"
+    ))?;
+    let water = Regex::new(r"ShaderType\.\w+\(3\), EffectList\(\[([^\]]+)\]\)")?;
+    let mut repaired = 0;
+    for (_, [flags]) in water.captures_iter(js.source()).map(|m| m.extract()) {
+        if !flags.split(',').any(|flag| flag.trim() == cube) {
+            js.replace(
+                &format!("[{flags}]"),
+                &format!("[{}, {cube}]", flags.trim_end()),
+            )?;
+            repaired += 1;
+        }
+    }
+    ensure!(repaired == 2, "unexpected water shader preload variants");
+    Ok(())
+}
+
 fn capture<'a>(source: &'a str, pattern: &str) -> Result<Captures<'a>> {
     let re = Regex::new(pattern)?;
     let mut results = re.captures_iter(source);

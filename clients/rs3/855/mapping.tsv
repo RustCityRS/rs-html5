@@ -4719,7 +4719,7 @@ wire	f	_qjo				primaryTextureInfos
 wire	f	_qjp				secondaryTextureInfos	
 wire	f	_qji				primaryTextureAtlasID	
 wire	f	_qjk				secondaryTextureAtlasID	
-wire	f	_bnq				faceCount	
+wire	f	_cab				faceCount	bootstrap._bnq
 wire	f	_xvo				member1902	
 wire	f	_fyn				member1691	
 wire	f	_fyo				member1692	

@@ -4922,7 +4922,7 @@ wire	f	_hcj				primaryTextureAtlasID
 wire	bootstrap	_qij				secondaryTextureAtlasID	
 wire	f	_hcl				secondaryTextureAtlasID	
 wire	bootstrap	_boj				faceCount	
-wire	f	_boj				faceCount	
+wire	f	_cab				faceCount	bootstrap._boj
 wire	bootstrap	_xvc				member1902	
 wire	f	_sou				member1902	
 wire	bootstrap	_fxr				member1691	

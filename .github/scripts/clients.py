@@ -84,6 +84,11 @@ def archive_clients(clients: list[Path], archive_path: Path) -> None:
             for client in clients:
                 with TemporaryDirectory(dir=staging) as scratch:
                     out = decompile(client, Path(scratch))
+                    # Check this build while its unminified scripts and Playwright are still available.
+                    subprocess.run(
+                        ["node", ROOT / "crates/html5-cli/tests/graphics.mjs", out],
+                        cwd=ROOT, check=True,
+                    )
                     for name in published_files(client, out):
                         archive.add(out / name, arcname=f"{branch(client)}/{name}")
         packed.replace(archive_path)

@@ -73,8 +73,9 @@ class ClientWorkflowTests(unittest.TestCase):
     def test_archive_contains_only_the_standalone_projects(self):
         paths = [self.client(780), self.client(858)]
         archive = self.root / "clients.tar.gz"
-        with patch.object(clients, "decompile", self.decompile):
+        with patch.object(clients, "decompile", self.decompile), patch.object(subprocess, "run") as check:
             clients.archive_clients(paths, archive)
+        self.assertEqual([call.args[0][-1].name for call in check.call_args_list], ["780", "858"])
         expected = {
             f"rs3/{path.name}/{name}": data
             for path in paths for name, data in project(int(path.name)).items()
@@ -84,6 +85,15 @@ class ClientWorkflowTests(unittest.TestCase):
             self.assertCountEqual([entry.name for entry in files], expected)
             for entry in files:
                 self.assertEqual(packed.extractfile(entry).read(), expected[entry.name])
+
+    def test_shader_failure_prevents_replacing_the_archive(self):
+        archive = self.root / "clients.tar.gz"
+        archive.write_bytes(b"previous")
+        failure = subprocess.CalledProcessError(1, "node")
+        with patch.object(clients, "decompile", self.decompile), patch.object(subprocess, "run", side_effect=failure):
+            with self.assertRaises(subprocess.CalledProcessError):
+                clients.archive_clients([self.client(780)], archive)
+        self.assertEqual(archive.read_bytes(), b"previous")
 
     def test_publish_replaces_independent_snapshots_and_preserves_the_index(self):
         remote = self.root / "remote.git"

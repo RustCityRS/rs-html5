@@ -3993,7 +3993,7 @@ wire	e	_pkj				primaryTextureInfos
 wire	e	_pkk				secondaryTextureInfos	
 wire	e	_pkb				primaryTextureAtlasID	
 wire	e	_pkd				secondaryTextureAtlasID	
-wire	e	_bnk				faceCount	
+wire	e	_cab				faceCount	bootstrap._bnk
 wire	e	_wbg				member1902	
 wire	e	_fua				member1691	
 wire	e	_fub				member1692	

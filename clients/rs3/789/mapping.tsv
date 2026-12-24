@@ -4079,7 +4079,7 @@ wire	e	_psc				primaryTextureInfos
 wire	e	_pse				secondaryTextureInfos	
 wire	e	_prv				primaryTextureAtlasID	
 wire	e	_prx				secondaryTextureAtlasID	
-wire	e	_bnk				faceCount	
+wire	e	_cab				faceCount	bootstrap._bnk
 wire	e	_wox				member1902	
 wire	e	_fxc				member1691	
 wire	e	_fxd				member1692	

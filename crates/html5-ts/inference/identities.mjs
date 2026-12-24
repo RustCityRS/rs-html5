@@ -1,15 +1,16 @@
 import { ts } from './compiler.mjs';
 
-function publicMembers(checker, type) {
+function publicMembers(checker, type, staticSide) {
     const members = new Set();
     for (const property of checker.getPropertiesOfType(type)) {
         const key = property.getName();
-        if (key === '__proto__' || key === 'constructor' || key.startsWith('__@')) continue;
+        if (key === '__proto__' || key === 'constructor' || key.startsWith('__@') || (staticSide && key === 'prototype')) continue;
         if (
             property.declarations?.some(
                 (d) =>
                     (d.name && ts.isPrivateIdentifier(d.name)) ||
-                    ts.getCombinedModifierFlags(d) & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected | ts.ModifierFlags.Static)
+                    ts.getCombinedModifierFlags(d) & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected) ||
+                    (!staticSide && ts.getCombinedModifierFlags(d) & ts.ModifierFlags.Static)
             )
         )
             continue;
@@ -67,7 +68,7 @@ export function identities(checker, files, includeValues = false) {
 
     function add({ file, name }, type, kind) {
         if (byType.has(type) || (kind !== 'static' && !owned(checker, type, local))) return;
-        const members = publicMembers(checker, type);
+        const members = publicMembers(checker, type, kind === 'static');
         if (!members.size) return;
         const candidate = { file, name, type, kind, members };
         candidates.add(candidate);
@@ -131,6 +132,7 @@ export function identities(checker, files, includeValues = false) {
             (d) => ts.isInterfaceDeclaration(d) || ts.isTypeAliasDeclaration(d)
         );
         if (
+            !includeValues &&
             !named &&
             !checker
                 .getPropertiesOfType(value)

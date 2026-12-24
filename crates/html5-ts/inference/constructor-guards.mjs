@@ -153,6 +153,7 @@ function throwsOnly(block) {
 function data(node) {
     return (
         simple(node, () => false) ||
+        (ts.isArrayLiteralExpression(node) && node.elements.every((element) => data(value(element)))) ||
         ts.isArrowFunction(node) ||
         ts.isFunctionExpression(node) ||
         (ts.isObjectLiteralExpression(node) &&
@@ -285,7 +286,10 @@ function earlyGuard(ctor, checker, edits, program) {
     const params = new Set(ctor.parameters.map((p) => checker.getSymbolAtLocation(p.name)));
     const parameter = (n) => ts.isIdentifier(n) && params.has(checker.getSymbolAtLocation(n));
     const locals = new Set();
+    const initialized = new Set();
     const constant = (node) => {
+        if (ts.isPropertyAccessExpression(node) && node.expression.kind === K.ThisKeyword)
+            return initialized.has(checker.getSymbolAtLocation(node.name));
         if (simple(node, parameter) || data(node) || allocation(node, checker, program)) return true;
         if (!ts.isIdentifier(node)) return false;
         const decl = checker.getSymbolAtLocation(node)?.valueDeclaration;
@@ -307,14 +311,15 @@ function earlyGuard(ctor, checker, edits, program) {
         if (!ts.isBinaryExpression(expr)) return false;
         if (expr.operatorToken.kind === K.CommaToken) return store(expr.left) && store(expr.right);
         const field = value(expr.left);
-        return (
+        const stored =
             expr.operatorToken.kind === K.EqualsToken &&
             ts.isPropertyAccessExpression(field) &&
             field.expression.kind === K.ThisKeyword &&
             field.name.text !== '__proto__' &&
             ownField(checker, ctor, field.name) &&
-            constant(value(expr.right))
-        );
+            constant(value(expr.right));
+        if (stored) initialized.add(checker.getSymbolAtLocation(field.name));
+        return stored;
     }
     function inert(stmt) {
         if (ts.isVariableStatement(stmt)) {
@@ -360,6 +365,49 @@ function earlyGuard(ctor, checker, edits, program) {
         edits.push([at, at, first.getText() + '\n'], [first.getStart(), first.end, '']);
         return;
     }
+    if (throwsOnly(first.thenStatement) && ts.isBlock(first.elseStatement)) {
+        const guard = 'if (' + first.expression.getText() + ') ' + first.thenStatement.getText() + '\n';
+        if (index) edits.push([at, at, guard]);
+        edits.push([first.getStart(), first.elseStatement.getStart(), index ? '' : guard]);
+        return;
+    }
+    // Do not combine overload tests: each success block depends on the
+    // narrowing performed by the test immediately enclosing it. Delay a
+    // common prefix only when neither branch can read it or expose this.
+    if (index && ts.isBlock(first.thenStatement) && first.thenStatement.statements.length === 1) {
+        const inner = first.thenStatement.statements[0];
+        const prefix = statements.slice(0, index);
+        if (
+            ts.isIfStatement(inner) &&
+            inner.elseStatement &&
+            throwsOnly(inner.thenStatement) &&
+            invalid(inner.expression, parameter) &&
+            prefix.every(
+                (s) => ts.isExpressionStatement(s) && ts.isBinaryExpression(s.expression) && simple(s.expression.right, () => false)
+            )
+        ) {
+            let independent = true;
+            walk(first, (n) => {
+                if (ts.isReturnStatement(n)) independent = false;
+                if (n.kind !== K.ThisKeyword) return;
+                const access = n.parent;
+                if (
+                    !ts.isPropertyAccessExpression(access) ||
+                    (ts.isCallExpression(access.parent) && access.parent.expression === access) ||
+                    !ownField(checker, ctor, access.name) ||
+                    initialized.has(checker.getSymbolAtLocation(access.name))
+                )
+                    independent = false;
+            });
+            if (independent) {
+                edits.push(
+                    [prefix[0].getStart(), prefix.at(-1).end, ''],
+                    [first.end, first.end, '\n' + prefix.map((s) => s.getText()).join('\n')]
+                );
+            }
+            return;
+        }
+    }
     const branches = [];
     let next = first;
     while (ts.isIfStatement(next) && next.elseStatement && ts.isBlock(next.thenStatement)) {
@@ -401,6 +449,46 @@ export function constructorGuards(program, files) {
             if (!ts.isConstructorDeclaration(n) || !n.body || !n.parameters.length || !n.body.statements.length) return;
             if (edits.some(([start, end]) => n.getStart() >= start && n.end <= end)) return;
             earlyGuard(n, checker, edits, program);
+        });
+        if (edits.length) changes.push({ file, edits });
+    }
+    return changes;
+}
+
+// A successful branch can leave a standalone scope after its guard is
+// inverted. Check after defaults have been removed and locals relocated.
+// Even a read before the block could now refer to an uninitialized local.
+function canLift(ctor, block) {
+    const names = new Set();
+    for (const stmt of block.statements) {
+        if (ts.isDeclarationStatement(stmt)) return false;
+        if (!ts.isVariableStatement(stmt)) continue;
+        if (stmt.declarationList.flags & ts.NodeFlags.Using) return false;
+        for (const d of stmt.declarationList.declarations) {
+            if (!ts.isIdentifier(d.name)) return false;
+            names.add(d.name.text);
+        }
+    }
+    if (!names.size) return true;
+    function conflict(n) {
+        if (n === block) return false;
+        if (ts.isIdentifier(n) && (n.text === 'eval' || names.has(n.text))) return true;
+        return ts.forEachChild(n, conflict);
+    }
+    return !conflict(ctor);
+}
+
+export function constructorBlocks(program, files) {
+    const changes = [];
+    for (const file of files) {
+        if (!file.text.includes('constructor') || file.fileName.includes('/host/')) continue;
+        const edits = [];
+        walk(file, (ctor) => {
+            if (!ts.isConstructorDeclaration(ctor) || !ctor.body) return;
+            for (const block of ctor.body.statements) {
+                if (!ts.isBlock(block) || !canLift(ctor, block)) continue;
+                edits.push([block.getStart(), block.getStart() + 1, '\n'], [block.end - 1, block.end, '\n']);
+            }
         });
         if (edits.length) changes.push({ file, edits });
     }

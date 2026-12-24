@@ -36,7 +36,7 @@ function annotation(type, signature, method, checker) {
 
 // A class method loses the object literal's contextual type. Restore the
 // public signature while retaining the method's original bindings and arity.
-export function classMethodEdits(method, member, checker) {
+export function classMethodEdits(method, member, checker, copyGenerics = false) {
     if (
         !method?.body ||
         !(ts.isMethodDeclaration(method) || ts.isArrowFunction(method)) ||
@@ -50,7 +50,7 @@ export function classMethodEdits(method, member, checker) {
     if (!signature || !(ts.isMethodSignature(signature) || ts.isFunctionTypeNode(signature))) return null;
     if (
         signature.parameters.length !== method.parameters.length ||
-        signature.typeParameters ||
+        (signature.typeParameters && (!copyGenerics || !ts.isMethodDeclaration(method))) ||
         method.typeParameters ||
         method.asteriskToken ||
         member.parent.typeParameters ||
@@ -59,6 +59,17 @@ export function classMethodEdits(method, member, checker) {
         return null;
     if (ts.isMethodSignature(member) && checker.getSymbolAtLocation(member.name)?.declarations?.length > 1) return null;
     const edits = [];
+    if (signature.typeParameters) {
+        // A previously contextual method may implement a generic signature.
+        // Do not introduce a new binding over an existing use of its name.
+        const names = new Set(signature.typeParameters.map((p) => p.name.text));
+        let captures = false;
+        walk(method, (node) => {
+            if (ts.isIdentifier(node) && names.has(node.text)) captures = true;
+        });
+        if (captures) return null;
+        edits.push([method.name.end, method.name.end, '<' + signature.typeParameters.map((p) => p.getText()).join(', ') + '>']);
+    }
     let optional = false;
     for (const [i, param] of method.parameters.entries()) {
         const source = signature.parameters[i];

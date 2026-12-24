@@ -11,6 +11,24 @@ import { publishedInputs } from './published-inputs.mjs';
 import { establishedShapes } from './record-identities.mjs';
 import { contextualInputs, declarationStart, recordTypes } from './record-types.mjs';
 import { identities } from './identities.mjs';
+import { descriptorValues } from './descriptor-values.mjs';
+import { valueFlow } from './value-flow.mjs';
+import { storedInputs, constructorStores } from './stored-inputs.mjs';
+import { storedRows } from './stored-rows.mjs';
+import { rowConsumers } from './row-consumers.mjs';
+import { receiverMethods } from './receiver-methods.mjs';
+import { lookupKeys, lookupResults } from './lookup-results.mjs';
+import { recordAccess } from './record-access.mjs';
+import { dispatchedInputs, discardedResults } from './dispatched-inputs.mjs';
+import { propertyModifiers } from './property-modifiers.mjs';
+import { classState } from './class-state.mjs';
+import { cacheCallbacks } from './cache-callbacks.mjs';
+import { listenerTypes } from './listener-types.mjs';
+import { initializedFields, memberWrites } from './member-writes.mjs';
+import { constructorBlocks, constructorGuards } from './constructor-guards.mjs';
+import { constructorDefaults } from './constructor-defaults.mjs';
+import { staticExports } from './static-exports.mjs';
+import { lateExports } from './late-exports.mjs';
 import { resolveShapes } from './type-flow.mjs';
 import { intersections } from './intersections.mjs';
 import { constructorArguments } from './constructor-arguments.mjs';
@@ -23,6 +41,15 @@ import { forwardedInputs, forwardedResults } from './forwarded-results.mjs';
 import { directCalls, directReceivers } from './direct-calls.mjs';
 import { assignedValues } from './assigned-values.mjs';
 import { protocolHandlers } from './protocol-handlers.mjs';
+import { compatibleOrigins, installedValues, memberOwners } from './member-owners.mjs';
+import { sharedMembers } from './shared-members.mjs';
+import { producerInputs } from './producer-inputs.mjs';
+import { boundValues } from './bound-values.mjs';
+import { vectorInputs } from './vector-inputs.mjs';
+import { optionMembers, resultReferences } from './option-members.mjs';
+import { mappedFields } from './mapped-fields.mjs';
+import { guardedOptions } from './guarded-options.mjs';
+import { resultOwners, observedValues, memberResults, installedMethods } from './observed-values.mjs';
 
 const normalize = (path) => resolve(path).replaceAll('\\', '/');
 const options = {
@@ -41,7 +68,7 @@ const options = {
 
 // Check one script and its imports. Files can still be in memory under
 // their original .js paths on disk while we are assembling the project.
-function compiler(sources) {
+export function compiler(sources) {
     const paths = new Map([...sources.keys()].map((path) => [normalize(path), path]));
     const host = ts.createCompilerHost(options, true);
     const { fileExists, readFile, getSourceFile } = host;
@@ -106,6 +133,7 @@ function replacement(slot, checker) {
         }
     }
     let type = kind === 'instance' ? name : kind === 'factory' ? 'ReturnType<typeof ' + name + '>' : 'typeof ' + name;
+    if (candidate.arguments) type += '<' + candidate.arguments.join(', ') + '>';
     // A copy operation can require initialized arrays on its source even
     // when the public instance permits null before loading. Express that
     // precondition on the parameter, without asserting it at the call.
@@ -185,8 +213,8 @@ function render(file, groups) {
     const imports = new Map();
     const edits = [];
     for (const group of groups) {
-        const dep = group.dependency;
-        if (dep) {
+        for (const dep of group.dependencies ?? [group.dependency]) {
+            if (!dep) continue;
             if (!imports.has(dep.path)) imports.set(dep.path, new Set());
             imports.get(dep.path).add(dep.name);
         }
@@ -212,7 +240,7 @@ function render(file, groups) {
 
 // A local declaration and its uses are one change. Reject it if any real
 // caller, assignment, return or method body contradicts the proposed type.
-function collisions(current, compiled, round) {
+function collisions(current, compiled, round, trace, individualFields) {
     const checker = current.program.getTypeChecker();
     const conflicts = new Set();
     function mark(n) {
@@ -222,12 +250,23 @@ function collisions(current, compiled, round) {
         const end = ts.isFunctionLike(n) && n.body ? n.body.getStart() : n.end;
         for (const [left, right, group] of file.spans) if (left < end && right > n.pos) conflicts.add(group);
     }
+    const visited = new Set();
     function refer(n) {
         if (ts.isIdentifier(n)) {
+            // When refining individual properties, the access names the
+            // affected field. Visiting the receiver's entire annotation can
+            // discard every unrelated sibling in the same options object.
+            if (!round && individualFields && ts.isPropertyAccessExpression(n.parent) && n.parent.expression === n) return;
             for (const d of checker.getSymbolAtLocation(n)?.declarations ?? []) {
                 if (ts.isVariableDeclaration(d)) {
                     mark(d.type);
                     if (d.initializer && ts.isFunctionLike(d.initializer)) mark(d.initializer);
+                    else if (trace && round === 1 && d.initializer && !visited.has(d) && d.initializer.getWidth() < 1000) {
+                        // A consumer may be several aliases away from the
+                        // field whose refined type caused its diagnostic.
+                        visited.add(d);
+                        walk(d.initializer, refer);
+                    }
                 } else if (!ts.isClassDeclaration(d) && !ts.isInterfaceDeclaration(d)) mark(d);
             }
         }
@@ -248,6 +287,21 @@ function collisions(current, compiled, round) {
                     }
                 if (round > 2 || before === conflicts.size) mark(d.file);
             }
+            if (
+                trace &&
+                round === 1 &&
+                ts.isIdentifier(token) &&
+                ts.isCallExpression(token.parent) &&
+                token.parent.arguments.includes(token)
+            ) {
+                const expected = checker.getContextualType(token);
+                const actual = checker.getTypeAtLocation(token);
+                for (const field of expected?.getProperties() ?? []) {
+                    const from = checker.getTypeOfPropertyOfType(actual, field.name);
+                    const to = checker.getTypeOfPropertyOfType(expected, field.name);
+                    if (from && to && !checker.isTypeAssignableTo(from, to)) mark(actual.getProperty(field.name)?.valueDeclaration);
+                }
+            }
             if (round >= 1) mark(ts.findAncestor(token, ts.isFunctionLike));
             if (round >= 4) {
                 for (const s of d.file.statements)
@@ -262,7 +316,7 @@ function collisions(current, compiled, round) {
     return conflicts;
 }
 
-function accept(sources, inspect, base, changes) {
+function accept(sources, inspect, base, changes, trace = false) {
     if (!changes.length) return base;
     const paths = new Map([...sources.keys()].map((path) => [normalize(path), path]));
     const selected = new Map();
@@ -281,7 +335,7 @@ function accept(sources, inspect, base, changes) {
         }
         current = inspect();
         if (!current.diagnostics.length) return current;
-        const rejected = collisions(current, compiled, round);
+        const rejected = collisions(current, compiled, round, trace, changes[0].field);
         // If both ends changed, first withdraw the speculative consumer.
         // A value traced to a real producer can then be checked on its own.
         if (!round && [...rejected].some((g) => !g.proven)) {
@@ -378,7 +432,8 @@ export function finishValues(sources) {
         throw new Error(
             'Invalid source before instance recovery: ' + ts.flattenDiagnosticMessageText(base.diagnostics[0].messageText, '\n')
         );
-    for (const pass of [protocolHandlers, assignedValues]) base = accept(sources, inspect, base, pass(base.program, base.files));
+    for (const pass of [protocolHandlers, assignedValues, installedValues, sharedMembers])
+        base = accept(sources, inspect, base, pass(base.program, base.files), true);
     const checker = base.program.getTypeChecker();
     const changes = propose(
         base.program,
@@ -389,6 +444,7 @@ export function finishValues(sources) {
             if ((sources.size && !sources.has(candidate)) || (requirements.size && !requirements.has(candidate))) return false;
             if (sources.size > 1 || requirements.size > 1) return false;
             if (sources.size || requirements.size) return true;
+            if (!compatibleOrigins(node, candidate)) return false;
             return (
                 slot.candidates.length === 1 &&
                 node.members.length >= 2 &&
@@ -399,8 +455,118 @@ export function finishValues(sources) {
         true
     );
     base = accept(sources, inspect, base, changes);
+    // Check signatures and their callers before changing stored values.
+    // A conflicting property assignment must not invalidate a valid method.
+    for (const signaturesOnly of [true, false])
+        base = accept(sources, inspect, base, memberOwners(base.program, base.files, replacement, signaturesOnly), true);
+    // Remove exact duplicates before stronger return types can affect other
+    // calls in the same file.
+    base = accept(sources, inspect, base, directReceivers(base.program, base.files, false));
+    for (const pass of [
+        producerInputs,
+        installedMethods,
+        resultOwners,
+        memberResults,
+        observedValues,
+        boundValues,
+        vectorInputs,
+        mappedFields,
+        optionMembers
+    ])
+        base = accept(sources, inspect, base, pass(base.program, base.files, replacement), true);
     base = accept(sources, inspect, base, directReceivers(base.program, base.files));
-    base = accept(sources, inspect, base, directCalls(base.program, base.files));
+    base = accept(sources, inspect, base, directCalls(base.program, base.files, true));
     base = accept(sources, inspect, base, methodCasts(base.program, base.files, false));
-    accept(sources, inspect, base, redundantAssertions(base.program, base.files));
+    base = accept(sources, inspect, base, redundantAssertions(base.program, base.files));
+    base = accept(sources, inspect, base, resultReferences(base.program, base.files, replacement), true);
+    accept(sources, inspect, base, guardedOptions(base.program, base.files), true);
+}
+
+// Check input records before narrower locals. An incompatible use of a
+// local should not erase the identity of the record used to initialize it.
+export function finishFlow(sources, inspect = compiler(sources)) {
+    let base = inspect();
+    if (base.diagnostics.length)
+        throw new Error(
+            'Invalid source before module conversion: ' + ts.flattenDiagnosticMessageText(base.diagnostics[0].messageText, '\n')
+        );
+    const refine = (pass) => {
+        base = accept(sources, inspect, base, pass(base.program, base.files, replacement), true);
+    };
+    refine(descriptorValues);
+    refine((p, f, r) => valueFlow(p, f, r, true));
+    refine(staticExports);
+    refine(lateExports);
+    refine((p, f) => directCalls(p, f, true));
+    return base;
+}
+
+export function finishFields(sources, inspect, base, original) {
+    const converted = new Set(base.files.filter((f, i) => f.text !== original.files[i].text).map((f) => f.fileName));
+    const refine = (pass) => {
+        base = accept(sources, inspect, base, pass(base.program, base.files, replacement), true);
+    };
+    refine(valueFlow);
+    refine(storedInputs);
+    refine((program, files) => classState(program, files, converted));
+    refine(cacheCallbacks);
+    refine(listenerTypes);
+    refine(propertyModifiers);
+    refine(initializedFields);
+    refine(memberWrites);
+    refine((p, f) => directReceivers(p, f));
+    refine((p, f) => directCalls(p, f, true));
+    refine(redundantAssertions);
+    return base;
+}
+
+// Class lifting and late method installation expose constructors and
+// receivers that did not exist during initial type recovery.
+export function finishConstruction(sources) {
+    const inspect = compiler(sources);
+    let base = inspect();
+    if (base.diagnostics.length)
+        throw new Error(
+            'Invalid source before constructor cleanup: ' + ts.flattenDiagnosticMessageText(base.diagnostics[0].messageText, '\n')
+        );
+    const refine = (pass) => {
+        base = accept(sources, inspect, base, pass(base.program, base.files), true);
+    };
+    refine((p, f) => listenerTypes(p, f, replacement, true));
+    refine((p, f) => valueFlow(p, f, replacement, true, true));
+    refine(lookupKeys);
+    refine(lookupResults);
+    refine(constructorGuards);
+    refine(constructorDefaults);
+    refine(constructorBlocks);
+    refine(receiverMethods);
+    refine(recordAccess);
+    // A provider changes its public getter and every captured lookup in
+    // the same class. Check each file independently so a conflicting
+    // consumer cannot disqualify the other users of that provider.
+    const paths = new Map([...sources.keys()].map((path) => [normalize(path), path]));
+    const stores = constructorStores(base.program, base.files, replacement);
+    for (const [file, changes] of Map.groupBy(stores, (change) => change.file)) {
+        const path = paths.get(file.fileName);
+        sources.set(path, render(file, changes).source);
+        const next = inspect();
+        if (next.diagnostics.length) sources.set(path, file.text);
+        else base = next;
+    }
+    // A refined return can type the argument to the next call.
+    for (let i = 0; i < 3; i++) {
+        const before = base;
+        refine((p, f) => directReceivers(p, f, true, true));
+        if (base === before) break;
+    }
+    refine(discardedResults);
+    refine((p, f) => dispatchedInputs(p, f, replacement));
+    refine(constructorCasts);
+    refine(redundantAssertions);
+    finishRows(sources, inspect, base);
+}
+
+export function finishRows(sources, inspect = compiler(sources), base = inspect()) {
+    base = accept(sources, inspect, base, storedRows(base.program, base.files, replacement), true);
+    accept(sources, inspect, base, rowConsumers(base.program, base.files), true);
 }

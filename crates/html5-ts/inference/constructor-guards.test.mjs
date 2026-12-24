@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 import './test-compiler.mjs';
 const { ts, applyEdits } = await import('./compiler.mjs');
-const { constructorGuards } = await import('./constructor-guards.mjs');
+const { constructorGuards, constructorBlocks } = await import('./constructor-guards.mjs');
 
-function transform(input) {
+function transform(input, pass = constructorGuards) {
     const options = { strict: true, target: ts.ScriptTarget.ES2022, noLib: true, types: [] };
     const host = ts.createCompilerHost(options, true);
     host.readFile = () => input;
     const program = ts.createProgram(['test.ts'], options, host);
-    const changes = constructorGuards(program, program.getSourceFiles());
+    const changes = pass(program, program.getSourceFiles());
     return changes.length ? applyEdits(input, changes[0].edits) : input;
 }
 
@@ -139,4 +139,76 @@ test('side effects and potentially failing allocations remain before validation'
         constructor(arg0?: number) { this.x = 0; if (arg0 === undefined) throw new Error('missing'); }
     }`;
     assert.equal(transform(escaped), escaped);
+});
+
+test('constructor checks precede local callback aliases and array defaults', () => {
+    const source = `class Subject {
+        data: number[];
+        read:()=>number;
+        constructor(arg0?:number){
+            this.data=[1,2,3];
+            this.read=()=>this.data[0];
+            const get=this.read;
+            if(arg0===undefined){throw new Error('missing');}else{this.data[0]=arg0;}
+        }
+    }`;
+    const output = transform(source);
+    assert.ok(output.indexOf('throw new Error') < output.indexOf('this.data='));
+    assert.equal(execute(output, 0).read(), 0);
+    assert.throws(() => execute(output), /missing/);
+});
+
+test('a fallback constructor validates before unrelated stores without re-reading either argument', () => {
+    const source = `class Subject {
+        offset:number;
+        result:number;
+        constructor(o:{first?:number;second?:number}){
+            this.offset=0;
+            if(o.first===undefined){
+                if(o.second===undefined){throw new Error('invalid');}
+                else{this.result=o.second;}
+            }else{this.result=o.first;}
+        }
+    }`;
+    const output = transform(source);
+    assert.ok(output.indexOf('throw new Error') < output.indexOf('this.offset='));
+    const events = [];
+    const instance = execute(output, {
+        get first() {
+            events.push(1);
+        },
+        get second() {
+            events.push(2);
+            return 7;
+        }
+    });
+    assert.deepEqual(events, [1, 2, 2]);
+    assert.equal(instance.result, 7);
+    assert.equal(instance.offset, 0);
+    for (const text of ['return;', 'this.result=this.offset;', 'this.result=call(this);']) {
+        const altered = source.replace('this.result=o.first;', text);
+        assert.equal(transform(altered), altered);
+    }
+});
+
+test('success locals lift after either form of validation without capturing outer names', () => {
+    for (const guard of [
+        "if (arg0 !== undefined) { const result = arg0; this.value = result; } else { throw new Error('missing'); }",
+        "if (arg0 === undefined) { throw new Error('missing'); } else { const result = arg0; this.value = result; }"
+    ]) {
+        const input = 'class Subject { value: number; constructor(arg0?: number) { ' + guard + ' } }';
+        const output = transform(transform(input), constructorBlocks);
+        assert.match(output, /throw new Error\('missing'\);\s*\}\s*const result/);
+        assert.equal(execute(output, 7).value, 7);
+        assert.throws(() => execute(output), /missing/);
+    }
+    for (const body of [
+        'this.value = result; { const result = 1; this.value += result; }',
+        '{ const result = 1; this.value = result; } this.value += result;',
+        '{ const arg0 = 1; this.value = arg0; }',
+        '{ const result = 1; } { const result = 2; }'
+    ]) {
+        const input = 'const result = 10; class Subject { value: number; constructor(arg0: number) { ' + body + ' } }';
+        assert.equal(transform(input, constructorBlocks), input);
+    }
 });

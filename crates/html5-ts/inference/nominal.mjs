@@ -16,17 +16,78 @@ import { valueFlow } from './value-flow.mjs';
 import { storedInputs, constructorStores } from './stored-inputs.mjs';
 import { storedRows } from './stored-rows.mjs';
 import { rowConsumers } from './row-consumers.mjs';
+import { constructorSources } from './constructor-sources.mjs';
+import { constructorOwners, storedArrays } from './constructor-owners.mjs';
+import { completedResults } from './completed-results.mjs';
+import { providerTypes, guardedReads } from './provider-types.mjs';
+import { callbackInputs } from './callback-inputs.mjs';
+import { guardedLocals, forwardedStorage } from './guarded-locals.mjs';
+import { arrayAlternatives, conditionalRecords, forwardedFactories } from './value-casts.mjs';
+import { descriptorStorage } from './descriptor-storage.mjs';
+import { numericViews } from './numeric-views.mjs';
+import { omittedInputs, installedFlags } from './omitted-inputs.mjs';
+import { pooledResults } from './pooled-results.mjs';
+import { checkedCasts, checkedNonNull } from './checked-casts.mjs';
+import { attachedFactories } from './attached-factories.mjs';
+import { bufferConsumers } from './buffer-consumers.mjs';
+import { runtimeModules } from './runtime-modules.mjs';
+import { stagedClosures } from './staged-closures.mjs';
+import { capturedProviders } from './captured-providers.mjs';
+import { factoryInputOwners } from './factory-input-owners.mjs';
+import { fallbackDestinations, destinationResults } from './fallback-destinations.mjs';
+import { forwardedPayloads } from './forwarded-payloads.mjs';
+import { serviceProjections } from './service-projections.mjs';
+import { declaredInputs, arrayReaders, contextualArguments, literalMethodInputs } from './declared-inputs.mjs';
+import { constructorMappings } from './mapping-comments.mjs';
+import { plainTypes } from './union-order.mjs';
+import { rowOwners } from './row-owners.mjs';
+import { forwardedServices, inheritedInputs } from './forwarded-services.mjs';
+import { actionRecords } from './action-records.mjs';
+import { rowGetters } from './row-getters.mjs';
+import { collectionTypes, collectionValues, collectionReads } from './collection-types.mjs';
+import { exportedClasses, forwardingClasses, constructorPayloads } from './exported-classes.mjs';
+import { sharedContracts, sharedSignatures } from './shared-signatures.mjs';
+import { localReceivers } from './local-receivers.mjs';
+import { closureClasses } from './closure-classes.mjs';
+import { guardedFields } from './guarded-fields.mjs';
+import { installedSignatures } from './installed-signatures.mjs';
+import { plainStatements } from './plain-statements.mjs';
+import { viewReaders, viewStorage } from './view-readers.mjs';
+import { literalOverloads } from './literal-overloads.mjs';
+import { lateProperties } from './late-properties.mjs';
+import { trieResults } from './trie-results.mjs';
+import { serviceResults } from './service-results.mjs';
+import { nestedOwners } from './nested-owners.mjs';
+import { lateResults } from './late-results.mjs';
+import { derivedFactories } from './derived-factories.mjs';
+import { vectorSources } from './vector-sources.mjs';
+import { optionalViews, bufferInputs } from './optional-views.mjs';
+import { pushedRecords } from './pushed-records.mjs';
+import { scalarResults } from './scalar-results.mjs';
+import { sparseStorage } from './sparse-storage.mjs';
+import { lateRecords } from './late-records.mjs';
+import { forwardedCallbacks } from './forwarded-callbacks.mjs';
+import { delegatedFields, peerReaders } from './delegated-fields.mjs';
+import { keyedObjects } from './keyed-objects.mjs';
+import { sharedState } from './shared-state.mjs';
+import { boundMethods, peerCallbacks } from './bound-methods.mjs';
+import { serviceContracts, descriptorInputs, receiverInputs } from './service-contracts.mjs';
+import { registryLookups } from './registry-lookups.mjs';
+import { delegatedGetters } from './delegated-getters.mjs';
+import { indexedResults } from './indexed-results.mjs';
+import { lookupCallers, lookupStorage } from './lookup-callers.mjs';
+import { constructorOverloads } from './constructor-overloads.mjs';
 import { receiverMethods } from './receiver-methods.mjs';
 import { lookupKeys, lookupResults } from './lookup-results.mjs';
 import { recordAccess } from './record-access.mjs';
 import { dispatchedInputs, discardedResults } from './dispatched-inputs.mjs';
 import { propertyModifiers } from './property-modifiers.mjs';
-import { classState } from './class-state.mjs';
+import { capturedStorage, classState } from './class-state.mjs';
 import { cacheCallbacks } from './cache-callbacks.mjs';
 import { listenerTypes } from './listener-types.mjs';
 import { initializedFields, memberWrites } from './member-writes.mjs';
 import { constructorBlocks, constructorGuards } from './constructor-guards.mjs';
-import { constructorDefaults } from './constructor-defaults.mjs';
+import { constructorDefaults, optionalFields } from './constructor-defaults.mjs';
 import { staticExports } from './static-exports.mjs';
 import { lateExports } from './late-exports.mjs';
 import { resolveShapes } from './type-flow.mjs';
@@ -302,6 +363,24 @@ function collisions(current, compiled, round, trace, individualFields) {
                     if (from && to && !checker.isTypeAssignableTo(from, to)) mark(actual.getProperty(field.name)?.valueDeclaration);
                 }
             }
+            // A consumer may store an entire object while only a single
+            // nested method disagrees. Retain independent sibling fields.
+            if (trace && individualFields && round === 1 && ts.isExpressionStatement(statement)) {
+                const expr = statement.expression;
+                if (ts.isBinaryExpression(expr) && expr.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+                    function mismatch(from, to, depth) {
+                        if (depth > 3 || !from || !to || checker.isTypeAssignableTo(from, to)) return;
+                        for (const key of to.getProperties()) {
+                            const actual = checker.getTypeOfPropertyOfType(from, key.name);
+                            const expected = checker.getTypeOfPropertyOfType(to, key.name);
+                            if (!actual || !expected || checker.isTypeAssignableTo(actual, expected)) continue;
+                            mark(from.getProperty(key.name)?.valueDeclaration);
+                            mismatch(actual, expected, depth + 1);
+                        }
+                    }
+                    mismatch(checker.getTypeAtLocation(expr.right), checker.getTypeAtLocation(expr.left), 0);
+                }
+            }
             if (round >= 1) mark(ts.findAncestor(token, ts.isFunctionLike));
             if (round >= 4) {
                 for (const s of d.file.statements)
@@ -569,4 +648,213 @@ export function finishConstruction(sources) {
 export function finishRows(sources, inspect = compiler(sources), base = inspect()) {
     base = accept(sources, inspect, base, storedRows(base.program, base.files, replacement), true);
     accept(sources, inspect, base, rowConsumers(base.program, base.files), true);
+}
+
+export function finishCasts(sources) {
+    const inspect = compiler(sources);
+    let base = inspect();
+    if (base.diagnostics.length)
+        throw new Error('Invalid source before cast cleanup: ' + ts.flattenDiagnosticMessageText(base.diagnostics[0].messageText, '\n'));
+    const refine = (pass) => {
+        base = accept(sources, inspect, base, pass(base.program, base.files, replacement), true);
+    };
+    refine(plainStatements);
+    refine(deadStatements);
+    refine(arrayAlternatives);
+    refine(conditionalRecords);
+    refine(forwardedFactories);
+    refine(descriptorStorage);
+    refine(storedArrays);
+    refine(providerTypes);
+    refine(completedResults);
+    refine(constructorSources);
+    refine(constructorCasts);
+    refine(constructorOwners);
+    refine(constructorOverloads);
+    refine(constructorCasts);
+    refine(numericViews);
+    refine(omittedInputs);
+    refine(pooledResults);
+    refine(viewReaders);
+    refine(viewStorage);
+    refine(literalOverloads);
+    refine(lateProperties);
+    refine(trieResults);
+    refine(nestedOwners);
+    refine(serviceResults);
+    refine((p, f) => directReceivers(p, f, true, true));
+    refine(localReceivers);
+    refine(lateResults);
+    refine(guardedFields);
+    refine(installedSignatures);
+    refine(redundantAssertions);
+    refine((p, f) => directCalls(p, f, true));
+    base = checkedCasts(sources, inspect, base);
+    // Removing the last asserted call lets us convert a callable factory
+    // and all its users together. Retain factories still used as callbacks.
+    const previous = base;
+    base = closureClasses(sources, inspect, base, true);
+    if (base !== previous) {
+        const converted = new Set(base.files.filter((f, i) => f.text !== previous.files[i].text).map((f) => f.fileName));
+        refine((p, f) => classState(p, f, converted));
+        refine(constructorGuards);
+        refine(constructorBlocks);
+        refine(propertyModifiers);
+    }
+}
+
+// Rebind callers after the final class conversions. Methods installed on
+// those classes now have concrete storage and contextual signatures.
+export function finishCallers(sources) {
+    const inspect = compiler(sources);
+    let base = inspect();
+    if (base.diagnostics.length)
+        throw new Error('Invalid source before caller cleanup: ' + ts.flattenDiagnosticMessageText(base.diagnostics[0].messageText, '\n'));
+    for (const pass of [
+        forwardedStorage,
+        guardedLocals,
+        guardedReads,
+        callbackInputs,
+        forwardedInputs,
+        redundantAssertions,
+        (p, f) => directCalls(p, f, true)
+    ]) {
+        base = accept(sources, inspect, base, pass(base.program, base.files, replacement), true);
+    }
+}
+
+// A batch is checked against one complete script. Reuse the compiler
+// between steps so consumers see the newly recovered declarations.
+function refinements(sources, stage) {
+    const inspect = compiler(sources);
+    let base = inspect();
+    if (base.diagnostics.length)
+        throw new Error(
+            'Invalid source before ' +
+                stage +
+                ' cleanup in ' +
+                base.diagnostics[0].file?.fileName +
+                ': ' +
+                ts.flattenDiagnosticMessageText(base.diagnostics[0].messageText, '\n')
+        );
+    function refine(pass) {
+        base = accept(sources, inspect, base, pass(base.program, base.files, replacement), true);
+    }
+    function transform(pass) {
+        base = pass(sources, inspect, base);
+    }
+    function clean() {
+        refine((p, f) => directReceivers(p, f, true, true));
+        refine(redundantAssertions);
+        refine((p, f) => directCalls(p, f, true));
+        transform(checkedCasts);
+    }
+    return { refine, transform, clean };
+}
+
+export function finishDispatch(sources) {
+    const { refine, transform, clean } = refinements(sources, 'dispatch');
+    transform(derivedFactories);
+    refine(forwardedCallbacks);
+    refine(scalarResults);
+    refine(sparseStorage);
+    refine(lateRecords);
+    refine(vectorSources);
+    refine(optionalViews);
+    refine(bufferInputs);
+    refine(pushedRecords);
+    refine(peerReaders);
+    refine((p, f, r) => {
+        const returns = new Map();
+        return [...delegatedFields(p, f, r, returns), ...keyedObjects(p, f, returns)];
+    });
+    clean();
+}
+
+export function finishServices(sources) {
+    const { refine, transform, clean } = refinements(sources, 'service');
+    refine(sharedState);
+    refine(peerCallbacks);
+    refine(boundMethods);
+    refine(registryLookups);
+    refine(descriptorInputs);
+    refine((p, f, r) => {
+        const inputs = receiverInputs(p, f, r);
+        const services = serviceContracts(p, f, r).filter(
+            (group) =>
+                !inputs.some(
+                    (other) => other.file === group.file && other.edits.some(([l, r]) => group.edits.some(([a, b]) => a < r && l < b))
+                )
+        );
+        return [...services, ...inputs];
+    });
+    refine((p, f) => keyedObjects(p, f));
+    refine(indexedResults);
+    refine(delegatedGetters);
+    transform(attachedFactories);
+    refine(lookupStorage);
+    transform(lookupCallers);
+    clean();
+}
+
+export function finishSignatures(sources) {
+    const { refine, transform, clean } = refinements(sources, 'signature');
+    refine(exportedClasses);
+    refine(sharedContracts);
+    refine(sharedSignatures);
+    refine(sharedContracts);
+    refine(lateResults);
+    clean();
+    transform(checkedNonNull);
+}
+
+export function finishBindings(sources) {
+    const { refine, transform, clean } = refinements(sources, 'binding');
+    transform(runtimeModules);
+    refine(installedFlags);
+    refine(bufferConsumers);
+    refine(constructorPayloads);
+    refine(forwardingClasses);
+    refine(capturedProviders);
+    refine(factoryInputOwners);
+    refine(fallbackDestinations);
+    refine(destinationResults);
+    refine(collectionTypes);
+    refine(collectionValues);
+    refine(collectionReads);
+    refine(rowGetters);
+    refine(forwardedServices);
+    refine(serviceProjections);
+    transform(checkedCasts);
+    refine(inheritedInputs);
+    refine(actionRecords);
+    refine(forwardedPayloads);
+    transform(stagedClosures);
+    const storageFiles = new Set();
+    refine((program, files) => {
+        const groups = capturedStorage(program, files);
+        for (const group of groups) storageFiles.add(group.file.fileName);
+        return groups;
+    });
+    refine((p, f) => classState(p, f, storageFiles));
+    refine(constructorGuards);
+    refine(constructorBlocks);
+    refine(propertyModifiers);
+    clean();
+    refine(plainTypes);
+    transform(checkedNonNull);
+}
+
+// Now that callers use the real constructors, trace their input fields
+// through setters and forwarding methods, including worker messages.
+export function finishInputs(sources) {
+    const { refine, transform } = refinements(sources, 'input');
+    refine(declaredInputs);
+    refine(optionalFields);
+    refine(arrayReaders);
+    refine(rowOwners);
+    refine(contextualArguments);
+    refine(literalMethodInputs);
+    transform(checkedCasts);
+    refine(constructorMappings);
 }

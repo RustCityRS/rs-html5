@@ -7,14 +7,14 @@ const declaration = (n, checker) => checker.getSymbolAtLocation(n)?.valueDeclara
 
 // Only specialize a method that returns a dispatch through the same private
 // table on every value path. Its own early null return applies to every key.
-function lookup(method, checker) {
+function lookup(method, checker, includeOverloads) {
     if (
         !method.body ||
         method.type?.kind !== K.UnknownKeyword ||
         !ts.isIdentifier(method.name) ||
         method.typeParameters ||
         method.parameters.some((p) => !ts.isIdentifier(p.name) || !p.type || p.initializer || p.dotDotDotToken || p.questionToken) ||
-        checker.getSymbolAtLocation(method.name)?.declarations?.length !== 1
+        (!includeOverloads && checker.getSymbolAtLocation(method.name)?.declarations?.length !== 1)
     )
         return;
     let target,
@@ -181,14 +181,14 @@ function stable(entries, files, checker) {
     return true;
 }
 
-function* lookups(files, checker) {
+function* lookups(files, checker, includeOverloads = false) {
     for (const file of files) {
         if (!file.text.includes('unknown')) continue;
         for (const cls of file.statements) {
             if (!ts.isClassDeclaration(cls)) continue;
             for (const member of cls.members) {
                 if (!ts.isMethodDeclaration(member)) continue;
-                const target = lookup(member, checker);
+                const target = lookup(member, checker, includeOverloads);
                 if (!target) continue;
                 const entries = registry(target, checker);
                 if (entries.length && stable(entries, files, checker)) yield { ...target, entries, file };
@@ -197,14 +197,17 @@ function* lookups(files, checker) {
     }
 }
 
-function result(source, target, checker) {
+function result(source, target, checker, includeMerged = false) {
     const type = checker.getTypeAtLocation(source);
     const fn = checker.getTypeOfPropertyOfType(type, target.name);
     const [signature, extra] = fn?.getCallSignatures() ?? [];
     if (!signature || extra || signature.parameters.length !== target.params.length) return;
     const ret = signature.getReturnType();
     const item = checker.getNonNullableType(ret);
-    const definition = item.getSymbol()?.valueDeclaration ?? item.getSymbol()?.declarations?.[0];
+    const symbol = item.getSymbol();
+    const definition = includeMerged
+        ? symbol?.declarations?.find((d) => ts.isClassDeclaration(d) || ts.isInterfaceDeclaration(d))
+        : (symbol?.valueDeclaration ?? symbol?.declarations?.[0]);
     if (
         !definition ||
         !(ts.isClassDeclaration(definition) || ts.isInterfaceDeclaration(definition)) ||
@@ -336,6 +339,23 @@ function incompatible(target, files, checker) {
     return excluded;
 }
 
+export function lookupSignature(target, entry, row, name, checker) {
+    const { method, file } = target;
+    const { key, source } = entry;
+    const head = file.text.slice(method.getStart(), method.name.end);
+    const params = method.parameters.map((p) => {
+        let type = p.type.getText();
+        if (p === target.key) type = (ts.isNumericLiteral(key) || ts.isStringLiteral(key) ? '' : 'typeof ') + key.getText();
+        else if (p.type.kind === K.UnknownKeyword) {
+            const param = row.signature.parameters[target.params.indexOf(p)];
+            const input = checker.getTypeOfSymbolAtLocation(param, source);
+            if (input.flags & (ts.TypeFlags.Number | ts.TypeFlags.String | ts.TypeFlags.Boolean)) type = checker.typeToString(input);
+        }
+        return p.name.text + ': ' + type;
+    });
+    return head + '(' + params.join(', ') + '): ' + name + (row.nullable ? ' | null' : '') + (row.optional ? ' | undefined' : '') + ';';
+}
+
 export function lookupResults(program, files) {
     const checker = program.getTypeChecker();
     const changes = [];
@@ -344,28 +364,15 @@ export function lookupResults(program, files) {
         const overloads = [];
         const dependencies = new Map();
         const start = method.getStart();
-        const head = file.text.slice(start, method.name.end);
         const excluded = incompatible(target, files, checker);
-        for (const { source, key, field, id } of target.entries) {
+        for (const entry of target.entries) {
+            const { source, field, id } = entry;
             if (field || excluded.has(id)) continue;
             const row = result(source, target, checker);
             if (!row) continue;
             const name = importResult(row.definition, target, checker, dependencies);
             if (!name) continue;
-            const params = method.parameters.map((p) => {
-                let type = p.type.getText();
-                if (p === target.key) type = (ts.isNumericLiteral(key) || ts.isStringLiteral(key) ? '' : 'typeof ') + key.getText();
-                else if (p.type.kind === K.UnknownKeyword) {
-                    const param = row.signature.parameters[target.params.indexOf(p)];
-                    const input = checker.getTypeOfSymbolAtLocation(param, source);
-                    if (input.flags & (ts.TypeFlags.Number | ts.TypeFlags.String | ts.TypeFlags.Boolean))
-                        type = checker.typeToString(input);
-                }
-                return p.name.text + ': ' + type;
-            });
-            overloads.push(
-                head + '(' + params.join(', ') + '): ' + name + (row.nullable ? ' | null' : '') + (row.optional ? ' | undefined' : '') + ';'
-            );
+            overloads.push(lookupSignature(target, entry, row, name, checker));
         }
         if (!overloads.length) continue;
         overloads.push(file.text.slice(start, method.type.end) + ';');
@@ -377,3 +384,8 @@ export function lookupResults(program, files) {
     }
     return changes;
 }
+
+// Late callers can refine an existing overload set once their actual
+// producers have been recovered. Reuse the same registry and key checks.
+export { lookups, literalKey, importResult };
+export const lookupResult = (source, target, checker) => result(source, target, checker, true);

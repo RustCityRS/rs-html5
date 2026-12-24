@@ -16,7 +16,7 @@ function configConstructor(property, checker) {
 
 // Track values in their own script. A mapped name can designate a different
 // factory in a worker, or a local which shadows an import.
-export function factoryUsers(files, checker, candidates) {
+export function factoryUsers(files, checker, candidates, construct = configConstructor, parenthesized = false) {
     const uses = new Map([...candidates.keys()].map((d) => [d, []]));
     const skipped = new Set();
     const names = new Set([...candidates].map(([d]) => d.name.text));
@@ -50,6 +50,15 @@ export function factoryUsers(files, checker, candidates) {
             const sites = uses.get(decl);
             if (!sites || n === decl.name || skipped.has(decl)) return;
             const p = n.parent;
+            if (parenthesized && ts.isParenthesizedExpression(p)) {
+                let target = p;
+                while (ts.isParenthesizedExpression(target.parent)) target = target.parent;
+                const call = target.parent;
+                if (ts.isCallExpression(call) && call.expression === target && !call.questionDotToken && !/\/[*/]/.test(target.getText())) {
+                    sites.push([file, [target.getStart(), target.end, 'new ' + n.text]]);
+                    return;
+                }
+            }
             if (
                 ts.isImportSpecifier(p) ||
                 ts.isInterfaceDeclaration(p) ||
@@ -72,7 +81,7 @@ export function factoryUsers(files, checker, candidates) {
                 if (ts.isQualifiedName(p.parent) || ts.isTypeNode(p.parent)) return;
             }
             if (ts.isQualifiedName(p) && ts.isTypeQueryNode(p.parent)) return;
-            if (ts.isPropertyAssignment(p) && p.initializer === n && configConstructor(p, checker)) {
+            if (ts.isPropertyAssignment(p) && p.initializer === n && construct(p, checker)) {
                 sites.push([file, [n.getStart(), n.end, '(options) => new ' + n.text + '(options)']]);
                 return;
             }

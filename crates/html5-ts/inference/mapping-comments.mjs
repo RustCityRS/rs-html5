@@ -183,3 +183,28 @@ export function mappingComments({ revision, modules }) {
         return applyEdits(source, edits);
     };
 }
+
+// Late promotions take place after the original mapping tables have
+// been consumed. A mapped public class supplies its constructor owner.
+export function constructorMappings(program, files) {
+    const changes = [];
+    for (const file of files) {
+        if (file.fileName.includes('/host/')) continue;
+        const edits = [];
+        for (const cls of file.statements) {
+            if (!ts.isClassDeclaration(cls) || !cls.name) continue;
+            const ctor = cls.members.find((m) => ts.isConstructorDeclaration(m) && m.body);
+            if (!ctor || ctor.modifiers || /\/[*/]/.test(file.text.slice(ctor.pos, ctor.getStart()))) continue;
+            const owners = new Set(
+                (ts.getLeadingCommentRanges(file.text, cls.pos) ?? [])
+                    .map((r) => file.text.slice(r.pos, r.end))
+                    .filter((text) => /^\/\/ \d+ obf: [\w$]+\.[\w$]+$/.test(text))
+            );
+            if (owners.size !== 1) continue;
+            const [marker] = owners;
+            edits.push([ctor.getStart(), ctor.getStart(), marker + '.<init>\n']);
+        }
+        if (edits.length) changes.push({ file, edits });
+    }
+    return changes;
+}

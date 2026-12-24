@@ -95,3 +95,74 @@ export const Counter = () => {
     assert.match(code, /const alias = result.first/);
     assert.match(code, /this.second = alias/);
 });
+
+const dataFactory = `export interface Block {
+    readonly offset:number;
+    active:boolean;
+    enabled:()=>boolean;
+    read:()=>number;
+    rows:Uint8Array[];
+    done:boolean;
+}
+export const Block = (active:boolean, trace:(value:number)=>number) => {
+    const item = {
+        // mapped offset
+        offset:-1,
+        active,
+        enabled:()=>active,
+        read(){return item.rows[0][0];}
+    } as Block;
+    const unused=item.active;
+    item.rows=new Array<Uint8Array>(trace(2));
+    for(let i=0;i<2;i++)item.rows[i]=new Uint8Array([trace(i)]);
+    Object.assign(item,{done:true});
+    return item;
+};
+export const build = (trace:(value:number)=>number)=>Block(true,trace);`;
+
+test('opt-in data fields retain staged initialization, identity, callback captures and enumeration', () => {
+    const sources = new Map([['Block.ts', dataFactory]]);
+    closureClasses(sources);
+    assert.equal(sources.get('Block.ts'), dataFactory);
+    const { diagnostics } = closureClasses(sources, undefined, undefined, true);
+    assert.equal(diagnostics.length, 0);
+    const code = sources.get('Block.ts');
+    assert.match(code, /export class Block/);
+    assert.match(code, /readonly offset/);
+    assert.match(code, /mapped offset/);
+    assert.match(code, /this.rows\[i\]/);
+    assert.match(code, /new Block\(/);
+    assert.doesNotMatch(code, /Object.assign|as Block|unused/);
+    function exercise(source) {
+        const exports = {};
+        const out = ts.transpileModule(source, {
+            compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
+        }).outputText;
+        Function('exports', out)(exports);
+        const events = [];
+        const first = exports.build((value) => {
+            events.push(value);
+            return value;
+        });
+        const second = exports.build((value) => value);
+        first.rows[0][0] = 42;
+        const { read } = first;
+        return [events, Object.keys(first), first.active, first.enabled(), first.offset, first.done, read(), second.read()];
+    }
+    assert.deepEqual(exercise(code), exercise(dataFactory));
+});
+
+test('data conversion skips dynamic initializers, computed keys, unsafe reads and early exposure', () => {
+    const sources = new Map([
+        ['Dynamic.ts', dataFactory.replace('offset:-1', 'offset:trace(1)')],
+        ['Computed.ts', dataFactory.replace('offset:-1', "['offset']:-1")],
+        ['Unsafe.ts', dataFactory.replace('item.rows=new', 'item.rows[0]=new Uint8Array(1);item.rows=new')],
+        ['Exposed.ts', dataFactory.replace('item.rows=new', 'Object.keys(item);item.rows=new')],
+        ['Captured.ts', dataFactory.replace('item.rows=new', 'const show=()=>Object.keys(item);show();item.rows=new')],
+        ['Last.ts', dataFactory.replace('Object.assign(item,{done:true})', 'item.done=Object.keys(item).length>0')]
+    ]);
+    const original = new Map(sources);
+    const { diagnostics } = closureClasses(sources, undefined, undefined, true);
+    assert.equal(diagnostics.length, 0);
+    assert.deepEqual(sources, original);
+});

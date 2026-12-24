@@ -51,3 +51,64 @@ export function orderUnions(text) {
     }
     return text.slice(0, file.getStart()) + render(file);
 }
+
+// Run after inference. Distinct views can now refer to the same class,
+// and native array annotations no longer need the generic spelling.
+export function plainTypes(program, files) {
+    const checker = program.getTypeChecker(),
+        groups = [];
+    for (const file of files) {
+        if (file.fileName.includes('/host/') || (!file.text.includes('Array<') && !file.text.includes('|'))) continue;
+        const edits = [],
+            collapsed = new Set();
+        function visit(node) {
+            const first = edits.length;
+            ts.forEachChild(node, visit);
+            if (
+                !ts.isUnionTypeNode(node) &&
+                !(
+                    ts.isTypeReferenceNode(node) &&
+                    ts.isIdentifier(node.typeName) &&
+                    node.typeName.text === 'Array' &&
+                    node.typeArguments?.length === 1
+                )
+            )
+                return;
+            const raw = node.getText();
+            if (/\/[*/]/.test(raw)) return;
+            const inside = edits.slice(first);
+            function value(n) {
+                const start = n.getStart();
+                return applyEdits(
+                    n.getText(),
+                    inside.filter(([a, b]) => a >= start && b <= n.end).map(([a, b, t]) => [a - start, b - start, t])
+                );
+            }
+            let next;
+            if (ts.isUnionTypeNode(node)) {
+                const members = new Set(node.types.map(value));
+                if (members.size === node.types.length) return;
+                if (members.size === 1) collapsed.add(node);
+                next = [...members].join(' | ');
+            } else {
+                const sym = checker.getSymbolAtLocation(node.typeName);
+                if (!sym?.declarations?.every((d) => program.isSourceFileDefaultLibrary(d.getSourceFile()))) return;
+                const element = node.typeArguments[0];
+                const el = collapsed.has(element) ? element.types[0] : element;
+                const parens =
+                    ts.isUnionTypeNode(el) ||
+                    ts.isIntersectionTypeNode(el) ||
+                    ts.isConstructorTypeNode(el) ||
+                    ts.isFunctionTypeNode(el) ||
+                    ts.isConditionalTypeNode(el) ||
+                    ts.isTypeOperatorNode(el) ||
+                    ts.isInferTypeNode(el);
+                next = (parens ? '(' + value(element) + ')' : value(element)) + '[]';
+            }
+            edits.splice(first, edits.length - first, [node.getStart(), node.end, next]);
+        }
+        visit(file);
+        if (edits.length) groups.push({ file, edits });
+    }
+    return groups;
+}

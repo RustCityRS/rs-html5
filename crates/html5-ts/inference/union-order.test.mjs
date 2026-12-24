@@ -52,3 +52,38 @@ const flags = left | right;
     assert.equal(result.match(/\/\* keep this note \*\//g)?.length, 1);
     assert.equal(orderUnions(result), result);
 });
+
+test('collapse identical inferred unions and spell native arrays with brackets without losing grouping or comments', async () => {
+    const { compiler } = await import('./nominal.mjs');
+    const { applyEdits } = await import('./compiler.mjs');
+    const { plainTypes } = await import('./union-order.mjs');
+    const source = `export type Pair = Array<Array<number | number> | number[]>;
+export type Jobs = Array<() => number>;
+export type Value = Array<number | null>;
+export type Keys = Array<keyof {x:number}>;
+export type Entry = string | string | undefined;
+export type Mark = string | /* source */ string;
+export type Local<Array> = Array;
+export type Own = Array<string>;
+const message="Array<string>";`;
+    const sources = new Map([
+        ['test.ts', source],
+        ['local.ts', 'export type Array<T>={own:T}; export type Local=Array<number>;']
+    ]);
+    const inspect = compiler(sources),
+        base = inspect();
+    assert.deepEqual(base.diagnostics, []);
+    const groups = plainTypes(base.program, base.files);
+    assert.equal(groups.length, 1);
+    const text = applyEdits(source, groups[0].edits);
+    assert.match(text, /Pair = number\[\]\[\];/);
+    assert.match(text, /Jobs = \(\(\) => number\)\[\]/);
+    assert.match(text, /Value = \(number \| null\)\[\]/);
+    assert.match(text, /Keys = \(keyof \{x:number\}\)\[\]/);
+    assert.match(text, /Entry = string \| undefined;/);
+    assert.match(text, /string \| \/\* source \*\/ string/);
+    assert.match(text, /Own = string\[\]/);
+    assert.match(text, /message="Array<string>"/);
+    sources.set('test.ts', text);
+    assert.deepEqual(inspect().diagnostics, []);
+});

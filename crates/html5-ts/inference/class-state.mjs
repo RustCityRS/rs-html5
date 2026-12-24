@@ -92,7 +92,13 @@ function lift(cls, checker) {
                 inferred.add(d);
                 removed.add(stmt);
             }
-            storage.push('#' + key + (d.type && !inferred.has(d) ? ': ' + d.type.getText() : '') + ';');
+            storage.push(
+                (!d.initializer && comments(stmt) ? comments(stmt) + '\n' : '') +
+                    '#' +
+                    key +
+                    (d.type && !inferred.has(d) ? ': ' + d.type.getText() : '') +
+                    ';'
+            );
         }
         if (self) removed.add(stmt);
         for (const n of uses) {
@@ -188,4 +194,89 @@ export function classState(program, files, converted) {
             }
         });
     return [...groups];
+}
+
+// A private capture sometimes survives as an asserted empty bag in the
+// constructor. Split it only when every use is a direct data read or
+// write. Reject aliases and closure shadowing, and keep field mappings.
+export function capturedStorage(program, files) {
+    const checker = program.getTypeChecker(),
+        groups = [];
+    for (const file of files) {
+        if (!file.text.includes('{} as') || file.fileName.includes('/host/')) continue;
+        for (const cls of file.statements) {
+            if (!ts.isClassDeclaration(cls)) continue;
+            const ctor = cls.members.find(ts.isConstructorDeclaration);
+            if (!ctor?.body) continue;
+            const candidates = [];
+            for (const stmt of ctor.body.statements) {
+                if (!ts.isVariableStatement(stmt) || !(stmt.declarationList.flags & ts.NodeFlags.Const)) continue;
+                const [slot, extra] = stmt.declarationList.declarations;
+                const cast = slot.initializer;
+                if (
+                    extra ||
+                    !cast ||
+                    !ts.isIdentifier(slot.name) ||
+                    !ts.isAsExpression(cast) ||
+                    !ts.isObjectLiteralExpression(cast.expression) ||
+                    cast.expression.properties.length ||
+                    !ts.isTypeLiteralNode(cast.type) ||
+                    !cast.type.members.length
+                )
+                    continue;
+                if (
+                    !cast.type.members.every(
+                        (m) =>
+                            ts.isPropertySignature(m) &&
+                            !m.questionToken &&
+                            !m.modifiers &&
+                            m.type &&
+                            ts.isIdentifier(m.name) &&
+                            !ts.isIdentifierANonContextualKeyword(m.name) &&
+                            !Object.hasOwn(Object.prototype, m.name.text)
+                    )
+                )
+                    continue;
+                candidates.push({ stmt, slot, members: cast.type.members });
+            }
+            if (candidates.length !== 1) continue;
+            const [{ stmt, slot, members }] = candidates;
+            const keys = new Set(members.map((m) => m.name.text));
+            if (keys.size !== members.length) continue;
+            const edits = [],
+                writes = new Set();
+            let valid = true;
+            walk(ctor, (n) => {
+                if (!valid || !ts.isIdentifier(n) || n === slot.name) return;
+                const p = n.parent;
+                if (
+                    keys.has(n.text) &&
+                    !(p.name === n && (ts.isPropertyAccessExpression(p) || ts.isPropertySignature(p) || ts.isPropertyAssignment(p)))
+                )
+                    valid = false;
+                if (n.text !== slot.name.text || symbol(checker, n)?.valueDeclaration !== slot) return;
+                const use = p.parent;
+                if (
+                    !ts.isPropertyAccessExpression(p) ||
+                    p.expression !== n ||
+                    p.questionDotToken ||
+                    !keys.has(p.name.text) ||
+                    ts.isDeleteExpression(use) ||
+                    ts.isTaggedTemplateExpression(use) ||
+                    (ts.isCallExpression(use) && use.expression === p) ||
+                    ts.findAncestor(n, ts.isTypeNode)
+                ) {
+                    valid = false;
+                    return;
+                }
+                if (ts.isBinaryExpression(use) && use.operatorToken.kind === K.EqualsToken && use.left === p) writes.add(p.name.text);
+                edits.push([p.getStart(), p.end, p.name.text]);
+            });
+            if (!valid || writes.size !== keys.size) continue;
+            const storage = members.map((m) => comments(m) + '\nlet ' + m.name.text + ': ' + m.type.getText() + ';').join('\n');
+            edits.push([stmt.getStart(), stmt.end, storage]);
+            groups.push({ file, edits });
+        }
+    }
+    return groups;
 }

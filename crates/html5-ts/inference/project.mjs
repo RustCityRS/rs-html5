@@ -8,7 +8,19 @@ import { convertObjects } from './objects.mjs';
 import { liftModules, modernizePrototypes, promoteConstructors } from './es-modules.mjs';
 import { modernSyntax } from './syntax.mjs';
 import { convertCallbacks } from './callbacks.mjs';
-import { finishConstruction, finishTypes, finishValues, recoverTypes } from './nominal.mjs';
+import {
+    finishBindings,
+    finishInputs,
+    finishCallers,
+    finishCasts,
+    finishConstruction,
+    finishDispatch,
+    finishServices,
+    finishSignatures,
+    finishTypes,
+    finishValues,
+    recoverTypes
+} from './nominal.mjs';
 import { orderUnions } from './union-order.mjs';
 import { mappingComments } from './mapping-comments.mjs';
 
@@ -79,3 +91,10 @@ const { modernModules } = await import('./finish-modern.mjs');
 await refineScripts(modernModules);
 const { conditionLines } = await import('./condition-lines.mjs');
 await refineScripts(finishConstruction, conditionLines);
+await refineScripts(finishCasts, conditionLines);
+await refineScripts(finishCallers, conditionLines);
+await refineScripts(finishDispatch, conditionLines);
+await refineScripts(finishServices, conditionLines);
+await refineScripts(finishSignatures, conditionLines);
+await refineScripts(finishBindings, conditionLines);
+await refineScripts(finishInputs, conditionLines);

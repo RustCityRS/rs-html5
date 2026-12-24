@@ -275,3 +275,87 @@ export function constructorDefaults(program, files) {
     const sites = constructionSites(files, checker, classes);
     return constructors.flatMap((info) => defaults(info, checker, sites.get(info.cls)));
 }
+
+// After a constructor parameter acquires the field's real type, the
+// optional input itself has exactly the same value as a provisional
+// undefined followed by a guarded write. Limit this to fresh own fields.
+export function optionalFields(program, files) {
+    const c = program.getTypeChecker(),
+        groups = [];
+    const write = (s) =>
+        ts.isExpressionStatement(s) &&
+        ts.isBinaryExpression(s.expression) &&
+        s.expression.operatorToken.kind === K.EqualsToken &&
+        ts.isPropertyAccessExpression(s.expression.left) &&
+        s.expression.left.expression.kind === K.ThisKeyword
+            ? s.expression
+            : undefined;
+    for (const file of files)
+        for (const cls of file.statements) {
+            if (!ts.isClassDeclaration(cls) || cls.heritageClauses || file.fileName.includes('/host/')) continue;
+            const ctor = cls.members.find((m) => ts.isConstructorDeclaration(m) && m.body);
+            if (!ctor) continue;
+            const body = ctor.body.statements;
+            for (let i = 1; i < body.length; i++) {
+                const branch = body[i],
+                    prev = write(body[i - 1]);
+                if (
+                    !prev ||
+                    prev.right.getText() !== 'undefined' ||
+                    !ts.isIfStatement(branch) ||
+                    branch.elseStatement ||
+                    !ts.isBlock(branch.thenStatement) ||
+                    branch.thenStatement.statements.length !== 1 ||
+                    /\/[*/]/.test(branch.getFullText())
+                )
+                    continue;
+                const test = branch.expression,
+                    next = write(branch.thenStatement.statements[0]);
+                if (
+                    !next ||
+                    prev.left.getText() !== next.left.getText() ||
+                    !ts.isIdentifier(next.right) ||
+                    !ts.isBinaryExpression(test) ||
+                    test.operatorToken.kind !== K.ExclamationEqualsEqualsToken ||
+                    test.right.getText() !== 'undefined' ||
+                    test.left.getText() !== next.right.text
+                )
+                    continue;
+                const p = c.getSymbolAtLocation(next.right)?.valueDeclaration;
+                const field = c.getSymbolAtLocation(prev.left.name)?.valueDeclaration;
+                if (
+                    !p ||
+                    !ts.isParameter(p) ||
+                    p.parent !== ctor ||
+                    !p.questionToken ||
+                    !p.type ||
+                    p.type.kind === K.UnknownKeyword ||
+                    !field ||
+                    !ts.isPropertyDeclaration(field) ||
+                    field.parent !== cls ||
+                    field.initializer ||
+                    !field.type ||
+                    !c.isTypeAssignableTo(c.getTypeAtLocation(p), c.getTypeFromTypeNode(field.type))
+                )
+                    continue;
+                let escaped = false;
+                walk(ctor.body, (n) => {
+                    if (n.pos >= prev.pos || n.kind !== K.ThisKeyword) return;
+                    if (
+                        !ts.isPropertyAccessExpression(n.parent) ||
+                        !ts.isPropertyDeclaration(c.getSymbolAtLocation(n.parent.name)?.valueDeclaration ?? n)
+                    )
+                        escaped = true;
+                });
+                if (!escaped)
+                    groups.push({
+                        file,
+                        edits: [
+                            [prev.right.getStart(), prev.right.end, next.right.text],
+                            [branch.getStart(), branch.end, '']
+                        ]
+                    });
+            }
+        }
+    return groups;
+}

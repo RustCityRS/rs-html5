@@ -1,3 +1,14 @@
+<div align="center">
+<pre>
+██████╗ ██╗   ██╗███████╗████████╗ ██████╗██╗████████╗██╗   ██╗
+██╔══██╗██║   ██║██╔════╝╚══██╔══╝██╔════╝██║╚══██╔══╝╚██╗ ██╔╝
+██████╔╝██║   ██║███████╗   ██║   ██║     ██║   ██║    ╚████╔╝ 
+██╔══██╗██║   ██║╚════██║   ██║   ██║     ██║   ██║     ╚██╔╝  
+██║  ██║╚██████╔╝███████║   ██║   ╚██████╗██║   ██║      ██║   
+╚═╝  ╚═╝ ╚═════╝ ╚══════╝   ╚═╝    ╚═════╝╚═╝   ╚═╝      ╚═╝   
+</pre>
+</div>
+
 # rs-html5
 
 Decompiles and deobfuscates RuneScape HTML5 clients into strict TypeScript projects that run in the browser, with WebGL and Web Workers.

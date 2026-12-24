@@ -2,6 +2,8 @@
 
 Decompiles and deobfuscates RuneScape HTML5 clients into strict TypeScript projects that run in the browser, with WebGL and Web Workers.
 
+<img width="1392" height="977" alt="image" src="https://github.com/user-attachments/assets/f60abb28-4301-4e1b-a0b1-caed2c0e81a6" />
+
 ## What it does
 
 - Reads the client's `bootstrap.js` and four worker scripts, checks their SHA-256 hashes against `client.json` and reads the revision from the game shell.

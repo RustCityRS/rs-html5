@@ -57,7 +57,7 @@ function owned(checker, type, files) {
 // Index each script independently. A declaration merged with a factory,
 // another export alias and a function returning the same type should all
 // resolve to the same identity. Equal member lists alone do not imply identity.
-export function identities(checker, files) {
+export function identities(checker, files, includeValues = false) {
     const local = new Set(files);
     const bindings = exportedBindings(checker, files);
     const byType = new Map();
@@ -66,7 +66,7 @@ export function identities(checker, files) {
     const instances = new Map();
 
     function add({ file, name }, type, kind) {
-        if (byType.has(type) || !owned(checker, type, local)) return;
+        if (byType.has(type) || (kind !== 'static' && !owned(checker, type, local))) return;
         const members = publicMembers(checker, type);
         if (!members.size) return;
         const candidate = { file, name, type, kind, members };
@@ -93,6 +93,9 @@ export function identities(checker, files) {
         const { symbol, file } = binding;
         if (!(symbol.flags & ts.SymbolFlags.Value) || !symbol.valueDeclaration) continue;
         const value = checker.getTypeOfSymbolAtLocation(symbol, symbol.valueDeclaration);
+        // The value exported by a class has a separate public surface from
+        // its instances. A reference to it is spelled typeof <export>.
+        if (includeValues && ts.isClassDeclaration(symbol.valueDeclaration)) add(binding, value, 'static');
         const calls = value.getCallSignatures();
         const instance = instances.get(symbol);
         if (instance) {

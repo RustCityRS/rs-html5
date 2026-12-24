@@ -8,7 +8,7 @@ import { convertObjects } from './objects.mjs';
 import { liftModules, modernizePrototypes, promoteConstructors } from './es-modules.mjs';
 import { modernSyntax } from './syntax.mjs';
 import { convertCallbacks } from './callbacks.mjs';
-import { recoverTypes } from './nominal.mjs';
+import { finishTypes, finishValues, recoverTypes } from './nominal.mjs';
 import { orderUnions } from './union-order.mjs';
 import { mappingComments } from './mapping-comments.mjs';
 
@@ -62,7 +62,8 @@ for (const [script, files] of Object.entries(Array.isArray(order) ? { 'client.js
 checkSources(scripts);
 writeFileSync('tools/order.json', JSON.stringify(order, null, 2) + '\n');
 console.log(typed.size + ' TypeScript files.');
-await import('./finish-records.mjs');
+const { refineScripts } = await import('./finish-records.mjs');
+await refineScripts(finishTypes);
 await import('./finish-names.mjs');
 await import('./finish-scopes.mjs');
 await import('./finish-modules.mjs');
@@ -73,3 +74,4 @@ await import('./finish-groups.mjs');
 await import('./finish-instances.mjs');
 await import('./finish-interfaces.mjs');
 await import('./finish-objects.mjs');
+await refineScripts(finishValues);

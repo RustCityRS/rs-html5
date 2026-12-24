@@ -20,6 +20,9 @@ import { cacheStorage, cacheResults } from './cache-results.mjs';
 import { methodInputs, methodCasts, memberReceivers, classConstructors, memberQueries } from './method-casts.mjs';
 import { constructorInputs, constructorCasts } from './constructor-casts.mjs';
 import { forwardedInputs, forwardedResults } from './forwarded-results.mjs';
+import { directCalls, directReceivers } from './direct-calls.mjs';
+import { assignedValues } from './assigned-values.mjs';
+import { protocolHandlers } from './protocol-handlers.mjs';
 
 const normalize = (path) => resolve(path).replaceAll('\\', '/');
 const options = {
@@ -134,10 +137,10 @@ function replacement(slot, checker) {
     return { file, edits, dependency, instance, proven: slot.traced, name: (node.name?.text ?? 'record') + ' -> ' + type };
 }
 
-function propose(program, files, filter) {
+function propose(program, files, filter, contextual = false) {
     const checker = program.getTypeChecker();
     const index = identities(checker, files);
-    const changes = resolveShapes(checker, files, index);
+    const changes = resolveShapes(checker, files, index, contextual);
     const result = [];
     const covered = new Map();
     for (const slot of changes.sort((a, b) => a.node.getStart() - b.node.getStart())) {
@@ -364,4 +367,40 @@ export function finishTypes(sources) {
     base = accept(sources, inspect, base, contextualInputs(base.program, base.files));
     base = accept(sources, inspect, base, recordTypes(base.program, base.files));
     accept(sources, inspect, base, unusedInterfaces(base.program, base.files));
+}
+
+// The final class and factory signatures are available only after lifting.
+// Validate each round against callers before using it to simplify assertions.
+export function finishValues(sources) {
+    const inspect = compiler(sources);
+    let base = inspect();
+    if (base.diagnostics.length)
+        throw new Error(
+            'Invalid source before instance recovery: ' + ts.flattenDiagnosticMessageText(base.diagnostics[0].messageText, '\n')
+        );
+    for (const pass of [protocolHandlers, assignedValues]) base = accept(sources, inspect, base, pass(base.program, base.files));
+    const checker = base.program.getTypeChecker();
+    const changes = propose(
+        base.program,
+        base.files,
+        (slot) => {
+            const { candidate, sources, requirements, node } = slot;
+            if (candidate.kind !== 'instance' || !ts.isTypeLiteralNode(node)) return false;
+            if ((sources.size && !sources.has(candidate)) || (requirements.size && !requirements.has(candidate))) return false;
+            if (sources.size > 1 || requirements.size > 1) return false;
+            if (sources.size || requirements.size) return true;
+            return (
+                slot.candidates.length === 1 &&
+                node.members.length >= 2 &&
+                node.members.every((m) => m.type && ts.isFunctionTypeNode(m.type)) &&
+                checker.isTypeAssignableTo(candidate.type, slot.type)
+            );
+        },
+        true
+    );
+    base = accept(sources, inspect, base, changes);
+    base = accept(sources, inspect, base, directReceivers(base.program, base.files));
+    base = accept(sources, inspect, base, directCalls(base.program, base.files));
+    base = accept(sources, inspect, base, methodCasts(base.program, base.files, false));
+    accept(sources, inspect, base, redundantAssertions(base.program, base.files));
 }

@@ -54,6 +54,38 @@ function unwrap(node) {
     return node;
 }
 
+// A call may be hidden behind a cast on an ancestor of its receiver, as
+// in (message as ...).body.read(). Resolve the entire path without the
+// assertion, including the method's argument and result types.
+export function directReceivers(program, files) {
+    const checker = program.getTypeChecker();
+    const changes = [];
+    for (const file of files) {
+        if (!file.text.includes(' as ')) continue;
+        walk(file, (call) => {
+            if (!ts.isCallExpression(call) || call.typeArguments || call.questionDotToken) return;
+            let receiver = call.expression;
+            const path = [];
+            while (ts.isPropertyAccessExpression(receiver) && !receiver.questionDotToken) {
+                path.push(receiver.name.text);
+                receiver = ts.skipParentheses(receiver.expression);
+            }
+            if (!path.length || !ts.isAsExpression(receiver)) return;
+            if (!ts.isTypeLiteralNode(receiver.type) && !ts.isIntersectionTypeNode(receiver.type)) return;
+            let type = checker.getTypeAtLocation(receiver.expression);
+            for (const key of path.reverse()) {
+                if (!known(type) || type !== type.getNonNullableType()) return;
+                type = checker.getTypeOfPropertyOfType(type, key);
+            }
+            if (!known(type) || type.isUnionOrIntersection()) return;
+            const [signature, extra] = type.getCallSignatures();
+            if (!signature || extra || !accepts(checker, call, signature)) return;
+            changes.push({ file, edits: [[receiver.expression.end, receiver.end, '']] });
+        });
+    }
+    return changes;
+}
+
 export function directCalls(program, files) {
     const checker = program.getTypeChecker();
     const changes = [];

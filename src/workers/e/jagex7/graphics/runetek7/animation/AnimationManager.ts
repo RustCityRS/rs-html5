@@ -1,0 +1,132 @@
+import type { Model } from '../../runetek5/model/Model';
+import { Js5FetchPriority } from '../../../constants/Js5FetchPriority';
+import { Priority } from '../../../constants/Priority';
+import { Animation } from './Animation';
+import { AnimationConstants } from './AnimationConstants';
+import { Skeleton } from './Skeleton';
+
+// 783 obf: e.eir.c
+// 783 obf: e.eir
+export class AnimationManager {
+    // 783 obf: e.eir.e
+    static #field_8085: {
+        // 783 obf: e.getFile
+        getFile: (arg0: unknown, arg1: unknown, arg2: number, arg3: number, arg4: number) => unknown;
+    };
+
+    // 783 obf: e.eir.a
+    static #field_8086: unknown;
+
+    // 783 obf: e.eir.h
+    static #field_8087: unknown;
+
+    private constructor() {}
+
+    // 783 obf: e.eir._cik
+    static method_5796(): Animation {
+        return AnimationManager.#field_8088;
+    }
+
+    // 783 obf: e.eir._cil
+    static method_5797(): Float32Array {
+        return AnimationManager.#field_8089;
+    }
+
+    // 783 obf: e.eir._cin
+    static method_5798(): Float32Array {
+        return AnimationManager.#field_8090;
+    }
+
+    // 783 obf: e.eir._internal_cip
+    static _internal_cip(): Float32Array {
+        return AnimationManager.#field_8091;
+    }
+
+    // 783 obf: e.eir._ciq
+    static method_5799(): boolean {
+        return AnimationManager.#field_8092;
+    }
+
+    // 783 obf: e.eir._internal_cis
+    static _internal_cis(arg0: boolean): void {
+        AnimationManager.#field_8092 = arg0;
+    }
+
+    // 783 obf: e.eir._bg
+    static init(arg0: {
+        // 783 obf: e._bk
+        js5ResourceProvider: { getFile: (arg0: unknown, arg1: unknown, arg2: number, arg3: number, arg4: number) => unknown };
+        // 783 obf: e._bed
+        field_7450: unknown;
+        // 783 obf: e._bef
+        field_7451: unknown;
+    }): void {
+        AnimationManager.#field_8085 = arg0.js5ResourceProvider;
+        AnimationManager.#field_8086 = arg0.field_7450;
+        AnimationManager.#field_8087 = arg0.field_7451;
+        const var1 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
+        for (let var2 = 0; var2 < AnimationConstants.MAX_BONECOUNT; var2++) {
+            for (let var3 = 0; var3 < 12; var3++) {
+                AnimationManager.#field_8089[var2 * 12 + var3] = var1[var3];
+            }
+        }
+    }
+
+    // 783 obf: e.eir._cit
+    static method_5800(arg0: unknown, arg1: unknown): Animation | null {
+        const var1 = AnimationManager.#field_8085.getFile(AnimationManager.#field_8087, arg0, 0, Js5FetchPriority.COPY, Priority.LOW);
+        if (var1 === null) {
+            return null;
+        }
+        return new (
+            Animation as (new (
+                arg0: typeof AnimationManager,
+                arg1_2: undefined,
+                arg2: undefined,
+                arg3: undefined,
+                arg4: typeof var1,
+                arg5: typeof arg1
+            ) => Animation) &
+                typeof Animation
+        )(AnimationManager, undefined, undefined, undefined, var1, arg1);
+    }
+
+    // 783 obf: e.eir._ciu
+    static method_5801(arg0: unknown): Skeleton | null {
+        const var1 = AnimationManager.#field_8085.getFile(AnimationManager.#field_8086, arg0, 0, Js5FetchPriority.COPY, Priority.LOW);
+        if (var1 === null) {
+            return null;
+        }
+        return (Skeleton as ((arg0: { data: {} | undefined }) => Skeleton) & typeof Skeleton)({
+            data: var1
+        });
+    }
+
+    // 783 obf: e.eir._ciw
+    static method_5802(arg0: unknown, arg1: unknown, arg2: Model): Animation {
+        return new (
+            Animation as (new (
+                arg0: typeof AnimationManager,
+                arg1_2: unknown[] | undefined,
+                arg2_2: typeof arg1,
+                arg3: typeof arg2
+            ) => Animation) &
+                typeof Animation
+        )(AnimationManager, arg0 as unknown[] | undefined, arg1, arg2);
+    }
+
+    // 783 obf: e.eir.b
+    static readonly #field_8088 = new Animation(AnimationManager, undefined, undefined, undefined, undefined, undefined, true);
+
+    // 783 obf: e.eir.g
+    static readonly #field_8089 = new Float32Array(AnimationConstants.MAX_BONECOUNT * 3 * 4);
+
+    // 783 obf: e.eir.j
+    static readonly #field_8090 = new Float32Array(AnimationConstants.MAX_LABELCOUNT * 4);
+
+    // 783 obf: e.eir.i
+    static readonly #field_8091 = new Float32Array(AnimationConstants.MAX_BILLBOARDLABELCOUNT * 4);
+
+    // 783 obf: e.eir.d
+    static #field_8092 = true;
+}

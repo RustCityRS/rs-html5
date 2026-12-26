@@ -1,0 +1,84 @@
+import type { Packet } from '../bytepacking/Packet';
+// 854 obf: bootstrap.rq
+export class class_105 {
+    readonly #field_1: number;
+    #field_3 = 0;
+    #field_4 = -1;
+    #field_5 = 1;
+    #field_6 = true;
+
+    // 854 obf: bootstrap.rq.<init>
+    constructor(arg0: {
+        // 854 obf: bootstrap._hh
+        myID: number;
+        // 854 obf: bootstrap._hj
+        myList: unknown;
+    }) {
+        if (arg0.myID === undefined || arg0.myList === undefined) {
+            throw new Error('1486 ');
+        }
+        this.#field_1 = arg0.myID;
+    }
+
+    // 854 obf: bootstrap.rq._bcl
+    getRGBA(): number {
+        return this.#field_3;
+    }
+
+    // 854 obf: bootstrap.rq._hfy
+    method_810(): number {
+        return this.#field_4;
+    }
+
+    // 854 obf: bootstrap.rq._hfz
+    method_3756(): number {
+        return this.#field_5;
+    }
+
+    // 854 obf: bootstrap.rq._bcw
+    serialize(): { myID: number; materialRgba: number; textureID: number; textureScale: number; field_1742: boolean } {
+        return {
+            myID: this.#field_1,
+            materialRgba: this.#field_3,
+            textureID: this.#field_4,
+            textureScale: this.#field_5,
+            field_1742: this.#field_6
+        };
+    }
+
+    // 854 obf: bootstrap.rq.decode
+    decode(arg0: Packet): void {
+        while (true) {
+            const var1 = arg0.g1();
+            if (var1 === undefined) {
+                throw new Error('1487 ');
+                break;
+            }
+            if (var1 === 0) {
+                break;
+            }
+            this.#method_7961(arg0, var1);
+        }
+    }
+
+    #method_7961(arg0: Packet, arg1: number): void {
+        if (arg1 === 1) {
+            const var1 = arg0.g3();
+            if (var1 === 0xff00ff) {
+                this.#field_3 = 0;
+            } else {
+                this.#field_3 = (var1 << 8) | 255;
+            }
+        } else if (arg1 === 2) {
+            this.#field_4 = arg0.method_112();
+            if (this.#field_4 === 65535) {
+                this.#field_4 = -1;
+            }
+        } else if (arg1 === 3) {
+            this.#field_5 = arg0.method_112() / 128;
+        } else if (arg1 === 4) {
+            this.#field_6 = false;
+        } else if (arg1 === 5) {
+        }
+    }
+}

@@ -1,0 +1,57 @@
+{
+  "browserParameters": {
+    "codebase": 24,
+    "hosts": [
+      42,
+      48,
+      21,
+      50
+    ],
+    "path": 3,
+    "ports": [
+      9,
+      14,
+      29,
+      44,
+      28,
+      7,
+      52,
+      5
+    ],
+    "stats": 47,
+    "version": 33
+  },
+  "bugs": {
+    "url": "https://github.com/RustCityRS/rs-html5/issues"
+  },
+  "clientRevision": 854,
+  "description": "RuneScape HTML5 854 mapped client",
+  "devDependencies": {
+    "@webgpu/types": "0.1.74",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
+    "terser": "5.51.4",
+    "typescript": "7.1.2",
+    "typescript6": "npm:typescript@6.0.3"
+  },
+  "homepage": "https://github.com/RustCityRS/rs-html5#readme",
+  "keywords": [
+    "runescape",
+    "runetek",
+    "html5",
+    "typescript",
+    "webgl"
+  ],
+  "name": "rs-html5",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RustCityRS/rs-html5.git"
+  },
+  "scripts": {
+    "build": "bun tools/bundle.ts",
+    "check": "bun run typecheck && bun run build",
+    "typecheck": "tsc --noEmit"
+  },
+  "version": "1.0.0"
+}

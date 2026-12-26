@@ -1,0 +1,139 @@
+// 855 obf: h.fvj
+export class SpriteData {
+    // 855 obf: h.fvj.width
+    width: number;
+    // 855 obf: h.fvj.height
+    height: number;
+    // 855 obf: h.fvj._ehb
+    paddingLeft: number;
+    // 855 obf: h.fvj._ehd
+    paddingRight: number;
+    // 855 obf: h.fvj._ehf
+    paddingTop: number;
+    // 855 obf: h.fvj._ehh
+    paddingBottom: number;
+    // 855 obf: h.fvj.image
+    image: Uint8Array;
+
+    // 855 obf: h.fvj.<init>
+    constructor(arg0: {
+        // 855 obf: h.width
+        width: number;
+        // 855 obf: h.height
+        height: number;
+        // 855 obf: h.image
+        image: ArrayBuffer | ArrayLike<number>;
+        // 855 obf: h._ehb
+        paddingLeft?: number;
+        // 855 obf: h._ehd
+        paddingRight?: number;
+        // 855 obf: h._ehf
+        paddingTop?: number;
+        // 855 obf: h._ehh
+        paddingBottom?: number;
+    }) {
+        if (arg0.width === undefined || arg0.height === undefined || arg0.image === undefined) {
+            throw new Error('2428 ');
+        }
+        this.paddingLeft = 0;
+        this.paddingRight = 0;
+        this.paddingTop = 0;
+        this.paddingBottom = 0;
+        this.width = arg0.width;
+        this.height = arg0.height;
+        if (arg0.paddingLeft !== undefined) {
+            this.paddingLeft = arg0.paddingLeft;
+        }
+        if (arg0.paddingRight !== undefined) {
+            this.paddingRight = arg0.paddingRight;
+        }
+        if (arg0.paddingTop !== undefined) {
+            this.paddingTop = arg0.paddingTop;
+        }
+        if (arg0.paddingBottom !== undefined) {
+            this.paddingBottom = arg0.paddingBottom;
+        }
+        this.image = new Uint8Array(arg0.image);
+    }
+
+    // 855 obf: h.fvj._ke
+    getWidth(): number {
+        return this.width;
+    }
+
+    // 855 obf: h.fvj._kg
+    getHeight(): number {
+        return this.height;
+    }
+
+    // 855 obf: h.fvj._ehj
+    method_6583(): { left: number; right: number; top: number; bottom: number } {
+        return {
+            left: this.paddingLeft,
+            right: this.paddingRight,
+            top: this.paddingTop,
+            bottom: this.paddingBottom
+        };
+    }
+
+    // 855 obf: h.fvj._ehk
+    method_6584(): number {
+        return this.paddingLeft + this.width + this.paddingRight;
+    }
+
+    // 855 obf: h.fvj._ehl
+    method_6585(): number {
+        return this.paddingBottom + this.height + this.paddingTop;
+    }
+
+    // 855 obf: h.fvj._wq
+    getRGBA(): unknown {
+        return this.image.buffer;
+    }
+
+    // 855 obf: h.fvj._ehm
+    method_6586(): void {
+        let var1: number;
+        const var2 = new Uint32Array(this.image.buffer);
+        for (let var3 = (this.height >> 1) - 1; var3 >= 0; var3--) {
+            let var4 = var3 * this.width;
+            let var5 = (this.height - var3 - 1) * this.width;
+            for (let var6 = -this.width; var6 < 0; var6++) {
+                var1 = var2[var4];
+                var2[var4] = var2[var5];
+                var2[var5] = var1;
+                ++var4;
+                ++var5;
+            }
+        }
+        var1 = this.paddingTop;
+        this.paddingTop = this.paddingBottom;
+        this.paddingBottom = var1;
+    }
+
+    // 855 obf: h.fvj._eho
+    method_6587(): void {
+        const var1 = new Uint32Array(this.width * this.height);
+        const var2 = new Uint32Array(this.image.buffer);
+        let var3 = 0;
+        for (let var4 = 0; var4 < this.width; var4++) {
+            for (let var5 = this.height - 1; var5 >= 0; var5--) {
+                var1[var3++] = var2[var4 + var5 * this.width];
+            }
+        }
+        this.image = new Uint8Array(var1.buffer);
+        let var6 = this.paddingTop;
+        this.paddingTop = this.paddingLeft;
+        this.paddingLeft = this.paddingBottom;
+        this.paddingBottom = this.paddingRight;
+        this.paddingRight = var6;
+        var6 = this.height;
+        this.height = this.width;
+        this.width = var6;
+    }
+    static {
+        for (const key of Object.getOwnPropertyNames(this.prototype)) {
+            if (key !== 'constructor') Object.defineProperty(this.prototype, key, { enumerable: true });
+        }
+    }
+}

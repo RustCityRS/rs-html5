@@ -1,0 +1,756 @@
+import type { TextureManager } from '../graphics/runetek7/materials/textures/TextureManager';
+import type { Texture2D } from '../hal/render/textures/Texture2D';
+import type { Packet } from '../bytepacking/Packet';
+import { Js5FetchPriority } from '../constants/Js5FetchPriority';
+import { Priority } from '../constants/Priority';
+import { Js5Archive } from '../game/runetek5/config/Js5Archive';
+import { SpriteAtlasManager } from '../graphics/runetek7/materials/sprites/SpriteAtlasManager';
+import { RAWDecoder } from './RAWDecoder';
+
+// 855 obf: h.fra.a
+const field_9535 = 1;
+// 855 obf: h.fra.r
+const field_9536 = 3e5;
+// 855 obf: h.fra.A
+let field_9537 = Date.now();
+// 855 obf: h.fra.t
+let field_9538: {
+    // 855 obf: h._dkz
+    method_6462: (
+        arg0: unknown,
+        arg1: unknown,
+        arg2: boolean,
+        arg3: boolean,
+        arg4: boolean
+    ) => {
+        incRefCount: () => void;
+        setColorRenderbufferTexture: (arg0: unknown) => void;
+        getFramebufferID: () => WebGLFramebuffer | null;
+        decRefCount: () => void;
+    };
+
+    // 855 obf: h._dld
+    bindOnscreenFramebuffer: (
+        arg0: {
+            incRefCount: () => void;
+            setColorRenderbufferTexture: (arg0: unknown) => void;
+            getFramebufferID: () => WebGLFramebuffer | null;
+            decRefCount: () => void;
+        } | null
+    ) => void;
+    // 855 obf: h.gl
+    gl: WebGLRenderingContext;
+
+    // 855 obf: h._dkr
+    setViewport: (arg0: number, arg1: number, arg2: unknown, arg3: unknown) => void;
+};
+// 855 obf: h.fra.d
+let field_9539: typeof TextureManager;
+// 855 obf: h.fra.q
+let field_9540: {
+    // 855 obf: h.getFile
+    getFile: (arg0: unknown, arg1: number, arg2: number, arg3: number, arg4: number) => unknown;
+};
+// 855 obf: h.fra.c
+let method_7166: (arg0: unknown, arg1: number) => unknown;
+// 855 obf: h.fra.x
+let field_9541 = 0;
+// 855 obf: h.fra.k
+let field_9542 = new Array<{
+    // 855 obf: h._gas
+    method_6686: (arg0: number) => boolean;
+
+    // 855 obf: h._gbp
+    method_6691: () => unknown;
+
+    // 855 obf: h._bfc
+    mainLogic: (arg0: number) => void;
+
+    // 855 obf: h._gax
+    method_6689: () => {
+        field_8917: number;
+        field_8867: number;
+        field_8875: {
+            field_8873: number;
+            field_8874: number;
+            field_8872: number;
+            field_8871: number;
+            field_8869: unknown;
+            field_8868: unknown;
+        };
+        field_8876: { method_6739: unknown }[];
+    }[];
+
+    // 855 obf: h._gal
+    method_6682: () => Texture2D;
+}>(0);
+
+// 855 obf: h.fra.m
+const field_9543 = new Array<{ field_8867: number; field_8918: number }>(0);
+// 855 obf: h.fra.o
+const field_9544 = new Array<{ method_6738: () => number; method_6739: (arg0: null) => void }>(0);
+// 855 obf: h.fra.s
+let field_9545 = 0;
+// 855 obf: h.fra.e
+const field_9546 = new Array<unknown>(0);
+// 855 obf: h.fra.g
+const field_9547 = new Array<unknown>(0);
+// 855 obf: h.fra.y
+let field_9548 = false;
+// 855 obf: h.fra.u
+let field_9549 = false;
+
+// 855 obf: h.fra.j
+const method_7167 = (
+    arg0: number,
+    arg1: {
+        // 855 obf: h._ict
+        method_6738: () => number;
+
+        // 855 obf: h._icw
+        method_6739: (arg0: null) => void;
+    }
+) => {
+    field_9544.push(arg1);
+    for (let var1 = 0; var1 < field_9543.length; var1++) {
+        if (field_9543[var1].field_8867 === arg0) {
+            field_9543[var1].field_8918++;
+            return;
+        }
+    }
+    field_9543.push({
+        field_8867: arg0,
+        field_8918: 1
+    });
+};
+
+// 855 obf: h.fra.l
+const method_7168 = (arg0: number) => {
+    for (let var1 = 0; var1 < field_9542.length; var1++) {
+        if (field_9542[var1].method_6686(arg0)) {
+            return field_9542[var1];
+        }
+    }
+    return null;
+};
+
+// 855 obf: h.fra.n
+const method_7169 = (
+    arg0: {
+        // 855 obf: h._wu
+        rgba: ArrayBuffer;
+        // 855 obf: h._ceo
+        field_8868: number;
+        // 855 obf: h.width
+        width: number;
+        // 855 obf: h.height
+        height: number;
+    },
+    arg1: number | boolean
+) => {
+    let var1: number;
+    let var2: number;
+
+    const var3 = new Uint32Array(arg0.rgba);
+    const var4 = arg0.field_8868;
+    const var5 = arg0.width;
+    const var6 = arg0.height;
+    const var7 = var5 + var4 + var4;
+    const var8 = var6 + var4 + var4;
+    const var9 = var5 * var6;
+    const var10 = var7 * var8;
+    arg0.rgba = new ArrayBuffer(var10 * 4);
+    const var11 = new Uint32Array(arg0.rgba);
+    arg0.width = var7;
+    arg0.height = var8;
+    for (var1 = var7 * var4 + var4, var2 = 0; var2 < var9; var1 += var7, var2 += var5) {
+        for (let var12 = 0; var12 < var5; var12++) {
+            var11[var1 + var12] = var3[var2 + var12];
+        }
+    }
+    if (arg1) {
+        return;
+    }
+    for (var1 = 0; var1 < var4; var1++) {
+        for (let var13 = 0; var13 < var5; var13++) {
+            var11[var4 + var7 * var1 + var13] = var3[var13];
+            var11[var4 + (var4 + var6 + var1) * var7 + var13] = var3[(var6 - 1) * var5 + var13];
+        }
+        for (let var14 = 0; var14 < var6; var14++) {
+            var11[(var4 + var14) * var7 + var1] = var3[var14 * var5];
+            var11[var4 + var5 + (var4 + var14) * var7 + var1] = var3[(var14 + 1) * var5 - 1];
+        }
+    }
+    const var15 = var3[0];
+    const var16 = var3[var5 - 1];
+    const var17 = var3[var5 * (var6 - 1)];
+    const var18 = var3[var5 * var6 - 1];
+    for (let var19 = 0; var19 < var4; var19++) {
+        for (let var20 = 0; var20 < var4; var20++) {
+            var11[var19 * var7 + var20] = var15;
+            var11[(var19 + 1) * var7 - var4 + var20] = var16;
+            var11[var7 * (var8 - var19 - 1) + var20] = var17;
+            var11[var7 * (var8 - var19) - var4 + var20] = var18;
+        }
+    }
+};
+
+// 855 obf: h.fra.B
+const method_7170 = (
+    arg0: {
+        // 855 obf: h._wu
+        rgba: unknown;
+        // 855 obf: h.height
+        height: number;
+        // 855 obf: h.width
+        width: number;
+        // 855 obf: h._ceo
+        field_8868: number;
+    },
+    arg1: number
+): void => {
+    method_7169(
+        arg0 as {
+            // 855 obf: h._wu
+            rgba: ArrayBuffer;
+            // 855 obf: h._ceo
+            field_8868: number;
+            // 855 obf: h.width
+            width: number;
+            // 855 obf: h.height
+            height: number;
+        },
+        1
+    );
+    let var1 = 0;
+    const var2 = new Uint8Array(arg0.rgba as Iterable<number>);
+    const var3 = new Uint8Array(var2);
+
+    const var4 = arg1 >>> 24;
+    const var5 = (arg1 >>> 16) & 255;
+    const var6 = (arg1 >>> 8) & 255;
+    const var7 = arg1 & 255;
+    for (let var8 = 0; var8 < arg0.height; var8++) {
+        for (let var9 = 0; var9 < arg0.width; var9++) {
+            let var10: boolean = false;
+            if (var3[var1 + 3] === 0) {
+                if (var9 > 0 && var3[var1 - 1] !== 0) {
+                    var10 = true;
+                } else if (var8 > 0 && var3[var1 - arg0.width * 4 + 3] !== 0) {
+                    var10 = true;
+                } else if (var9 < arg0.width - 1 && var3[var1 + 7] !== 0) {
+                    var10 = true;
+                } else if (var8 < arg0.height - 1 && var3[var1 + arg0.width * 4 + 3] !== 0) {
+                    var10 = true;
+                }
+            }
+            if (var10) {
+                var2[var1++] = var4;
+                var2[var1++] = var5;
+                var2[var1++] = var6;
+                var2[var1++] = var7;
+            } else {
+                var1 += 4;
+            }
+        }
+    }
+};
+
+// 855 obf: h.fra.z
+const method_7171 = (
+    arg0: {
+        // 855 obf: h._wu
+        rgba: unknown;
+        // 855 obf: h.height
+        height: number;
+        // 855 obf: h.width
+        width: number;
+        // 855 obf: h._ceo
+        field_8868: number;
+    },
+    arg1: number
+): void => {
+    method_7169(
+        arg0 as {
+            // 855 obf: h._wu
+            rgba: ArrayBuffer;
+            // 855 obf: h._ceo
+            field_8868: number;
+            // 855 obf: h.width
+            width: number;
+            // 855 obf: h.height
+            height: number;
+        },
+        1
+    );
+    const var1 = new Uint8Array(arg0.rgba as Iterable<number>);
+    const var2 = (arg1 >>> 16) & 255;
+    const var3 = (arg1 >>> 8) & 255;
+    const var4 = arg1 & 255;
+    const var5 = 255;
+
+    for (let var6 = arg0.height - 1; var6 > 0; var6--) {
+        for (let var7 = arg0.width - 1; var7 > 0; var7--) {
+            const var8 = (var7 + var6 * arg0.width) * 4;
+            if (var1[var8 + 3] === 0 && var1[var8 - 4 - 4 * arg0.width + 3] !== 0) {
+                var1[var8] = var2;
+                var1[var8 + 1] = var3;
+                var1[var8 + 2] = var4;
+                var1[var8 + 3] = var5;
+            }
+        }
+    }
+};
+
+// 855 obf: h.fra.p
+const method_7172 = (arg0: number) => {
+    const var1 = arg0 & 65535;
+    const var2 = field_9540.getFile(Js5Archive.JS5_SPRITES, var1, 0, Js5FetchPriority.COPY, Priority.HIGH);
+    if (var2 === null) {
+        return null;
+    }
+    const var3 = RAWDecoder.loadSprite(var2 as Packet);
+    const var4 = {
+        width: var3.getWidth(),
+        height: var3.getHeight(),
+        rgba: var3.getRGBA(),
+        field_8869: var3.method_6583(),
+        field_8868: field_9535
+    };
+    (method_7169 as ((arg0: typeof var4, arg1: boolean) => void) & typeof method_7169)(var4, false);
+    const var5 = (arg0 >> 17) & 3;
+    if (var5 > 0) {
+        method_7170(var4, 255);
+        if (var5 === 2) {
+            method_7170(var4, 0xffffffff);
+        }
+    }
+    const var6 = Math.floor(arg0 / Math.pow(2, 19));
+    if (var6 > 0) {
+        method_7171(var4, var6);
+    }
+    return method_7173(var4, arg0);
+};
+
+// 855 obf: h.fra.i
+const method_7173 = (
+    arg0: {
+        // 855 obf: h.width
+        width: number;
+        // 855 obf: h.height
+        height: number;
+    },
+    arg1: number
+) => {
+    let var1: unknown = null;
+    let var2: SpriteAtlasManager | undefined;
+    for (let var3 = 0; var3 < field_9542.length && var1 === null; var3++) {
+        (var2 as
+            | typeof var2
+            | {
+                  // 855 obf: h._gas
+                  method_6686: (arg0: number) => unknown;
+
+                  // 855 obf: h._gbp
+                  method_6691: () => unknown;
+
+                  // 855 obf: h._bfc
+                  mainLogic: (arg0: number) => void;
+
+                  // 855 obf: h._gax
+                  method_6689: () => {
+                      field_8917: number;
+                      field_8867: number;
+                      field_8875: {
+                          field_8873: number;
+                          field_8874: number;
+                          field_8872: number;
+                          field_8871: number;
+                          field_8869: unknown;
+                          field_8868: unknown;
+                      };
+                      field_8876: { method_6739: unknown }[];
+                  }[];
+
+                  // 855 obf: h._gal
+                  method_6682: () => Texture2D;
+              }) = field_9542[var3];
+        var1 = var2!.method_6687(arg0.width, arg0.height);
+    }
+    if (var1 === null) {
+        const var4 = field_9541++;
+        var2 = new SpriteAtlasManager({
+            field_8698: field_9538,
+            textureManager: field_9539,
+            id: var4
+        });
+        (field_9542.push as ((arg0: typeof var2) => number) & typeof field_9542.push)(var2);
+        var1 = var2.method_6687(arg0.width, arg0.height);
+        if (var1 === null) {
+            throw new Error('2301 ' + arg0.width + '2301 ' + arg0.height + '2301 ');
+        }
+    }
+    (
+        var2!.method_6690 as ((arg0_2: typeof var1, arg1: number, arg2: typeof arg0) => void) &
+            ((
+                arg0: { x: number; y: number; w: number; h: number; id: number },
+                arg1: number,
+                arg2: { rgba: unknown; field_8868: number; field_8869: unknown }
+            ) => void)
+    )(var1, arg1, arg0);
+    return var2;
+};
+
+// 855 obf: h.fra.v
+// 855 obf: h.fra
+export class RGBAImage {
+    // 855 obf: h.fra.h
+    static #method_7174(arg0?: {
+        // 855 obf: h.getFile
+        getFile: (arg0: unknown, arg1: number, arg2: number, arg3: number, arg4: number) => unknown;
+    }): void {
+        for (let var1 = 0; var1 < field_9543.length; var1++) {
+            const var2 = field_9543[var1].field_8867;
+            let var3 = method_7168(var2);
+            if (var3 === null) {
+                (var3 as SpriteAtlasManager | ReturnType<typeof method_7172> | null) = method_7172(var2);
+            }
+            if (var3 !== null) {
+                for (let var4 = 0; var4 < field_9544.length; var4++) {
+                    if (field_9544[var4].method_6738() === var2) {
+                        (field_9544[var4].method_6739 as (arg0: typeof var3) => void)(var3);
+                        field_9544.splice(var4, 1);
+                        var4--;
+                    }
+                }
+                field_9543.splice(var1, 1);
+                var1--;
+            }
+        }
+    }
+
+    private constructor() {}
+
+    // 855 obf: h.fra._cdv
+    static method_6740(): number {
+        return field_9542.length;
+    }
+
+    // 855 obf: h.fra._cdx
+    static method_6741(): boolean {
+        return field_9548;
+    }
+
+    // 855 obf: h.fra._cdz
+    static method_6742(arg0: boolean): void {
+        field_9548 = arg0;
+    }
+
+    // 855 obf: h.fra._ceb
+    static method_6743(): boolean {
+        return field_9549;
+    }
+
+    // 855 obf: h.fra._cec
+    static method_6744(arg0: boolean): void {
+        field_9549 = arg0;
+    }
+
+    // 855 obf: h.fra._bg
+    static init(arg0: {
+        // 855 obf: h._bi
+        field_8698: {
+            method_6462: (
+                arg0: unknown,
+                arg1: unknown,
+                arg2: boolean,
+                arg3: boolean,
+                arg4: boolean
+            ) => {
+                incRefCount: () => void;
+                setColorRenderbufferTexture: (arg0: unknown) => void;
+                getFramebufferID: () => WebGLFramebuffer | null;
+                decRefCount: () => void;
+            };
+            bindOnscreenFramebuffer: (
+                arg0: {
+                    incRefCount: () => void;
+                    setColorRenderbufferTexture: (arg0: unknown) => void;
+                    getFramebufferID: () => WebGLFramebuffer | null;
+                    decRefCount: () => void;
+                } | null
+            ) => void;
+            gl: WebGLRenderingContext;
+            setViewport: (arg0: number, arg1: number, arg2: unknown, arg3: unknown) => void;
+        };
+        // 855 obf: h._cee
+        textureManager: typeof TextureManager;
+        // 855 obf: h._bk
+        js5ResourceProvider: { getFile: (arg0: unknown, arg1: number, arg2: number, arg3: number, arg4: number) => unknown };
+        // 855 obf: h._ceg
+        field_8916: unknown;
+    }): void {
+        field_9538 = arg0.field_8698;
+        field_9539 = arg0.textureManager;
+        field_9540 = arg0.js5ResourceProvider;
+        method_7166 = arg0.field_8916 as (arg0: unknown, arg1: number) => unknown;
+    }
+
+    // 855 obf: h.fra._ceh
+    static method_6745(arg0: number): unknown {
+        let var1 = method_7168(arg0);
+        if (var1 === null) {
+            (var1 as SpriteAtlasManager | ReturnType<typeof method_7172> | null) = method_7172(arg0);
+        }
+        const var2 = method_7166(var1, arg0);
+        if (var1 === null) {
+            method_7167(
+                arg0,
+                var2 as {
+                    // 855 obf: h._ict
+                    method_6738: () => number;
+
+                    // 855 obf: h._icw
+                    method_6739: (arg0: null) => void;
+                }
+            );
+        }
+        return var2;
+    }
+
+    // 855 obf: h.fra._cem
+    static method_6746(arg0: {
+        // 855 obf: h._ict
+        method_6738: () => number;
+    }): undefined {
+        const var1 = arg0.method_6738();
+        const var2 = field_9544.indexOf(arg0 as { method_6738: () => number; method_6739: (arg0: null) => void });
+        field_9544.splice(var2, 1);
+        for (let var3 = 0; var3 < field_9543.length; var3++) {
+            if (field_9543[var3].field_8867 === var1) {
+                if (--field_9543[var3].field_8918 === 0) {
+                    field_9543.splice(var3, 1);
+                }
+                return;
+            }
+        }
+    }
+
+    // 855 obf: h.fra._ceq
+    static method_6747(arg0: unknown, arg1: number, arg2: number, arg3: unknown): unknown {
+        const var1 = {
+            width: arg1,
+            height: arg2,
+            rgba: arg0,
+            field_8869: {
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: 0
+            },
+            field_8868: arg3
+        };
+        const var2 = -++field_9545;
+        const var3 = method_7173(var1, var2);
+        return method_7166(var3, var2);
+    }
+
+    // 855 obf: h.fra._cet
+    static getTextureAtlas(arg0: number): {
+        method_6686: (arg0: number) => boolean;
+        method_6691: () => unknown;
+        mainLogic: (arg0: number) => void;
+        method_6689: () => unknown[];
+        method_6682: () => Texture2D;
+    } {
+        return field_9542[arg0];
+    }
+
+    // 855 obf: h.fra._cev
+    static method_6748(arg0: number): unknown {
+        return field_9542[arg0].method_6691();
+    }
+
+    // 855 obf: h.fra._bfc
+    static mainLogic(): void {
+        const var1 = Date.now();
+        for (let var2 = 0; var2 < field_9542.length; var2++) {
+            field_9542[var2].mainLogic(var1);
+        }
+        if (var1 - field_9537 > field_9536) {
+            field_9537 = var1;
+            RGBAImage.#method_7175();
+        }
+    }
+
+    // 855 obf: h.fra._bfd
+    static mainDraw(): void {
+        RGBAImage.#method_7174(field_9540);
+    }
+
+    // 855 obf: h.fra._cex
+    static method_6749(): void {
+        field_9537 = Date.now();
+        RGBAImage.#method_7175();
+    }
+
+    // 855 obf: h.fra._cey
+    static method_6750(arg0: unknown): void {
+        field_9546.push(arg0);
+    }
+
+    // 855 obf: h.fra._cez
+    static method_6751(arg0: unknown): void {
+        field_9547.push(arg0);
+    }
+
+    // 855 obf: h.fra.b
+    static readonly #method_7175 = () => {
+        const var1 = true;
+        for (let var2 = 0; var2 < field_9547.length; var2++) {
+            if ((field_9547[var2] as () => boolean)() === false) {
+                return;
+            }
+        }
+        for (let var3 = 0; var3 < field_9546.length; var3++) {
+            (field_9546[var3] as () => void)();
+        }
+        const var4 = field_9542;
+        const var5 = new Array<{ rgba: Uint8Array; width: number; height: unknown }>(0);
+        const var6 = new Array<{
+            field_8867: number;
+            field_8917: number;
+            field_8875: {
+                field_8873: number;
+                field_8874: number;
+                field_8872: number;
+                field_8871: number;
+                field_8869: unknown;
+                field_8868: unknown;
+            };
+            field_8876: { method_6739: (arg0: unknown, arg1: boolean) => void }[];
+        }>(0);
+        for (let var7 = 0; var7 < var4.length; var7++) {
+            const var8 = var4[var7].method_6689();
+            const var9 = var4[var7].method_6682();
+            const var10 = field_9538.method_6462(var9.getWidth(), var9.getHeight(), false, false, false);
+            var10.incRefCount();
+            field_9538.bindOnscreenFramebuffer(var10);
+            var10.setColorRenderbufferTexture(var4[var7].method_6682());
+            field_9538.bindOnscreenFramebuffer(null);
+            field_9538.gl.bindFramebuffer(field_9538.gl.FRAMEBUFFER, var10.getFramebufferID());
+            field_9538.gl.framebufferTexture2D(
+                field_9538.gl.FRAMEBUFFER,
+                field_9538.gl.COLOR_ATTACHMENT0,
+                field_9538.gl.TEXTURE_2D,
+                var4[var7].method_6682().getTextureId(),
+                0
+            );
+            field_9538.setViewport(0, 0, var9.getWidth(), var9.getHeight());
+            const var11: Uint8Array = new Uint8Array(var9.getWidth() * var9.getHeight() * 4);
+            field_9538.gl.readPixels(0, 0, var9.getWidth(), var9.getHeight(), field_9538.gl.RGBA, field_9538.gl.UNSIGNED_BYTE, var11);
+            field_9538.gl.bindFramebuffer(field_9538.gl.FRAMEBUFFER, null);
+            var5.push({
+                rgba: var11,
+                width: var9.getWidth(),
+                height: var9.getHeight()
+            });
+            var10.decRefCount();
+            for (let var12 = 0; var12 < var8.length; var12++) {
+                var8[var12].field_8917 = var7;
+                var6.push(
+                    var8[var12] as {
+                        field_8867: number;
+                        field_8917: number;
+                        field_8875: {
+                            field_8873: number;
+                            field_8874: number;
+                            field_8872: number;
+                            field_8871: number;
+                            field_8869: unknown;
+                            field_8868: unknown;
+                        };
+                        field_8876: { method_6739: (arg0: unknown, arg1: boolean) => void }[];
+                    }
+                );
+            }
+        }
+        var6.sort(
+            (
+                arg0: {
+                    // 855 obf: h._gay
+                    field_8875: { field_8873: number; field_8874: number };
+                },
+                arg1: {
+                    // 855 obf: h._gay
+                    field_8875: { field_8873: number; field_8874: number };
+                }
+            ): number => {
+                return (
+                    Math.max(arg1.field_8875.field_8873, arg1.field_8875.field_8874) -
+                    Math.max(arg0.field_8875.field_8873, arg0.field_8875.field_8874)
+                );
+            }
+        );
+        field_9542 = new Array<{
+            // 855 obf: h._gas
+            method_6686: (arg0: number) => boolean;
+
+            // 855 obf: h._gbp
+            method_6691: () => unknown;
+
+            // 855 obf: h._bfc
+            mainLogic: (arg0: number) => void;
+
+            // 855 obf: h._gax
+            method_6689: () => {
+                field_8917: number;
+                field_8867: number;
+                field_8875: {
+                    field_8873: number;
+                    field_8874: number;
+                    field_8872: number;
+                    field_8871: number;
+                    field_8869: unknown;
+                    field_8868: unknown;
+                };
+                field_8876: { method_6739: unknown }[];
+            }[];
+
+            // 855 obf: h._gal
+            method_6682: () => Texture2D;
+        }>(0);
+        field_9541 = 0;
+        for (let var13 = 0; var13 < var6.length; var13++) {
+            const var14 = var6[var13].field_8867;
+            const var15 = var6[var13].field_8917;
+            const var16 = var6[var13].field_8875;
+            const var17 = var5[var15].rgba;
+            const var18 = var5[var15].width;
+            const var19: Uint8Array = new Uint8Array(var16.field_8873 * var16.field_8874 * 4);
+            let var20 = 0;
+            for (let var21 = var16.field_8872 + var16.field_8874 - 1; var21 >= var16.field_8872; var21--) {
+                for (let var22 = var16.field_8871; var22 < var16.field_8871 + var16.field_8873; var22++) {
+                    const var23 = (var21 * var18 + var22) * 4;
+                    var19[var20++] = var17[var23];
+                    var19[var20++] = var17[var23 + 1];
+                    var19[var20++] = var17[var23 + 2];
+                    var19[var20++] = var17[var23 + 3];
+                }
+            }
+            const var24 = {
+                width: var16.field_8873,
+                height: var16.field_8874,
+                rgba: var19.buffer,
+                field_8869: var16.field_8869,
+                field_8868: var16.field_8868
+            };
+            const var25 = method_7173(var24, var14);
+            if (var6[var13].field_8876 !== undefined) {
+                for (let var26 = 0; var26 < var6[var13].field_8876.length; var26++) {
+                    var6[var13].field_8876[var26].method_6739(var25, true);
+                }
+            }
+        }
+    };
+}

@@ -1,0 +1,144 @@
+import { vec2 } from '../../glMatrix/vec2';
+
+// 855 obf: bootstrap.bdo
+export interface Rect {
+    // 855 obf: bootstrap.bdo._bcq
+    serialize: () => { minPoint: Float32Array; maxPoint: Float32Array };
+
+    // 855 obf: bootstrap.bdo.translate
+    translate: (arg0: number[]) => void;
+
+    // 855 obf: bootstrap.bdo._qne
+    method_923: () => Float32Array;
+
+    // 855 obf: bootstrap.bdo._qng
+    method_924: () => Float32Array;
+
+    // 855 obf: bootstrap.bdo._ehq
+    getWidth: () => number;
+
+    // 855 obf: bootstrap.bdo._ehs
+    getHeight: () => number;
+
+    // 855 obf: bootstrap.bdo._qnh
+    method_930: () => unknown[];
+
+    // 855 obf: bootstrap.bdo._qni
+    method_1146: (arg0: number[]) => boolean;
+
+    // 855 obf: bootstrap.bdo._qnj
+    method_1147: (arg0: Rect) => boolean;
+
+    // 855 obf: bootstrap.bdo._qnk
+    method_935: (arg0: number[], arg1: number[]) => void;
+}
+
+// 855 obf: bootstrap.bdo
+export const Rect = (arg0: {
+    // 855 obf: bootstrap._byz
+    minPoint: Float32Array;
+    // 855 obf: bootstrap._bza
+    maxPoint: Float32Array;
+    // 855 obf: bootstrap.rectangle
+    rectangle: Rect;
+    // 855 obf: bootstrap._jys
+    serializedModel: { minPoint: Float32Array; maxPoint: Float32Array };
+}) => {
+    let var1: Float32Array;
+    let var2: Float32Array;
+    if (arg0.minPoint !== undefined && arg0.maxPoint !== undefined) {
+        var1 = arg0.minPoint;
+        var2 = arg0.maxPoint;
+    } else if (arg0.rectangle !== undefined) {
+        var1 = vec2.create(arg0.rectangle.method_923());
+        var2 = vec2.create(arg0.rectangle.method_924());
+    } else if (arg0.serializedModel !== undefined) {
+        var1 = arg0.serializedModel.minPoint;
+        var2 = arg0.serializedModel.maxPoint;
+    } else {
+        throw new Error('1519 ');
+    }
+
+    const var3: Rect = {
+        // 855 obf: bootstrap.bdo._bcq
+        serialize() {
+            return {
+                minPoint: var1,
+                maxPoint: var2
+            };
+        },
+
+        // 855 obf: bootstrap.bdo.translate
+        translate(arg0: number[]): void {
+            var1[0] += arg0[0];
+            var1[1] += arg0[1];
+            var2[0] += arg0[0];
+            var2[1] += arg0[1];
+        },
+
+        // 855 obf: bootstrap.bdo._qne
+        method_923() {
+            return var1;
+        },
+
+        // 855 obf: bootstrap.bdo._qng
+        method_924() {
+            return var2;
+        },
+
+        // 855 obf: bootstrap.bdo._ehq
+        getWidth(): number {
+            return var2[0] - var1[0];
+        },
+
+        // 855 obf: bootstrap.bdo._ehs
+        getHeight(): number {
+            return var2[1] - var1[1];
+        },
+
+        // 855 obf: bootstrap.bdo._qnh
+        method_930() {
+            return new Array<unknown>([var1[0] + (var2[0] - var1[0]) / 2, var1[1] + (var2[1] - var1[1]) / 2]);
+        },
+
+        // 855 obf: bootstrap.bdo._qni
+        method_1146(arg0: number[]) {
+            if (arg0[0] >= var1[0] && arg0[0] <= var2[0] && arg0[1] >= var1[1] && arg0[1] <= var2[1]) {
+                return true;
+            } else {
+                return false;
+            }
+        },
+
+        // 855 obf: bootstrap.bdo._qnj
+        method_1147(arg0: Rect): boolean {
+            return !(
+                arg0.method_923()[0] > var2[0] ||
+                arg0.method_924()[0] < var1[0] ||
+                arg0.method_923()[1] > var2[1] ||
+                arg0.method_924()[1] < var1[1]
+            );
+        },
+
+        // 855 obf: bootstrap.bdo._qnk
+        method_935(arg0: number[], arg1: number[]): void {
+            let var1_2 = arg0[0];
+            if (var1_2 < var1[0]) {
+                var1_2 = var1[0];
+            } else if (var1_2 > var2[0]) {
+                var1_2 = var2[0];
+            }
+
+            arg1[0] = var1_2;
+            let var2_2 = arg0[1];
+            if (var2_2 < var1[1]) {
+                var2_2 = var1[1];
+            } else if (var2_2 > var2[1]) {
+                var2_2 = var2[1];
+            }
+
+            arg1[1] = var2_2;
+        }
+    };
+    return var3;
+};

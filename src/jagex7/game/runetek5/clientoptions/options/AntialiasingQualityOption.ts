@@ -1,0 +1,44 @@
+import type { ClientOptions } from '../ClientOptions';
+import { EffectId } from '../../../../graphics/runetek7/effects/EffectId';
+import { ClientOption } from '../ClientOption';
+// 831 obf: bootstrap.buc.b
+
+// 831 obf: bootstrap.buc
+export class AntialiasingQualityOption extends ClientOption {
+    // 831 obf: bootstrap.buc.<init>
+    constructor(arg0: ClientOptions, arg1: number) {
+        super(arg0, arg1);
+    }
+
+    // 831 obf: bootstrap.buc._qb
+    override method_141(
+        arg0: unknown,
+        arg1: {
+            // 831 obf: bootstrap._kte
+            method_144: (arg0: number) => { method_145: (arg0: number) => void };
+        }
+    ): void {
+        arg1.method_144(EffectId.FXAA).method_145(this.value);
+    }
+
+    // 831 obf: bootstrap.buc._qd
+    override method_143(): number {
+        return AntialiasingQualityOption.field_891;
+    }
+    static {
+        Reflect.deleteProperty(this.prototype, 'constructor');
+        const methods = Object.entries(Object.getOwnPropertyDescriptors(this.prototype));
+        for (const [key] of methods) Reflect.deleteProperty(this.prototype, key);
+        Object.defineProperty(this.prototype, 'field_62', { value: this, enumerable: true, configurable: true, writable: true });
+        for (const [key, descriptor] of methods) Object.defineProperty(this.prototype, key, { ...descriptor, enumerable: true });
+    }
+
+    // 831 obf: bootstrap.buc._qe
+    static readonly LOW = 0;
+    // 831 obf: bootstrap.buc._qf
+    static readonly field_891 = 1;
+    // 831 obf: bootstrap.buc._qg
+    static readonly HIGH = 2;
+    // 831 obf: bootstrap.buc._qh
+    static readonly field_1104 = 3;
+}

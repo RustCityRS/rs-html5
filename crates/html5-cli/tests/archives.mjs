@@ -72,7 +72,7 @@ function shape(value, key = (name) => name) {
     return Object.keys(value).map(key);
 }
 
-// Only promoted singleton registrations have this constructor. Distinguish
+// Promoted singletons and runtime helpers have this constructor. Distinguish
 // native methods from function-valued fields and late Object.assign writes,
 // which must still enumerate in their original positions.
 let compiler;
@@ -246,7 +246,9 @@ for (const revision of readdirSync('clients/rs3')) {
                 data.writeInt32BE(payload.length, 1);
                 data.writeInt32BE(expected.length, 5);
                 payload.copy(data, 9);
-                const decode = () => compression.decompress(Packet(undefined, data.buffer));
+                // Some JS5 workers retain a forwarding factory with attached methods.
+                const packetClass = /^class\s/.test(Function.prototype.toString.call(Packet));
+                const decode = () => compression.decompress(packetClass ? new Packet(undefined, data.buffer) : Packet(undefined, data.buffer));
                 assert.deepEqual(Buffer.from(decode().getData()), expected);
                 data.writeInt32BE(payload.length + 1, 1);
                 assert.throws(decode, /LZMA/);
@@ -266,8 +268,12 @@ for (const revision of readdirSync('clients/rs3')) {
                 const binding = source.match(/^export\s+(?:class|function|var|const|let)\s+([\w$]+)\b/m);
                 assert.ok(binding, module);
                 const comment = `// ${revision} obf: ${owner}`;
-                const previousLine = source.lastIndexOf('\n', binding.index - 2) + 1;
-                assert.equal(source.slice(previousLine, binding.index), comment + '\n', module);
+                // Promoting a local constructor can attach its original key
+                // alongside the public factory's key on the exported class.
+                const start = source.lastIndexOf(comment + '\n', binding.index);
+                assert.ok(start >= 0 && (start === 0 || source[start - 1] === '\n'), module);
+                const annotations = source.slice(start + comment.length + 1, binding.index);
+                for (const line of annotations.split('\n').slice(0, -1)) assert.ok(line.startsWith(comment + '.'), module);
                 for (const [, , key] of methods.get(owner) ?? []) {
                     assert.ok(source.includes(comment + '.' + key + '\n'), module + ' missing original method ' + owner + '.' + key);
                 }
@@ -333,7 +339,18 @@ for (const revision of readdirSync('clients/rs3')) {
                     continue;
                 }
                 if (registrations[i]) {
-                    checkStaticRegistration(expected[i], actual[i], mapped, registrations[i], method, sourceNames[i] + ' -> ' + emittedNames[i]);
+                    const label = sourceNames[i] + ' -> ' + emittedNames[i];
+                    let registration = expected[i];
+                    if (emittedNames[i] === 'BrowserRuntime') {
+                        // This module originally returned undefined and installed
+                        // its functions directly on the client or worker global.
+                        assert.equal(registration, undefined, label);
+                        const keys = Object.keys(original.context).filter((key) => registrations[i].has(mapped(key)));
+                        assert.ok(keys.length, label);
+                        registration = Object.fromEntries(keys.map((key) => [key, original.context[key]]));
+                        for (const key of keys) assert.equal(rebuilt.context[mapped(key)], actual[i][mapped(key)], label + '.' + key);
+                    }
+                    checkStaticRegistration(registration, actual[i], mapped, registrations[i], method, label);
                     continue;
                 }
                 if (method) {

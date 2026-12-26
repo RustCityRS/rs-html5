@@ -365,8 +365,8 @@ for (const revision of revisions) {
         assert.equal(setup.text.match(/: Framebuffer \|/g)?.length, 2);
         assert.equal(setup.text.match(/new ModelRT7\(undefined,/g)?.length, 2);
         assert.match(setup.text, /= new CreateCylinder\(\{/);
-        assert.match(setup.text, /= FXAAEffect\(\{/);
-        assert.match(setup.text, /= BloomEffect\(\{/);
+        assert.match(setup.text, /= new FXAAEffect\(\{/);
+        assert.match(setup.text, /= new BloomEffect\(\{/);
         walk(setup, (node) => {
             if (ts.isAsExpression(node)) assert.fail('Unresolved graphics setup cast in ' + setup.fileName + ' ' + node.getText());
         });
@@ -452,11 +452,16 @@ for (const revision of revisions) {
                 assert.doesNotMatch(source.text, /\bModelRT7 as\b/, file);
                 assert.match(source.text, /return new ModelRT7\(undefined,/, file);
             }
-            if (file.endsWith('Packet.ts') && source.text.includes('interface Packet {')) {
-                assert.match(source.text, /\bgetData\(\): ArrayBuffer;/, file);
-                assert.match(source.text, /\bgetPos\(\): number;/, file);
-                assert.match(source.text, /\bg1\(\): number;/, file);
-                assert.match(source.text, /\bg1\(this: Packet\): number \{/, file);
+            if (basename(file) === 'Packet.ts') {
+                const factory = source.text.includes('export type Packet = PacketImpl;');
+                if (factory) assert.match(source.text, /export const Packet = [^;]+return new PacketImpl\(/, file);
+                const packet = factory
+                    ? source.statements.find((s) => ts.isClassDeclaration(s) && s.name?.text === 'PacketImpl')
+                    : instanceClass(source);
+                assert.ok(packet, file);
+                assert.match(packet.getText(), /\bgetData\(\): ArrayBuffer \{/, file);
+                assert.match(packet.getText(), /\bgetPos\(\): number \{/, file);
+                assert.match(packet.getText(), /\bg1\(\): number \{/, file);
             }
             walk(source, (node) => {
                 checkLookup(node, file, lookups, aliases);

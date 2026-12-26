@@ -190,7 +190,7 @@ for (const revision of readdirSync('clients/rs3')) {
         settings.setOpCharEnabled(false);
         assert.equal(settings.opKeyEnabled(), true);
         assert.equal(settings.opCharEnabled(), false);
-        const decode = (...bytes) => api.InputEventFactory.decodeInputEvent(api.Packet(undefined, Uint8Array.from(bytes).buffer));
+        const decode = (...bytes) => api.InputEventFactory.decodeInputEvent(new api.Packet(undefined, Uint8Array.from(bytes).buffer));
         const press = decode(1, 65, 5);
         const held = decode(2, 2, 16, 65);
         const init = Object.values(api.Keyboard).find((fn) => typeof fn === 'function' && fn.toString().includes('.onkeydown ='));

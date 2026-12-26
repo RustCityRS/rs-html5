@@ -35,7 +35,7 @@ function assignedResult(call, target, literal, checker) {
     return [expr.parent.getStart(), expr.parent.end, result];
 }
 
-function staticField(slot, call) {
+function staticField(slot, call, previous) {
     if (
         !slot ||
         !ts.isPropertyDeclaration(slot) ||
@@ -45,15 +45,19 @@ function staticField(slot, call) {
     )
         return false;
     const cls = slot.parent;
-    // Do not move installation before code that could read or publish the
-    // class, including another static initializer.
+    // Uninitialized field declarations are erased from the classic script.
+    // Moving a write ahead of another one changes the order of Object.keys.
+    const index = cls.members.indexOf(slot);
     if (
         !cls.name ||
         cls.heritageClauses ||
+        (previous && cls.members.indexOf(previous) >= index) ||
         cls.members.some(
-            (m) =>
+            (m, i) =>
                 ts.isClassStaticBlockDeclaration(m) ||
-                (ts.isPropertyDeclaration(m) && m.initializer && m.initializer.getText().includes(cls.name.text))
+                (ts.isPropertyDeclaration(m) &&
+                    m.initializer &&
+                    (m.initializer.getText().includes(cls.name.text) || (i > index && hasModifier(m, K.StaticKeyword))))
         )
     )
         return false;
@@ -61,19 +65,8 @@ function staticField(slot, call) {
     const steps = cls.parent.statements;
     function visible(node) {
         if (ts.isFunctionLike(node) || ts.isTypeNode(node)) return false;
-        if (ts.isCallExpression(node)) {
-            if (node.expression.getText() !== 'Object.assign' || node.arguments[0]?.getText() !== cls.name.text) return true;
-            const properties = node.arguments[1]?.properties;
-            return (
-                !properties ||
-                properties.some((m) => !ts.isMethodDeclaration(m) || !ts.isIdentifier(m.name) || m.name.text === slot.name.text)
-            );
-        }
-        if (ts.isNewExpression(node) || ts.isElementAccessExpression(node)) return true;
-        if (ts.isIdentifier(node) && node.text === cls.name.text) {
-            const p = node.parent;
-            return !ts.isPropertyAccessExpression(p) || p.name.text === slot.name.text;
-        }
+        if (ts.isCallExpression(node) || ts.isNewExpression(node) || ts.isElementAccessExpression(node)) return true;
+        if (ts.isIdentifier(node) && node.text === cls.name.text) return true;
         return ts.forEachChild(node, visible);
     }
     return !steps.slice(steps.indexOf(cls) + 1, steps.indexOf(call.parent)).some(visible);
@@ -119,21 +112,13 @@ function transform(call, checker) {
         if (result) return [result];
         return;
     }
-    if (
-        !ts.isIdentifier(target) &&
-        target.kind !== K.ThisKeyword &&
-        !(
-            ts.isPropertyAccessExpression(target) &&
-            ts.isIdentifier(target.expression) &&
-            target.name.text === 'prototype' &&
-            literal.properties.length === 1
-        )
-    )
-        return;
+    const prototype = ts.isPropertyAccessExpression(target) && ts.isIdentifier(target.expression) && target.name.text === 'prototype';
+    if (!ts.isIdentifier(target) && target.kind !== K.ThisKeyword && !(prototype && literal.properties.length === 1)) return;
     const type = checker.getTypeAtLocation(target);
     const statements = [],
         edits = [],
         seen = new Set();
+    let previousSlot;
     for (const member of literal.properties) {
         if (!member.name || !ts.isIdentifier(member.name)) return;
         const name = member.name.text;
@@ -144,19 +129,43 @@ function transform(call, checker) {
         const method = ts.isMethodDeclaration(member);
         const before = member.getFullText().slice(0, member.getLeadingTriviaWidth());
         let value;
+        let arrow = false;
         if (method) {
             if (member.modifiers || member.asteriskToken || /\b(super|arguments)\b/.test(member.getText())) return;
             const args = call.getSourceFile().text.slice(member.name.end, member.body.getStart());
             const self = member.parameters[0]?.name.getText() === 'this';
             const body = member.body.getText();
             if (!self && /\bthis\b/.test(body) && !ts.isSatisfiesExpression(source)) return;
-            if (!self && !/\bthis\b/.test(body) && member.parameters.every((p) => p.type)) value = args + '=> ' + body;
-            else value = 'function ' + (self ? args : args.replace(/^\(/, '(this: typeof ' + dest + ', ')) + body;
+            arrow = !self && !/\bthis\b/.test(body) && member.parameters.every((p) => p.type);
+            if (arrow) value = args + '=> ' + body;
+            else {
+                // Extract a method so it keeps its receiver, name and non-constructible semantics.
+                // A contextual type can also supply parameters and nested callback types.
+                const typed = ts.isSatisfiesExpression(source);
+                if (
+                    typed &&
+                    checker
+                        .getTypeFromTypeNode(source.type)
+                        .getProperties()
+                        .some((p) => p.name !== name && !(p.flags & ts.SymbolFlags.Optional))
+                )
+                    return;
+                const context = typed ? ' satisfies ' + source.type.getText() : '';
+                value = '({ ' + member.getText() + ' }' + context + ').' + name;
+            }
         } else if (ts.isPropertyAssignment(member)) {
             if (!ts.isLiteralExpression(member.initializer) && (!ts.isIdentifier(member.initializer) || seen.size > 1)) return;
             value = member.initializer.getText();
         } else if (ts.isShorthandPropertyAssignment(member) && seen.size === 1) value = name;
         else return;
+        // Keep the prototype writes introduced by runtime hooks and shared defaults
+        // as [[Set]] operations, including inherited setters and failed writes.
+        if (prototype || name === 'prototype') {
+            statements.push(
+                before + `if (!Reflect.set(${dest}, '${name}', ${value})) { throw new TypeError('Cannot write property ${name}'); }`
+            );
+            continue;
+        }
         const sourceProp = checker.getTypeAtLocation(literal).getProperty(name);
         const assignable =
             !!(type.flags & ts.TypeFlags.Any) ||
@@ -168,16 +177,17 @@ function transform(call, checker) {
                 ) &&
                 !hasModifier(slot ?? {}, K.ReadonlyKeyword));
         if (
-            method &&
+            arrow &&
             assignable &&
-            staticField(slot, call) &&
-            !value.startsWith('function ') &&
+            !statements.length &&
+            staticField(slot, call, previousSlot) &&
             slot.type &&
             ts.isFunctionTypeNode(slot.type) &&
             slot.type.parameters.every((p, i) => p.getText() === member.parameters[i]?.getText()) &&
             slot.type.parameters.length === member.parameters.length &&
             slot.type.type.getText() === member.type?.getText()
         ) {
+            previousSlot = slot;
             const extra = slot.getFullText().includes(before.trim()) ? '' : before;
             edits.push([slot.getStart(), slot.end, extra + 'static ' + name + ' = ' + value + ';']);
         } else if (assignable) {

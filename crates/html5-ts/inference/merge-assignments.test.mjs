@@ -18,7 +18,9 @@ function convert(source) {
 }
 
 function run(text) {
-    const js = ts.transpileModule(text, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.CommonJS } }).outputText;
+    // Like the classic bundler, erase type-only public fields before registration.
+    const compilerOptions = { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.CommonJS, useDefineForClassFields: false };
+    const js = ts.transpileModule(text, { compilerOptions }).outputText;
     return Function('exports', js + '\nreturn exports.result;')({});
 }
 
@@ -44,6 +46,62 @@ test('static fields, late callbacks and prototype extensions retain installation
     assert.match(result, /mapped read/);
     assert.match(result, /mapped token/);
     assert.deepEqual(run(result), run(source));
+});
+
+test('static initializers cannot overtake earlier registrations or reorder a batch', () => {
+    const source = `
+    class Registry { static first: () => number; static second: () => number; }
+    Registry.first = () => 1;
+    Object.assign(Registry, { second():number {return 2;} });
+    class Mixed { static read: () => number; static size: () => number; }
+    Object.assign(Mixed, { read(this:typeof Mixed):number {return this.size();}, size():number {return 3;} });
+    class Reversed { static last: () => number; static first: () => number; }
+    Object.assign(Reversed, { first():number {return 1;}, last():number {return 2;} });
+    export const result=[Object.keys(Registry), Object.keys(Mixed), Mixed.read(), Object.keys(Reversed)];
+    `;
+    const result = convert(source);
+    assert.deepEqual(run(result), [['first', 'second'], ['read', 'size'], 3, ['first', 'last']]);
+    assert.doesNotMatch(result, /Object\.assign|function\s*\(/);
+});
+
+test('prototype writes keep inherited setters, failed writes and method receivers', () => {
+    const source = `
+    const calls:number[]=[];
+    class Base { set count(value:number){calls.push(value);} }
+    class Child extends Base { id=7; }
+    Object.assign(Child.prototype,{count:3});
+    Object.assign(Child.prototype,{read(this:Child){return this.id;}});
+    const read=Reflect.get(Child.prototype,'read');
+    const child={prototype:{}};
+    const prototype=Child.prototype;
+    Object.assign(child,{prototype});
+    Object.freeze(child);
+    let failed=false;
+    try { Object.assign(child,{prototype}); } catch (error) { failed=error instanceof TypeError; }
+    export const result=[calls, child.prototype===prototype, read.call(new Child()), read.name, 'prototype' in read, failed];
+    `;
+    const result = convert(source);
+    assert.deepEqual(run(result), [[3], true, 7, 'read', false, true]);
+    assert.doesNotMatch(result, /Object\.assign|function\s*\(|\.prototype(?:\.\w+)?\s*=(?!=)/);
+});
+
+test('extracted methods keep contextual types for the receiver and returned callbacks', () => {
+    const source = `
+    class Service {
+        static count = 3;
+        static create: (value: number) => { add: (n: number) => number };
+    }
+    Object.assign(Service, {
+        create(value) {
+            const total = this.count + value;
+            return { add(n) { return total + n; } };
+        }
+    } satisfies Partial<typeof Service> & ThisType<typeof Service>);
+    export const result = Service.create(4).add(5);
+    `;
+    const result = convert(source);
+    assert.equal(run(result), 12);
+    assert.doesNotMatch(result, /Object\.assign|function\s*\(/);
 });
 
 test('constructor copies retain enumerable symbols and trigger inherited setters in key order', () => {

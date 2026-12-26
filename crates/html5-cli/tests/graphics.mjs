@@ -69,7 +69,7 @@ for (const { revision, name } of scripts) {
         assert.equal(owners.filter((owner) => owner === -1).length, 9);
         assert.ok(owners.every((owner) => owner === -1 || owner === -2));
         assert.equal(atlas.isTextureAtlasUsed(), false);
-        const packet = Packet(256);
+        const packet = new Packet(256);
         atlas.serializeTextureReferences(packet);
         const length = packet.getPos();
         packet.setPos(0);

@@ -123,7 +123,7 @@ test('858 signed and unsigned master indices preserve metadata and reject invali
         new context.Js5MasterIndex({
             _mqd: exponent,
             _mqe: modulus,
-            packet: context.Packet(undefined, Uint8Array.from(data).buffer)
+            packet: new context.Packet(undefined, Uint8Array.from(data).buffer)
         });
     for (const [data, version] of [
         [plain, 859],
@@ -163,7 +163,7 @@ for (const worker of [false, true]) {
             header[0] = 3;
             header.writeInt32BE(length, 1);
             header.writeInt32BE(size, 5);
-            const packet = context.Packet(undefined, bytes(...header, ...payload, 3, 90));
+            const packet = new context.Packet(undefined, bytes(...header, ...payload, 3, 90));
             return context.Js5Compression.decompress(packet);
         };
         const result = decode(payload.length, expected.length);
@@ -225,7 +225,7 @@ for (const worker of [false, true]) {
                 archiveChecksum: messages.at(-1).checksum,
                 _mqh: 11,
                 _mqi: null,
-                packet: context.Packet(undefined, messages.at(-1).archiveIndexBuffer)
+                packet: new context.Packet(undefined, messages.at(-1).archiveIndexBuffer)
             });
             assert.equal(index._nht(0), null);
             assert.equal(index.getVersion(3), 11);

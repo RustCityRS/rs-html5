@@ -122,7 +122,7 @@ async function checkInterface(t, revision) {
                     ({ value }) => typeof value === 'function' && value.toString().includes('cursorRenderer.destroy()')
                 )?.value;
                 const canvas = document.querySelector('canvas');
-                const packet = (...bytes) => Packet(undefined, Uint8Array.from(bytes).buffer);
+                const packet = (...bytes) => new Packet(undefined, Uint8Array.from(bytes).buffer);
                 const config = () => packet(1, 0, 7, 2, 3, 3, 0);
                 let enabled = true;
                 let requests = 0;

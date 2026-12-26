@@ -11,7 +11,7 @@ const client = load(
         'VarBitTypeEncodingKey, VarBitTypeList, VarDomainType, ConfigTypeList, Js5Archive, ObjType, ObjTypeList, ObjTypeCustomisation',
     858
 );
-const packet = (...bytes) => client.Packet(undefined, Uint8Array.from(bytes).buffer);
+const packet = (...bytes) => new client.Packet(undefined, Uint8Array.from(bytes).buffer);
 
 test('858 config factories decode only present packets and cache by the original ID', () => {
     const archive = client.Js5Archive.JS5_CONFIG_STRUCT;
@@ -118,7 +118,7 @@ test('858 WordPack encodes directly into a packet and consumes exactly the encod
         {
             indexReady: () => true,
             getIndex: () => ({ getGroupId: () => 0 }),
-            getFile: () => client.Packet(undefined, lengths.buffer)
+            getFile: () => new client.Packet(undefined, lengths.buffer)
         },
         {},
         'huffman'
@@ -126,7 +126,7 @@ test('858 WordPack encodes directly into a packet and consumes exactly the encod
     for (const repeat of [0, 128]) {
         const body = 'Caf\u00e9 \u20ac' + 'x'.repeat(repeat);
         const bytes = new Uint8Array(180).fill(255);
-        const buffer = client.Packet(undefined, bytes.buffer);
+        const buffer = new client.Packet(undefined, bytes.buffer);
         buffer.setPos(5);
         const written = client.WordPack.encode$1(buffer, body);
         const prefix = body.length < 128 ? [body.length] : [128, body.length];
@@ -287,7 +287,7 @@ for (const revision of readdirSync('clients/rs3')) {
         [...bindings, 'StructType: ' + struct, 'SeqGroupType', 'AnimBase', 'AnimFrame', 'QuickChatCatType'].join(', '),
         revision
     );
-    const packet = (...bytes) => client.Packet(undefined, Uint8Array.from(bytes).buffer);
+    const packet = (...bytes) => new client.Packet(undefined, Uint8Array.from(bytes).buffer);
     const root = 'clients/rs3/' + revision;
     const rows = readFileSync(root + '/mapping.tsv', 'utf8')
         .split(/\r?\n/)

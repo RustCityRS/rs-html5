@@ -111,7 +111,7 @@ function packet(instructions, counts = [1, 0, 0, 0, 0, 0], tables = [0]) {
         ...tables,
         ...u16(tables.length)
     ]);
-    return Packet(undefined, bytes.buffer);
+    return new Packet(undefined, bytes.buffer);
 }
 
 test('858 decodes signed constants, tagged literals, variable references and the switch footer', () => {

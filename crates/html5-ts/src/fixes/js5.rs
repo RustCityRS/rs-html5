@@ -2,12 +2,10 @@
 //! includes its own worker fallback. Both copies must agree on message fields.
 mod cache;
 mod disk;
-mod public_key;
 mod worker;
 
 use crate::fixes::edit::{Edits, edit};
 use anyhow::Result;
-pub(crate) use public_key::PublicKey;
 
 pub(super) fn compression(source: &str) -> Result<String> {
     edit("Js5Compression", source, worker::compression)

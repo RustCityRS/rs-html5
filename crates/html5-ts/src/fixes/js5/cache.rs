@@ -1,7 +1,7 @@
 use super::{Edits, Result};
 
 pub(super) fn client(js: &mut Edits<'_>) -> Result<()> {
-    // Signed JS5 uses the configured server key for both transports. An
+    // Signed JS5 uses the client's login key for both transports. An
     // unsigned cache requires an explicit null key, never a verification retry.
     let args = "J, O.getWSURL(), N, ClientParameters.MODE_GAME.value, F.getData(), Js5ResourceGroups._bj.length, Js5Archive, ClientParameters.LANG.value";
     js.replace(

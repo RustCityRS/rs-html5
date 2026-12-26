@@ -11,7 +11,6 @@ mod js5;
 mod preferences;
 
 use anyhow::Result;
-pub(crate) use js5::PublicKey;
 
 pub(crate) fn apply_common(script: &str, label: &str, source: String) -> Result<String> {
     if script != "bootstrap" && label == "ShaderElement" {

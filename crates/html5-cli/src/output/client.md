@@ -42,7 +42,7 @@ The client also reads two display options from the page's query string. For exam
 
 ## Changes
 
-Edit `src/` to change this copy of the client. To keep names and settings across decompiles, edit `mapping.tsv`, `jav_config.ws` or `public-key.json` in the [revision {revision} archive]({repository}/tree/master/clients/rs3/{revision}) and run its build command. Use `-o` with a fresh directory to preserve local edits.
+Edit `src/` to change this copy of the client. Each decompile restores the original RSA public keys from `bootstrap.js`. To keep names and launcher settings across decompiles, edit `mapping.tsv` or `jav_config.ws` in the [revision {revision} archive]({repository}/tree/master/clients/rs3/{revision}) and run its build command. Use `-o` with a fresh directory to preserve local edits.
 
 ## Building
 

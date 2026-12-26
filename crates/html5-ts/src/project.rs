@@ -29,8 +29,6 @@ pub fn emit<'a>(
     std: &Path,
 ) -> Result<usize> {
     ensure!(programs.contains_key("bootstrap"), "missing bootstrap.js");
-    let public_key = crate::fixes::PublicKey::load(client)?;
-    let mut configured_login = false;
     let mut orders = BTreeMap::new();
     let mut origins = BTreeMap::new();
     let mut outputs = HashSet::new();
@@ -58,7 +56,7 @@ pub fn emit<'a>(
         };
         let mut fixes = mapping.fixes.get(script).cloned().unwrap_or_default();
         let enabled = |name: &str| fixes.values().any(|fix| fix == name);
-        let signed_index = public_key.is_some() && enabled("Js5MasterIndex");
+        let signed_index = enabled("Js5MasterIndex");
         let mut helpers = Vec::new();
         if enabled("InterfaceManager") {
             helpers.extend([
@@ -76,7 +74,7 @@ pub fn emit<'a>(
         }) {
             helpers.push("jagex7/js5/compression/LzmaDecoder");
         }
-        if enabled("Js5MasterIndex") || enabled("Js5WorkerThread") {
+        if signed_index || enabled("Js5WorkerThread") {
             helpers.push("jagex7/js5/index/Whirlpool");
         }
 
@@ -95,14 +93,6 @@ pub fn emit<'a>(
             }
             let label = Path::new(&path).file_stem().unwrap().to_str().unwrap();
             source = crate::fixes::apply_common(script, label, source)?;
-            if script == "bootstrap"
-                && label == "PublicKeys"
-                && let Some(key) = &public_key
-            {
-                ensure!(!configured_login, "duplicate PublicKeys module");
-                source = key.apply(&source, signed_index)?;
-                configured_login = true;
-            }
             let module = path
                 .strip_prefix(&root)
                 .and_then(|p| p.rsplit_once('.'))
@@ -119,10 +109,6 @@ pub fn emit<'a>(
         ensure!(fixes.is_empty(), "unapplied fixes in {filename}: {fixes:?}");
         orders.insert(filename, order);
     }
-    ensure!(
-        public_key.is_none() || configured_login,
-        "public-key.json needs a mapped PublicKeys module"
-    );
     // Keep the original array format for captures with just the main script.
     let manifest = if orders.len() == 1 {
         serde_json::to_string_pretty(&orders["client.js"])?
@@ -442,14 +428,10 @@ mod tests {
     }
 
     #[test]
-    fn every_archive_provides_its_login_key_and_shared_client_repairs() {
+    fn every_archive_provides_shared_client_repairs() {
         for path in crate::archives() {
             let client = html5_js::Client::load(&path).unwrap();
             let revision = client.manifest.revision;
-            assert!(
-                crate::fixes::PublicKey::load(&client).unwrap().is_some(),
-                "{revision}"
-            );
             assert_eq!(
                 path.join("cache.txt").is_file(),
                 revision == 858,

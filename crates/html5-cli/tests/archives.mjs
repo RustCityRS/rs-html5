@@ -162,6 +162,10 @@ for (const revision of readdirSync('clients/rs3')) {
         assert.match(client, /GameActivityOverlay\.mainDraw\(\);\s*upscaler\?\.present\(\);/);
         assert.equal(client.match(/upscaler\?\.destroy\(\)/g)?.length, 2);
         assert.match(client, /SoundManager\.closeAudio\(\)/);
+        if ([...fixes.values()].includes('Js5MasterIndex')) {
+            assert.match(client, /JS5_MASTER_INDEX_KEY = \{ exponent: PublicKeys\.LOGIN_RSAE, modulus: PublicKeys\.LOGIN_RSAM \}/);
+            assert.match(client, /Js5ResourceProvider\.\w+\([^;]+,\s*JS5_MASTER_INDEX_KEY\s*\);/);
+        }
         const ui = read(output + '/src/jagex7/client/interface/InterfaceManager.ts');
         assert.match(ui, /new GameCursor\(\)/);
         assert.doesNotMatch(ui, /\/customcursor_/);
@@ -360,10 +364,14 @@ for (const revision of readdirSync('clients/rs3')) {
                 assert.deepEqual(shape(actual[i]), keys, sourceNames[i] + ' -> ' + emittedNames[i]);
             }
             if (main) {
-                const key = JSON.parse(read(archive + '/public-key.json'));
-                const [keys, math] = symbols(rebuilt, ['PublicKeys', 'BigInt']);
-                assert.deepEqual(keys.LOGIN_RSAE, math.str2bigInt(key.exponent, 16, 0));
-                assert.deepEqual(keys.LOGIN_RSAM, math.str2bigInt(key.modulus, 16, 0));
+                const publicKeys = emittedNames.indexOf('PublicKeys');
+                assert.notEqual(publicKeys, -1, 'missing PublicKeys module');
+                for (const name of ['LOGIN_RSAE', 'LOGIN_RSAM']) assert.ok(Object.hasOwn(actual[publicKeys], name), name);
+                // Compare the original and generated arrays across VM contexts.
+                for (const [key, value] of Object.entries(expected[publicKeys])) {
+                    const name = mapped(key);
+                    assert.deepEqual([...actual[publicKeys][name]], [...value], 'PublicKeys.' + name);
+                }
                 const ids = new Set();
                 let total = 0;
                 let remapped = 0;

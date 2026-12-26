@@ -20,7 +20,6 @@ Decompiles and deobfuscates RuneScape HTML5 clients into strict TypeScript proje
 - [What it does](https://github.com/RustCityRS/rs-html5/wiki/What-it-does)
 - [Usage](https://github.com/RustCityRS/rs-html5/wiki/Usage)
 - [Client sources](https://github.com/RustCityRS/rs-html5/wiki/Client-sources)
-- [Login RSA Key](https://github.com/RustCityRS/rs-html5/wiki/Login-RSA-key)
 
 ## rs-lazarus
 

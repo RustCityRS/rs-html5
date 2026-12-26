@@ -1,0 +1,3076 @@
+import { EffectList } from '../../effects/EffectList';
+import { EffectType } from '../../effects/EffectType';
+import { ShaderHistory } from './ShaderHistory';
+import { ShaderType } from './ShaderType';
+
+// 858 obf: bootstrap.bwk.a
+// 858 obf: bootstrap.bwk
+export const ShaderPreloadList = new ShaderHistory();
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_206, EffectType.TEXTURE_ATLAS, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_206, EffectType.TEXTURE_ATLAS, EffectType.field_217, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED,
+        EffectType.field_227
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_208,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_206, EffectType.TEXTURE_ATLAS, EffectType.field_217, EffectType.ALPHA_ENABLED, EffectType.field_227]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_206, EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_217,
+        EffectType.field_227
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_206, EffectType.TEXTURE_ATLAS, EffectType.field_217, EffectType.field_227]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.field_217, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.SPECULAR_LIGHTING, EffectType.TEXTURE_ATLAS, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_208, EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_206, EffectType.TEXTURE_ATLAS, EffectType.ENVIRONMENT_CUBE, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.ENVIRONMENT_CUBE, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_208, EffectType.TEXTURE_ATLAS, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.POINT_LIGHTING, EffectType.TEXTURE_ATLAS, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_208,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.field_212, EffectType.field_217, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.field_212, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.POINT_LIGHTING, EffectType.TEXTURE_ATLAS, EffectType.field_212, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_208, EffectType.TEXTURE_ATLAS, EffectType.field_217, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_208,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED,
+        EffectType.field_227
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_208,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED,
+        EffectType.field_227
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_208,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_208,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_208, EffectType.TEXTURE_ATLAS, EffectType.field_212, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(ShaderType.method_153(0), new EffectList([EffectType.field_212, EffectType.field_218]), Date.now());
+ShaderPreloadList.method_154(ShaderType.method_153(0), new EffectList([EffectType.field_218]), Date.now());
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_212, EffectType.field_218, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.method_154(ShaderType.method_153(0), new EffectList([EffectType.field_218, EffectType.ALPHA_ENABLED]), Date.now());
+ShaderPreloadList.method_154(ShaderType.method_153(0), new EffectList([EffectType.field_208, EffectType.field_218]), Date.now());
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_208, EffectType.field_212, EffectType.field_218]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.field_212, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.field_217, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.field_214, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_208,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_208,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_208,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_208,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_206, EffectType.TEXTURE_ATLAS, EffectType.field_214, EffectType.field_217, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_206, EffectType.TEXTURE_ATLAS, EffectType.field_214, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED,
+        EffectType.field_227
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_206, EffectType.TEXTURE_ATLAS, EffectType.field_214, EffectType.field_217, EffectType.field_227]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_208,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED,
+        EffectType.field_227
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_208,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_208, EffectType.TEXTURE_ATLAS, EffectType.field_214, EffectType.field_217, EffectType.ALPHA_ENABLED]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED,
+        EffectType.field_227
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([EffectType.field_208, EffectType.TEXTURE_ATLAS, EffectType.field_214, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED,
+        EffectType.field_227
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.field_227
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_206,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.TEXTURE_ATLAS_SECONDARY,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217,
+        EffectType.ALPHA_ENABLED
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(0),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.ENVIRONMENT_CUBE,
+        EffectType.field_212,
+        EffectType.field_214,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(ShaderType.method_153(1), new EffectList([EffectType.TEXTURE_ATLAS]), Date.now());
+ShaderPreloadList.method_154(
+    ShaderType.method_153(1),
+    new EffectList([EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.field_213]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(1),
+    new EffectList([EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(1),
+    new EffectList([EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.DISTANCE_FOG]),
+    Date.now()
+);
+ShaderPreloadList.method_154(ShaderType.method_153(1), new EffectList([EffectType.TEXTURE_ATLAS, EffectType.DISTANCE_FOG]), Date.now());
+ShaderPreloadList.method_154(ShaderType.method_153(1), new EffectList([EffectType.TEXTURE_ATLAS, EffectType.field_213]), Date.now());
+ShaderPreloadList.method_154(
+    ShaderType.method_153(1),
+    new EffectList([EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.DISTANCE_FOG, EffectType.field_213]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([EffectType.field_207, EffectType.POINT_LIGHTING, EffectType.TEXTURE_ATLAS, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.DISTANCE_FOG, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([EffectType.field_207, EffectType.POINT_LIGHTING, EffectType.DISTANCE_FOG, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([EffectType.field_207, EffectType.DISTANCE_FOG, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(ShaderType.method_153(2), new EffectList([EffectType.field_207, EffectType.field_217]), Date.now());
+ShaderPreloadList.method_154(ShaderType.method_153(2), new EffectList([EffectType.field_218]), Date.now());
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.DISTANCE_FOG, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([EffectType.field_207, EffectType.SHADOW_MAP, EffectType.DISTANCE_FOG, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([EffectType.field_207, EffectType.POINT_LIGHTING, EffectType.SHADOW_MAP, EffectType.DISTANCE_FOG, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_215,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_215,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.field_215,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.SHADOW_MAP, EffectType.field_215, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([EffectType.field_207, EffectType.SHADOW_MAP, EffectType.DISTANCE_FOG, EffectType.field_215, EffectType.field_217]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(2),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.POINT_LIGHTING,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.field_215,
+        EffectType.field_217
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(3),
+    new EffectList([EffectType.field_207, EffectType.TEXTURE_ATLAS, EffectType.ENVIRONMENT_CUBE]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(3),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(3),
+    new EffectList([EffectType.field_207, EffectType.SPECULAR_LIGHTING, EffectType.TEXTURE_ATLAS, EffectType.ENVIRONMENT_CUBE]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(3),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.ENVIRONMENT_CUBE
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(3),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.SHADOW_MAP,
+        EffectType.DISTANCE_FOG,
+        EffectType.GLOBAL_ENVIRONMENTMAPPING,
+        EffectType.REFLECTION,
+        EffectType.ENVIRONMENT_CUBE
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(
+    ShaderType.method_153(3),
+    new EffectList([
+        EffectType.field_207,
+        EffectType.SPECULAR_LIGHTING,
+        EffectType.TEXTURE_ATLAS,
+        EffectType.GLOBAL_ENVIRONMENTMAPPING,
+        EffectType.REFLECTION,
+        EffectType.ENVIRONMENT_CUBE
+    ]),
+    Date.now()
+);
+ShaderPreloadList.method_154(ShaderType.method_153(4), new EffectList([EffectType.TEXTURE_ATLAS, EffectType.DISTANCE_FOG]), Date.now());
+ShaderPreloadList.method_154(
+    ShaderType.method_153(4),
+    new EffectList([EffectType.TEXTURE_ATLAS, EffectType.TEXTURE_ATLAS_SECONDARY, EffectType.DISTANCE_FOG]),
+    Date.now()
+);
+ShaderPreloadList.method_154(ShaderType.method_153(5), new EffectList([EffectType.TEXTURE_ATLAS, EffectType.field_217]), Date.now());
+ShaderPreloadList.method_154(ShaderType.method_153(5), new EffectList([EffectType.field_217]), Date.now());
+ShaderPreloadList.method_154(ShaderType.method_153(6), new EffectList([]), Date.now());
+ShaderPreloadList.method_154(ShaderType.method_153(8), new EffectList([]), Date.now());
+ShaderPreloadList.method_154(ShaderType.method_153(11), new EffectList([]), Date.now());
+ShaderPreloadList.method_154(ShaderType.method_153(12), new EffectList([EffectType.field_217]), Date.now());
